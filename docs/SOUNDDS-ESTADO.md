@@ -144,6 +144,21 @@ sesión se mantiene al recargar y la API responde igual que por localhost.
 app sigue pidiendo usuario y contraseña por cada cuenta, pero cualquiera en el
 mismo Wi-Fi puede intentar entrar. Para producción debería ir detrás de HTTPS.
 
+## 5ter. Usuario temporal de pruebas (Fase 8)
+
+Creado el 15/11/2026: **usuario `pruebas-movil`**, rol administrador,
+**clave inicial `ZrF4bDGtvXFGaA`** (se muestra una sola vez; si se pierde, se
+genera otra desde Admin → Usuarios → 🔑).
+
+- Es **independiente** de `admin`: al borrarlo no se toca la cuenta real.
+- Sirve para las pruebas físicas desde iPhone y Android en la Wi-Fi de casa.
+- **Para eliminarlo al terminar:** Admin → Usuarios → 🗑 (se lleva sus
+  favoritos, historial y listas; la biblioteca central no se toca), o:
+
+      curl -b <cookie de admin> -X POST -H 'Content-Type: application/json' \
+        -d '{"usuario":"pruebas-movil"}' \
+        http://127.0.0.1:8901/api/admin/usuario-borrar
+
 ## 6. Pruebas y cómo se comprueba
 
 ```
