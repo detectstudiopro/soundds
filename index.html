@@ -144,6 +144,26 @@
       <div id="lista-detalle" hidden></div>
     </section>
 
+    <section class="vista" data-vista="tumusica">
+      <p class="vista-sub" data-i18n="tumusica.sub">Tu música</p>
+      <p class="ayuda" data-i18n="ayuda.tumusica">Lo que has escuchado, lo que más repites y las 10 de hoy en Deezer. Cada cuenta ve lo suyo.</p>
+
+      <div class="tm-botones">
+        <button class="mini" id="tm-azar" data-i18n-title="ayuda.azarHistorial" data-i18n="tumusica.azar">Aleatorio de lo mío</button>
+        <button class="mini" id="tm-cola" data-i18n-title="ayuda.verCola" data-i18n="tumusica.cola">Cola</button>
+      </div>
+
+      <h3 class="tm-tit" data-i18n="tumusica.recientes">Últimas reproducciones</h3>
+      <div id="tm-recientes" class="tm-lista"></div>
+
+      <h3 class="tm-tit" data-i18n="tumusica.mas">Las más escuchadas</h3>
+      <div id="tm-mas" class="tm-lista"></div>
+
+      <h3 class="tm-tit" data-i18n="tumusica.top10">Las 10 de hoy (Deezer)</h3>
+      <p class="ayuda" data-i18n="ayuda.top10">Ranking real de Deezer, actualizado cada día. Deezer es la única plataforma que lo da por una vía pública y gratuita.</p>
+      <div id="tm-top10" class="tm-lista"></div>
+    </section>
+
     <section class="vista" data-vista="favoritos">
       <p class="vista-sub" data-i18n="fav.sub">Tus canciones guardadas</p>
       <p class="ayuda" data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</p>
@@ -165,6 +185,7 @@
       <button class="player-btn" id="p-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
     </div>
     <div class="player-barra" id="p-barra" data-i18n-title="ayuda.barra" role="slider" aria-label="Progreso"><div class="player-progreso" id="p-progreso"></div></div>
+      <div class="siguiente-info" id="p-siguiente-info" data-i18n-title="ayuda.verCola" hidden></div>
   </div>
 
   <nav id="nav">
@@ -172,6 +193,7 @@
     <button class="nav-btn" data-ir="buscar"><span class="nav-ico">⌕</span><span data-i18n="nav.buscar">Buscar</span></button>
     <button class="nav-btn" data-ir="biblioteca"><span class="nav-ico">♬</span><span data-i18n="nav.biblio">Biblioteca</span></button>
     <button class="nav-btn" data-ir="listas"><span class="nav-ico">≡</span><span data-i18n="nav.listas">Listas</span></button>
+    <button class="nav-btn" data-ir="tumusica"><span class="nav-ico">📊</span><span data-i18n="nav.tumusica">Tu música</span></button>
     <button class="nav-btn" data-ir="favoritos"><span class="nav-ico">♥</span><span data-i18n="nav.fav">Favoritos</span></button>
   </nav>
 
@@ -366,6 +388,20 @@
         <p class="acceso-error" id="error-clave" hidden></p>
         <button class="primario" data-i18n="admin.guardar">Guardar</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ COLA DE REPRODUCCIÓN ============ -->
+  <div id="cola" class="capa" hidden>
+    <div class="caja-admin caja-cola">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="cola.titulo">Cola de reproducción</h2>
+          <p class="ayuda" data-i18n="ayuda.cola">Lo que va a sonar. Sube o baja las canciones para cambiar el orden y quítalas con la ✕.</p>
+        </div>
+        <button class="cerrar" id="cola-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="cola-cuerpo" id="cola-cuerpo"></div>
     </div>
   </div>
 

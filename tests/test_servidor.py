@@ -918,6 +918,72 @@ class PruebasServidor(unittest.TestCase):
         self.assertEqual(self.admin.post("/api/letra-guardar",
                                          {"cancion": "no-existe", "letra": "x"})[0], 404)
 
+    def test_estadisticas_y_azar(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # sin nada escuchado
+        estado, js = c.get("/api/estadisticas")
+        self.assertEqual(js["recientes"], [])
+        self.assertEqual(js["mas_escuchadas"], [])
+        self.assertEqual(c.post("/api/azar", {})[0], 200)
+        estado, js = c.post("/api/azar", {})
+        self.assertFalse(js["ok"])            # no hay canciones escuchadas
+        # escuchar tres canciones con tiempos distintos
+        c.post("/api/historial", {"cancion": "t1", "segundos": 60})
+        c.post("/api/historial", {"cancion": "t2", "segundos": 30})
+        c.post("/api/historial", {"cancion": "t1", "segundos": 90})
+        estado, js = c.get("/api/estadisticas")
+        titulos = [x["titulo"] for x in js["recientes"]]
+        self.assertEqual(titulos[0], "Tema 1")      # lo último, primero
+        mas = {x["titulo"]: x for x in js["mas_escuchadas"]}
+        self.assertEqual(mas["Tema 1"]["veces"], 2)
+        self.assertEqual(mas["Tema 1"]["segundos"], 150.0)
+        # azar: solo canciones que esta cuenta ya escuchó
+        estado, js = c.post("/api/azar", {})
+        self.assertTrue(js["ok"])
+        ids = [x["id"] for x in js["canciones"]]
+        self.assertTrue(set(ids) <= {"t1", "t2"}, ids)
+        # y no incluye canciones que esta cuenta no ha escuchado
+        self.assertNotIn("t3", ids)
+
+    def test_top10_externo_sin_clave(self):
+        # Deezer da el top del día por API pública (verificado). La suite no
+        # depende de la red: usa el motor simulado.
+        estado, js = self.admin.get("/api/top10")
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["resultados"][0]["titulo"], "Canción del día")
+        # hace falta sesión (la app es privada), pero no ser admin
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.get("/api/top10")
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["resultados"][0]["fuente"], "deezer")
+        self.assertEqual(self.anon.get("/api/top10")[0], 401)
+
+    def test_importar_lista_solo_metadatos(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # texto pegado: una canción por línea
+        estado, js = c.post("/api/importar",
+                            {"origen": "texto",
+                             "datos": "Coldplay - Viva la Vida\nMadonna - Hung Up"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["total"], 2)
+        self.assertEqual(js["canciones"][0]["titulo"], "Viva la Vida")
+        self.assertEqual(js["canciones"][0]["artista"], "Coldplay")
+        # nada de audio: las canciones vienen sin fichero ni bytes
+        self.assertNotIn("archivo", js["canciones"][0])
+        # importar NO guarda nada en la biblioteca
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertEqual([x for x in canciones if x["titulo"] == "Hung Up"], [])
+        # sin datos: error claro
+        self.assertEqual(c.post("/api/importar", {"origen": "texto"})[0], 400)
+        # m3u con #EXTINF
+        estado, js = c.post("/api/importar",
+                            {"origen": "m3u",
+                             "datos": "#EXTINF:221,Queen - Bohemian Rhapsody"})
+        self.assertEqual(js["canciones"][0]["titulo"], "Bohemian Rhapsody")
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)

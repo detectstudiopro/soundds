@@ -182,6 +182,165 @@ async function descargarOffline(ficha, boton) {
   }
 }
 
+/* ================= TU MÚSICA (historial, estadísticas, top 10) ================= */
+async function pintarTuMusica() {
+  let r;
+  try { r = await api('/api/estadisticas'); } catch (e) { return; }
+
+  const recientes = $('tm-recientes');
+  recientes.innerHTML = r.recientes.length
+    ? `<div class="tm-lista">${r.recientes.map(filaHistorialHTML).join('')}</div>`
+    : `<div class="vacio">${t('tumusica.vacioHistorial')}</div>`;
+
+  const mas = $('tm-mas');
+  mas.innerHTML = r.mas_escuchadas.length
+    ? r.mas_escuchadas.map(filaMasHTML).join('')
+    : `<div class="vacio">${t('tumusica.vacioHistorial')}</div>`;
+
+  try {
+    const top = await api('/api/top10');
+    $('tm-top10').innerHTML = top.resultados.length
+      ? top.resultados.map((c, i) => filaTopHTML(c, i)).join('')
+      : `<div class="vacio">${t('tumusica.sinTop')}</div>`;
+    enlazar($('tm-top10'));
+  } catch (e) {
+    $('tm-top10').innerHTML = `<div class="vacio">${t('tumusica.sinTop')}</div>`;
+  }
+  enlazar(recientes);
+  enlazar(mas);
+}
+
+function filaHistorialHTML(c) {
+  const i = biblioteca.findIndex(x => x.id === c.id);
+  return `<div class="fila tm-fila" data-i="${i}" title="${t('inicio.reanudar')} ${fmtTiempo(c.seg || 0)}">
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="fila-info">
+      <div class="fila-tit">${esc(c.titulo)}</div>
+      <div class="fila-sub">${esc(c.artista)} · ${esc(c.cuando || '')} · ${t('tumusica.segundos')}: ${fmtTiempo(c.seg || 0)}</div>
+    </div>
+    <span class="fila-play">›</span>
+  </div>`;
+}
+
+function filaMasHTML(c) {
+  const i = biblioteca.findIndex(x => x.id === c.id);
+  return `<div class="fila tm-fila" data-i="${i}">
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="fila-info">
+      <div class="fila-tit">${esc(c.titulo)}</div>
+      <div class="fila-sub">${esc(c.artista)} · ${c.veces} ${t('tumusica.veces')} · ${fmtTiempo(c.segundos)}</div>
+    </div>
+    <span class="fila-play">›</span>
+  </div>`;
+}
+
+function filaTopHTML(c, i) {
+  return `<div class="fila tm-fila remoto" data-res='${esc(JSON.stringify(c))}'>
+    <span class="top-num">${i + 1}</span>
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="fila-info">
+      <div class="fila-tit">${esc(c.titulo)}</div>
+      <div class="fila-sub">${esc(c.artista)} · ${esc(c.album || '')}</div>
+    </div>
+    <button class="mini" data-guardar="1" data-i18n-title="ayuda.guardarFicha" title="${t('ayuda.guardarFicha')}">${t('tumusica.guardarTop')}</button>
+  </div>`;
+}
+
+/* ================= COLA (Fase 5.1 y 5.2) ================= */
+/* "La siguiente canción" se ve en el reproductor; la cola completa se abre
+ * con el botón Cola y se puede reordenar y limpiar. */
+function abrirCola() {
+  const caja = $('cola-cuerpo');
+  $('cola').hidden = false;
+  if (!estado.cola.length) {
+    caja.innerHTML = `<div class="vacio">${t('cola.vacia')}</div>`;
+    return;
+  }
+  caja.innerHTML = estado.cola.map((c, i) => {
+    const dentro = i === estado.indice;
+    const enBiblio = biblioteca.findIndex(x => x.id === c.id);
+    return `<div class="fila cola-fila ${dentro ? 'sonando' : ''}" data-i="${enBiblio}" data-cola="${i}">
+      <span class="top-num">${i + 1}</span>
+      <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+      <div class="fila-info">
+        <div class="fila-tit">${esc(c.titulo)}</div>
+        <div class="fila-sub">${dentro ? t('cola.siguiente') : t('cola.despues')} · ${esc(c.artista)}</div>
+      </div>
+      <span class="cola-mover">
+        <button class="mini" data-cola-subir="${i}" title="${t('cola.subir')}" aria-label="${t('cola.subir')}">▲</button>
+        <button class="mini" data-cola-bajar="${i}" title="${t('cola.bajar')}" aria-label="${t('cola.bajar')}">▼</button>
+        <button class="mini peligro" data-cola-quitar="${i}" title="${t('cola.quitar')}" aria-label="${t('cola.quitar')}">✕</button>
+      </span>
+    </div>`;
+  }).join('');
+
+  caja.querySelectorAll('[data-cola-subir]').forEach(b => {
+    b.onclick = (ev) => { ev.stopPropagation(); moverEnCola(+b.dataset.colaSubir, -1); };
+  });
+  caja.querySelectorAll('[data-cola-bajar]').forEach(b => {
+    b.onclick = (ev) => { ev.stopPropagation(); moverEnCola(+b.dataset.colaBajar, 1); };
+  });
+  caja.querySelectorAll('[data-cola-quitar]').forEach(b => {
+    b.onclick = (ev) => { ev.stopPropagation(); quitarDeCola(+b.dataset.colaQuitar); };
+  });
+  caja.querySelectorAll('[data-i]').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-cola-]')) return;
+      const i = parseInt(el.dataset.i, 10);
+      if (i >= 0) reproducir(i);
+    };
+  });
+}
+
+function moverEnCola(indice, direccion) {
+  const destino = indice + direccion;
+  if (destino < 0 || destino >= estado.cola.length) return;
+  const c = estado.cola;
+  [c[indice], c[destino]] = [c[destino], c[indice]];
+  if (estado.indice === indice) estado.indice = destino;
+  else if (estado.indice === destino) estado.indice = indice;
+  abrirCola();
+  pintarSiguiente();
+}
+
+function quitarDeCola(indice) {
+  estado.cola.splice(indice, 1);
+  if (estado.indice === indice) estado.indice = Math.min(estado.indice, estado.cola.length - 1);
+  else if (estado.indice > indice) estado.indice -= 1;
+  abrirCola();
+  pintarSiguiente();
+}
+
+/* En el reproductor se ve siempre qué canción viene después. */
+function pintarSiguiente() {
+  const el = $('p-siguiente-info');
+  if (!el) return;
+  const sig = estado.cola[estado.indice + 1];
+  if (sig) {
+    el.textContent = '⏭ ' + sig.titulo;
+    el.title = t('ayuda.verCola');
+    el.hidden = false;
+  } else {
+    el.hidden = true;
+  }
+}
+
+/* Aleatorio con canciones que ESTA cuenta ya ha escuchado. */
+$('tm-azar').onclick = async () => {
+  let r;
+  try { r = await api('/api/azar', {}); } catch (e) { return; }
+  if (!r.ok || !r.canciones.length) { aviso(t('tumusica.vacioHistorial'), true); return; }
+  estado.cola = r.canciones;
+  estado.indice = 0;
+  aviso(t('tumusica.azar'));
+  sonarFicha(estado.cola[0]);
+  pintarSiguiente();
+};
+
+$('tm-cola').onclick = () => abrirCola();
+$('cola-cerrar').onclick = () => { $('cola').hidden = true; };
+$('p-siguiente-info') && ($('p-siguiente-info').onclick = () => abrirCola());
+
 /* ================= LISTAS (privadas y familiares) =================
  * Una lista guarda REFERENCIAS a las fichas de la biblioteca: nunca copia la
  * canción ni descarga audio. */
@@ -202,7 +361,7 @@ async function pintarListas() {
     return `<div class="fila lista-fila" data-lista="${l.id}">
       <div class="fila-info">
         <div class="fila-tit">${esc(l.nombre)}</div>
-        <div class="fila-sub">${l.compartida ? t('listas.fam') : t('listas.privada')}${mia ? ' · ' + t('perfil.rol').slice(0,0) : ''}</div>
+        <div class="fila-sub">${l.compartida ? t('listas.fam') : t('listas.privada')}${mia ? ' · ' + t('listas.mia') : ''}</div>
       </div>
       <span class="fila-play">›</span>
     </div>`;
@@ -589,6 +748,7 @@ function reproducir(i, opciones) {
   api('/api/historial', { cancion: c.id, segundos: desde }).catch(() => {});
   if (desde > 1) reanudarEn(desde);
   programarGuardado();
+  pintarSiguiente();
 }
 
 /* ================= SONAR UNA FICHA (RESUELTA AL MOMENTO) =================
@@ -627,6 +787,7 @@ async function sonarFicha(ficha, opciones) {
    * dispositivo (las fichas resueltas también pasan por aquí). */
   botonOffline(ficha, $('esc-descarga'));
   programarGuardado();
+  pintarSiguiente();
 }
 
 /* Llevar la canción a un punto concreto SIN tocar el reproductor del
@@ -753,6 +914,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, m => ({'&
 
 /* ================= VISTAS ================= */
 function irA(v) {
+  if (v === 'tumusica') { pintarTuMusica(); }
   if (v === 'listas') { listaAbierta = null; $('lista-detalle').hidden = true;
     $('listas-caja').hidden = false; }
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.dataset.vista === v));
@@ -760,7 +922,7 @@ function irA(v) {
   $('tit-vista').textContent =
     v === 'inicio' ? t('nav.inicio') : v === 'buscar' ? t('nav.buscar')
     : v === 'biblioteca' ? t('nav.biblio') : v === 'favoritos' ? t('nav.fav')
-    : v === 'listas' ? t('nav.listas') : 'SoundDS';
+    : v === 'listas' ? t('nav.listas') : v === 'tumusica' ? t('nav.tumusica') : 'SoundDS';
 }
 
 /* ================= PONER LA LETRA A MANO =================

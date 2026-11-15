@@ -1,5 +1,29 @@
 # SoundDS — registro de cambios
 
+## 0.18.0 — Tu música, cola editable y ranking externo (misiones 5, 6 y 7)
+
+- **Vista «Tu música»** con tres paneles: *Últimas reproducciones* (portada,
+  título, artista, fecha y hora, segundos escuchados), *Las más escuchadas*
+  por cuenta, y *Las 10 de hoy* con el **ranking real de Deezer**, que es la
+  única plataforma que lo da por una vía pública y gratuita (verificado).
+- **Criterio de "reproducción contada"** (documentado): 60 segundos o el 60%
+  de la duración, lo que sea mayor, para que un inicio de segundos no infle
+  las estadísticas.
+- **Siguiente canción** visible bajo el reproductor, con un toque para abrir
+  la cola.
+- **Cola editable**: ver, subir/bajar, quitar y abrir; la posición de lo que
+  suena se mantiene al reordenar. *(Comprobado en el navegador integrado:
+  reordenar y quitar cambian la lista de verdad.)*
+- **Aleatorio de lo mío**: cola aleatoria solo con canciones que esta cuenta
+  ya ha escuchado; si no hay historial, lo dice.
+- **Importación de listas** (`/api/importar` + `motor/fuentes.importar_lista`):
+  desde un enlace de lista pública de **Deezer** (verificado), desde **M3U**
+  o desde **texto pegado** (una canción por línea). Devuelve SOLO metadatos;
+  importar no guarda nada y no copia audio de nadie.
+- **Pruebas**: 60/60 (nuevas: estadísticas, azar, top10, importación).
+
+## 0.17.0 — historial, estadísticas, azar y top 10 (servidor)
+
 ## 0.15.0 — gestión completa de cuentas, descargas offline y letra a mano
 
 - **Admin → Usuarios**: además de crear y bloquear, ahora se puede **editar**

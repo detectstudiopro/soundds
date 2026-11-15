@@ -60,3 +60,40 @@ def identificar_enlace(enlace):
         return {"fuente": "youtube", "texto": "Viva La Vida - Coldplay",
                 "enlace": texto}
     return None
+
+def top10(limite=10):
+    """Top 10 de mentira para las pruebas (sin red)."""
+    return [{"fuente": "deezer", "id_externo": "9", "titulo": "Canción del día",
+             "artista": "Artista de prueba", "album": "Álbum", "duracion": 200.0,
+             "portada": "", "referencia": "9", "previa": ""}]
+
+
+def importar_lista(origen, datos):
+    if origen == "m3u":
+        salida = []
+        for l in (datos or "").replace("\r", "").split("\n"):
+            l = l.strip()
+            if l.startswith("#EXTINF:"):
+                nombre = l.split(",", 1)[1] if "," in l else ""
+                artista, titulo = (nombre.split(" - ", 1) + [""])[:2] if " - " in nombre else ("", nombre)
+                salida.append({"titulo": titulo.strip(), "artista": artista.strip(),
+                               "album": "", "duracion": 0, "portada": "",
+                               "origen": "m3u", "id_externo": ""})
+        return salida
+    if origen == "deezer":
+        return [{"titulo": "Viva La Vida", "artista": "Coldplay",
+                 "album": "Album", "duracion": 242.0, "portada": "",
+                 "origen": "deezer", "id_externo": "7"}]
+    salida = []
+    for l in (datos or "").replace("\r", "").split("\n"):
+        l = l.strip()
+        if not l or l.startswith("#"):
+            continue
+        if " - " in l:
+            artista, titulo = l.split(" - ", 1)
+        else:
+            artista, titulo = "", l
+        salida.append({"titulo": titulo.strip(), "artista": artista.strip(),
+                       "album": "", "duracion": 0, "portada": "",
+                       "origen": origen, "id_externo": ""})
+    return salida

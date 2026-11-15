@@ -466,3 +466,73 @@ def resolver(ficha):
             else ("/audio/" + archivo)
         return {"ok": True, "tipo": "local", "url": url, "parcial": False}
     return {"ok": False, "error": "fuente desconocida"}
+
+def top10(limite=10):
+    """Las 10 canciones más populares de Deezer.
+
+    Verificado el 15/11/2026: `https://api.deezer.com/chart` devuelve el top
+    del día con título, artista, álbum, duración y portada, sin clave y sin
+    cuenta. Es la única plataforma que da un ranking real por una vía pública
+    y gratuita; YouTube y Spotify no lo permiten sin credenciales propias."""
+    d = _get_json("https://api.deezer.com/chart")
+    if not isinstance(d, dict):
+        return []
+    filas = d.get("tracks", {}).get("data") or []
+    salida = []
+    for r in filas[:limite]:
+        album = r.get("album") or {}
+        salida.append({
+            "fuente": "deezer", "id_externo": str(r.get("id") or ""),
+            "titulo": r.get("title") or "", "artista": (r.get("artist") or {}).get("name") or "",
+            "album": album.get("title") or "", "duracion": float(r.get("duration") or 0),
+            "portada": album.get("cover_big") or "",
+            "referencia": str(r.get("id") or ""), "previa": r.get("preview") or ""})
+    return salida
+
+def importar_lista(origen, datos):
+    """Convierte un origen externo en una lista de canciones CRUDAS.
+
+    No descarga ni copia audio de nadie: solo metadatos. Formatos:
+      · "deezer"  → un enlace de lista pública de Deezer (API sin clave,
+                    verificado el 15/11/2026).
+      · "texto"   → una canción por línea ("Artista - Título").
+      · "m3u"     → un fichero M3U (las líneas #EXTINF traen el nombre).
+    """
+    salida = []
+    if origen == "deezer":
+        import re as _re
+        m = _re.search(r"playlist/(\d+)", datos)
+        if not m:
+            return []
+        d = _get_json("https://api.deezer.com/playlist/" + m.group(1))
+        if not isinstance(d, dict):
+            return []
+        for t in ((d.get("tracks") or {}).get("data") or []):
+            salida.append({
+                "titulo": t.get("title") or "",
+                "artista": (t.get("artist") or {}).get("name") or "",
+                "album": (t.get("album") or {}).get("title") or "",
+                "duracion": float(t.get("duration") or 0),
+                "portada": (t.get("album") or {}).get("cover_big") or "",
+                "origen": "deezer", "id_externo": str(t.get("id") or "")})
+        return salida
+    lineas = datos.replace("\r", "").split("\n")
+    if origen == "m3u":
+        for l in lineas:
+            l = l.strip()
+            if l.startswith("#EXTINF:"):
+                nombre = l.split(",", 1)[1] if "," in l else ""
+                artista, titulo = _partir_artista_titulo(nombre)
+                salida.append({"titulo": titulo, "artista": artista,
+                               "album": "", "duracion": 0, "portada": "",
+                               "origen": "m3u", "id_externo": ""})
+        return salida
+    for l in lineas:
+        l = l.strip()
+        if not l or l.startswith("#"):
+            continue
+        artista, titulo = _partir_artista_titulo(l)
+        salida.append({"titulo": titulo or l, "artista": artista,
+                       "album": "", "duracion": 0, "portada": "",
+                       "origen": "texto", "id_externo": ""})
+    return salida

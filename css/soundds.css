@@ -276,3 +276,26 @@ a:focus-visible, [tabindex]:focus-visible {
 .nav-btn.activo { color: var(--acento); }
 
 .vacio { color: var(--texto-suave); text-align: center; padding: 40px 20px; font-size: 14px; }
+/* ---- "siguiente canción" en el reproductor y cola ---- */
+.siguiente-info {
+  padding: 0 12px 5px; font-size: 11px; color: var(--texto-suave);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.siguiente-info:hover { color: var(--acento); }
+.caja-cola { max-width: 520px; }
+.cola-cuerpo { padding: 10px 12px 20px; overflow: auto; max-height: 70vh; }
+.cola-fila.sonando { border-color: var(--acento); }
+.cola-fila.sonando .fila-tit { color: var(--acento); }
+.cola-mover { display: flex; gap: 4px; }
+.cola-mover .mini { min-height: 36px; padding: 6px 8px; }
+.top-num {
+  flex: none; width: 22px; text-align: center;
+  font-size: 12px; font-weight: 750; color: var(--texto-suave);
+}
+.cola-fila.sonando .top-num { color: var(--acento); }
+/* ---- Tu música ---- */
+.tm-botones { display: flex; gap: 8px; margin: 4px 0 16px; flex-wrap: wrap; }
+.tm-tit { font-size: 15px; margin: 18px 0 8px; color: var(--acento); letter-spacing: -.2px; }
+.tm-lista { display: flex; flex-direction: column; gap: 8px; }
+.tm-fila { border: 1px solid var(--borde); border-radius: 12px; padding: 8px; }
+.tm-fila .mini { min-height: 36px; padding: 8px 10px; font-size: 11.5px; }

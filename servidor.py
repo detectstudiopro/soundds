@@ -1096,6 +1096,99 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True, "letra": letra_local(cid)})
             return
 
+        # ---- historial y estadísticas por usuario (Fase 6) ----
+        if ruta == "/api/estadisticas":
+            # CRITERIO DE "reproducción contada": una canción cuenta como
+            # escuchada cuando se han oído 60 segundos O el 60% de su duración
+            # (lo que sea mayor). Así, un inicio de 3 segundos que se descarta
+            # no infla las estadísticas. Documentado en docs/SOUNDDS-ESTADO.md.
+            MINIMO_SEGUNDOS = 60
+            filas = _db("SELECT h.cancion_id AS cid, h.segundos AS seg, h.cuando "
+                        "FROM historial h WHERE h.usuario_id=? "
+                        "ORDER BY h.rowid DESC LIMIT 400", (u["id"],))
+            por_cancion = {}
+            for f in filas:
+                cid = f["cid"]
+                d = por_cancion.setdefault(cid, {"veces": 0, "segundos": 0.0,
+                                                 "ultima": f["cuando"]})
+                d["veces"] += 1
+                d["segundos"] += f["seg"] or 0
+            # canciones para el detalle
+            canciones = {c["id"]: c for c in _db("SELECT * FROM canciones")}
+            recientes, mas_escuchadas = [], []
+            vistos = set()
+            for f in filas:
+                if f["cid"] in vistos:
+                    continue
+                vistos.add(f["cid"])
+                c = canciones.get(f["cid"])
+                if not c:
+                    continue
+                recientes.append(dict(c, cuando=f["cuando"], seg=f["seg"]))
+                if len(recientes) >= 30:
+                    break
+            for cid, d in sorted(por_cancion.items(),
+                                 key=lambda kv: -kv[1]["segundos"]):
+                c = canciones.get(cid)
+                if not c:
+                    continue
+                mas_escuchadas.append(dict(c, veces=d["veces"],
+                                           segundos=round(d["segundos"], 1),
+                                           ultima=d["ultima"]))
+                if len(mas_escuchadas) >= 20:
+                    break
+            self._json({"recientes": recientes, "mas_escuchadas": mas_escuchadas})
+            return
+
+        if ruta == "/api/azar":
+            # Cola aleatoria con canciones que ESTA cuenta ya ha escuchado.
+            filas = _db("SELECT cancion_id AS cid, COUNT(*) AS veces, "
+                        "SUM(segundos) AS seg FROM historial WHERE usuario_id=? "
+                        "GROUP BY cancion_id ORDER BY veces DESC LIMIT 60",
+                        (u["id"],))
+            ids = [f["cid"] for f in filas]
+            if not ids:
+                self._json({"ok": False, "error": "todavía no has escuchado nada"})
+                return
+            import random as _rnd
+            _rnd.shuffle(ids)
+            canciones = []
+            for cid in ids[:30]:
+                filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+                if filas:
+                    canciones.append(filas[0])
+            self._json({"ok": True, "canciones": canciones})
+            return
+
+        # ---- ranking externo (Fase 7): Deezer, verificado sin clave ----
+        if ruta == "/api/top10":
+            try:
+                self._json({"ok": True,
+                            "resultados": fuentes.top10(limite=10)})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+            return
+
+        # ---- importar listas (Fase 3): metadatos, nunca audio ----
+        if ruta == "/api/importar":
+            # Un enlace de lista de Deezer (verificado), un texto pegado con
+            # una canción por línea o un M3U. Devuelve las canciones TAL CUAL
+            # vienen, con su origen: la identificación con nuestras fuentes es
+            # un paso aparte que hace el cliente.
+            origen = (cuerpo.get("origen") or "").strip()
+            datos = (cuerpo.get("datos") or "").strip()
+            if not origen or not datos:
+                self._json({"ok": False, "error": "falta el origen o los datos"}, 400)
+                return
+            try:
+                canciones = fuentes.importar_lista(origen, datos)
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:150]})
+                return
+            self._json({"ok": True, "canciones": canciones,
+                        "total": len(canciones)})
+            return
+
         if ruta == "/api/biblioteca-ficha":
             # La biblioteca central: fichas compartidas. Los datos personales
             # (favoritos, historial, listas) NO viajan aquí.
