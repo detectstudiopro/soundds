@@ -126,6 +126,36 @@ a:focus-visible, [tabindex]:focus-visible {
 .tarjeta-progreso span { display: block; height: 100%; background: var(--acento); }
 .inicio-todas { margin-top: 14px; }
 
+/* ===== LISTAS ===== */
+.lista-nueva { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 16px; }
+.lista-nueva input[type="text"] {
+  background: var(--tarjeta); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 11px;
+  padding: 13px 14px; font-size: 16px; font-family: inherit; width: 100%;
+  min-height: var(--tactil);
+}
+.lista-nueva button.primario {
+  background: var(--acento); color: #04241d; border: 0; border-radius: 11px;
+  padding: 13px; font-size: 15px; font-weight: 700; font-family: inherit;
+  min-height: var(--tactil); cursor: pointer;
+}
+.lista-fila { min-height: 56px; }
+.lista-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.lista-cab h3 { margin: 0; font-size: 17px; flex: 1; min-width: 120px; }
+.lista-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.mini.peligro { color: var(--peligro); border-color: rgba(255,77,106,.4); }
+.tarjeta-quitar {
+  position: absolute; bottom: 6px; right: 6px; z-index: 2;
+  width: 40px; height: 40px; display: grid; place-items: center;
+  background: rgba(11,11,18,.8); color: var(--texto-suave);
+  border: 1px solid var(--borde); border-radius: 50%;
+  font-size: 14px; cursor: pointer; min-height: 40px;
+}
+.tarjeta-quitar:active { background: var(--peligro); color: #fff; }
+.caja-elegir { max-width: 460px; }
+.elegir-cuerpo { padding: 12px 16px 20px; overflow: auto; }
+.elegir-fila .mini { min-height: 44px; min-width: 44px; }
+
 /* ===== TARJETAS DE RESULTADO DE BÚSQUEDA ===== */
 /* Los resultados de internet no están en la biblioteca: se distinguen por un
  * filete y por el nombre de la fuente bajo el artista. */

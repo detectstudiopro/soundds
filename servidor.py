@@ -972,6 +972,109 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True, "cancion": filas[0]})
             return
 
+        # ------------------------------------------------------- listas (Fase D)
+        if ruta == "/api/listas":
+            if self.command == "GET":
+                # Las mías y las familiares. Las privadas de otro, ni se ven.
+                listas = _db("SELECT * FROM listas WHERE usuario_id=? OR compartida=1 "
+                             "ORDER BY cuando DESC LIMIT 100", (u["id"],))
+                self._json({"listas": listas})
+                return
+            nombre = (cuerpo.get("nombre") or "").strip()
+            if not nombre or len(nombre) > 60:
+                self._json({"ok": False, "error": "ponle un nombre (hasta 60 letras)"}, 400)
+                return
+            lid = "l_" + secrets.token_hex(6)
+            _db("INSERT INTO listas VALUES (?,?,?,?,?)",
+                (lid, u["id"], nombre[:60],
+                 1 if cuerpo.get("compartida") else 0,
+                 time.strftime("%Y-%m-%d %H:%M:%S")))
+            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+            self._json({"ok": True, "lista": filas[0]})
+            return
+
+        if ruta == "/api/lista":
+            lid = (parse_qs(urlparse(self.path).query).get("id") or [""])[0]
+            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+            if not filas or (filas[0]["usuario_id"] != u["id"] and not filas[0]["compartida"]):
+                self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            canciones = _db("SELECT c.* FROM canciones c JOIN lista_canciones lc "
+                            "ON lc.cancion_id = c.id WHERE lc.lista_id=? "
+                            "ORDER BY lc.orden, lc.rowid", (lid,))
+            self._json({"ok": True, "lista": filas[0], "canciones": canciones})
+            return
+
+        if ruta == "/api/lista-anadir":
+            # Añadir a una lista guarda una REFERENCIA a la ficha: no copia la
+            # canción en la biblioteca y no descarga nada.
+            lid = cuerpo.get("lista")
+            cid = cuerpo.get("cancion")
+            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+            if not filas or (filas[0]["usuario_id"] != u["id"] and not filas[0]["compartida"]):
+                self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            if not _db("SELECT id FROM canciones WHERE id=?", (cid,)):
+                self._json({"ok": False, "error": "canción desconocida"}, 404)
+                return
+            if _db("SELECT 1 FROM lista_canciones WHERE lista_id=? AND cancion_id=?",
+                   (lid, cid)):
+                self._json({"ok": True, "yaEstaba": True})
+                return
+            orden = _db("SELECT MAX(orden) AS m FROM lista_canciones WHERE lista_id=?",
+                        (lid,))[0]["m"] or 0
+            _db("INSERT INTO lista_canciones VALUES (?,?,?)", (lid, cid, orden + 1))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/lista-quitar":
+            lid, cid = cuerpo.get("lista"), cuerpo.get("cancion")
+            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+            if not filas or (filas[0]["usuario_id"] != u["id"] and not filas[0]["compartida"]):
+                self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            _db("DELETE FROM lista_canciones WHERE lista_id=? AND cancion_id=?",
+                (lid, cid))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/lista-renombrar":
+            lid = cuerpo.get("lista")
+            nombre = (cuerpo.get("nombre") or "").strip()
+            if not nombre or len(nombre) > 60:
+                self._json({"ok": False, "error": "ponle un nombre"}, 400)
+                return
+            if not _db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?", (lid, u["id"])):
+                self._json({"ok": False, "error": "solo el dueño renombra su lista"}, 403)
+                return
+            _db("UPDATE listas SET nombre=? WHERE id=?", (nombre[:60], lid))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/lista-orden":
+            lid, canciones = cuerpo.get("lista"), cuerpo.get("canciones") or []
+            if not isinstance(canciones, list) or len(canciones) > 500:
+                self._json({"ok": False, "error": "orden no válido"}, 400)
+                return
+            if not _db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?", (lid, u["id"])):
+                self._json({"ok": False, "error": "solo el dueño reordena su lista"}, 403)
+                return
+            for i, cid in enumerate(canciones):
+                _db("UPDATE lista_canciones SET orden=? WHERE lista_id=? AND cancion_id=?",
+                    (i, lid, cid))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/lista-borrar":
+            lid = cuerpo.get("lista")
+            if not _db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?", (lid, u["id"])):
+                self._json({"ok": False, "error": "solo el dueño borra su lista"}, 403)
+                return
+            _db("DELETE FROM listas WHERE id=?", (lid,))
+            _db("DELETE FROM lista_canciones WHERE lista_id=?", (lid,))
+            self._json({"ok": True})
+            return
+
         if ruta == "/api/biblioteca-ficha":
             # La biblioteca central: fichas compartidas. Los datos personales
             # (favoritos, historial, listas) NO viajan aquí.

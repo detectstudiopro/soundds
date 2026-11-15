@@ -3,6 +3,24 @@
 SoundDS es una app independiente: no comparte usuarios, base de datos, sesiones
 ni configuración con SkateDS. Este registro es solo de SoundDS.
 
+## 0.9.0 — listas privadas y familiares
+
+- **Listas sobre las fichas de la biblioteca**: las tablas ya existían, ahora
+  tienen API e interfaz. `/api/listas`, `/api/lista`, `/api/lista-anadir`,
+  `/api/lista-quitar`, `/api/lista-orden`, `/api/lista-renombrar`,
+  `/api/lista-borrar`.
+- **Privadas y familiares**: las tuyas solo las ves tú; las familiares las ve
+  y las completa quien quiera (colaborativas), pero solo el dueño las borra,
+  las renombra o las reordena.
+- **Añadir a una lista NO descarga el audio ni copia la canción**: guarda una
+  referencia. Quitar una canción de una lista NO borra su ficha; borrar una
+  lista NO borra las canciones de la biblioteca.
+- **Interfaz**: pestaña «Listas», crear con interruptor «Lista familiar»,
+  abrir lista, quitar canción con la ✕ de la tarjeta y elegir canciones de la
+  biblioteca en una ventana (que también cierra con Escape y clic fuera).
+- **Pruebas**: 55/55 (nuevas: privacidad entre cuentas, familiares
+  colaborativas, orden, validaciones, y que añadir/quitar no toca el audio).
+
 ## 0.8.0 — motor musical: buscar, oír al momento y biblioteca de referencias
 
 **La regla de oro de esta versión: BUSCAR · REPRODUCIR · GUARDAR ·

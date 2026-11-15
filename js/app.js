@@ -100,6 +100,140 @@ function entrar() {
   pintarTodo();
 }
 
+/* ================= LISTAS (privadas y familiares) =================
+ * Una lista guarda REFERENCIAS a las fichas de la biblioteca: nunca copia la
+ * canción ni descarga audio. */
+let listaAbierta = null;      // id de la lista que se está viendo
+
+async function pintarListas() {
+  const caja = $('listas-caja');
+  let r;
+  try { r = await api('/api/listas'); } catch (e) { return; }
+  if (listaAbierta) { await abrirLista(listaAbierta); return; }
+  if (!r.listas.length) {
+    caja.innerHTML = `<div class="vacio">${t('listas.vacia')}</div>`;
+    $('lista-detalle').hidden = true;
+    return;
+  }
+  caja.innerHTML = r.listas.map(l => {
+    const mia = l.usuario_id === (usuario && usuario.usuario ? usuario.usuario : '-');
+    return `<div class="fila lista-fila" data-lista="${l.id}">
+      <div class="fila-info">
+        <div class="fila-tit">${esc(l.nombre)}</div>
+        <div class="fila-sub">${l.compartida ? t('listas.fam') : t('listas.privada')}${mia ? ' · ' + t('perfil.rol').slice(0,0) : ''}</div>
+      </div>
+      <span class="fila-play">›</span>
+    </div>`;
+  }).join('');
+  caja.querySelectorAll('[data-lista]').forEach(el => {
+    el.onclick = () => abrirLista(el.dataset.lista);
+  });
+}
+
+async function abrirLista(id) {
+  listaAbierta = id;
+  const caja = $('lista-detalle');
+  let r;
+  try { r = await api('/api/lista?id=' + encodeURIComponent(id)); }
+  catch (e) { listaAbierta = null; return; }
+  const l = r.lista;
+  const canciones = r.canciones || [];
+  $('listas-caja').hidden = true;
+  caja.hidden = false;
+  caja.innerHTML = `
+    <div class="lista-cab">
+      <button class="mini" id="lista-volver">‹ ${t('comun.volver')}</button>
+      <h3>${esc(l.nombre)}</h3>
+      <span class="suave">${canciones.length} ${t('listas.canciones')} · ${l.compartida ? t('listas.fam') : t('listas.privada')}</span>
+    </div>
+    <div class="lista-acciones">
+      <button class="mini" id="lista-anadir">+ ${t('listas.anadirCanciones')}</button>
+      <button class="mini" id="lista-renombrar">${t('listas.renombrar')}</button>
+      <button class="mini peligro" id="lista-borrar">${t('listas.borrar')}</button>
+    </div>
+    <div class="rejilla" id="lista-canciones">
+      ${canciones.length ? canciones.map(c => tarjetaListaHTML(c)).join('')
+                         : `<div class="vacio">${t('listas.sinCanciones')}</div>`}
+    </div>`;
+  $('lista-volver').onclick = () => { listaAbierta = null; caja.hidden = true;
+    $('listas-caja').hidden = false; pintarListas(); };
+  $('lista-anadir').onclick = () => elegirCanciones(id);
+  $('lista-borrar').onclick = async () => {
+    await api('/api/lista-borrar', { lista: id }).catch(() => {});
+    aviso(t('listas.borrada'));
+    listaAbierta = null; caja.hidden = true; $('listas-caja').hidden = false;
+    pintarListas();
+  };
+  $('lista-renombrar').onclick = async () => {
+    const nombre = window.prompt(t('listas.phNombre'), l.nombre);
+    if (!nombre || !nombre.trim()) return;
+    await api('/api/lista-renombrar', { lista: id, nombre: nombre.trim() }).catch(() => {});
+    aviso(t('est.guardado'));
+    listaAbierta = id;
+    abrirLista(id);
+  };
+  caja.querySelectorAll('[data-quitar]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      await api('/api/lista-quitar', { lista: id, cancion: b.dataset.quitar }).catch(() => {});
+      aviso(t('listas.quitada'));
+      abrirLista(id);
+    };
+  });
+  enlazar($('lista-canciones'));
+}
+
+function tarjetaListaHTML(c) {
+  const i = biblioteca.findIndex(x => x.id === c.id);
+  return `<div class="tarjeta" data-i="${i}">
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="tarjeta-cuerpo">
+      <div class="tarjeta-tit">${esc(c.titulo)}</div>
+      <div class="tarjeta-sub">${esc(c.artista)}</div>
+    </div>
+    <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
+  </div>`;
+}
+
+/* Modal para elegir canciones de la biblioteca (o de los resultados). */
+async function elegirCanciones(idLista) {
+  if (!biblioteca.length) await cargarBiblioteca();
+  const caja = $('elegir-cuerpo');
+  $('elegir').hidden = false;
+  caja.innerHTML = biblioteca.map(c => `
+    <div class="fila elegir-fila" data-cancion="${c.id}">
+      <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+      <div class="fila-info">
+        <div class="fila-tit">${esc(c.titulo)}</div>
+        <div class="fila-sub">${esc(c.artista)}</div>
+      </div>
+      <button class="mini" data-anadir="${c.id}">+</button>
+    </div>`).join('');
+  caja.querySelectorAll('[data-anadir]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      await api('/api/lista-anadir', { lista: idLista, cancion: b.dataset.anadir })
+        .catch(() => {});
+      aviso(t('listas.anadida'));
+      abrirLista(idLista);
+      $('elegir').hidden = true;
+    };
+  });
+  $('elegir-cerrar').onclick = () => { $('elegir').hidden = true; };
+}
+
+$('form-lista').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const nombre = $('lista-nombre').value.trim();
+  if (!nombre) return;
+  await api('/api/listas', { nombre, compartida: $('lista-compartida').checked })
+    .catch(() => {});
+  $('lista-nombre').value = '';
+  $('lista-compartida').checked = false;
+  aviso(t('listas.creada'));
+  pintarListas();
+};
+
 /* ================= BIBLIOTECA ================= */
 async function cargarBiblioteca() {
   const r = await api('/api/biblioteca');
@@ -173,7 +307,7 @@ async function pintarInicio() {
 
 function pintarTodo() {
   Promise.all([cargarBiblioteca(), cargarHistorial()])
-    .then(() => { pintarInicio(); pintarBiblioteca(); pintarFavoritos(); });
+    .then(() => { pintarInicio(); pintarBiblioteca(); pintarFavoritos(); pintarListas(); });
 }
 
 function tarjetaHTML(c, i) {
@@ -530,11 +664,14 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, m => ({'&
 
 /* ================= VISTAS ================= */
 function irA(v) {
+  if (v === 'listas') { listaAbierta = null; $('lista-detalle').hidden = true;
+    $('listas-caja').hidden = false; }
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.dataset.vista === v));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('activo', b.dataset.ir === v));
   $('tit-vista').textContent =
     v === 'inicio' ? t('nav.inicio') : v === 'buscar' ? t('nav.buscar')
-    : v === 'biblioteca' ? t('nav.biblio') : v === 'favoritos' ? t('nav.fav') : 'SoundDS';
+    : v === 'biblioteca' ? t('nav.biblio') : v === 'favoritos' ? t('nav.fav')
+    : v === 'listas' ? t('nav.listas') : 'SoundDS';
 }
 
 /* ================= EVENTOS ================= */
@@ -698,7 +835,7 @@ $('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
  * en el móvil no estorba. */
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin']) {
+  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir']) {
     const el = $(id);
     if (el && !el.hidden) { el.hidden = true; return; }
   }
@@ -706,7 +843,7 @@ document.addEventListener('keydown', (ev) => {
 
 /* Tocar fuera de la caja también cierra, como en el resto de ventanas. */
 [['ayuda', 'ayuda-cerrar'], ['admin', 'admin-cerrar'],
- ['modal-clave', 'mc-cerrar'], ['config', 'config-cerrar']]
+ ['modal-clave', 'mc-cerrar'], ['config', 'config-cerrar'], ['elegir', 'elegir-cerrar']]
   .forEach(([capa]) => {
     const el = $(capa);
     el.addEventListener('click', (ev) => {

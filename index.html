@@ -125,6 +125,24 @@
       <div id="biblioteca-lista"></div>
     </section>
 
+    <section class="vista" data-vista="listas">
+      <p class="vista-sub" data-i18n="listas.sub">Vuestras listas</p>
+      <p class="ayuda" data-i18n="ayuda.listas">Las listas guardan canciones de la biblioteca, nunca el audio. Tus listas son solo tuyas; las familiares las ve y las completa todo el que quiera.</p>
+
+      <form id="form-lista" class="lista-nueva">
+        <input type="text" id="lista-nombre" data-i18n-ph="listas.phNombre" placeholder="Nombre de la lista" maxlength="60" required>
+        <label class="interruptor" for="lista-compartida">
+          <input type="checkbox" id="lista-compartida">
+          <span class="interruptor-caja" aria-hidden="true"></span>
+          <span data-i18n="listas.familiar">Lista familiar</span>
+        </label>
+        <button class="primario" id="lista-crear" data-i18n="listas.crear">Crear</button>
+      </form>
+
+      <div id="listas-caja" class="listas-caja"></div>
+      <div id="lista-detalle" hidden></div>
+    </section>
+
     <section class="vista" data-vista="favoritos">
       <p class="vista-sub" data-i18n="fav.sub">Tus canciones guardadas</p>
       <p class="ayuda" data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</p>
@@ -152,6 +170,7 @@
     <button class="nav-btn activo" data-ir="inicio"><span class="nav-ico">⌂</span><span data-i18n="nav.inicio">Inicio</span></button>
     <button class="nav-btn" data-ir="buscar"><span class="nav-ico">⌕</span><span data-i18n="nav.buscar">Buscar</span></button>
     <button class="nav-btn" data-ir="biblioteca"><span class="nav-ico">♬</span><span data-i18n="nav.biblio">Biblioteca</span></button>
+    <button class="nav-btn" data-ir="listas"><span class="nav-ico">≡</span><span data-i18n="nav.listas">Listas</span></button>
     <button class="nav-btn" data-ir="favoritos"><span class="nav-ico">♥</span><span data-i18n="nav.fav">Favoritos</span></button>
   </nav>
 
@@ -346,6 +365,20 @@
         <p class="acceso-error" id="error-clave" hidden></p>
         <button class="primario" data-i18n="admin.guardar">Guardar</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ ELEGIR CANCIONES PARA UNA LISTA ============ -->
+  <div id="elegir" class="capa" hidden>
+    <div class="caja-admin caja-elegir">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="listas.anadirCanciones">Añadir canciones</h2>
+          <p class="ayuda" data-i18n="ayuda.anadirCanciones">Se guarda la referencia a la canción: no se descarga nada.</p>
+        </div>
+        <button class="cerrar" id="elegir-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="elegir-cuerpo" id="elegir-cuerpo"></div>
     </div>
   </div>
 

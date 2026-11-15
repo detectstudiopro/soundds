@@ -780,6 +780,90 @@ class PruebasServidor(unittest.TestCase):
         estado, _ = c.get("/api/audio-remoto?url=https://127.0.0.1/x.mp3")
         self.assertEqual(estado, 403)
 
+# ------------------------------------------------------------- listas
+    def test_listas_privadas_y_familiares(self):
+        nomA, cA = self.usuario_nuevo()
+        cA.entrar(nomA, "clave-inicial-1")
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        # A crea una privada y una familiar
+        _, l1 = cA.post("/api/listas", {"nombre": "Mía privada"})
+        _, l2 = cA.post("/api/listas", {"nombre": "Para todos", "compartida": True})
+        lidA, lidB = l1["lista"]["id"], l2["lista"]["id"]
+        # B solo ve las familiares, no las privadas de A
+        estado, js = cB.get("/api/listas")
+        self.assertEqual([x["nombre"] for x in js["listas"]], ["Para todos"])
+        estado, js = cA.get("/api/listas")
+        self.assertEqual(len(js["listas"]), 2)
+        # la privada de A no se puede leer desde B
+        self.assertEqual(cB.get("/api/lista?id=" + lidA)[0], 404)
+
+    def test_anadir_a_lista_no_descarga_ni_copia(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        _, l = c.post("/api/listas", {"nombre": "Cocina"})
+        lid = l["lista"]["id"]
+        estado, js = c.post("/api/lista-anadir", {"lista": lid, "cancion": "t1"})
+        self.assertEqual(estado, 200, js)
+        estado, js = c.get("/api/lista?id=" + lid)
+        self.assertEqual([x["id"] for x in js["canciones"]], ["t1"])
+        # no hay audio nuevo en disco
+        ruta_musica = self.srv.ruta_datos("musica")
+        self.assertEqual(sorted(os.listdir(ruta_musica)) if os.path.isdir(ruta_musica) else [], [])
+        # repetir la misma canción no la duplica
+        c.post("/api/lista-anadir", {"lista": lid, "cancion": "t1"})
+        estado, js = c.get("/api/lista?id=" + lid)
+        self.assertEqual(len(js["canciones"]), 1)
+        # quitar de la lista NO borra la ficha de la biblioteca
+        c.post("/api/lista-quitar", {"lista": lid, "cancion": "t1"})
+        estado, js = c.get("/api/lista?id=" + lid)
+        self.assertEqual(js["canciones"], [])
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertIn("t1", [x["id"] for x in canciones])
+
+    def test_lista_permisos(self):
+        nomA, cA = self.usuario_nuevo()
+        cA.entrar(nomA, "clave-inicial-1")
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        _, l = cA.post("/api/listas", {"nombre": "Solo mía"})
+        lid = l["lista"]["id"]
+        # otro no puede tocar una lista privada
+        self.assertEqual(cB.post("/api/lista-anadir", {"lista": lid, "cancion": "t1"})[0], 404)
+        self.assertEqual(cB.post("/api/lista-quitar", {"lista": lid, "cancion": "t1"})[0], 404)
+        self.assertEqual(cB.post("/api/lista-borrar", {"lista": lid})[0], 403)
+        self.assertEqual(cB.post("/api/lista-renombrar", {"lista": lid, "nombre": "x"})[0], 403)
+        # en una familiar sí puede añadir (colaborativa), pero no borrarla
+        _, l2 = cA.post("/api/listas", {"nombre": "Familiar", "compartida": True})
+        lid2 = l2["lista"]["id"]
+        estado, js = cB.post("/api/lista-anadir", {"lista": lid2, "cancion": "t2"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(cB.post("/api/lista-borrar", {"lista": lid2})[0], 403)
+        # el dueño sí la borra
+        estado, js = cA.post("/api/lista-borrar", {"lista": lid2})
+        self.assertEqual(estado, 200, js)
+        estado, js = cA.get("/api/lista?id=" + lid2)
+        self.assertEqual(estado, 404)
+
+    def test_lista_orden_y_validaciones(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        _, l = c.post("/api/listas", {"nombre": "Orden"})
+        lid = l["lista"]["id"]
+        c.post("/api/lista-anadir", {"lista": lid, "cancion": "t1"})
+        c.post("/api/lista-anadir", {"lista": lid, "cancion": "t2"})
+        c.post("/api/lista-anadir", {"lista": lid, "cancion": "t3"})
+        estado, js = c.get("/api/lista?id=" + lid)
+        self.assertEqual([x["id"] for x in js["canciones"]], ["t1", "t2", "t3"])
+        estado, js = c.post("/api/lista-orden", {"lista": lid, "canciones": ["t3", "t2", "t1"]})
+        self.assertEqual(estado, 200, js)
+        estado, js = c.get("/api/lista?id=" + lid)
+        self.assertEqual([x["id"] for x in js["canciones"]], ["t3", "t2", "t1"])
+        # nombre vacío
+        self.assertEqual(c.post("/api/listas", {"nombre": "  "})[0], 400)
+        # canción que no existe
+        self.assertEqual(c.post("/api/lista-anadir", {"lista": lid, "cancion": "no-existe"})[0], 404)
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)
