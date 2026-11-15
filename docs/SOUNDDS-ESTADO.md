@@ -10,7 +10,7 @@
 
 | | |
 |---|---|
-| **Versión local** | 0.8.0 (`version.txt`) |
+| **Versión local** | 0.15.0 (`version.txt`) |
 | **Repositorio** | propio (`git` en `soundds/`), `datos/` nunca versionado |
 | **Estado** | arrancado en `http://127.0.0.1:8901` para desarrollo |
 | **Coste generado** | 0 € (todas las fuentes son gratuitas y sin clave) |
@@ -115,13 +115,13 @@ lugar de fingir que suena.
 
 | Fase | Qué falta | Estado |
 |---|---|---|
-| **D — Listas** | listas privadas y familiares sobre las fichas (las tablas `listas`/`lista_canciones` ya existen; falta API e interfaz) | **siguiente** |
-| **D — Descargas offline** | botón «Usar en modo offline», apartado Descargas, espacio ocupado, reproducción sin red, borrado que no toca la biblioteca | pendiente |
+| **D — Listas** | ~~listas privadas y familiares~~ **HECHO** (API + interfaz, 55/56→57/57) | ✅ 0.9.0 |
+| **D — Descargas offline** | ~~botón «Usar en modo offline», apartado Descargas, espacio, borrado~~ **HECHO** (IndexedDB propia, verificado con 3,7 MB de canción real) | ✅ 0.15.0 |
 | **D — Ficha de canción** | pantalla de detalle con metadatos, fuentes y acciones | pendiente |
-| **B — Biblioteca** | editar metadatos de una ficha desde la interfaz, volver a resolver cuando la referencia caduca | parcial |
+| **B — Biblioteca** | editar metadatos de una ficha desde la interfaz, volver a resolver cuando la referencia caduca | parcial (Admin ya puede editar/borrar canciones subidas) |
 | **C — Reproductor** | volumen, cola editable desde la interfaz | parcial |
-| **Admin** | editar correo/rol de una cuenta, restablecer su clave desde el panel, eliminar cuenta | pendiente |
-| **E — Letras** | pantalla para pegar o subir el `.lrc` de una canción | pendiente |
+| **Admin** | ~~editar correo/rol, restablecer clave, eliminar cuenta~~ **HECHO** | ✅ 0.15.0 |
+| **E — Letras** | ~~pantalla para pegar la letra~~ **HECHO** (ventana «Poner la letra» con LRC) | ✅ 0.15.0 |
 | **E — Estabilización** | pruebas físicas en iPhone/Android, instalación PWA, incidencias §6 (contexto de audio al bloquear) y §7 (AirPlay) | pendiente |
 | **Despliegue** | OuiHeberg: **sin desplegar nada sin autorización expresa** | preparando |
 
@@ -130,7 +130,7 @@ lugar de fingir que suena.
 ## 6. Pruebas y cómo se comprueba
 
 ```
-python3 tests/test_servidor.py          # 51 pruebas, ~15 s, sin red
+python3 tests/test_servidor.py          # 57 pruebas, ~20 s, sin red
 node --input-type=module --check < js/app.js   # sintaxis de módulo
 ```
 
@@ -166,5 +166,5 @@ prueba verificable. Lo que esté solo simulado se dice.
 | 15/11 | El reproductor tapaba la esquina inferior (barra de navegación + safe-area) | **corregido** |
 | 15/11 | Una subida rechazada sin leer su cuerpo desincronizaba la conexión HTTP | **corregido** |
 | 15/11 | Documentación de LibraryDS desactualizada (producción) | anotada, no modificada |
-| 15/11 | El servidor de desarrollo lo mata el sistema de tanto en tanto | se reinicia; sin pérdida de datos (SQLite) |
+| 15/11 | El servidor de desarrollo lo mata el sistema de tanto en tanto | se reinicia; sin pérdida de datos (SQLite). Para producción hace falta un supervisor (systemd / panel de OuiHeberg), anotado como pendiente |
 | — | Incidencias §6 (contexto de audio al bloquear la pantalla) y §7 (AirPlay) | **sin investigar** |
