@@ -29,13 +29,31 @@ from functools import partial
 from urllib.parse import urlparse, parse_qs
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATOS = os.path.join(BASE, "datos")
+# SOUNDDS_DATOS permite apuntar a otro directorio de datos: lo usa la suite de
+# pruebas para no tocar los datos reales de casa. Si no se pone, es el de
+# siempre (soundds/datos).
+DATOS = os.environ.get("SOUNDDS_DATOS") or os.path.join(BASE, "datos")
 RUTA_USUARIOS = os.path.join(DATOS, "usuarios.json")
 RUTA_RECUP = os.path.join(DATOS, "recuperaciones.json")
 RUTA_SMTP = os.path.join(DATOS, "smtp.json")
 RUTA_CONFIG = os.path.join(DATOS, "config.json")
 RUTA_LETRAS = os.path.join(DATOS, "letras")
 RUTA_VERSION = os.path.join(BASE, "version.txt")
+
+
+def ruta_protegida(ruta):
+    """¿Esta ruta toca datos que nunca se sirven por HTTP?
+
+    Se comprueba TAL CUAL y también DESCODIFICADA: `/datos%2Fusuarios.json`
+    no empieza por /datos/ pero, una vez decodificada, sí lo es, y el
+    servidor de ficheros estático acabaría sirviendo las credenciales."""
+    from urllib.parse import unquote
+    for forma in (ruta, unquote(ruta)):
+        if forma.startswith("/datos/") or forma == "/datos":
+            return True
+        if os.path.basename(forma) in NUNCA_SERVIR:
+            return True
+    return False
 
 
 def version():
@@ -474,7 +492,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if ruta.startswith("/api/"):
             self._api(ruta, {})
             return
-        if ruta.startswith("/datos/") or os.path.basename(ruta) in NUNCA_SERVIR:
+        if ruta_protegida(ruta):
             self._json({"error": "no disponible"}, 403)
             return
         return super().do_GET()
@@ -530,8 +548,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         if ruta == "/api/registrar":
+            # El registro es público: el rol llega en el cuerpo de la petición,
+            # así que NO se respeta. Si se respetara, cualquiera podría pedir
+            # {"rol": "admin"} y crearse una cuenta de administrador. Solo el
+            # panel de Admin puede dar ese rol.
             nuevo, err = crear_usuario(cuerpo.get("usuario"), cuerpo.get("clave"),
-                                       cuerpo.get("email"), cuerpo.get("rol", "familiar"))
+                                       cuerpo.get("email"), "familiar")
             if err:
                 self._json({"ok": False, "error": err}, 400)
                 return
