@@ -1,14 +1,18 @@
 /* SoundDS — acceso, registro, recuperación y panel de administración. */
 
 /* ============ PANTALLA DE ACCESO ============ */
+/* Ocupa toda la pantalla incluida la zona del notch y del indicador de
+ * inicio (viewport-fit=cover en el HTML: si no se añade el relleno, el
+ * formulario queda debajo de la barra de estado del iPhone). */
 .acceso {
   position: fixed; inset: 0; z-index: 100;
-  display: grid; place-items: center;
+  display: flex; align-items: center; justify-content: center;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
   background: radial-gradient(circle at 50% 0%, #16305a 0%, var(--fondo) 62%);
-  padding: 22px;
+  padding: calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
 }
 .acceso[hidden] { display: none; }
-.acceso-caja { width: 100%; max-width: 380px; }
+.acceso-caja { width: 100%; max-width: 380px; margin: auto; }
 .acceso-logo { display: block; margin: 0 auto 14px; border-radius: 20px; }
 .acceso-tit { text-align: center; font-size: 25px; font-weight: 800; margin: 0 0 24px; letter-spacing: -.4px; }
 
@@ -17,13 +21,18 @@
 .acceso-form input, .acceso-form select {
   background: var(--tarjeta); color: var(--texto);
   border: 1px solid var(--borde); border-radius: 11px;
-  padding: 12px 14px; font-size: 15px; font-family: inherit; width: 100%;
+  padding: 13px 14px; font-size: 16px; font-family: inherit; width: 100%;
+  min-height: var(--tactil);
+  touch-action: manipulation;
 }
 .acceso-form input:focus, .acceso-form select:focus { outline: none; border-color: var(--acento); }
 .acceso-clave { position: relative; }
 .acceso-clave button {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-  background: none; border: 0; padding: 8px; cursor: pointer; opacity: .6;
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; padding: 0; cursor: pointer; opacity: .6;
+  width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center; font-size: 19px;
+  touch-action: manipulation;
 }
 .acceso-error {
   background: rgba(255,77,106,.12); border: 1px solid rgba(255,77,106,.4);
@@ -40,14 +49,27 @@
 .acceso-form button.primario:active { transform: scale(.98); }
 
 .acceso-pie { margin-top: 20px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
-.enlace { background: none; border: 0; color: var(--texto-suave); font-family: inherit; font-size: 13px; padding: 8px; cursor: pointer; text-decoration: underline; }
+.enlace {
+  background: none; border: 0; color: var(--texto-suave); font-family: inherit;
+  font-size: 13.5px; padding: 11px 8px; cursor: pointer; text-decoration: underline;
+  min-height: var(--tactil); display: inline-flex; align-items: center; justify-content: center;
+  touch-action: manipulation;
+}
 .enlace:active { color: var(--acento); }
 
 /* ============ CABECERA ============ */
+/* Se queda pegada arriba al hacer scroll y respeta el notch: sin el relleno
+ * de safe-area, el título y los botones quedan debajo de la barra de estado
+ * cuando la app está instalada (viewport-fit=cover). */
 #cabecera {
+  position: sticky; top: 0; z-index: 15;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 18px 8px; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 18px 10px; gap: 8px;
+  background: rgba(11,11,18,.9);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--borde);
 }
+#vistas { padding-top: 2px; }
 #cabecera .vista-tit { margin: 0; font-size: 21px; }
 .cabecera-acciones { display: flex; align-items: center; gap: 4px; }
 .icono {
@@ -58,17 +80,20 @@
 .icono[hidden] { display: none; }
 #sel-idioma {
   background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
-  border-radius: 8px; padding: 6px 8px; font-size: 12.5px; font-family: inherit; font-weight: 700;
+  border-radius: 10px; padding: 8px 10px; font-size: 14px; font-family: inherit; font-weight: 700;
+  min-height: var(--tactil); touch-action: manipulation;
 }
 
 /* ============ TOGGLE ICONOS / LISTA ============ */
 .vistas-toggle { display: flex; gap: 6px; margin: 6px 0 14px; }
 .toggle {
   background: var(--tarjeta); color: var(--texto-suave); border: 1px solid var(--borde);
-  border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 650;
-  font-family: inherit; cursor: pointer;
+  border-radius: 999px; padding: 11px 16px; font-size: 13px; font-weight: 650;
+  font-family: inherit; cursor: pointer; min-height: var(--tactil);
+  display: inline-flex; align-items: center; touch-action: manipulation;
 }
 .toggle.activo { background: var(--acento); color: #04241d; border-color: var(--acento); }
+.toggle:active { border-color: var(--acento); }
 .lista .tarjeta { display: none; }
 .rejilla.lista .tarjeta { display: block; }
 
@@ -76,14 +101,24 @@
 .capa {
   position: fixed; inset: 0; z-index: 90;
   background: rgba(4,4,10,.72); backdrop-filter: blur(3px);
-  display: grid; place-items: center; padding: 16px;
+  display: grid; place-items: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 .capa[hidden] { display: none; }
 .caja-admin {
-  width: 100%; max-width: 560px; max-height: 86vh; overflow: auto;
+  width: 100%; max-width: 560px; max-height: 86vh; max-height: 86dvh; overflow: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--fondo-alto); border: 1px solid var(--borde);
   border-radius: var(--radio);
 }
+/* La tabla de usuarios no cabe en un móvil: se desplaza en horizontal dentro
+ * de su propia caja en lugar de romper el panel. */
+.tabla-scroll {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  margin: 0 -2px; padding: 0 2px;
+}
+.admin-tabla { min-width: 420px; }
 .caja-cab {
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px;
@@ -95,10 +130,12 @@
 .admin-pestanas { display: flex; gap: 2px; padding: 10px 12px 0; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
 .admin-pestanas button {
   background: none; border: 0; color: var(--texto-suave); font-family: inherit;
-  font-size: 13px; font-weight: 650; padding: 9px 13px; cursor: pointer;
-  border-bottom: 2px solid transparent;
+  font-size: 13px; font-weight: 650; padding: 12px 13px; cursor: pointer;
+  min-height: var(--tactil);
+  border-bottom: 2px solid transparent; touch-action: manipulation;
 }
 .admin-pestanas button.activo { color: var(--acento); border-bottom-color: var(--acento); }
+.admin-pestanas button:active { color: var(--texto); }
 .admin-pan { display: none; padding: 16px; }
 .admin-pan.activo { display: block; }
 
@@ -106,21 +143,30 @@
 .admin-form label { font-size: 12.5px; color: var(--texto-suave); font-weight: 600; }
 .admin-form input, .admin-form select {
   background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
-  border-radius: 10px; padding: 11px 13px; font-size: 14.5px; font-family: inherit;
+  border-radius: 10px; padding: 12px 13px; font-size: 16px; font-family: inherit;
+  min-height: var(--tactil); touch-action: manipulation;
 }
 .admin-form button.primario, .admin-form button.ancho {
   margin-top: 10px; background: var(--acento); color: #04241d; border: 0;
-  border-radius: 10px; padding: 12px; font-size: 14.5px; font-weight: 700;
-  font-family: inherit; cursor: pointer;
+  border-radius: 10px; padding: 13px 12px; font-size: 15px; font-weight: 700;
+  font-family: inherit; cursor: pointer; min-height: var(--tactil);
+  touch-action: manipulation;
 }
 .admin-form button.ancho { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); }
+.admin-form button:active { filter: brightness(1.12); }
 
 .admin-fila-form { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
 .admin-fila-form input, .admin-fila-form select {
   background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
-  border-radius: 9px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; flex: 1; min-width: 110px;
+  border-radius: 9px; padding: 11px 12px; font-size: 16px; font-family: inherit;
+  flex: 1; min-width: 130px; min-height: var(--tactil);
+  touch-action: manipulation;
 }
-.admin-fila-form button { background: var(--acento); color: #04241d; border: 0; border-radius: 9px; padding: 9px 15px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.admin-fila-form button {
+  background: var(--acento); color: #04241d; border: 0; border-radius: 9px;
+  padding: 11px 18px; font-weight: 700; font-family: inherit; cursor: pointer;
+  min-height: var(--tactil); flex: 1; touch-action: manipulation;
+}
 
 .admin-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
 .admin-tabla th { text-align: left; color: var(--texto-suave); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; padding: 8px 6px; border-bottom: 1px solid var(--borde); }
@@ -129,8 +175,36 @@
 .etiqueta { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
 .etiqueta.activo { background: rgba(31,214,176,.16); color: var(--acento); }
 .etiqueta.bloqueado { background: rgba(255,77,106,.16); color: #ff8fa3; }
-.mini { background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto-suave); border-radius: 7px; padding: 4px 9px; font-size: 11.5px; font-family: inherit; cursor: pointer; }
+.mini {
+  background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto-suave);
+  border-radius: 8px; padding: 10px 12px; font-size: 12.5px; font-weight: 650;
+  font-family: inherit; cursor: pointer; min-height: 40px;
+  touch-action: manipulation;
+}
 .mini:active { border-color: var(--acento); color: var(--acento); }
+
+/* Interruptor de "buscar letras en internet": con la casilla nativa de
+ * 13 px no hay quien acierte con el dedo, así que se dibuja un interruptor
+ * grande y la casilla real se mantiene (invisible) para el lector de pantalla. */
+.interruptor {
+  display: flex; align-items: center; gap: 12px;
+  min-height: var(--tactil); cursor: pointer;
+  font-size: 14px; font-weight: 650; color: var(--texto);
+}
+.interruptor input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.interruptor-caja {
+  position: relative; flex: none; width: 54px; height: 34px;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 999px;
+  transition: background .18s, border-color .18s;
+}
+.interruptor-caja::after {
+  content: ''; position: absolute; top: 4px; left: 4px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--texto-suave); transition: transform .18s, background .18s;
+}
+.interruptor input:checked + .interruptor-caja { background: rgba(31,214,176,.22); border-color: var(--acento); }
+.interruptor input:checked + .interruptor-caja::after { transform: translateX(20px); background: var(--acento); }
+.interruptor input:focus-visible + .interruptor-caja { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 /* ============ PERFIL ============ */
 .panel { background: var(--tarjeta); border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 9px; }
@@ -142,6 +216,7 @@
   border: 1px solid var(--borde); border-radius: 11px;
   padding: 13px; font-size: 14.5px; font-weight: 650;
   font-family: inherit; cursor: pointer; text-align: center;
+  min-height: var(--tactil); touch-action: manipulation;
 }
 .ancho:active { border-color: var(--acento); color: var(--acento); }
 
@@ -176,8 +251,9 @@
 .cerrar {
   display: inline-flex; align-items: center; gap: 7px; flex: none;
   background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto);
-  border-radius: 999px; padding: 10px 16px;
-  font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer;
+  border-radius: 999px; padding: 11px 17px;
+  font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
+  min-height: var(--tactil); touch-action: manipulation;
 }
 .cerrar:active { background: var(--acento); color: #04241d; border-color: var(--acento); }
 .cerrar { font-size: 15px; }
@@ -216,6 +292,20 @@
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* ============ NÚMERO DE VERSIÓN ============ */
+.version-fila {
+  font-size: 13px; color: var(--texto-suave);
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px; padding: 11px 14px; margin: 0 0 12px;
+}
+.version-fila b {
+  color: var(--acento); font-weight: 750; letter-spacing: .4px;
+}
+.version-pie {
+  text-align: center; margin-top: 24px; padding-top: 14px;
+  border-top: 1px solid var(--borde); opacity: .8;
+}
+
 /* ============ VISTA DE ESCUCHA ============ */
 .abrir { cursor: pointer; }
 
@@ -224,6 +314,9 @@
   width: 100%; max-width: 560px; height: 100%; max-height: 100dvh;
   background: var(--fondo-alto); border: 0; border-radius: 0;
   display: flex; flex-direction: column; overflow: hidden;
+  /* Pantalla completa sobre el notch y sobre el indicador de inicio. */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .esc-modos {
@@ -232,9 +325,11 @@
 }
 .esc-modos button {
   flex: 1; background: var(--tarjeta); border: 1px solid var(--borde);
-  color: var(--texto-suave); border-radius: 999px; padding: 9px 6px;
+  color: var(--texto-suave); border-radius: 999px; padding: 12px 6px;
   font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+  min-height: var(--tactil); touch-action: manipulation;
 }
+.esc-modos button:active { border-color: var(--acento); color: var(--texto); }
 .esc-modos button.activo {
   background: var(--acento); color: #04241d; border-color: var(--acento);
 }
@@ -253,10 +348,11 @@
 #esc-caratula {
   width: min(74vw, 320px); aspect-ratio: 1; border-radius: 24px;
   box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  cursor: pointer;
 }
 #esc-canvas {
   width: 100%; height: auto; background: rgba(0,0,0,.3);
-  border-radius: 18px;
+  border-radius: 18px; cursor: pointer;
 }
 
 .esc-controles {
@@ -268,12 +364,47 @@
 /* ---- letra ---- */
 .letra {
   max-height: 52vh; overflow: auto; padding: 4px 2px 14px;
-  scroll-behavior: smooth;
+  scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
 }
+/* Cada línea es un botón que salta a su punto de la canción: 40 px de alto
+ * como mínimo para que el dedo acierta sin ampliar la pantalla. */
 .letra p {
-  margin: 0 0 13px; font-size: 17px; line-height: 1.5;
+  margin: 0 0 8px; font-size: 17px; line-height: 1.45;
+  min-height: 40px; padding: 6px 4px;
+  display: flex; align-items: center;
   color: var(--texto-suave); transition: color .18s, font-size .18s;
+  touch-action: manipulation;
 }
 .letra p.on { color: var(--acento); font-weight: 750; font-size: 19.5px; }
 .letra p.pasada { opacity: .38; }
 .letra .vacio { text-align: center; padding: 30px 10px; }
+
+/* ============ MÓVIL: PANTALLAS ESTRECHAS Y APARTADAS ============ */
+/* Móviles pequeños (iPhone SE, Android compactos): menos relleno, letra más
+ * pequeña para que quepa más música en pantalla. */
+@media (max-width: 360px) {
+  #vistas { padding: 0 12px; }
+  .vista-tit { font-size: 23px; }
+  .rejilla { gap: 9px; }
+  .letra p { font-size: 15.5px; min-height: 36px; }
+  .letra p.on { font-size: 17.5px; }
+  .esc-controles { gap: 18px; }
+}
+
+/* Móvil en horizontal (poca altura): la carátula manda la altura, no el
+ * ancho, y la letra se queda con un tercio de la pantalla. */
+@media (max-height: 480px) {
+  #esc-caratula { width: auto; height: 38dvh; }
+  .letra { max-height: 32vh; }
+  .esc-modos { padding: 8px 12px; }
+  .esc-panel { padding: 10px 14px; gap: 8px; }
+  .esc-ayuda { display: none; }
+}
+
+/* Solo donde hay ratón: los efectos de puntero no tienen sentido en móvil. */
+@media (hover: hover) {
+  .tarjeta:hover { background: #22223a; }
+  .fila:hover { background: var(--fondo-alto); }
+  .icono:hover { background: var(--tarjeta); opacity: 1; }
+  .toggle:hover { border-color: var(--acento); color: var(--texto); }
+}

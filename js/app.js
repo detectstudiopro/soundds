@@ -79,6 +79,11 @@ function entrar() {
   $('btn-admin').hidden = usuario.rol !== 'admin';
   $('perfil-nombre').textContent = usuario.usuario;
   $('perfil-rol').textContent = usuario.rol === 'admin' ? 'Administrador' : 'Familiar (PRO)';
+  /* El número de versión viene del servidor (version.txt): así no pueden
+   * discrepar lo que ve el usuario y lo que responde la API. */
+  const v = usuario.version || '';
+  if ($('sistema-version')) $('sistema-version').textContent = v ? 'SoundDS ' + v : '—';
+  if ($('ayuda-version')) $('ayuda-version').textContent = v ? 'SoundDS ' + v : 'SoundDS';
   pintarTodo();
 }
 
@@ -709,6 +714,24 @@ $('esc-barra').onclick = (ev) => {
 };
 document.querySelectorAll('.esc-modos button').forEach(b => {
   b.onclick = () => cambiarModoEscucha(b.dataset.modo);
+});
+
+/* Las pestañas se quedan, pero también se cambia tocando la carátula o el
+ * ecualizador: hace falta menos precisión y se descubre solo. */
+const ORDEN_MODO = ['caratula', 'ecualizador', 'karaoke'];
+function siguienteModoEscucha() {
+  const i = ORDEN_MODO.indexOf(escModo);
+  cambiarModoEscucha(ORDEN_MODO[(i + 1) % ORDEN_MODO.length]);
+}
+$('esc-caratula').onclick = siguienteModoEscucha;
+$('esc-canvas').onclick = siguienteModoEscucha;
+
+/* En el karaoke, tocar una línea lleva la canción justo a ese punto. */
+$('esc-letra').addEventListener('click', (ev) => {
+  const p = ev.target.closest('p');
+  if (!p || !letraLineas) return;
+  const i = [...$('esc-letra').children].indexOf(p);
+  if (i >= 0 && letraLineas[i]) player.seekTo(letraLineas[i].t);
 });
 
 /* El contexto de audio puede quedar suspendido tras bloquear la pantalla:

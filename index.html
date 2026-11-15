@@ -66,14 +66,14 @@
     <h1 class="acceso-tit" data-i18n="recordar.titulo">Recuperar acceso</h1>
     <form id="form-recordar" class="acceso-form">
       <label data-i18n="registro.correo">Correo</label>
-      <input type="email" id="rec-correo" required>
+      <input type="email" id="rec-correo" autocomplete="email" required>
       <p class="acceso-error" id="error-recordar" hidden></p>
       <button type="submit" class="primario" data-i18n="recordar.enviar">Enviar código</button>
     </form>
     <form id="form-restablecer" class="acceso-form" hidden>
       <input type="email" id="res-usuario" autocomplete="username" class="solo-a11y">
       <label data-i18n="recordar.codigo">Código recibido</label>
-      <input type="text" id="res-codigo" inputmode="numeric" required>
+      <input type="text" id="res-codigo" inputmode="numeric" autocomplete="one-time-code" required>
       <label data-i18n="recordar.nueva">Contraseña nueva</label>
       <input type="password" id="res-clave" autocomplete="new-password" required>
       <p class="acceso-error" id="error-restablecer" hidden></p>
@@ -203,10 +203,12 @@
           <button class="primario" data-i18n="admin.anadir">Añadir</button>
         </form>
         <p class="ayuda" data-i18n="ayuda.nuAyuda">El correo es opcional, pero sin él esa persona no podrá recuperar su contraseña sola.</p>
+        <div class="tabla-scroll">
         <table class="admin-tabla"><thead><tr>
           <th data-i18n="admin.thUsuario">Usuario</th><th data-i18n="admin.thCorreo">Correo</th>
           <th data-i18n="admin.thRol">Rol</th><th data-i18n="admin.thEstado">Estado</th><th></th>
         </tr></thead><tbody id="admin-usuarios"></tbody></table>
+        </div>
         <p class="ayuda" data-i18n="ayuda.tablaAyuda">Bloquear no borra la cuenta: solo impide entrar. Un administrador no se puede bloquear a sí mismo.</p>
       </section>
 
@@ -245,10 +247,12 @@
 
       <section class="admin-pan" data-pan="sistema">
         <div class="admin-form">
+          <p class="version-fila"><span data-i18n="admin.version">Versión</span>: <b id="sistema-version">—</b></p>
           <p class="suave" data-i18n="admin.sistemaAyuda">SoundDS mantiene sus datos separados de SkateDS.</p>
           <p class="ayuda" data-i18n="ayuda.sistema">Ninguna de estas acciones borra tu música ni tus favoritos.</p>
           <label class="interruptor" for="admin-letras">
             <input type="checkbox" id="admin-letras">
+            <span class="interruptor-caja" aria-hidden="true"></span>
             <span data-i18n="admin.letrasInternet">Buscar letras en internet</span>
           </label>
           <p class="ayuda" data-i18n="ayuda.letrasInternet">Si una canción no tiene letra, se busca una vez por su título, artista y duración en lrclib.net (servicio libre y gratuito) y se guarda en el equipo. No viaja el nombre de ningún usuario ni su correo. Desactívalo si prefieres que nada salga de casa.</p>
@@ -288,6 +292,7 @@
         <p data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</p>
         <h3 data-i18n="ayuda.bIdioma">Idioma</h3>
         <p data-i18n="ayuda.bIdiomaTxt">Cambia la interfaz entre Español y Català. La elección se guarda en tu cuenta.</p>
+        <p class="ayuda version-pie" id="ayuda-version">SoundDS</p>
       </div>
     </div>
   </div>

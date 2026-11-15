@@ -15,18 +15,48 @@
   --borde: rgba(255,255,255,.08);
   --radio: 16px;
   --nav-alto: 62px;
-  --player-alto: 76px;
+  --player-alto: 84px;   /* 44 px de botones + barra de 16 px + márgenes */
+  --tactil: 44px;        /* tamaño mínimo de todo lo que se toca */
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+/* --- ajustes específicos de móvil ---
+ * text-size-adjust: evita que iOS gire el texto al rotar la pantalla.
+ * overscroll-behavior: sin "tirar para refrescar" del navegador, que en una
+ * app instalada se confunde con el gesto de cerrar.
+ * touch-action: manipulation: mata el retardo de 300 ms y el zoom de doble
+ * toque sin impedir el scroll ni el zoom de pinza (accesibilidad intacta). */
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+}
 html, body {
   margin: 0; padding: 0;
   background: var(--fondo);
   color: var(--texto);
   font-family: var(--sans);
   overscroll-behavior-y: none;
+  touch-action: manipulation;
+}
+
+/* Los controles no se seleccionan con pulsación larga (en móvil eso es
+ * molestar); el texto sí sigue siendo seleccionable. */
+button, .nav-btn, .player-btn, .toggle, .mini, .cerrar, .icono, .enlace,
+.tarjeta, .fila, .esc-modos button, .admin-pestanas button {
+  user-select: none; -webkit-user-select: none;
+}
+.letra, .letra p, .ayuda, .ayuda-cuerpo p, .admin-tabla {
+  user-select: text; -webkit-user-select: text;
+}
+
+/* Anillo de foco visible: quien navega con teclado (o con VoiceOver por
+ * Bluetooth) necesita ver dónde está. */
+button:focus-visible, input:focus-visible, select:focus-visible,
+a:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 8px;
 }
 
 #app {
@@ -50,6 +80,7 @@ html, body {
 /* ===== REJILLA DE TARJETAS ===== */
 .rejilla { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .tarjeta {
+  position: relative;                     /* el corazón se coloca en la esquina */
   background: var(--tarjeta);
   border-radius: var(--radio);
   overflow: hidden;
@@ -62,13 +93,32 @@ html, body {
 .tarjeta-tit { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tarjeta-sub { color: var(--texto-suave); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Corazón de favorito en la esquina de la carátula. Antes no tenía estilo:
+ * salía como un botón gris del sistema de 24×22 px, imposible de acertar
+ * con el dedo. Ahora mide 44 px, que es el mínimo táctil. */
+.tarjeta-fav {
+  position: absolute; top: 6px; right: 6px; z-index: 2;
+  width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center;
+  background: rgba(11,11,18,.75); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 50%;
+  font-size: 17px; line-height: 1; cursor: pointer; opacity: .92;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  touch-action: manipulation;
+}
+.tarjeta-fav.on { color: var(--peligro); border-color: rgba(255,77,106,.55); opacity: 1; }
+.tarjeta-fav:active { transform: scale(.88); }
+
 /* ===== BUSCADOR ===== */
 .buscador { margin: 14px 0 18px; }
 #campo-buscar {
   width: 100%; padding: 13px 16px;
   background: var(--tarjeta); color: var(--texto);
   border: 1px solid var(--borde); border-radius: 12px;
-  font-size: 15px; font-family: inherit;
+  /* 16 px es el mínimo que pide iOS para no hacer zoom al enfocar: con menos
+   * la pantalla da un salto y no vuelve a su sitio. */
+  font-size: 16px; font-family: inherit;
+  touch-action: manipulation;
 }
 #campo-buscar:focus { outline: none; border-color: var(--acento); }
 
@@ -79,10 +129,23 @@ html, body {
 .fila-tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-sub { color: var(--texto-suave); font-size: 12.5px; margin-top: 1px; }
 .fila-play { color: var(--acento); font-size: 20px; }
+/* Corazón de la lista compacta: mismo trato que el de las tarjetas. */
+.fila-fav {
+  flex: none; width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center;
+  background: none; border: 0; color: var(--texto-suave);
+  font-size: 17px; cursor: pointer; touch-action: manipulation;
+}
+.fila-fav.on { color: var(--peligro); }
+.fila-fav:active { transform: scale(.88); }
 
 /* ===== REPRODUCTOR PERSISTENTE ===== */
 .player {
-  position: fixed; left: 0; right: 0; bottom: var(--nav-alto);
+  /* Se apila JUSTO encima de la barra de navegación, que ya reserva su
+   * hueco para el indicador de inicio del iPhone: si no se suma aquí, el
+   * reproductor queda tapando la esquina inferior. */
+  position: fixed; left: 0; right: 0;
+  bottom: calc(var(--nav-alto) + env(safe-area-inset-bottom));
   max-width: 520px; margin: 0 auto;
   background: rgba(20,20,31,.96);
   backdrop-filter: blur(14px);
@@ -96,13 +159,17 @@ html, body {
 .player-artista { color: var(--texto-suave); font-size: 11.5px; margin-top: 1px; }
 .player-btn {
   background: none; border: 0; color: var(--texto);
-  font-size: 17px; padding: 6px 8px; cursor: pointer; opacity: .85;
+  /* 44 px de lado como mínimo: es lo que mide la yema de un dedo. */
+  min-width: var(--tactil); min-height: var(--tactil);
+  display: grid; place-items: center;
+  font-size: 19px; cursor: pointer; opacity: .85;
+  touch-action: manipulation;
 }
 .player-btn:active { opacity: .5; }
 .player-play {
   background: var(--acento); color: #04241d;
-  width: 38px; height: 38px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 15px; opacity: 1;
+  width: var(--tactil); height: var(--tactil); border-radius: 50%;
+  display: grid; place-items: center; font-size: 17px; opacity: 1;
 }
 .player-play:active { transform: scale(.92); }
 /* La línea se ve de 3 px pero el área de toque es de 16 px: con 3 px de
@@ -138,8 +205,10 @@ html, body {
   flex: 1; background: none; border: 0; color: var(--texto-suave);
   font-family: inherit; font-size: 10.5px; font-weight: 600;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  cursor: pointer;
+  cursor: pointer; min-width: var(--tactil);
+  touch-action: manipulation;
 }
+.nav-btn:active { color: var(--texto); }
 .nav-ico { font-size: 19px; line-height: 1; }
 .nav-btn.activo { color: var(--acento); }
 

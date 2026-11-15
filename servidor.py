@@ -35,6 +35,17 @@ RUTA_RECUP = os.path.join(DATOS, "recuperaciones.json")
 RUTA_SMTP = os.path.join(DATOS, "smtp.json")
 RUTA_CONFIG = os.path.join(DATOS, "config.json")
 RUTA_LETRAS = os.path.join(DATOS, "letras")
+RUTA_VERSION = os.path.join(BASE, "version.txt")
+
+
+def version():
+    """Número de versión de la app. Vive en version.txt para que lo lean
+    tanto el servidor como la interfaz, y no haya dos sitios que discrepen. """
+    try:
+        with open(RUTA_VERSION, encoding="utf-8") as f:
+            return f.read().strip() or "0.0.0"
+    except Exception:
+        return "0.0.0"
 
 SAL_ITER = 200_000           # mismas iteraciones que SkateDS
 TTL_SESION = 30 * 24 * 3600  # 30 días
@@ -396,7 +407,7 @@ def consumir_codigo(email):
 
 # ================================================================== SERVIDOR
 class Manejador(http.server.SimpleHTTPRequestHandler):
-    server_version = "SoundDS/0.2.0"
+    server_version = "SoundDS/" + version()
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
@@ -488,6 +499,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"conectado": bool(u),
                         "usuario": u["usuario"] if u else None,
                         "rol": u.get("rol") if u else None,
+                        "version": version(),
                         "pref": u.get("pref", {}) if u else {}})
             return
 
@@ -508,7 +520,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._cookie = ("soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
                             "Max-Age=%d" % (token, TTL_SESION))
             self._json({"ok": True, "usuario": cand["usuario"],
-                        "rol": cand.get("rol"), "pref": cand.get("pref", {})})
+                        "rol": cand.get("rol"), "pref": cand.get("pref", {}),
+                        "version": version()})
             return
 
         if ruta == "/api/salir":
