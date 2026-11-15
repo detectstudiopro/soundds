@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SoundDS - Laboratorio de Diagnóstico Audio</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #2a2f3a;
+      --text: #e6e8ec;
+      --muted: #8b92a2;
+      --accent: #3b82f6;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    h1 { font-size: 18px; margin: 0 0 4px 0; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .stat-label { font-size: 11px; color: var(--muted); display: block; }
+    .stat-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 13px; }
+    .badge-ok { color: var(--success); }
+    .badge-no { color: var(--danger); }
+    .badge-warn { color: var(--warn); }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    button {
+      background: #252a34;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1 1 auto;
+      min-width: 90px;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.warn { background: #3b2d16; border-color: #6b4e1d; color: #fbbf24; }
+    button.danger { background: #3b1818; border-color: #6b2222; color: #f87171; }
+    .track-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+    }
+    #log-box {
+      background: #090a0d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 260px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-line { margin-bottom: 4px; border-bottom: 1px solid #161920; padding-bottom: 3px; }
+    .log-hw { color: #38bdf8; font-weight: 600; }
+    .log-fsm { color: #34d399; }
+    .log-err { color: #f87171; }
+    .log-vis { color: #fbbf24; }
+  </style>
+</head>
+<body>
+
+  <h1>SoundDS · Laboratorio Móvil</h1>
+  <div class="subtitle">Diagnóstico aislado de FSM, MediaSession y bloqueo de pantalla</div>
+
+  <audio id="lab-audio" preload="metadata" playsinline></audio>
+
+  <div class="card">
+    <div class="card-title">Estado en Tiempo Real</div>
+    <div class="grid-2">
+      <div class="stat">
+        <span class="stat-label">Estado FSM</span>
+        <span id="st-fsm" class="stat-val">IDLE</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Intención</span>
+        <span id="st-intent" class="stat-val">WANT_PAUSE</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Operation ID / Pista</span>
+        <span id="st-op" class="stat-val">-</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">readyState / Tiempo</span>
+        <span id="st-dom" class="stat-val">0 · 0.0s</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">AudioSession API</span>
+        <span id="st-audiosession" class="stat-val">-</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">MediaSession API</span>
+        <span id="st-mediasession" class="stat-val">-</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Controles de Reproducción</div>
+    <div class="btn-group">
+      <button id="btn-prev">⏮ Anterior</button>
+      <button id="btn-play" class="primary">▶ Reproducir / Resume</button>
+      <button id="btn-pause">⏸ Pausa</button>
+      <button id="btn-next">⏭ Siguiente</button>
+    </div>
+    <div class="btn-group">
+      <button id="btn-near-end" class="warn">⏩ Ir a -5s del final (Test ENDED)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Pruebas de Estrés y Concurrencia</div>
+    <div class="btn-group">
+      <button id="btn-burst">⚡ Ráfaga A → B → C</button>
+      <button id="btn-pause-load">🛑 Pausa en LOADING</button>
+      <button id="btn-pause-resume">🔄 Pausa + Resume rápido</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Cola de Pistas (URLs Editables)</div>
+    <div class="track-row">
+      <input type="text" id="url-0" value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" />
+      <input type="text" id="url-1" value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" />
+      <input type="text" id="url-2" value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" />
+    </div>
+    <div class="btn-group">
+      <button id="btn-p0">Cargar Pista 1</button>
+      <button id="btn-p1">Cargar Pista 2</button>
+      <button id="btn-p2">Cargar Pista 3</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Registro Cronológico</span>
+      <div>
+        <button id="btn-copy" style="padding:4px 8px;font-size:11px;min-width:auto;">Copiar Log</button>
+        <button id="btn-clear" style="padding:4px 8px;font-size:11px;min-width:auto;">Limpiar</button>
+      </div>
+    </div>
+    <div id="log-box"></div>
+  </div>
+
+  <script type="module">
+    import { SoundDSPlayer, SoundDSState } from './SoundDSPlayer.js';
+
+    const audioEl = document.getElementById('lab-audio');
+    const logBox = document.getElementById('log-box');
+
+    const stFsm = document.getElementById('st-fsm');
+    const stIntent = document.getElementById('st-intent');
+    const stOp = document.getElementById('st-op');
+    const stDom = document.getElementById('st-dom');
+    const stAudioSession = document.getElementById('st-audiosession');
+    const stMediaSession = document.getElementById('st-mediasession');
+
+    let currentIndex = 0;
+    let isUiInitiatedAction = false;
+
+    function timestamp() {
+      const now = new Date();
+      return now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+    }
+
+    function addLog(msg, type = '') {
+      const line = document.createElement('div');
+      line.className = 'log-line ' + type;
+      line.textContent = `[${timestamp()}] ${msg}`;
+      logBox.appendChild(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function getTracks() {
+      return [
+        {
+          title: 'Pista Prueba 1 (SoundHelix)',
+          artist: 'Laboratorio SoundDS',
+          album: 'Test Suite v1',
+          audioUrl: document.getElementById('url-0').value.trim(),
+          coverUrl: 'https://picsum.photos/seed/soundds1/512/512.jpg'
+        },
+        {
+          title: 'Pista Prueba 2 (SoundHelix)',
+          artist: 'Laboratorio SoundDS',
+          album: 'Test Suite v1',
+          audioUrl: document.getElementById('url-1').value.trim(),
+          coverUrl: 'https://picsum.photos/seed/soundds2/512/512.jpg'
+        },
+        {
+          title: 'Pista Prueba 3 (SoundHelix)',
+          artist: 'Laboratorio SoundDS',
+          album: 'Test Suite v1',
+          audioUrl: document.getElementById('url-2').value.trim(),
+          coverUrl: 'https://picsum.photos/seed/soundds3/512/512.jpg'
+        }
+      ];
+    }
+
+    // Diagnóstico de soporte de APIs
+    const hasAudioSession = 'audioSession' in navigator;
+    stAudioSession.textContent = hasAudioSession ? `SÍ (${navigator.audioSession.type})` : 'NO';
+    stAudioSession.className = 'stat-val ' + (hasAudioSession ? 'badge-ok' : 'badge-warn');
+
+    const hasMediaSession = 'mediaSession' in navigator;
+    stMediaSession.textContent = hasMediaSession ? 'SÍ' : 'NO';
+    stMediaSession.className = 'stat-val ' + (hasMediaSession ? 'badge-ok' : 'badge-no');
+
+    const player = new SoundDSPlayer(audioEl, {
+      onStateChange: ({ prevState, state, intent, operationId }) => {
+        stFsm.textContent = state;
+        stIntent.textContent = intent;
+        const title = player.currentOperation?.identity?.track?.title || '-';
+        stOp.textContent = `#${operationId ?? '-'} · ${title.slice(0, 18)}`;
+        addLog(`FSM: ${prevState} → ${state} | Intent: ${intent} | Op: #${operationId}`, 'log-fsm');
+      },
+      onTrackEnded: (identity) => {
+        addLog(`ENDED confirmado para Op #${identity.id} ("${identity.track.title}"). Avanzando...`, 'log-fsm');
+        playIndex((currentIndex + 1) % 3, 'AUTO_NEXT');
+      },
+      onNext: () => {
+        addLog('[MediaSession HW] Orden NEXT recibida desde sistema/bloqueo', 'log-hw');
+        playIndex((currentIndex + 1) % 3, 'HW_NEXT');
+      },
+      onPrevious: () => {
+        addLog('[MediaSession HW] Orden PREVIOUS recibida desde sistema/bloqueo', 'log-hw');
+        playIndex((currentIndex - 1 + 3) % 3, 'HW_PREV');
+      },
+      onError: (err, identity) => {
+        addLog(`ERROR en Op #${identity?.id ?? '-'}: code=${err?.code} ${err?.message || ''}`, 'log-err');
+      }
+    });
+
+    // Instrumentación para distinguir llamadas UI vs órdenes internas de MediaSession (play/pause/seek)
+    const originalResume = player.resume.bind(player);
+    player.resume = async () => {
+      if (!isUiInitiatedAction) {
+        addLog('[MediaSession HW] Orden PLAY / RESUME recibida desde pantalla bloqueada o auriculares', 'log-hw');
+      }
+      return originalResume();
+    };
+
+    const originalPause = player.pause.bind(player);
+    player.pause = () => {
+      if (!isUiInitiatedAction) {
+        addLog('[MediaSession HW] Orden PAUSE recibida desde pantalla bloqueada o auriculares', 'log-hw');
+      }
+      return originalPause();
+    };
+
+    const originalSeekTo = player.seekTo.bind(player);
+    player.seekTo = (targetTime) => {
+      if (!isUiInitiatedAction) {
+        addLog(`[MediaSession HW] Orden SEEKTO (${Number(targetTime).toFixed(1)}s) desde sistema`, 'log-hw');
+      }
+      return originalSeekTo(targetTime);
+    };
+
+    function runAsUi(fn) {
+      isUiInitiatedAction = true;
+      try {
+        return fn();
+      } finally {
+        isUiInitiatedAction = false;
+      }
+    }
+
+    function playIndex(idx, origin = 'UI') {
+      currentIndex = idx;
+      const tracks = getTracks();
+      addLog(`[${origin}] Seleccionando pista ${idx + 1}: "${tracks[idx].title}"`);
+      return player.selectTrack(tracks[idx], { autoPlay: true });
+    }
+
+    // Actualización periódica de métricas DOM
+    setInterval(() => {
+      const cur = Number.isFinite(audioEl.currentTime) ? audioEl.currentTime.toFixed(1) : '0.0';
+      const dur = Number.isFinite(audioEl.duration) ? audioEl.duration.toFixed(1) : '0.0';
+      stDom.textContent = `rs:${audioEl.readyState} · ${cur}/${dur}s`;
+    }, 500);
+
+    // Registro de bloqueo/desbloqueo de pantalla y cambio de pestaña
+    document.addEventListener('visibilitychange', () => {
+      addLog(`VISIBILITY: document.visibilityState = "${document.visibilityState}"`, 'log-vis');
+    });
+
+    window.addEventListener('pagehide', () => {
+      addLog('LIFECYCLE: evento pagehide disparado', 'log-vis');
+    });
+
+    // Botones UI
+    document.getElementById('btn-play').addEventListener('click', () => {
+      runAsUi(() => {
+        if (player.state === SoundDSState.IDLE || player.state === SoundDSState.ENDED) {
+          playIndex(currentIndex, 'UI_PLAY');
+        } else {
+          addLog('[UI] Pulsado Resume');
+          player.resume();
+        }
+      });
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      runAsUi(() => {
+        addLog('[UI] Pulsado Pausa');
+        player.pause();
+      });
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      playIndex((currentIndex - 1 + 3) % 3, 'UI_PREV');
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      playIndex((currentIndex + 1) % 3, 'UI_NEXT');
+    });
+
+    document.getElementById('btn-near-end').addEventListener('click', () => {
+      runAsUi(() => {
+        if (!Number.isFinite(audioEl.duration) || audioEl.duration <= 6) {
+          addLog('[UI] Duración aún no disponible para saltar al final', 'log-err');
+          return;
+        }
+        const target = Math.max(0, audioEl.duration - 5);
+        addLog(`[UI] Saltando a ${target.toFixed(1)}s (-5s del final)`);
+        player.seekTo(target);
+      });
+    });
+
+    // Pruebas de concurrencia
+    document.getElementById('btn-burst').addEventListener('click', () => {
+      addLog('[TEST] Iniciando ráfaga A → B → C');
+      playIndex(0, 'BURST_1');
+      setTimeout(() => playIndex(1, 'BURST_2'), 40);
+      setTimeout(() => playIndex(2, 'BURST_3'), 80);
+    });
+
+    document.getElementById('btn-pause-load').addEventListener('click', () => {
+      addLog('[TEST] Selección + Pausa inmediata en LOADING');
+      playIndex(currentIndex, 'TEST_LOAD');
+      setTimeout(() => {
+        runAsUi(() => {
+          addLog('[TEST] Ejecutando pause() durante LOADING');
+          player.pause();
+        });
+      }, 30);
+    });
+
+    document.getElementById('btn-pause-resume').addEventListener('click', () => {
+      addLog('[TEST] Selección + Pausa + Resume en carga');
+      playIndex(currentIndex, 'TEST_PR');
+      setTimeout(() => {
+        runAsUi(() => {
+          addLog('[TEST] Ejecutando pause()');
+          player.pause();
+        });
+      }, 25);
+      setTimeout(() => {
+        runAsUi(() => {
+          addLog('[TEST] Ejecutando resume()');
+          player.resume();
+        });
+      }, 50);
+    });
+
+    document.getElementById('btn-p0').addEventListener('click', () => playIndex(0, 'UI_TRACK_1'));
+    document.getElementById('btn-p1').addEventListener('click', () => playIndex(1, 'UI_TRACK_2'));
+    document.getElementById('btn-p2').addEventListener('click', () => playIndex(2, 'UI_TRACK_3'));
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      logBox.innerHTML = '';
+    });
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(logBox.innerText);
+        addLog('[UI] Registro copiado al portapapeles');
+      } catch {
+        addLog('[UI] No se pudo copiar automáticamente; selecciona el texto manualmente', 'log-err');
+      }
+    });
+
+    addLog('Laboratorio inicializado. Listo para pruebas.');
+  </script>
+</body>
+</html>

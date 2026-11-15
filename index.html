@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SoundDS — vuestra música</title>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SoundDS">
+<link rel="stylesheet" href="css/soundds.css">
+<link rel="stylesheet" href="css/acceso.css">
+</head>
+<body>
+
+<!-- ============ PANTALLA DE ACCESO ============ -->
+<div id="acceso" class="acceso">
+  <div class="acceso-caja">
+    <img class="acceso-logo" src="img/icono-512.png" alt="SoundDS" width="76" height="76">
+    <h1 class="acceso-tit" data-i18n="acceso.titulo">SoundDS</h1>
+
+    <form id="form-entrar" class="acceso-form">
+      <label data-i18n="acceso.usuario">Usuario</label>
+      <input type="text" id="campo-usuario" autocomplete="username" required>
+      <label data-i18n="acceso.clave">Contraseña</label>
+      <div class="acceso-clave">
+        <input type="password" id="campo-clave" autocomplete="current-password" required>
+        <button type="button" id="ver-clave" aria-label="Mostrar contraseña">👁</button>
+      </div>
+      <p class="acceso-error" id="error-entrar" hidden></p>
+      <button type="submit" class="primario" data-i18n="acceso.entrar">Entrar</button>
+    </form>
+
+    <div class="acceso-pie">
+      <button class="enlace" id="ir-registro" data-i18n="acceso.crear">Crear cuenta familiar</button>
+      <button class="enlace" id="ir-recordar" data-i18n="acceso.olvido">Olvidé mi contraseña</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ REGISTRO ============ -->
+<div id="registro" class="acceso" hidden>
+  <div class="acceso-caja">
+    <img class="acceso-logo" src="img/icono-512.png" alt="" width="60" height="60">
+    <h1 class="acceso-tit" data-i18n="registro.titulo">Crear cuenta</h1>
+    <form id="form-registro" class="acceso-form">
+      <label data-i18n="acceso.usuario">Usuario</label>
+      <input type="text" id="reg-usuario" autocomplete="username" required>
+      <label data-i18n="registro.correo">Correo (para recuperar la clave)</label>
+      <input type="email" id="reg-correo" autocomplete="email" required>
+      <label data-i18n="acceso.clave">Contraseña</label>
+      <input type="password" id="reg-clave" autocomplete="new-password" required>
+      <p class="acceso-error" id="error-registro" hidden></p>
+      <button type="submit" class="primario" data-i18n="registro.crear">Crear cuenta</button>
+    </form>
+    <button class="enlace" id="reg-volver" data-i18n="comun.volver">Volver</button>
+  </div>
+</div>
+
+<!-- ============ RECORDAR CONTRASEÑA ============ -->
+<div id="recordar" class="acceso" hidden>
+  <div class="acceso-caja">
+    <h1 class="acceso-tit" data-i18n="recordar.titulo">Recuperar acceso</h1>
+    <form id="form-recordar" class="acceso-form">
+      <label data-i18n="registro.correo">Correo</label>
+      <input type="email" id="rec-correo" required>
+      <p class="acceso-error" id="error-recordar" hidden></p>
+      <button type="submit" class="primario" data-i18n="recordar.enviar">Enviar código</button>
+    </form>
+    <form id="form-restablecer" class="acceso-form" hidden>
+      <input type="email" id="res-usuario" autocomplete="username" class="solo-a11y">
+      <label data-i18n="recordar.codigo">Código recibido</label>
+      <input type="text" id="res-codigo" inputmode="numeric" required>
+      <label data-i18n="recordar.nueva">Contraseña nueva</label>
+      <input type="password" id="res-clave" autocomplete="new-password" required>
+      <p class="acceso-error" id="error-restablecer" hidden></p>
+      <button type="submit" class="primario" data-i18n="recordar.cambiar">Cambiar contraseña</button>
+    </form>
+    <button class="enlace" id="rec-volver" data-i18n="comun.volver">Volver</button>
+  </div>
+</div>
+
+<!-- ============ APLICACIÓN ============ -->
+<div id="app" hidden>
+
+  <header id="cabecera">
+    <h1 class="vista-tit" id="tit-vista">SoundDS</h1>
+    <div class="cabecera-acciones">
+      <select id="sel-idioma" data-i18n-title="ayuda.idioma" aria-label="Idioma">
+        <option value="es">ES</option>
+        <option value="ca">CA</option>
+      </select>
+      <button class="icono icono-grande" id="btn-ayuda" data-i18n-title="ayuda.abrir" aria-label="Ayuda">?</button>
+      <button class="icono icono-grande" id="btn-perfil" data-i18n-title="ayuda.perfil" aria-label="Configuración">⚙<span class="icono-txt" data-i18n="config.titulo">Configuración</span></button>
+      <button class="icono icono-grande" id="btn-admin" data-i18n-title="ayuda.config" aria-label="Admin" hidden>🛡<span class="icono-txt" data-i18n="admin.titulo">Admin</span></button>
+      <button class="icono" id="btn-salir" data-i18n-title="ayuda.salir" aria-label="Salir">⏏</button>
+    </div>
+  </header>
+
+  <main id="vistas">
+    <section class="vista activa" data-vista="inicio">
+      <p class="vista-sub" data-i18n="inicio.sub">Seguid escuchando</p>
+      <p class="ayuda" data-i18n="ayuda.inicio">Toca una canción para empezar. Se guarda por dónde ibas, así que puedes seguir en otro aparato.</p>
+      <div class="rejilla" id="rejilla-inicio"></div>
+    </section>
+
+    <section class="vista" data-vista="buscar">
+      <div class="buscador">
+        <input type="search" id="campo-buscar" data-i18n-ph="buscar.ph" placeholder="Canciones, artistas, álbumes…">
+      </div>
+      <p class="ayuda" data-i18n="ayuda.buscar">Escribe al menos dos letras. Busca por título, artista y álbum a la vez.</p>
+      <div id="resultados"></div>
+    </section>
+
+    <section class="vista" data-vista="biblioteca">
+      <div class="vistas-toggle">
+        <button class="toggle activo" data-modo="iconos" data-i18n-title="ayuda.vIconos" data-i18n="bib.iconos">Iconos</button>
+        <button class="toggle" data-modo="lista" data-i18n-title="ayuda.vLista" data-i18n="bib.lista">Lista</button>
+      </div>
+      <p class="ayuda" data-i18n="ayuda.biblioteca">Cambia entre carátulas grandes o una lista compacta. Tu elección se guarda para la próxima vez.</p>
+      <div id="biblioteca-lista"></div>
+    </section>
+
+    <section class="vista" data-vista="favoritos">
+      <p class="vista-sub" data-i18n="fav.sub">Tus canciones guardadas</p>
+      <p class="ayuda" data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</p>
+      <div id="favoritos-lista"></div>
+    </section>
+
+  </main>
+
+  <!-- ============ REPRODUCTOR ============ -->
+  <div id="player" class="player">
+    <div class="player-info">
+      <img class="player-caratula abrir" id="p-caratula" src="img/sin-caratula.svg" alt="" width="44" height="44" data-i18n-title="ayuda.abrirEscucha">
+      <div class="player-texto abrir" id="p-texto" data-i18n-title="ayuda.abrirEscucha">
+        <div class="player-titulo" id="p-titulo">—</div>
+        <div class="player-artista" id="p-artista">—</div>
+      </div>
+      <button class="player-btn" id="p-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior">⏮</button>
+      <button class="player-btn player-play" id="p-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
+      <button class="player-btn" id="p-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
+    </div>
+    <div class="player-barra" id="p-barra" data-i18n-title="ayuda.barra" role="slider" aria-label="Progreso"><div class="player-progreso" id="p-progreso"></div></div>
+  </div>
+
+  <nav id="nav">
+    <button class="nav-btn activo" data-ir="inicio"><span class="nav-ico">⌂</span><span data-i18n="nav.inicio">Inicio</span></button>
+    <button class="nav-btn" data-ir="buscar"><span class="nav-ico">⌕</span><span data-i18n="nav.buscar">Buscar</span></button>
+    <button class="nav-btn" data-ir="biblioteca"><span class="nav-ico">♬</span><span data-i18n="nav.biblio">Biblioteca</span></button>
+    <button class="nav-btn" data-ir="favoritos"><span class="nav-ico">♥</span><span data-i18n="nav.fav">Favoritos</span></button>
+  </nav>
+
+  <!-- ============ CONFIGURACIÓN (cuenta propia) ============ -->
+  <div id="config" class="capa" hidden>
+    <div class="caja-admin caja-config">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="config.titulo">Configuración</h2>
+          <p class="ayuda" data-i18n="ayuda.configPropia">Tu cuenta: contraseña, idioma y vista. Esto es solo tuyo; el panel de Admin es para quien administra la casa.</p>
+        </div>
+        <button class="cerrar" id="config-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="config-cuerpo">
+        <div class="panel">
+          <h2 id="perfil-nombre">—</h2>
+          <p class="suave" id="perfil-rol"></p>
+          <p class="ayuda" data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
+          <button class="ancho" id="perfil-clave" data-i18n-title="ayuda.cambiarClave" data-i18n="perfil.cambiarClave">Cambiar contraseña</button>
+          <button class="ancho" id="perfil-idioma" data-i18n-title="ayuda.idiomaPanel" data-i18n="perfil.idioma">Idioma: Español</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PANEL DE ADMINISTRACIÓN ============ -->
+  <div id="admin" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="admin.titulo">Configuración</h2>
+          <p class="ayuda" data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</p>
+        </div>
+        <button class="cerrar" id="admin-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+
+      <nav class="admin-pestanas">
+        <button class="activo" data-pan="usuarios" data-i18n-title="ayuda.tabUsuarios" data-i18n="admin.usuarios">Usuarios</button>
+        <button data-pan="correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
+        <button data-pan="visual" data-i18n-title="ayuda.tabVisual" data-i18n="admin.visual">Visual</button>
+        <button data-pan="sistema" data-i18n-title="ayuda.tabSistema" data-i18n="admin.sistema">Sistema</button>
+      </nav>
+
+      <section class="admin-pan activo" data-pan="usuarios">
+        <p class="ayuda" data-i18n="ayuda.usuarios">Crea cuentas, cambia su rol y bloquea a quien ya no deba entrar. La contraseña inicial la genera el servidor y se muestra una sola vez.</p>
+        <form id="form-nuevo-usuario" class="admin-fila-form">
+          <input type="text" id="nu-usuario" data-i18n-ph="admin.nuUsuario" data-i18n-title="ayuda.nuUsuario" placeholder="Usuario" required>
+          <input type="email" id="nu-correo" data-i18n-ph="admin.nuCorreo" data-i18n-title="ayuda.nuCorreo" placeholder="Correo">
+          <select id="nu-rol" data-i18n-title="ayuda.nuRol"><option value="familiar">familiar</option><option value="admin">admin</option></select>
+          <button class="primario" data-i18n="admin.anadir">Añadir</button>
+        </form>
+        <p class="ayuda" data-i18n="ayuda.nuAyuda">El correo es opcional, pero sin él esa persona no podrá recuperar su contraseña sola.</p>
+        <table class="admin-tabla"><thead><tr>
+          <th data-i18n="admin.thUsuario">Usuario</th><th data-i18n="admin.thCorreo">Correo</th>
+          <th data-i18n="admin.thRol">Rol</th><th data-i18n="admin.thEstado">Estado</th><th></th>
+        </tr></thead><tbody id="admin-usuarios"></tbody></table>
+        <p class="ayuda" data-i18n="ayuda.tablaAyuda">Bloquear no borra la cuenta: solo impide entrar. Un administrador no se puede bloquear a sí mismo.</p>
+      </section>
+
+      <section class="admin-pan" data-pan="correo">
+        <p class="ayuda" data-i18n="admin.correoAyuda">Servidor SMTP para enviar los códigos de recuperación.</p>
+        <form id="form-smtp" class="admin-form">
+          <label data-i18n="admin.smtpHost">Servidor</label>
+          <input type="text" id="smtp-host" data-i18n-title="ayuda.smtpHost" placeholder="smtp.ejemplo.com">
+          <p class="ayuda" data-i18n="ayuda.smtpHostAyuda">Dirección del servidor de correo, por ejemplo smtp.gmail.com.</p>
+          <label data-i18n="admin.smtpPuerto">Puerto</label>
+          <input type="number" id="smtp-puerto" value="587" data-i18n-title="ayuda.smtpPuerto">
+          <p class="ayuda" data-i18n="ayuda.smtpPuertoAyuda">587 es el habitual. 465 si el servidor cifra de forma directa.</p>
+          <label data-i18n="admin.smtpUsuario">Usuario</label>
+          <input type="text" id="smtp-usuario" data-i18n-title="ayuda.smtpUsuario" autocomplete="username">
+          <p class="ayuda" data-i18n="ayuda.smtpUsuarioAyuda">Cuenta de correo con la que se envían los mensajes.</p>
+          <label data-i18n="admin.smtpClave">Contraseña</label>
+          <input type="password" id="smtp-clave" data-i18n-title="ayuda.smtpClave" autocomplete="off">
+          <p class="ayuda" data-i18n="ayuda.smtpClaveAyuda">Se guarda solo en el servidor: nunca se muestra ni viaja al navegador.</p>
+          <button class="primario" data-i18n="admin.guardar">Guardar</button>
+        </form>
+        <p class="suave" id="smtp-estado"></p>
+      </section>
+
+      <section class="admin-pan" data-pan="visual">
+        <p class="ayuda" data-i18n="ayuda.visual">Valores con los que arranca cada cuenta nueva. Cada persona puede cambiarlos después desde su perfil.</p>
+        <div class="admin-form">
+          <label data-i18n="admin.idiomaDef">Idioma por defecto</label>
+          <select id="admin-idioma" data-i18n-title="ayuda.idiomaDef"><option value="es">Español</option><option value="ca">Català</option></select>
+          <p class="ayuda" data-i18n="ayuda.idiomaDefAyuda">Español o Català. No cambia cómo estén escritas las canciones.</p>
+          <label data-i18n="admin.vistaDef">Vista de biblioteca</label>
+          <select id="admin-vista" data-i18n-title="ayuda.vistaDef"><option value="iconos">Iconos</option><option value="lista">Lista</option></select>
+          <p class="ayuda" data-i18n="ayuda.vistaDefAyuda">Iconos: carátulas grandes. Lista: una fila por canción, mejor con mucha música.</p>
+          <button class="primario" data-i18n="admin.guardar">Guardar</button>
+        </div>
+      </section>
+
+      <section class="admin-pan" data-pan="sistema">
+        <div class="admin-form">
+          <p class="suave" data-i18n="admin.sistemaAyuda">SoundDS mantiene sus datos separados de SkateDS.</p>
+          <p class="ayuda" data-i18n="ayuda.sistema">Ninguna de estas acciones borra tu música ni tus favoritos.</p>
+          <label class="interruptor" for="admin-letras">
+            <input type="checkbox" id="admin-letras">
+            <span data-i18n="admin.letrasInternet">Buscar letras en internet</span>
+          </label>
+          <p class="ayuda" data-i18n="ayuda.letrasInternet">Si una canción no tiene letra, se busca una vez por su título, artista y duración en lrclib.net (servicio libre y gratuito) y se guarda en el equipo. No viaja el nombre de ningún usuario ni su correo. Desactívalo si prefieres que nada salga de casa.</p>
+          <button id="admin-resembrar" data-i18n-title="ayuda.resembrar" data-i18n="admin.resembrar">Recargar biblioteca de ejemplo</button>
+          <p class="ayuda" data-i18n="ayuda.resembrarAyuda">Vuelve a añadir los tres temas de prueba si faltan. No toca lo que hayas subido.</p>
+          <button id="admin-probar-correo" data-i18n-title="ayuda.probarCorreo" data-i18n="admin.probarCorreo">Enviar correo de prueba</button>
+          <p class="ayuda" data-i18n="ayuda.probarCorreoAyuda">Comprueba que el SMTP está bien escrito antes de que alguien necesite recuperar su contraseña.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ AYUDA ============ -->
+  <div id="ayuda" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="ayuda.titulo">Ayuda</h2>
+          <p class="ayuda" data-i18n="ayuda.intro">Qué hace cada cosa de SoundDS.</p>
+        </div>
+        <button class="cerrar" id="ayuda-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="ayuda-cuerpo">
+        <h3 data-i18n="nav.inicio">Inicio</h3>
+        <p data-i18n="ayuda.inicio">Toca una canción para empezar. Se guarda por dónde ibas, así que puedes seguir en otro aparato.</p>
+        <h3 data-i18n="nav.buscar">Buscar</h3>
+        <p data-i18n="ayuda.buscar">Escribe al menos dos letras. Busca por título, artista y álbum a la vez.</p>
+        <h3 data-i18n="nav.biblio">Biblioteca</h3>
+        <p data-i18n="ayuda.biblioteca">Cambia entre carátulas grandes o una lista compacta. Tu elección se guarda para la próxima vez.</p>
+        <h3 data-i18n="nav.fav">Favoritos</h3>
+        <p data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</p>
+        <h3 data-i18n="ayuda.bReproductor">Reproductor</h3>
+        <p data-i18n="ayuda.player">Toca la línea para saltar a otro punto de la canción. ⏮ y ⏭ cambian de tema. En el móvil también mandan los controles de la pantalla de bloqueo.</p>
+        <h3 data-i18n="ayuda.bPerfil">Tu cuenta</h3>
+        <p data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
+        <h3 data-i18n="admin.titulo">Configuración</h3>
+        <p data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</p>
+        <h3 data-i18n="ayuda.bIdioma">Idioma</h3>
+        <p data-i18n="ayuda.bIdiomaTxt">Cambia la interfaz entre Español y Català. La elección se guarda en tu cuenta.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL CAMBIO DE CONTRASEÑA ============ -->
+  <div id="modal-clave" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="perfil.cambiarClave">Cambiar contraseña</h2>
+          <p class="ayuda" data-i18n="ayuda.cambiarClave">Se pide la actual por seguridad. Al guardar, los demás aparatos tendrán que entrar de nuevo.</p>
+        </div>
+        <button class="cerrar" id="mc-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <form id="form-cambiar-clave" class="admin-form">
+        <input type="text" id="mc-usuario" autocomplete="username" class="solo-a11y">
+        <label data-i18n="perfil.claveActual">Contraseña actual</label><input type="password" id="mc-actual" autocomplete="current-password" required>
+        <label data-i18n="perfil.claveNueva">Contraseña nueva</label><input type="password" id="mc-nueva" autocomplete="new-password" required>
+        <p class="acceso-error" id="error-clave" hidden></p>
+        <button class="primario" data-i18n="admin.guardar">Guardar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ VISTA DE ESCUCHA ============ -->
+  <div id="escucha" class="capa capa-escucha" hidden>
+    <div class="caja-escucha">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 id="esc-titulo">—</h2>
+          <p class="ayuda" id="esc-artista"></p>
+        </div>
+        <button class="cerrar" id="esc-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+
+      <nav class="esc-modos">
+        <button class="activo" data-modo="caratula" data-i18n-title="ayuda.escCaratula" data-i18n="esc.caratula">Carátula</button>
+        <button data-modo="ecualizador" data-i18n-title="ayuda.escEcualizador" data-i18n="esc.ecualizador">Ecualizador</button>
+        <button data-modo="karaoke" data-i18n-title="ayuda.escKaraoke" data-i18n="esc.karaoke">Karaoke</button>
+      </nav>
+
+      <div class="esc-cuerpo">
+        <div class="esc-panel activo" data-modo="caratula">
+          <img id="esc-caratula" src="img/sin-caratula.svg" alt="">
+        </div>
+
+        <div class="esc-panel" data-modo="ecualizador">
+          <canvas id="esc-canvas" width="640" height="340"></canvas>
+          <p class="ayuda" data-i18n="ayuda.ecualizador">Las barras dibujan el sonido real de la pista que está sonando ahora: cambian con la música, no son una animación fija.</p>
+        </div>
+
+        <div class="esc-panel" data-modo="karaoke">
+          <div id="esc-letra" class="letra"><p class="ayuda" data-i18n="esc.cargando">Cargando letra…</p></div>
+          <p class="ayuda" id="esc-letra-nota"></p>
+        </div>
+      </div>
+
+      <div class="esc-controles">
+        <button class="player-btn" id="esc-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior">⏮</button>
+        <button class="player-btn player-play" id="esc-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
+        <button class="player-btn" id="esc-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
+      </div>
+      <div class="player-barra" id="esc-barra" data-i18n-title="ayuda.barra"><div class="player-progreso" id="esc-progreso"></div></div>
+      <p class="ayuda esc-ayuda" data-i18n="ayuda.escAyuda">Las pestañas cambian la vista, y también la cambias tocando la carátula o el ecualizador. En el karaoke, toca una línea para saltar justo a ese punto.</p>
+    </div>
+  </div>
+
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<div id="aviso" class="aviso" hidden></div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+/* SoundDS — identidad visual propia.
+ * Paleta: negro profundo con acento turquesa-eléctrico. Deliberadamente
+ * distinta de la de SkateDS (morado) para que SoundDS tenga identidad
+ * reconocible sin parecer una sección de otra app. */
+
+:root {
+  --fondo: #0b0b12;
+  --fondo-alto: #14141f;
+  --tarjeta: #1b1b28;
+  --texto: #f2f2f7;
+  --texto-suave: #9a9aae;
+  --acento: #1fd6b0;
+  --acento-osc: #12a789;
+  --peligro: #ff4d6a;
+  --borde: rgba(255,255,255,.08);
+  --radio: 16px;
+  --nav-alto: 62px;
+  --player-alto: 76px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--sans);
+  overscroll-behavior-y: none;
+}
+
+#app {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--nav-alto) + var(--player-alto) + env(safe-area-inset-bottom));
+  position: relative;
+}
+
+/* ===== VISTAS ===== */
+#vistas { padding: 0 18px; }
+.vista { display: none; }
+.vista.activa { display: block; animation: entrar .22s ease; }
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.vista-tit { font-size: 26px; font-weight: 800; margin: 20px 0 2px; letter-spacing: -.4px; }
+.vista-sub { color: var(--texto-suave); margin: 0 0 18px; font-size: 14px; }
+
+/* ===== REJILLA DE TARJETAS ===== */
+.rejilla { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.tarjeta {
+  background: var(--tarjeta);
+  border-radius: var(--radio);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .12s ease, background .12s ease;
+}
+.tarjeta:active { transform: scale(.97); }
+.tarjeta img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--fondo-alto); }
+.tarjeta-cuerpo { padding: 10px 12px 12px; }
+.tarjeta-tit { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tarjeta-sub { color: var(--texto-suave); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== BUSCADOR ===== */
+.buscador { margin: 14px 0 18px; }
+#campo-buscar {
+  width: 100%; padding: 13px 16px;
+  background: var(--tarjeta); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 12px;
+  font-size: 15px; font-family: inherit;
+}
+#campo-buscar:focus { outline: none; border-color: var(--acento); }
+
+.fila { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
+.fila:active { background: var(--fondo-alto); }
+.fila img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--fondo-alto); }
+.fila-info { flex: 1; min-width: 0; }
+.fila-tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila-sub { color: var(--texto-suave); font-size: 12.5px; margin-top: 1px; }
+.fila-play { color: var(--acento); font-size: 20px; }
+
+/* ===== REPRODUCTOR PERSISTENTE ===== */
+.player {
+  position: fixed; left: 0; right: 0; bottom: var(--nav-alto);
+  max-width: 520px; margin: 0 auto;
+  background: rgba(20,20,31,.96);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--borde);
+  z-index: 20;
+}
+.player-info { display: flex; align-items: center; gap: 8px; padding: 9px 12px 6px; }
+.player-caratula { border-radius: 8px; object-fit: cover; background: var(--fondo-alto); }
+.player-texto { flex: 1; min-width: 0; }
+.player-titulo { font-weight: 650; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-artista { color: var(--texto-suave); font-size: 11.5px; margin-top: 1px; }
+.player-btn {
+  background: none; border: 0; color: var(--texto);
+  font-size: 17px; padding: 6px 8px; cursor: pointer; opacity: .85;
+}
+.player-btn:active { opacity: .5; }
+.player-play {
+  background: var(--acento); color: #04241d;
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 15px; opacity: 1;
+}
+.player-play:active { transform: scale(.92); }
+/* La línea se ve de 3 px pero el área de toque es de 16 px: con 3 px de
+ * verdad no se puede buscar desde el móvil, y el dedo pierde el destino. */
+.player-barra {
+  position: relative; height: 16px; margin: 0 12px 3px;
+  display: flex; align-items: center; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.player-barra::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-50%); height: 3px;
+  background: rgba(255,255,255,.12); border-radius: 2px;
+}
+.player-progreso {
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  height: 3px; width: 0%; background: var(--acento);
+  border-radius: 2px; transition: width .18s linear; pointer-events: none;
+}
+
+/* ===== NAVEGACIÓN INFERIOR ===== */
+#nav {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  max-width: 520px; margin: 0 auto;
+  height: calc(var(--nav-alto) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(11,11,18,.97);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--borde);
+  display: flex; z-index: 21;
+}
+.nav-btn {
+  flex: 1; background: none; border: 0; color: var(--texto-suave);
+  font-family: inherit; font-size: 10.5px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  cursor: pointer;
+}
+.nav-ico { font-size: 19px; line-height: 1; }
+.nav-btn.activo { color: var(--acento); }
+
+.vacio { color: var(--texto-suave); text-align: center; padding: 40px 20px; font-size: 14px; }
