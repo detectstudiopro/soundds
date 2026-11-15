@@ -1,5 +1,27 @@
 # SoundDS — registro de cambios
 
+## 0.15.0 — gestión completa de cuentas, descargas offline y letra a mano
+
+- **Admin → Usuarios**: además de crear y bloquear, ahora se puede **editar**
+  correo y rol (con la protecciónde que nadie se quite a sí mismo el rol de
+  administrador), **generar una clave nueva** (se muestra una sola vez, y se
+  manda por correo si la cuenta lo tiene) y **borrar una cuenta**, que se
+  lleva sus favoritos, su historial, sus sesiones y sus listas pero **nunca**
+  la biblioteca central.
+- **Descargas offline** (`js/offline.js`, IndexedDB propia «soundds-descargas»):
+  botón «Usar sin conexión» en el reproductor, descarga con porcentaje real,
+  apartado **Descargas** en la biblioteca con el espacio ocupado y borrado por
+  canción. Voluntario y independiente: escuchar no descarga, guardar no
+  descarga, añadir a una lista no descarga. Borrar una descarga no toca la
+  ficha. En un iPhone, si el sistema libera espacio, la canción se vuelve a
+  bajar con un toque; la ficha nunca se pierde.
+- **Poner la letra a mano**: ventana para pegar o escribir la letra con sus
+  tiempos (LRC). Se guarda en el equipo y a partir de ahí ya no se busca en
+  internet.
+- **Pruebas**: 57/57.
+
+## 0.10.0 — descargas offline (módulo) y listas verificado en navegador
+
 SoundDS es una app independiente: no comparte usuarios, base de datos, sesiones
 ni configuración con SkateDS. Este registro es solo de SoundDS.
 

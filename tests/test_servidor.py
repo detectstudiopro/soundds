@@ -864,6 +864,60 @@ class PruebasServidor(unittest.TestCase):
         # canción que no existe
         self.assertEqual(c.post("/api/lista-anadir", {"lista": lid, "cancion": "no-existe"})[0], 404)
 
+    def test_admin_gestiona_cuentas(self):
+        nom, _ = self.usuario_nuevo()
+        # editar correo y rol
+        estado, js = self.admin.post("/api/admin/usuario-editar",
+                                     {"usuario": nom, "email": "nuevo@ejemplo.com",
+                                      "rol": "admin"})
+        self.assertEqual(estado, 200, js)
+        with open(self.srv.ruta_datos("usuarios.json"), encoding="utf-8") as f:
+            cand = [x for x in json.load(f)["usuarios"] if x["usuario"] == nom][0]
+        self.assertEqual(cand["email"], "nuevo@ejemplo.com")
+        self.assertEqual(cand["rol"], "admin")
+        # no puede quitarse a sí mismo el rol
+        estado, js = self.admin.post("/api/admin/usuario-editar",
+                                     {"usuario": "admin", "rol": "familiar"})
+        self.assertEqual(estado, 400, js)
+        # restablecer la clave: se genera y se devuelve una sola vez
+        estado, js = self.admin.post("/api/admin/usuario-clave", {"usuario": nom})
+        self.assertEqual(estado, 200, js)
+        clave = js["clave_inicial"]
+        self.assertGreaterEqual(len(clave), 10)
+        self.assertFalse(js["correo_enviado"])   # sin SMTP no se finge
+        c = Cliente(self.puerto)
+        self.assertEqual(c.entrar(nom, "clave-inicial-1")[0], 401)
+        self.assertEqual(c.entrar(nom, clave)[0], 200)
+        # borrar la cuenta se lleva sus datos personales
+        c.post("/api/favorito", {"cancion": "t1"})
+        estado, js = self.admin.post("/api/admin/usuario-borrar", {"usuario": nom})
+        self.assertEqual(estado, 200, js)
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertIn("t1", [x["id"] for x in canciones], "se borró la biblioteca central")
+        self.assertEqual(self.admin.post("/api/admin/usuario-borrar",
+                                         {"usuario": nom})[0], 404)
+        # nadie se borra a sí mismo
+        estado, js = self.admin.post("/api/admin/usuario-borrar", {"usuario": "admin"})
+        self.assertEqual(estado, 400, js)
+
+    def test_poner_la_letra_a_mano(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # solo el administrador puede guardarla
+        self.assertEqual(c.post("/api/letra-guardar",
+                                {"cancion": "t1", "letra": "[00:01.00]Hola"})[0], 403)
+        # el administrador la corrige
+        estado, js = self.admin.post("/api/letra-guardar",
+                                     {"cancion": "t1", "letra": "[00:01.00]Linea corregida"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["letra"], "[00:01.00]Linea corregida")
+        estado, js = self.admin.get("/api/letra?cancion=t1")
+        self.assertEqual(js["letra"], "[00:01.00]Linea corregida")
+        self.assertEqual(js["origen"], "local")
+        # canción que no existe
+        self.assertEqual(self.admin.post("/api/letra-guardar",
+                                         {"cancion": "no-existe", "letra": "x"})[0], 404)
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)

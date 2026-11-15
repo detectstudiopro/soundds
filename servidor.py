@@ -1075,6 +1075,27 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True})
             return
 
+        if ruta == "/api/letra-guardar":
+            # Poner la letra a mano: la pega o la sube quien administra y se
+            # guarda en el equipo. La siguiente vez ya es local y no se busca
+            # en internet.
+            if self._solo_admin(u, ruta):
+                return
+            cid = cuerpo.get("cancion")
+            if not _db("SELECT id FROM canciones WHERE id=?", (cid,)):
+                self._json({"ok": False, "error": "canción no encontrada"}, 404)
+                return
+            texto = cuerpo.get("letra")
+            if texto is not None:
+                if len(texto) > 100000:
+                    self._json({"ok": False, "error": "la letra es demasiado larga"}, 400)
+                    return
+                if not letra_guardar(cid, texto):
+                    self._json({"ok": False, "error": "no se pudo guardar"}, 500)
+                    return
+            self._json({"ok": True, "letra": letra_local(cid)})
+            return
+
         if ruta == "/api/biblioteca-ficha":
             # La biblioteca central: fichas compartidas. Los datos personales
             # (favoritos, historial, listas) NO viajan aquí.
@@ -1261,6 +1282,77 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if cambios:
                 config_guardar(cambios)
             self._json({"ok": True, "cfg": config_leer()})
+            return
+
+        if ruta == "/api/admin/usuario-editar":
+            if self._solo_admin(u, ruta):
+                return
+            objetivo = (cuerpo.get("usuario") or "").strip()
+            d = usuarios()
+            cand = next((x for x in d["usuarios"] if x["usuario"] == objetivo), None)
+            if not cand:
+                self._json({"ok": False, "error": "usuario no encontrado"}, 404)
+                return
+            # Nadie se queda sin administrador: si se edita a sí mismo y le
+            # quita el rol, se rechaza (si no, se queda fuera de su panel).
+            rol = cuerpo.get("rol")
+            if rol in ("admin", "familiar"):
+                if cand["usuario"] == u["usuario"] and rol != "admin":
+                    self._json({"ok": False,
+                                "error": "no puedes quitarte a ti mismo el rol de administrador"}, 400)
+                    return
+                cand["rol"] = rol
+            if cuerpo.get("email") is not None:
+                cand["email"] = (cuerpo.get("email") or "").strip().lower()[:200]
+            _escribir_json(RUTA_USUARIOS, d)
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/admin/usuario-clave":
+            if self._solo_admin(u, ruta):
+                return
+            objetivo = (cuerpo.get("usuario") or "").strip()
+            d = usuarios()
+            cand = next((x for x in d["usuarios"] if x["usuario"] == objetivo), None)
+            if not cand:
+                self._json({"ok": False, "error": "usuario no encontrado"}, 404)
+                return
+            clave0 = secrets.token_urlsafe(10)
+            sal = _salt()
+            cand["sal"] = sal
+            cand["hash"] = hash_clave(clave0, sal)
+            cand["clave_cambiada"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            _escribir_json(RUTA_USUARIOS, d)
+            enviado = False
+            if cand.get("email"):
+                enviado = enviar_correo(
+                    cand["email"], "Tu nueva clave de SoundDS",
+                    "Se ha restablecido tu clave de SoundDS.\n\nUsuario: %s\nClave:   %s\n\nCámbiala al entrar."
+                    % (cand["usuario"], clave0))
+            self._json({"ok": True, "clave_inicial": clave0, "correo_enviado": enviado})
+            return
+
+        if ruta == "/api/admin/usuario-borrar":
+            if self._solo_admin(u, ruta):
+                return
+            objetivo = (cuerpo.get("usuario") or "").strip()
+            if objetivo == u["usuario"]:
+                self._json({"ok": False,
+                            "error": "no puedes borrar tu propia cuenta desde aquí"}, 400)
+                return
+            d = usuarios()
+            cand = next((x for x in d["usuarios"] if x["usuario"] == objetivo), None)
+            if not cand:
+                self._json({"ok": False, "error": "usuario no encontrado"}, 404)
+                return
+            d["usuarios"] = [x for x in d["usuarios"] if x["usuario"] != objetivo]
+            _escribir_json(RUTA_USUARIOS, d)
+            # Sus datos personales se van con él: favoritos, historial,
+            # sesiones y listas. La biblioteca central NO se toca.
+            _db("DELETE FROM favoritos WHERE usuario_id=?", (cand["id"],))
+            _db("DELETE FROM historial WHERE usuario_id=?", (cand["id"],))
+            _db("DELETE FROM listas WHERE usuario_id=?", (cand["id"],))
+            self._json({"ok": True})
             return
 
         if ruta == "/api/admin/resembrar":

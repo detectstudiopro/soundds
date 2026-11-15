@@ -408,3 +408,29 @@
   .icono:hover { background: var(--tarjeta); opacity: 1; }
   .toggle:hover { border-color: var(--acento); color: var(--texto); }
 }
+/* ---- descarga offline en la vista de escucha ---- */
+.esc-descarga { margin: 0 auto 2px; min-height: 36px; font-weight: 700; }
+.esc-descarga.hecha { color: var(--acento); border-color: rgba(31,214,176,.5); }
+.esc-controles-principales { margin-top: 2px; }
+.cuenta {
+  display: inline-block; margin-left: 5px; padding: 1px 7px;
+  background: rgba(31,214,176,.18); color: var(--acento);
+  border-radius: 999px; font-size: 11px; font-weight: 750;
+}
+.cuenta:empty { display: none; }
+.lista-descargas { display: flex; flex-direction: column; gap: 8px; }
+.descarga-fila { border: 1px solid var(--borde); border-radius: 12px; padding: 8px; }
+
+/* ---- acciones por usuario en el panel de administración ---- */
+.admin-acciones { white-space: nowrap; }
+.admin-acciones .mini { margin: 2px 3px 2px 0; min-height: 36px; padding: 8px 10px; }
+.admin-acciones .mini.peligro { color: var(--peligro); border-color: rgba(255,77,106,.4); }
+
+/* ---- editor de letra ---- */
+#letra-texto {
+  width: 100%; min-height: 200px; resize: vertical;
+  background: var(--tarjeta); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 10px;
+  padding: 12px; font-size: 15px; line-height: 1.5; font-family: inherit;
+}
+.esc-letra-btn { margin: 14px auto 0; min-height: 40px; }

@@ -7,6 +7,7 @@
 
 import { SoundDSPlayer, SoundDSState } from '../lab/SoundDSPlayer.js';
 import { t, idioma, cambiarIdioma, aplicarTextos } from './i18n.js';
+import * as offline from './offline.js';
 
 const API = '';
 const audio = document.getElementById('audio');
@@ -88,7 +89,12 @@ function entrar() {
   } else {
     aplicarTextos();
   }
-  if (usuario.pref && usuario.pref.vista) modoVista = usuario.pref.vista;
+  /* La preferencia guardada solo puede ser «iconos» o «lista»: «Descargas»
+   * es una vista temporal, y si se colara como preferencia la biblioteca se
+   * abriría siempre en el apartado de descargas. */
+  const vistaGuardada = usuario.pref && usuario.pref.vista;
+  if (vistaGuardada === 'lista' || vistaGuardada === 'iconos') modoVista = vistaGuardada;
+  viendoDescargas = false;
   $('btn-admin').hidden = usuario.rol !== 'admin';
   $('perfil-nombre').textContent = usuario.usuario;
   $('perfil-rol').textContent = usuario.rol === 'admin' ? 'Administrador' : 'Familiar (PRO)';
@@ -98,6 +104,82 @@ function entrar() {
   if ($('sistema-version')) $('sistema-version').textContent = v ? 'SoundDS ' + v : '—';
   if ($('ayuda-version')) $('ayuda-version').textContent = v ? 'SoundDS ' + v : 'SoundDS';
   pintarTodo();
+}
+
+/* ================= DESCARGAS OFFLINE =================
+ * Voluntarias y separadas: escuchar online no descarga nada, guardar en la
+ * biblioteca no descarga nada, añadir a una lista no descarga nada.
+ *
+ * «Descargas» es una forma de MIRAR la biblioteca, no un modo que se guarda:
+ * la preferencia del usuario sigue siendo solo «iconos» o «lista». */
+let descargas = [];            // lo que hay en el dispositivo
+let viendoDescargas = false;   // true = se está viendo el apartado Descargas
+
+async function refrescarDescargas() {
+  descargas = (await offline.listarDescargas()).filter(d => d.audio);
+  const n = $('descargas-cuenta');
+  if (n) n.textContent = descargas.length ? String(descargas.length) : '';
+  if (viendoDescargas) pintarBiblioteca();
+}
+
+function tarjetaDescargaHTML(d) {
+  return `<div class="fila descarga-fila" data-id="${d.id}">
+    <img src="${portada(d)}" alt="">
+    <div class="fila-info">
+      <div class="fila-tit">${esc(d.titulo)}</div>
+      <div class="fila-sub">${esc(d.artista)} · ${offline.textoBytes(d.bytes)}</div>
+    </div>
+    <button class="mini peligro" data-borrar-descarga="${d.id}">${t('descargas.quitar')}</button>
+  </div>`;
+}
+
+async function pintarDescargas() {
+  const caja = $('biblioteca-lista');
+  caja.className = 'lista';
+  if (!descargas.length) {
+    caja.innerHTML = `<div class="vacio">${t('descargas.vacia')}</div>`;
+    return;
+  }
+  const usados = await offline.espacioUsado();
+  caja.innerHTML = `
+    <p class="ayuda">${t('descargas.espacio')}: <b>${offline.textoBytes(usados)}</b></p>
+    <div class="lista-descargas">${descargas.map(tarjetaDescargaHTML).join('')}</div>`;
+  caja.querySelectorAll('[data-borrar-descarga]').forEach(b => {
+    b.onclick = async () => {
+      await offline.borrarDescarga(b.dataset.borrarDescarga);
+      aviso(t('descargas.borrada'));
+      refrescarDescargas();
+    };
+  });
+}
+
+/* Botón «Usar en modo offline» de una canción concreta. */
+async function botonOffline(ficha, boton) {
+  const id = ficha.id;
+  const ya = await offline.leerDescarga(id);
+  if (ya) {
+    boton.textContent = t('descargas.descargada');
+    boton.classList.add('hecha');
+    return;
+  }
+  boton.textContent = t('descargas.usar');
+  boton.disabled = false;
+}
+
+async function descargarOffline(ficha, boton) {
+  boton.disabled = true;
+  try {
+    const r = await offline.descargar(ficha, (p) => {
+      boton.textContent = t('descargas.bajando') + ' ' + Math.round(p * 100) + '%';
+    });
+    aviso(r.yaEstaba ? t('descargas.yaEstaba') : t('descargas.lista'));
+    await refrescarDescargas();
+    await botonOffline(ficha, boton);
+  } catch (e) {
+    aviso(e.message || t('descargas.fallo'), true);
+    boton.textContent = t('descargas.usar');
+    boton.disabled = false;
+  }
 }
 
 /* ================= LISTAS (privadas y familiares) =================
@@ -336,12 +418,15 @@ function filaHTML(c, i) {
 
 function pintarBiblioteca() {
   const caja = $('biblioteca-lista');
+  if (viendoDescargas) { pintarDescargas(); return; }
   const fn = modoVista === 'lista' ? filaHTML : tarjetaHTML;
   caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
   caja.innerHTML = biblioteca.length ? biblioteca.map(fn).join('')
                                       : `<div class="vacio">${t('est.vacio')}</div>`;
   document.querySelectorAll('.vistas-toggle .toggle').forEach(b =>
     b.classList.toggle('activo', b.dataset.modo === modoVista));
+  const chipDescargas = document.querySelector('.vistas-toggle .toggle[data-modo=descargas]');
+  if (chipDescargas) chipDescargas.hidden = descargas.length === 0;
   enlazar(caja);
 }
 
@@ -498,6 +583,7 @@ function reproducir(i, opciones) {
   }, opciones || {});
   pintarPlayer(c);
   if (!$('escucha').hidden) actualizarEscucha(c);
+  botonOffline(c, $('esc-descarga'));
   publicarMediaSession(c);
   const desde = (opciones && opciones.reanudar) || 0;
   api('/api/historial', { cancion: c.id, segundos: desde }).catch(() => {});
@@ -537,6 +623,9 @@ async function sonarFicha(ficha, opciones) {
   publicarMediaSession(ficha);
   if (r.parcial) aviso(r.nota || t('buscar.fragmento'));
   if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
+  /* El botón de «usar sin conexión» refleja si esta canción ya está en el
+   * dispositivo (las fichas resueltas también pasan por aquí). */
+  botonOffline(ficha, $('esc-descarga'));
   programarGuardado();
 }
 
@@ -674,6 +763,34 @@ function irA(v) {
     : v === 'listas' ? t('nav.listas') : 'SoundDS';
 }
 
+/* ================= PONER LA LETRA A MANO =================
+ * La letra de una canción se puede corregir o escribir aqui: se guarda en el
+ * equipo y, a partir de ahi, ya no se busca en internet. */
+$('esc-poner-letra').onclick = async () => {
+  const c = biblioteca[estado.indice] || (estado.cola && estado.cola[estado.indice]);
+  if (!c) return;
+  $('letra-editar').hidden = false;
+  $('letra-texto').value = 'Cargando…';
+  $('letra-error').hidden = true;
+  try {
+    const r = await api('/api/letra?cancion=' + encodeURIComponent(c.id));
+    $('letra-texto').value = r.letra || '';
+  } catch (e) {
+    $('letra-texto').value = '';
+  }
+  $('letra-guardar').onclick = async () => {
+    const texto = $('letra-texto').value;
+    try {
+      const r = await api('/api/letra-guardar', { cancion: c.id, letra: texto });
+      if (!r.ok) { $('letra-error').textContent = r.error; $('letra-error').hidden = false; return; }
+      aviso(t('esc.letraGuardada'));
+      $('letra-editar').hidden = true;
+      if (escModo === 'karaoke') await cargarLetra(c);
+    } catch (e) { $('letra-error').textContent = t('err.red'); $('letra-error').hidden = false; }
+  };
+};
+$('letra-cerrar').onclick = () => { $('letra-editar').hidden = true; };
+
 /* ================= EVENTOS ================= */
 
 /* Desde "Seguid escuchando" se salta a la biblioteca completa. */
@@ -783,6 +900,14 @@ $('sel-idioma').onchange = async (ev) => {
 
 document.querySelectorAll('.vistas-toggle .toggle').forEach(b => {
   b.onclick = async () => {
+    if (b.dataset.modo === 'descargas') {
+      // El apartado Descargas es una vista temporal: no se guarda como
+      // preferencia (si se guardara, la biblioteca se abriría siempre ahí).
+      viendoDescargas = true;
+      pintarBiblioteca();
+      return;
+    }
+    viendoDescargas = false;
     modoVista = b.dataset.modo;
     localStorage.setItem('soundds.vista', modoVista);
     usuario.pref = Object.assign({}, usuario.pref, { vista: modoVista });
@@ -835,7 +960,7 @@ $('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
  * en el móvil no estorba. */
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir']) {
+  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar']) {
     const el = $(id);
     if (el && !el.hidden) { el.hidden = true; return; }
   }
@@ -843,7 +968,8 @@ document.addEventListener('keydown', (ev) => {
 
 /* Tocar fuera de la caja también cierra, como en el resto de ventanas. */
 [['ayuda', 'ayuda-cerrar'], ['admin', 'admin-cerrar'],
- ['modal-clave', 'mc-cerrar'], ['config', 'config-cerrar'], ['elegir', 'elegir-cerrar']]
+ ['modal-clave', 'mc-cerrar'], ['config', 'config-cerrar'], ['elegir', 'elegir-cerrar'],
+ ['letra-editar', 'letra-cerrar']]
   .forEach(([capa]) => {
     const el = $(capa);
     el.addEventListener('click', (ev) => {
@@ -860,16 +986,64 @@ document.querySelectorAll('.admin-pestanas button').forEach(b => {
 
 async function cargarAdmin() {
   const u = await api('/api/admin/usuarios').catch(() => ({ usuarios: [] }));
+  const soyYo = (x) => x.usuario === usuario.usuario;
   $('admin-usuarios').innerHTML = (u.usuarios || []).map(x => `<tr>
-    <td>${esc(x.usuario)}</td><td>${esc(x.email || '—')}</td>
+    <td>${esc(x.usuario)}</td>
+    <td>${esc(x.email || '—')}</td>
     <td>${esc(x.rol)}</td>
     <td><span class="etiqueta ${x.estado === 'activo' ? 'activo' : 'bloqueado'}">${esc(x.estado)}</span></td>
-    <td>${x.usuario === usuario.usuario ? '' :
-      `<button class="mini" data-bloq="${esc(x.usuario)}">${x.estado === 'activo' ? 'Bloquear' : 'Activar'}</button>`}</td>
+    <td class="admin-acciones">
+      ${soyYo(x) ? '' :
+        `<button class="mini" data-bloq="${esc(x.usuario)}">${x.estado === 'activo' ? 'Bloquear' : 'Activar'}</button>`}
+      ${soyYo(x) ? '' :
+        `<button class="mini" data-editar="${esc(x.usuario)}" data-correo="${esc(x.email || '')}" data-rol="${esc(x.rol)}" title="${t('admin.editar')}" aria-label="${t('admin.editar')}">✎</button>`}
+      ${soyYo(x) ? '' :
+        `<button class="mini" data-clave="${esc(x.usuario)}" title="${t('admin.nuevaClave')}" aria-label="${t('admin.nuevaClave')}">🔑</button>`}
+      ${soyYo(x) ? '' :
+        `<button class="mini peligro" data-borrar="${esc(x.usuario)}" title="${t('admin.borrarUsuario')}" aria-label="${t('admin.borrarUsuario')}">🗑</button>`}
+    </td>
   </tr>`).join('');
+
   $('admin-usuarios').querySelectorAll('[data-bloq]').forEach(b => {
     b.onclick = async () => {
       await api('/api/admin/usuario-estado', { usuario: b.dataset.bloq }).catch(() => {});
+      await cargarAdmin();
+    };
+  });
+  /* Editar correo y rol de una cuenta. */
+  $('admin-usuarios').querySelectorAll('[data-editar]').forEach(b => {
+    b.onclick = async () => {
+      const correo = window.prompt(t('admin.correoUsuario'), b.dataset.correo || '');
+      if (correo === null) return;
+      const rol = window.prompt(t('admin.rolUsuario') + ' (admin / familiar)', b.dataset.rol || 'familiar');
+      if (!rol) return;
+      const r = await api('/api/admin/usuario-editar',
+        { usuario: b.dataset.editar, email: correo.trim(), rol: rol.trim() })
+        .catch(() => ({ ok: false }));
+      aviso(r.ok ? t('est.guardado') : t('err.red'), !r.ok);
+      await cargarAdmin();
+    };
+  });
+  /* Restablecer la clave: se genera en el servidor y se ve UNA sola vez. */
+  $('admin-usuarios').querySelectorAll('[data-clave]').forEach(b => {
+    b.onclick = async () => {
+      if (!window.confirm(t('admin.confirmarClave'))) return;
+      const r = await api('/api/admin/usuario-clave', { usuario: b.dataset.clave })
+        .catch(() => ({ ok: false }));
+      if (r.ok) {
+        window.alert(t('admin.claveGenerada') + '\n\n' + b.dataset.clave + '\n' + r.clave_inicial);
+        aviso(r.correo_enviado ? t('admin.claveEnviada') : t('admin.claveGenerada'));
+      } else aviso(t('err.red'), true);
+      await cargarAdmin();
+    };
+  });
+  /* Borrar una cuenta: se van sus favoritos, historial y listas. */
+  $('admin-usuarios').querySelectorAll('[data-borrar]').forEach(b => {
+    b.onclick = async () => {
+      if (!window.confirm(t('admin.confirmarBorrado'))) return;
+      const r = await api('/api/admin/usuario-borrar', { usuario: b.dataset.borrar })
+        .catch(() => ({ ok: false }));
+      aviso(r.ok ? t('admin.usuarioBorrado') : t('err.red'), !r.ok);
       await cargarAdmin();
     };
   });
@@ -1119,6 +1293,10 @@ function resaltarLetra() {
 $('p-caratula').onclick = abrirEscucha;
 $('p-texto').onclick = abrirEscucha;
 $('esc-cerrar').onclick = cerrarEscucha;
+$('esc-descarga').onclick = () => {
+  const c = biblioteca[estado.indice] || (estado.cola && estado.cola[estado.indice]);
+  if (c) descargarOffline(c, $('esc-descarga'));
+};
 $('esc-play').onclick = () => {
   if (player.state === SoundDSState.PLAYING) pausarYGuardar(); else player.resume();
 };
@@ -1157,5 +1335,6 @@ document.addEventListener('pointerdown', () => {
 });
 
 /* ================= ARRANQUE ================= */
+refrescarDescargas().catch(() => {});
 aplicarTextos();
 comprobarSesion();

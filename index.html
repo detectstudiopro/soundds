@@ -120,6 +120,7 @@
       <div class="vistas-toggle">
         <button class="toggle activo" data-modo="iconos" data-i18n-title="ayuda.vIconos" data-i18n="bib.iconos">Iconos</button>
         <button class="toggle" data-modo="lista" data-i18n-title="ayuda.vLista" data-i18n="bib.lista">Lista</button>
+        <button class="toggle" data-modo="descargas" data-i18n-title="ayuda.vDescargas" data-i18n="bib.descargas">Descargas<span id="descargas-cuenta" class="cuenta"></span></button>
       </div>
       <p class="ayuda" data-i18n="ayuda.biblioteca">Cambia entre carátulas grandes o una lista compacta. Tu elección se guarda para la próxima vez.</p>
       <div id="biblioteca-lista"></div>
@@ -368,6 +369,27 @@
     </div>
   </div>
 
+  <!-- ============ PONER LA LETRA A MANO ============ -->
+  <div id="letra-editar" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="esc.ponerLetra">Poner la letra</h2>
+          <p class="ayuda" data-i18n="ayuda.ponerLetra">Pega la letra con sus tiempos, en formato LRC (por ejemplo [00:12.50]esta línea). Si no tienes los tiempos, funciona igual: el karaoke irá señalando verso a verso.</p>
+        </div>
+        <button class="cerrar" id="letra-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="admin-form" style="padding:16px">
+        <label data-i18n="esc.letraActual">Letra actual</label>
+        <textarea id="letra-texto" rows="10" spellcheck="false"
+          placeholder="[00:00.00]Primera línea…"></textarea>
+        <p class="ayuda" data-i18n="ayuda.letraInfo">Guardar la letra la deja en el equipo: no se vuelve a buscar en internet.</p>
+        <button class="primario" id="letra-guardar" data-i18n="admin.guardar">Guardar</button>
+        <p class="acceso-error" id="letra-error" hidden></p>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ ELEGIR CANCIONES PARA UNA LISTA ============ -->
   <div id="elegir" class="capa" hidden>
     <div class="caja-admin caja-elegir">
@@ -412,10 +434,14 @@
         <div class="esc-panel" data-modo="karaoke">
           <div id="esc-letra" class="letra"><p class="ayuda" data-i18n="esc.cargando">Cargando letra…</p></div>
           <p class="ayuda" id="esc-letra-nota"></p>
+          <button class="mini esc-letra-btn" id="esc-poner-letra" data-i18n-title="ayuda.ponerLetra" data-i18n="esc.ponerLetra">Poner la letra</button>
         </div>
       </div>
 
       <div class="esc-controles">
+        <button class="mini esc-descarga" id="esc-descarga" data-i18n-title="ayuda.offline" data-i18n="descargas.usar">Usar sin conexión</button>
+      </div>
+      <div class="esc-controles esc-controles-principales">
         <button class="player-btn" id="esc-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior">⏮</button>
         <button class="player-btn player-play" id="esc-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
         <button class="player-btn" id="esc-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
