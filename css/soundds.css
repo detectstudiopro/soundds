@@ -109,6 +109,39 @@ a:focus-visible, [tabindex]:focus-visible {
 .tarjeta-fav.on { color: var(--peligro); border-color: rgba(255,77,106,.55); opacity: 1; }
 .tarjeta-fav:active { transform: scale(.88); }
 
+/* --- tarjeta de "seguid escuchando": minuto por el que se sigue y una
+ * línea de progreso pintada sobre el borde inferior de la carátula --- */
+.tarjeta-marca {
+  position: absolute; top: 8px; left: 8px;
+  background: rgba(11,11,18,.82); color: var(--acento);
+  border: 1px solid var(--borde); border-radius: 999px;
+  font-size: 11.5px; font-weight: 750; letter-spacing: .2px;
+  padding: 4px 9px; z-index: 2;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.tarjeta-progreso {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: rgba(255,255,255,.14); z-index: 2;
+}
+.tarjeta-progreso span { display: block; height: 100%; background: var(--acento); }
+.inicio-todas { margin-top: 14px; }
+
+/* ===== TARJETAS DE RESULTADO DE BÚSQUEDA ===== */
+/* Los resultados de internet no están en la biblioteca: se distinguen por un
+ * filete y por el nombre de la fuente bajo el artista. */
+.tarjeta.resultado.remoto { border: 1px solid var(--borde); }
+.tarjeta-origen {
+  margin-top: 5px; font-size: 11px; font-weight: 750; letter-spacing: .3px;
+  text-transform: uppercase; color: var(--acento-osc);
+}
+.resultado .mini.guardar {
+  position: absolute; top: 6px; right: 6px; z-index: 2;
+  background: rgba(11,11,18,.82); color: var(--texto);
+  min-height: 36px; padding: 8px 12px;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.resultado .mini.guardar:active { background: var(--acento); color: #04241d; border-color: var(--acento); }
+
 /* ===== BUSCADOR ===== */
 .buscador { margin: 14px 0 18px; }
 #campo-buscar {

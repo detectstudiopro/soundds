@@ -55,7 +55,9 @@ class ServidorDePrueba:
         self.datos = os.path.join(TMP, "srv-%d" % puerto_libre())
         os.makedirs(self.datos, exist_ok=True)
         self.puerto = puerto_libre()
-        env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1")
+        env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1",
+                   # motor de mentira: la suite no depende de internet
+                   SOUNDDS_MOTOR_SIMULADO=os.path.join(BASE, "tests", "simulado"))
         self.proc = subprocess.Popen(
             [sys.executable, SERVIDOR, str(self.puerto)],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -118,8 +120,12 @@ class Cliente:
             cab["Cookie"] = self.galleta
         datos = None
         if cuerpo is not None:
-            datos = json.dumps(cuerpo)
-            cab["Content-Type"] = "application/json"
+            if isinstance(cuerpo, (bytes, bytearray)):
+                datos = bytes(cuerpo)          # subida en crudo
+                cab["Content-Type"] = "application/octet-stream"
+            else:
+                datos = json.dumps(cuerpo)
+                cab["Content-Type"] = "application/json"
         conn.request(metodo, ruta, body=datos, headers=cab)
         r = conn.getresponse()
         crudo = r.read().decode("utf-8")
@@ -455,6 +461,34 @@ class PruebasServidor(unittest.TestCase):
         self.assertIn(("t1", 41.5), filas)
         self.assertEqual(c.post("/api/historial", {})[0], 200)
 
+    def test_historial_se_puede_leer_para_seguir_escuchando(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # sin nada escuchado todavía
+        estado, js = c.get("/api/historial")
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["canciones"], [])
+        # se guarda el progreso de dos canciones
+        c.post("/api/historial", {"cancion": "t1", "segundos": 41.5})
+        c.post("/api/historial", {"cancion": "t2", "segundos": 12.0})
+        # y una posición más avanzada de la primera
+        c.post("/api/historial", {"cancion": "t1", "segundos": 90.25})
+        estado, js = c.get("/api/historial")
+        self.assertEqual(estado, 200, js)
+        canciones = {x["id"]: x for x in js["canciones"]}
+        self.assertEqual(set(canciones), {"t1", "t2"})
+        self.assertEqual(canciones["t1"]["seguir"], 90.25)   # gana la más nueva
+        self.assertEqual(canciones["t2"]["seguir"], 12.0)
+        self.assertIn("titulo", canciones["t1"])
+        # la más reciente va primera
+        self.assertEqual(js["canciones"][0]["id"], "t1")
+        # no se cuelan datos de otros
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        self.assertEqual(cB.get("/api/historial")[1]["canciones"], [])
+        # y sin sesión, no se lee
+        self.assertEqual(self.anon.get("/api/historial")[0], 401)
+
     # ---------------------------------------------------------- preferencias
     def test_preferencias_se_guardan(self):
         nom, c = self.usuario_nuevo()
@@ -486,7 +520,8 @@ class PruebasServidor(unittest.TestCase):
         c.entrar(nom, "clave-inicial-1")
         # canción real sin letra en el equipo
         db = sqlite3.connect(self.srv.ruta_datos("soundds.db"))
-        db.execute("INSERT OR REPLACE INTO canciones VALUES (?,?,?,?,?,?,?,?)",
+        db.execute("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
+                   "duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?)",
                    ("real1", "Canción sin letra", "Artista", "Álbum", 200.0,
                     "real1.mp3", "", "2026-01-01 00:00:00"))
         db.commit()
@@ -529,6 +564,222 @@ class PruebasServidor(unittest.TestCase):
         estado, js = self.admin.post("/api/admin/probar-correo", {})
         self.assertEqual(estado, 400, js)
 
+    # ------------------------------------------------------ subir música
+    MP3_FALSO = b"ID3\x03\x00\x00\x00\x00\x00\x00" + b"\xff\xfb\x90\x00" + b"\x00" * 2048
+    PNG_FALSO = (b"\x89PNG\r\n\x1a\n" + b"\x00" * 16 + b"IEND\xaeB`\x82").ljust(64, b"\x00")
+
+    def subir_audio(self, nombre, contenido, **campos):
+        partes = ["nombre=" + nombre.replace(" ", "%20")]
+        partes += ["%s=%s" % (k, v.replace(" ", "%20"))
+                   for k, v in campos.items()]
+        return self.admin.pedir("POST", "/api/admin/subir-audio?" + "&".join(partes),
+                                contenido)
+
+    def test_subir_audio_y_servirlo(self):
+        estado, js = self.subir_audio("cancion.mp3", self.MP3_FALSO,
+                                      titulo="Mi%20tema", artista="Yo%20mismo",
+                                      album="Casa")
+        self.assertEqual(estado, 200, js)
+        c = js["cancion"]
+        self.assertTrue(c["archivo"].startswith("musica/"))
+        self.assertEqual(c["titulo"], "Mi tema")
+        self.assertEqual(c["artista"], "Yo mismo")
+        # aparece en la biblioteca
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertIn(c["id"], [x["id"] for x in canciones])
+        # y se sirve por /musica/ con sus bytes exactas
+        conn = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=10)
+        conn.request("GET", "/" + c["archivo"])
+        r = conn.getresponse()
+        datos = r.read()
+        tipo = r.getheader("Content-Type")
+        conn.close()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(tipo, "audio/mpeg")
+        self.assertEqual(datos, self.MP3_FALSO)
+
+    def test_subir_audio_formato_o_contenido_malo(self):
+        estado, _ = self.subir_audio("virus.exe", b"MZ" + b"\x00" * 2048)
+        self.assertEqual(estado, 400)
+        estado, _ = self.subir_audio("mentira.mp3", b"esto no es audio" * 100)
+        self.assertEqual(estado, 400)
+        # y no debe haber dejado nada en la biblioteca
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertEqual([x for x in canciones if x["titulo"] == "mentira"], [])
+
+    def test_subir_caratura_actualiza_la_cancion(self):
+        estado, js = self.subir_audio("c2.mp3", self.MP3_FALSO, titulo="Con%20portada")
+        cid = js["cancion"]["id"]
+        estado, js = self.admin.pedir(
+            "POST", "/api/admin/subir-caratura?cancion=%s&nombre=c.png" % cid,
+            self.PNG_FALSO)
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["portada"].startswith("musica/caratulas/"))
+        filas = [x for x in self.anon.get("/api/biblioteca")[1]["canciones"]
+                 if x["id"] == cid]
+        self.assertTrue(filas[0]["portada"].endswith(".png"))
+
+    def test_caratura_que_no_es_imagen(self):
+        estado, js = self.subir_audio("c3.mp3", self.MP3_FALSO, titulo="Sin%20portada")
+        cid = js["cancion"]["id"]
+        estado, js = self.admin.pedir(
+            "POST", "/api/admin/subir-caratura?cancion=%s&nombre=c.png" % cid,
+            b"no soy una imagen" * 200)
+        self.assertEqual(estado, 400, js)
+
+    def test_metadatos_y_borrado_de_cancion(self):
+        estado, js = self.subir_audio("c4.mp3", self.MP3_FALSO, titulo="Antes")
+        cid = js["cancion"]["id"]
+        estado, js = self.admin.post("/api/admin/cancion-metadatos",
+                                     {"id": cid, "titulo": "Después",
+                                      "duracion": 123.5})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["cancion"]["titulo"], "Después")
+        self.assertEqual(js["cancion"]["duracion"], 123.5)
+        estado, js = self.admin.post("/api/admin/cancion-borrar", {"id": cid})
+        self.assertEqual(estado, 200, js)
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertNotIn(cid, [x["id"] for x in canciones])
+        # y el fichero ya no está en el disco
+        self.assertFalse(os.path.exists(self.srv.ruta_datos("musica", cid + ".mp3")))
+        self.assertEqual(self.admin.post("/api/admin/cancion-borrar",
+                                         {"id": cid})[0], 404)
+
+    def test_detectar_musica_copiada_a_mano(self):
+        os.makedirs(self.srv.ruta_datos("musica"), exist_ok=True)
+        with open(self.srv.ruta_datos("musica", "Artista - Tema del disco.mp3"),
+                  "wb") as f:
+            f.write(self.MP3_FALSO)
+        estado, js = self.admin.post("/api/admin/detectar-musica", {})
+        self.assertEqual(estado, 200, js)
+        titulos = [n.get("titulo") for n in js["nuevas"]]
+        self.assertIn("Tema del disco", titulos)
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertTrue([x for x in canciones if x["titulo"] == "Tema del disco"])
+        # una segunda vez no la duplica
+        estado, js = self.admin.post("/api/admin/detectar-musica", {})
+        self.assertEqual(js["nuevas"], [])
+
+    def test_musica_no_admite_a_quien_no_es_admin(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, _ = c.pedir("POST", "/api/admin/subir-audio?nombre=x.mp3",
+                            self.MP3_FALSO)
+        self.assertEqual(estado, 403)
+        estado, _ = c.post("/api/admin/cancion-metadatos", {"id": "t1"})
+        self.assertEqual(estado, 403)
+        estado, _ = c.post("/api/admin/cancion-borrar", {"id": "t1"})
+        self.assertEqual(estado, 403)
+        estado, _ = c.post("/api/admin/detectar-musica", {})
+        self.assertEqual(estado, 403)
+
+    def test_ruta_musica_no_se_sale_de_su_sitio(self):
+        for ruta in ("/musica/../usuarios.json", "/musica/..%2Fusuarios.json",
+                     "/musica/../servidor.py", "/musica/caratulas/../usuarios.json"):
+            estado, js = self.anon.get(ruta)
+            self.assertIn(estado, (403, 404), "%s devolvió %s" % (ruta, estado))
+            self.assertNotIn("_crudo", js)
+
+    def test_musica_desconocida_da_404(self):
+        estado, _ = self.anon.get("/musica/no-existe.mp3")
+        self.assertEqual(estado, 404)
+
+    # ------------------------------------------- buscar / reproducir / guardar
+    CANDIDATO = {"fuente": "deezer", "id_externo": "7", "titulo": "Viva La Vida",
+                 "artista": "Coldplay", "album": "Album", "duracion": 242.0,
+                 "portada": "https://ejemplo.com/c.jpg", "referencia": "7",
+                 "previa": "https://ejemplo.com/p.mp3", "anio": "2008"}
+
+    def test_buscar_mezcla_casa_e_internet(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.post("/api/buscar", {"texto": "Tema 1 Viva la vida"})
+        self.assertEqual(estado, 200, js)
+        fuentes = [r["fuente"] for r in js["resultados"]]
+        self.assertIn("local", fuentes)        # lo de casa, por delante
+        self.assertIn("deezer", fuentes)       # y lo de internet
+        self.assertEqual(js["resultados"][0]["fuente"], "local")
+        # sin sesión no se busca
+        self.assertEqual(self.anon.post("/api/buscar", {"texto": "algo"})[0], 401)
+        # texto demasiado corto: nada, pero sin error
+        estado, js = c.post("/api/buscar", {"texto": "a"})
+        self.assertEqual(js["resultados"], [])
+
+    def test_resolver_no_guarda_nada(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # canción local: se resuelve a su ruta
+        estado, js = c.post("/api/resolver", {"ficha": {"fuente": "local",
+                                                       "archivo": "tema1.mp3"}})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["ok"])
+        self.assertEqual(js["url"], "/audio/tema1.mp3")
+        self.assertFalse(js["parcial"])
+        # canción remota: se resuelve en el momento, sin tocar la biblioteca
+        ficha_remota = dict(self.CANDIDATO, titulo="Canción solo para oír",
+                            id_externo="999", referencia="999")
+        estado, js = c.post("/api/resolver", {"ficha": ficha_remota})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["ok"])
+        self.assertTrue(js["url"].startswith("https://"))
+        # la biblioteca NO ha cambiado por el mero hecho de reproducir
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertEqual([x for x in canciones
+                          if x["titulo"] == "Canción solo para oír"], [])
+
+    def test_guardar_solo_metadatos(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        ruta_musica = self.srv.ruta_datos("musica")
+        antes = sorted(os.listdir(ruta_musica)) if os.path.isdir(ruta_musica) else []
+        estado, js = c.post("/api/guardar", {"ficha": self.CANDIDATO})
+        self.assertEqual(estado, 200, js)
+        ficha = js["cancion"]
+        self.assertEqual(ficha["titulo"], "Viva La Vida")
+        self.assertEqual(ficha["fuente"], "deezer")
+        self.assertEqual(ficha["referencia"], "7")
+        despues = sorted(os.listdir(ruta_musica)) if os.path.isdir(ruta_musica) else []
+        # NO se guarda audio: ni ruta de fichero ni bytes nuevos en datos/musica
+        self.assertFalse(ficha["archivo"])
+        self.assertFalse(os.path.exists(self.srv.ruta_datos("musica", ficha["id"] + ".mp3")))
+        self.assertEqual(despues, antes, "guardar metadatos ha creado ficheros de audio")
+        # la ficha está en la biblioteca central
+        estado, js = c.get("/api/biblioteca-ficha")
+        self.assertIn(ficha["id"], [x["id"] for x in js["canciones"]])
+
+    def test_guardar_reutiliza_la_misma_ficha(self):
+        nomA, cA = self.usuario_nuevo()
+        cA.entrar(nomA, "clave-inicial-1")
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        _, js1 = cA.post("/api/guardar", {"ficha": self.CANDIDATO})
+        estado, js2 = cB.post("/api/guardar", {"ficha": self.CANDIDATO})
+        self.assertEqual(estado, 200, js2)
+        self.assertEqual(js1["cancion"]["id"], js2["cancion"]["id"])
+        self.assertTrue(js2.get("reutilizada"))
+        estado, js = self.anon.get("/api/biblioteca")
+        repetidas = [x for x in js["canciones"] if x["titulo"] == "Viva La Vida"]
+        self.assertEqual(len(repetidas), 1, "se ha duplicado la ficha")
+
+    def test_guardar_sin_titulo_falla(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, _ = c.post("/api/guardar", {"ficha": {"fuente": "deezer"}})
+        self.assertEqual(estado, 400)
+
+    def test_audio_remoto_protegido(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # sin sesión: 401
+        estado, _ = self.anon.get("/api/audio-remoto?url=https://ejemplo.com/a.mp3")
+        self.assertEqual(estado, 401)
+        # dirección que no es https: 403
+        estado, _ = c.get("/api/audio-remoto?url=http://ejemplo.com/a.mp3")
+        self.assertEqual(estado, 403)
+        # dirección que apunta a la red interna (anti-SSRF): 403
+        estado, _ = c.get("/api/audio-remoto?url=https://127.0.0.1/x.mp3")
+        self.assertEqual(estado, 403)
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)
@@ -550,6 +801,32 @@ class PruebasServidor(unittest.TestCase):
         self.assertEqual(r.status, 401)   # cuerpo ilegible = credenciales malas
         conn.close()
         self.assertEqual(self.anon.get("/api/estado")[0], 200)
+
+
+# ======================================================= pruebas del frontal
+class PruebasSintaxisFrontal(unittest.TestCase):
+    """El frontal son MÓDULOS: una declaración repetida (que `node --check`
+
+    no ve porque analiza el fichero como script suelto) deja la app entera
+
+    sin cargar, sin handlers y sin un solo error visible en pantalla. Aquí se
+
+    analizan como lo hace el navegador."""
+
+    MODULOS = ["js/app.js", "js/i18n.js", "lab/SoundDSPlayer.js", "sw.js"]
+
+    def test_los_modulos_analizan_como_modulos(self):
+        if shutil.which("node") is None:
+            self.skipTest("node no está disponible")
+        for modulo in self.MODULOS:
+            ruta = os.path.join(BASE, modulo)
+            with open(ruta, encoding="utf-8") as f:
+                codigo = f.read()
+            p = subprocess.run(["node", "--input-type=module", "--check"],
+                               input=codigo, capture_output=True, text=True,
+                               timeout=60, cwd=BASE)
+            self.assertEqual(p.returncode, 0,
+                             "%s no analiza como módulo:\n%s" % (modulo, p.stderr[:400]))
 
 
 # ========================================================= pruebas unitarias

@@ -1,0 +1,468 @@
+"""SoundDS — motor musical: buscar, identificar y resolver fuentes.
+
+REGLA DE ORO DE ESTE MÓDULO (y de toda SoundDS):
+
+    BUSCAR  ·  REPRODUCIR  ·  GUARDAR EN BIBLIOTECA  ·  DESCARGAR
+
+son cuatro operaciones INDEPENDIENTES. Este motor solo hace las dos primeras
+(devolver candidatos y resolver de dónde sale el audio). Guardar en la
+biblioteca guarda METADATOS Y REFERENCIAS, nunca el audio, y la descarga
+offline es otra cosa aparte que vive en el cliente.
+
+Fuentes que se usan (decisión del propietario: SoundDS es PRIVADA, no
+comercial y funciona como laboratorio de investigación propio):
+
+  · youtube     — audio COMPLETO vía el motor yt-dlp (el mismo que ya usa
+                  SkateDS en producción). También cubre SoundCloud y otros
+                  sitios compatibles. La dirección del audio se resuelve en
+                  el momento de reproducir y caduca: por eso se guarda la
+                  referencia y se vuelve a resolver cuando toca.
+  · deezer      — catálogo real: metadatos + audición de 30 segundos.
+  · itunes      — catálogo real de Apple: metadatos, carátulas y audición
+                  de 30 segundos.
+  · musicbrainz — base abierta de metadatos, sin clave.
+  · archive.org — audio completo y legal (libre, CC, dominio público).
+  · local       — la música que la familia ha subido o copiado en
+                  datos/musica. No caduca nunca y no depende de nadie.
+
+Cada proveedor es una función registrada en PROVEEDORES: añadir o quitar una
+fuente es tocar esa lista, nada más. Se pueden desactivar por nombre.
+"""
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+
+UA = {"User-Agent": "SoundDS/0.6 (musica familiar, contacto: familia)"}
+TIMEOUT = 15
+
+
+class Candidato:
+    """Una canción que ha encontrado el buscador.
+
+    No es audio: es una ficha en borrador. `referencia` es lo que hace falta
+    para volver a resolverla (identificador en la fuente), y `previa` es un
+    audio corto legal cuando la fuente lo ofrece."""
+
+    def __init__(self, fuente, id_externo, titulo, artista="", album="",
+                 duracion=0, portada="", referencia="", previa="", anio=""):
+        self.fuente = fuente
+        self.id_externo = str(id_externo)
+        self.titulo = titulo or ""
+        self.artista = artista or ""
+        self.album = album or ""
+        self.duracion = float(duracion or 0)
+        self.portada = portada or ""
+        self.referencia = referencia or self.id_externo
+        self.previa = previa or ""
+        self.anio = anio or ""
+
+    def a_diccionario(self):
+        return {
+            "fuente": self.fuente, "id_externo": self.id_externo,
+            "titulo": self.titulo, "artista": self.artista,
+            "album": self.album, "duracion": self.duracion,
+            "portada": self.portada, "referencia": self.referencia,
+            "previa": self.previa, "anio": self.anio,
+        }
+
+
+# ------------------------------------------------------------------ utilidades
+def _get_json(url):
+    try:
+        r = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(r, timeout=TIMEOUT) as f:
+            return json.loads(f.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def _normalizar(texto):
+    """Minúsculas y sin signos: para comparar sin que 'Viva la Vida' y
+    'viva la vida!!' parezcan canciones distintas."""
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFD", texto or "")
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9 ]+", " ", t.lower()).strip()
+
+
+def _tokens(texto):
+    return [p for p in _normalizar(texto).split() if len(p) > 1]
+
+
+def confianza(candidato, busqueda):
+    """De 0 a 1: cuánto se parece el candidato a lo que se pidió.
+
+    SoundDS elige solo la mejor coincidencia y, si ninguna pasa el umbral,
+    dice que no la ha encontrado en lugar de reproducir otra cosa."""
+    if not candidato or not busqueda:
+        return 0.0
+    q = _tokens(busqueda)
+    if not q:
+        return 0.0
+    titulo = set(_tokens(candidato.titulo))
+    artista = set(_tokens(candidato.artista))
+    todo = titulo | artista
+    if not todo:
+        return 0.0
+    aciertos = sum(1 for p in q if p in todo)
+    return aciertos / len(q)
+
+
+# ---------------------------------------------------------------- proveedores
+def _itunes(busqueda, limite):
+    """Catálogo de Apple: metadatos reales y fragmento de 30 s."""
+    q = urllib.parse.urlencode({"term": busqueda, "entity": "song",
+                                "limit": max(5, min(limite, 25))})
+    d = _get_json("https://itunes.apple.com/search?" + q)
+    if not isinstance(d, dict):
+        return []
+    salida = []
+    for r in d.get("results", []):
+        if not r.get("trackName"):
+            continue
+        salida.append(Candidato(
+            fuente="itunes",
+            id_externo=r.get("trackId") or r.get("trackName"),
+            titulo=r.get("trackName") or "",
+            artista=r.get("artistName") or "",
+            album=r.get("collectionName") or "",
+            duracion=(r.get("trackTimeMillis") or 0) / 1000.0,
+            portada=(r.get("artworkUrl100") or "").replace("100x100", "300x300"),
+            referencia=str(r.get("trackId") or ""),
+            previa=r.get("previewUrl") or "",
+            anio=(r.get("releaseDate") or "")[:4]))
+    return salida
+
+
+def _deezer(busqueda, limite):
+    """Catálogo de Deezer: metadatos reales y audición de 30 segundos."""
+    q = urllib.parse.urlencode({"q": busqueda, "limit": max(5, min(limite, 25))})
+    d = _get_json("https://api.deezer.com/search?" + q)
+    if not isinstance(d, dict):
+        return []
+    salida = []
+    for r in d.get("data", []):
+        if not r.get("title"):
+            continue
+        album = r.get("album") or {}
+        salida.append(Candidato(
+            fuente="deezer",
+            id_externo=r.get("id") or r.get("title"),
+            titulo=r.get("title") or "",
+            artista=(r.get("artist") or {}).get("name") or "",
+            album=album.get("title") or "",
+            duracion=float(r.get("duration") or 0),
+            portada=album.get("cover_big") or "",
+            referencia=str(r.get("id") or ""),
+            previa=r.get("preview") or ""))
+    return salida
+
+
+def _cargar_ytdlp():
+    """El motor yt-dlp: instalado en el sistema o vendido junto al código.
+
+    SkateDS lo lleva vendido en su motor/; aquí se busca primero el
+    instalado y, si no está, la copia local (soundds/motor/yt_dlp), que se
+    genera igual que hace SkateDS con su preparar_motor_ytdlp.py. Así el
+    despliegue no necesita instalar nada."""
+    try:
+        import yt_dlp
+        return yt_dlp
+    except Exception:
+        pass
+    import os
+    import sys
+    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "motor")
+    if os.path.isdir(os.path.join(ruta, "yt_dlp")) and ruta not in sys.path:
+        sys.path.insert(0, ruta)
+        try:
+            import yt_dlp
+            return yt_dlp
+        except Exception:
+            return None
+    return None
+
+
+def _youtube(busqueda, limite):
+    """YouTube y sitios compatibles (también SoundCloud): audio COMPLETO.
+
+    Uso privado y no comercial (laboratorio), por decisión del propietario.
+    La resolución se hace bajo demanda y la referencia se guarda para poder
+    volver a resolverla: las URLs de estas fuentes caducan."""
+    yt_dlp = _cargar_ytdlp()
+    if not yt_dlp:
+        return []
+    try:
+        opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
+                    "extract_flat": True, "socket_timeout": 20}
+        with yt_dlp.YoutubeDL(opciones) as ydl:
+            info = ydl.extract_info("ytsearch%d:%s" % (max(1, min(limite, 10)), busqueda),
+                                    download=False)
+    except Exception:
+        return []
+    entradas = ((info or {}).get("entries") or []) if isinstance(info, dict) else []
+    salida = []
+    for e in entradas:
+        if not isinstance(e, dict) or not e.get("title"):
+            continue
+        if e.get("duration") and e.get("duration") > 15 * 60:
+            continue          # entrevistas y directos largos: no son canciones
+        salida.append(Candidato(
+            fuente="youtube",
+            id_externo=e.get("id") or e.get("url") or "",
+            titulo=e.get("title") or "",
+            artista=e.get("uploader") or e.get("channel") or "",
+            album="",
+            duracion=float(e.get("duration") or 0),
+            portada=(e.get("thumbnails") or [{}])[-1].get("url") or "",
+            referencia=e.get("url") or ("https://www.youtube.com/watch?v=%s"
+                                        % e.get("id")),
+            previa=""))
+    return salida
+
+
+def _musicbrainz(busqueda, limite):
+    """Base abierta: metadatos y carátulas de MusicBrainz."""
+    artista, titulo = _partir_artista_titulo(busqueda)
+    if titulo and artista:
+        consulta = 'recording:"%s" AND artist:"%s"' % (titulo, artista)
+    elif titulo:
+        consulta = 'recording:"%s"' % titulo
+    else:
+        consulta = 'recording:"%s"' % busqueda
+    q = urllib.parse.urlencode({"query": consulta, "fmt": "json",
+                                "limit": max(5, min(limite, 25))})
+    d = _get_json("https://musicbrainz.org/ws/2/recording?" + q)
+    if not isinstance(d, dict):
+        return []
+    salida = []
+    for rec in d.get("recordings", []):
+        artista = rec.get("artist-credit-phrase") or ""
+        salida.append(Candidato(
+            fuente="musicbrainz",
+            id_externo=rec.get("id") or rec.get("title"),
+            titulo=rec.get("title") or "",
+            artista=artista,
+            album=(rec.get("releases") or [{}])[0].get("title", "") if rec.get("releases") else "",
+            duracion=(rec.get("length") or 0) / 1000.0,
+            portada="",
+            referencia=str(rec.get("id") or ""),
+            anio=(rec.get("first-release-date") or "")[:4]))
+    return salida
+
+
+def _archive(busqueda, limite):
+    """Internet Archive: audio completo y legal (libre, CC o dominio público)."""
+    q = urllib.parse.urlencode({
+        "q": 'title:(%s) AND mediatype:(audio)' % busqueda,
+        "fl[]": ["identifier", "title", "creator"],
+        "rows": max(5, min(limite, 20)), "output": "json"})
+    d = _get_json("https://archive.org/advancedsearch.php?" + q)
+    docs = ((d or {}).get("response") or {}).get("docs") or []
+    salida = []
+    for doc in docs:
+        identificador = doc.get("identifier") or ""
+        if not identificador:
+            continue
+        salida.append(Candidato(
+            fuente="archive.org", id_externo=identificador,
+            titulo=doc.get("title") or identificador,
+            artista=doc.get("creator") or "",
+            album="", duracion=0, referencia=identificador, previa=""))
+    return salida
+
+
+# ------------------------------------------------------- identificación de enlaces
+ENLACES = {
+    "youtube": r"(?:youtube\.com|youtu\.be)",
+    "spotify": r"open\.spotify\.com",
+    "deezer": r"deezer\.com",
+    "amazon": r"(?:music\.amazon|amazon\.com/.+/music)",
+    "apple": r"music\.apple\.com",
+    "soundcloud": r"soundcloud\.com",
+    "tidal": r"tidal\.com",
+    "archive.org": r"archive\.org",
+}
+
+
+def identificar_enlace(enlace):
+    """Convierte un enlace de plataforma en algo que el buscador entiende.
+
+    Devuelve {"fuente": ..., "texto": "artista - título"} usando la
+    información pública de la página (oEmbed), sin credenciales. Si no se
+    reconoce, devuelve None y se busca como texto normal."""
+    import re
+    texto = (enlace or "").strip()
+    if not texto:
+        return None
+    baja = texto.lower()
+    for fuente, patron in ENLACES.items():
+        if re.search(patron, baja):
+            # oEmbed público: devuelve el título tal como se ve en la página
+            for url_oembed in ("https://www.youtube.com/oembed?url=%s&format=json",
+                               "https://open.spotify.com/oembed?url=%s",
+                               "https://soundcloud.com/oembed?url=%s&format=json"):
+                if fuente.split(".")[0] in url_oembed or fuente == "youtube" and "youtube" in url_oembed:
+                    d = _get_json(url_oembed % urllib.parse.quote(texto, safe=""))
+                    if isinstance(d, dict) and (d.get("title") or d.get("author_name")):
+                        titulo = d.get("title") or ""
+                        autor = d.get("author_name") or ""
+                        return {"fuente": fuente, "texto": ("%s - %s" % (titulo, autor)).strip(" -"),
+                                "enlace": texto}
+            # sin oEmbed: se busca la dirección tal cual, que yt-dlp sabe leer
+            return {"fuente": fuente, "texto": texto, "enlace": texto}
+    return None
+
+
+def _partir_artista_titulo(busqueda):
+    """«Viva la Vida - Coldplay» → («Coldplay», «Viva la Vida»). También sirve
+    para elrevés: «Coldplay - Viva la Vida» → («Coldplay», «Viva la Vida»)."""
+    import re
+    texto = (busqueda or "").strip()
+    for sep in (" - ", " — ", " – ", " – ", " – "):
+        if sep in texto:
+            partes = texto.split(sep, 1)
+            return partes[1].strip(), partes[0].strip()
+    return "", texto
+
+
+PROVEEDORES = (
+    ("youtube", _youtube),      # audio completo (uso privado, no comercial)
+    ("deezer", _deezer),
+    ("itunes", _itunes),
+    ("musicbrainz", _musicbrainz),
+    ("archive.org", _archive),
+)
+
+# Por debajo de esta confianza, SoundDS NO reproduce: avisa de que no ha
+# encontrado ninguna coincidencia suficientemente fiable.
+UMBRAL_CONFIANZA = 0.6
+
+
+def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
+                                          "musicbrainz", "archive.org")):
+    """Busca en todas las fuentes y devuelve los candidatos ordenados por
+    confianza. No reproduce nada y no guarda nada."""
+    texto = (busqueda or "").strip()
+    if len(texto) < 2:
+        return []
+    encontrados = []
+    for nombre, funcion in PROVEEDORES:
+        if nombre not in incluir:
+            continue
+        try:
+            encontrados.extend(funcion(texto, limite) or [])
+        except Exception:
+            continue
+    # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
+    vistos = set()
+    orden = []
+    for c in sorted(encontrados, key=lambda x: -confianza(x, texto)):
+        clave = (_normalizar(c.titulo), _normalizar(c.artista))
+        if not c.titulo or clave in vistos:
+            continue
+        vistos.add(clave)
+        c_dic = c.a_diccionario()
+        c_dic["confianza"] = round(confianza(c, texto), 2)
+        orden.append(c_dic)
+        if len(orden) >= limite:
+            break
+    return orden
+
+
+def resolver(ficha):
+    """Devuelve de dónde sacar el audio para reproducir ESTA ficha.
+
+    Devuelve ok=False si la fuente no permite obtener audio por sí sola: la
+    interfaz lo dice en lugar de fingir que suena. Para YouTube y compañía
+    se resuelve la dirección DIRECTA del audio en el momento de reproducir,
+    que es reproducción progresiva de verdad (el servidor de la fuente
+    acepta rangos); las referencias se guardan precisamente porque esas
+    direcciones caducan."""
+    fuente = (ficha or {}).get("fuente") or ""
+    if fuente == "youtube":
+        yt_dlp = _cargar_ytdlp()
+        if not yt_dlp:
+            return {"ok": False, "error": "motor de resolución no disponible"}
+        referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
+        if not referencia:
+            return {"ok": False, "error": "falta la referencia"}
+        try:
+            opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
+                        "socket_timeout": 25}
+            with yt_dlp.YoutubeDL(opciones) as ydl:
+                info = ydl.extract_info(referencia, download=False)
+        except Exception as e:
+            return {"ok": False, "error": "no se ha podido resolver: %s" % e}
+        if not isinstance(info, dict):
+            return {"ok": False, "error": "la fuente no ha devuelto datos"}
+        # el mejor formato de solo audio: m4a lo decodifica cualquier navegador
+        formatos = [f for f in (info.get("formats") or [])
+                    if f.get("acodec") not in (None, "none") and f.get("url")]
+        if not formatos:
+            return {"ok": False, "error": "esa página no ofrece audio"}
+        # m4a/mp4 PRIMERO. Es la lección ya aprendida en SkateDS: Safari (los
+        # iPhone de casa) no reproduce WebM/Opus de forma fiable, así que el
+        # WebM solo se acepta si no hay otra cosa.
+        mejor = None
+        for ext_bueno in ("m4a", "mp4", "mp3"):
+            for f in sorted(formatos, key=lambda x: -(x.get("abr") or 0)):
+                if (f.get("ext") or "").lower() == ext_bueno:
+                    mejor = f
+                    break
+            if mejor:
+                break
+        mejor = mejor or formatos[0]
+        ext_final = (mejor.get("ext") or "").lower()
+        mimes = {"m4a": "audio/mp4", "mp4": "audio/mp4", "mp3": "audio/mpeg",
+                 "webm": "audio/webm", "ogg": "audio/ogg", "opus": "audio/ogg"}
+        return {"ok": True, "tipo": "remoto", "url": mejor["url"],
+                "cabeceras": info.get("http_headers") or {},
+                "mime": mimes.get(ext_final, "audio/mp4"),
+                "formato": ext_final, "parcial": False}
+    if fuente == "deezer":
+        previa = ficha.get("previa") or ""
+        if previa:
+            return {"ok": True, "tipo": "remoto", "url": previa,
+                    "mime": "audio/mpeg", "parcial": True,
+                    "nota": "Fragmento de 30 segundos de audición"}
+        return {"ok": False, "error": "esta canción no tiene audición legal"}
+    if fuente == "itunes":
+        previa = ficha.get("previa") or ""
+        if previa:
+            return {"ok": True, "tipo": "remoto", "url": previa,
+                    "mime": "audio/mp4", "parcial": True,
+                    "nota": "Fragmento de 30 segundos de audición"}
+        return {"ok": False, "error": "esta canción no tiene audición legal"}
+    if fuente == "archive.org":
+        identificador = ficha.get("referencia") or ficha.get("id_externo") or ""
+        if not identificador:
+            return {"ok": False, "error": "falta la referencia"}
+        d = _get_json("https://archive.org/metadata/" + identificador)
+        if not isinstance(d, dict):
+            return {"ok": False, "error": "no se ha podido resolver"}
+        for f in d.get("files", []):
+            nombre = f.get("name") or ""
+            if nombre.lower().endswith((".mp3", ".ogg", ".flac", ".m4a")):
+                if f.get("private") in (True, "true"):
+                    continue
+                return {"ok": True, "tipo": "remoto",
+                        "url": "https://archive.org/download/%s/%s"
+                               % (identificador, urllib.parse.quote(nombre)),
+                        "mime": "audio/mpeg" if nombre.endswith(".mp3")
+                                else "application/octet-stream",
+                        "parcial": False}
+        return {"ok": False, "error": "esa grabación no tiene audio accesible"}
+    if fuente == "local":
+        # La música de casa: la sirve el propio servidor en /musica o /audio
+        archivo = ficha.get("archivo") or ""
+        if not archivo:
+            return {"ok": False, "error": "falta el fichero"}
+        url = ("/musica/" + archivo[len("musica/"):]) if archivo.startswith("musica/") \
+            else ("/audio/" + archivo)
+        return {"ok": True, "tipo": "local", "url": url, "parcial": False}
+    return {"ok": False, "error": "fuente desconocida"}

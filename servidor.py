@@ -17,6 +17,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import smtplib
 import socketserver
 import sqlite3
@@ -26,7 +27,15 @@ import threading
 import time
 from email.message import EmailMessage
 from functools import partial
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import unquote, urlparse, parse_qs
+
+# # # En pruebas automáticas se puede sustituir el motor por uno simulado, para
+# que la suite no dependa de internet: SOUNDDS_MOTOR_SIMULADO apunta a una
+# carpeta con un módulo `motor` de mentira (ver tests/simulado).
+_SIM = os.environ.get("SOUNDDS_MOTOR_SIMULADO")
+if _SIM:
+    sys.path.insert(0, _SIM)
+from motor import fuentes          # motor musical de SoundDS (independiente)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 # SOUNDDS_DATOS permite apuntar a otro directorio de datos: lo usa la suite de
@@ -38,7 +47,15 @@ RUTA_RECUP = os.path.join(DATOS, "recuperaciones.json")
 RUTA_SMTP = os.path.join(DATOS, "smtp.json")
 RUTA_CONFIG = os.path.join(DATOS, "config.json")
 RUTA_LETRAS = os.path.join(DATOS, "letras")
+RUTA_MUSICA = os.path.join(DATOS, "musica")
+RUTA_CARATULAS = os.path.join(DATOS, "musica", "caratulas")
 RUTA_VERSION = os.path.join(BASE, "version.txt")
+
+# Extensiones de música que se aceptan al subir, con su tipo MIME.
+TIPOS_AUDIO = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg",
+               ".wav": "audio/wav", ".flac": "audio/flac", ".webm": "audio/webm"}
+MAX_AUDIO = 400 * 1024 * 1024      # 400 MB por canción, de sobra para un FLAC
+MAX_IMAGEN = 12 * 1024 * 1024      # las carátulas no pasan de 12 MB
 
 
 def ruta_protegida(ruta):
@@ -47,7 +64,6 @@ def ruta_protegida(ruta):
     Se comprueba TAL CUAL y también DESCODIFICADA: `/datos%2Fusuarios.json`
     no empieza por /datos/ pero, una vez decodificada, sí lo es, y el
     servidor de ficheros estático acabaría sirviendo las credenciales."""
-    from urllib.parse import unquote
     for forma in (ruta, unquote(ruta)):
         if forma.startswith("/datos/") or forma == "/datos":
             return True
@@ -239,6 +255,16 @@ def _db_init():
       token_hash TEXT PRIMARY KEY, usuario_id TEXT, expira_en REAL
     );
     """)
+    # Columnas de la biblioteca de REFERENCIAS: la canción se guarda con sus
+    # metadatos y la referencia para volver a resolverla, nunca con el audio.
+    # ALTER TABLE sobre una tabla que ya existe no falla si se comprueba antes.
+    for col, tipo in (("fuente", "TEXT"), ("id_externo", "TEXT"),
+                      ("referencia", "TEXT"), ("portada_url", "TEXT"),
+                      ("anio", "TEXT"), ("previa", "TEXT")):
+        try:
+            _conn.c.execute("ALTER TABLE canciones ADD COLUMN %s %s" % (col, tipo))
+        except Exception:
+            pass            # la columna ya está: nada que hacer
     _conn.c.commit()
 
 
@@ -253,7 +279,11 @@ def sembrar_biblioteca():
     ]
     ahora = time.strftime("%Y-%m-%d %H:%M:%S")
     for f in filas:
-        _db("INSERT OR REPLACE INTO canciones VALUES (?,?,?,?,?,?,?,?)",
+        # Columnas explícitas: la tabla tiene más columnas desde que la
+        # biblioteca guarda también las REFERENCIAS de las canciones de
+        # internet, y un INSERT a pelo con las ocho de siempre fallaría.
+        _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
+            "duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?)",
             f + (ahora,))
     return True
 
@@ -334,6 +364,119 @@ def letra_guardar(cid, texto):
     except Exception as e:
         print("[SoundDS] no se pudo guardar la letra: %s" % e)
         return False
+
+
+# ------------------------------------------------------------------- música
+def _nombre_seguro(nombre):
+    """Nombre de fichero sin sorpresas: sin barras, sin espacios raros."""
+    n = re.sub(r"[^A-Za-z0-9._-]+", "_", (nombre or "").strip())
+    return n.strip("._-")[:120] or "archivo"
+
+
+def _parece_audio(datos, ext):
+    """Comprueba las primeras bytes: nadie sube un .mp3 que en realidad es
+
+    un ejecutable renombrado."""
+    firmas = {
+        ".mp3": lambda d: d[:3] == b"ID3" or d[:2] in (b"\xff\xfb", b"\xff\xf3",
+                                                      b"\xff\xf2", b"\xff\xfa"),
+        ".m4a": lambda d: d[4:8] == b"ftyp",
+        ".ogg": lambda d: d[:4] == b"OggS",
+        ".wav": lambda d: d[:4] == b"RIFF" and d[8:12] == b"WAVE",
+        ".flac": lambda d: d[:4] == b"fLaC",
+        ".webm": lambda d: d[:4] == b"\x1aE\xdf\xa3",
+    }
+    return firmas.get(ext, lambda d: False)(datos)
+
+
+def _parece_imagen(datos, ext):
+    firmas = {
+        ".jpg": lambda d: d[:3] == b"\xff\xd8\xff",
+        ".jpeg": lambda d: d[:3] == b"\xff\xd8\xff",
+        ".png": lambda d: d[:4] == b"\x89PNG",
+        ".gif": lambda d: d[:3] == b"GIF8",
+        ".webp": lambda d: d[:4] == b"RIFF" and d[8:12] == b"WEBP",
+    }
+    return firmas.get(ext, lambda d: False)(datos)
+
+
+def guardar_audio(cid, nombre, datos):
+    """Guarda el fichero de música y devuelve el nombre con el que se
+
+    referencia desde la base (musica/<id>.<ext>)."""
+    ext = os.path.splitext(nombre or "")[1].lower()
+    if ext not in TIPOS_AUDIO:
+        return None, "formato no admitido (%s)" % (ext or "sin extensión")
+    if not _parece_audio(datos, ext):
+        return None, "el contenido no parece un fichero de audio"
+    os.makedirs(RUTA_MUSICA, exist_ok=True)
+    archivo = "%s%s" % (cid, ext)
+    with open(os.path.join(RUTA_MUSICA, archivo), "wb") as f:
+        f.write(datos)
+    return "musica/" + archivo, None
+
+
+def guardar_caratura(cid, datos, nombre=""):
+    ext = os.path.splitext(nombre or "")[1].lower() or ".jpg"
+    if ext not in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
+        return None, "la carátula debe ser JPG, PNG, GIF o WebP"
+    if not _parece_imagen(datos, ext):
+        return None, "el contenido no parece una imagen"
+    os.makedirs(RUTA_CARATULAS, exist_ok=True)
+    archivo = "%s%s" % (cid, ext)
+    with open(os.path.join(RUTA_CARATULAS, archivo), "wb") as f:
+        f.write(datos)
+    return "musica/caratulas/" + archivo, None
+
+
+def borrar_archivo_musica(rutarelativa):
+    """Borra un fichero de musica/ por su ruta relativa (musica/xxx.mp3)."""
+    if not rutarelativa or not rutarelativa.startswith("musica/"):
+        return
+    try:
+        os.remove(os.path.join(DATOS, *rutarelativa.split("/")))
+    except Exception:
+        pass
+
+
+def registrar_cancion(titulo, artista, album, duracion, archivo, portada=""):
+    cid = "m_" + secrets.token_hex(6)
+    _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
+        "duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?)",
+        (cid, titulo, artista or "", album or "", duracion or 0,
+         archivo, portada or "", time.strftime("%Y-%m-%d %H:%M:%S")))
+    return cid
+
+
+def detectar_musica_nueva():
+    """Registra la música que se haya copiado a datos/musica/ a mano.
+
+    Sirve para cuando se traen los ficheros por FTP o por compartir ficheros
+    en vez de subirlos desde el navegador. El nombre sigue el acuerdo
+
+    "Artista - Título.mp3"; si no, se usa el nombre del fichero."""
+    os.makedirs(RUTA_MUSICA, exist_ok=True)
+    conocidos = {c["archivo"] for c in _db("SELECT archivo FROM canciones")}
+    nuevas = []
+    for nombre in sorted(os.listdir(RUTA_MUSICA)):
+        ruta = os.path.join(RUTA_MUSICA, nombre)
+        if not os.path.isfile(ruta):
+            continue
+        ext = os.path.splitext(nombre)[1].lower()
+        if ext not in TIPOS_AUDIO:
+            continue
+        if "musica/" + nombre in conocidos:
+            continue
+        base = os.path.splitext(nombre)[0]
+        artista, titulo = "", base
+        if " - " in base:
+            artista, titulo = base.split(" - ", 1)
+        elif "—" in base:
+            artista, titulo = base.split("—", 1)
+        cid = registrar_cancion(titulo.strip() or base, artista.strip(),
+                                "", 0, "musica/" + nombre)
+        nuevas.append({"id": cid, "titulo": titulo.strip() or base})
+    return nuevas
 
 
 def letra_internet(titulo, artista, duracion):
@@ -424,6 +567,26 @@ def consumir_codigo(email):
 
 
 # ================================================================== SERVIDOR
+def _host_privado(url):
+    """Anti-SSRF: nadie use este paso para alcanzar la red interna.
+
+    Es la misma idea que usa el importador de SkateDS (`_host_permitido_importador`)."""
+    import socket
+    try:
+        host = urlparse(url).hostname or ""
+    except Exception:
+        return True
+    if not host or host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+        return True
+    try:
+        ip = socket.gethostbyname(host)
+    except Exception:
+        return True
+    return (ip.startswith("10.") or ip.startswith("192.168.")
+            or ip.startswith("169.254.") or ip.startswith("127.")
+            or (ip.startswith("172.") and 16 <= int(ip.split(".")[1]) <= 31))
+
+
 class Manejador(http.server.SimpleHTTPRequestHandler):
     server_version = "SoundDS/" + version()
     protocol_version = "HTTP/1.1"
@@ -485,21 +648,128 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         except Exception:
             return {}
 
+    def _audio_remoto(self):
+        """Pasa el audio de la fuente al navegador TAL CUAL, con rangos.
+
+        El navegador pide bytes concretos (Range) y aquí se le piden los
+        mismos a la fuente: la reproducción es progresiva de verdad, se puede
+        avanzar y retroceder, y no se descarga el fichero entero. Además la
+        dirección real de la fuente no sale nunca al cliente."""
+        u = self._usuario()
+        if not u:
+            self._json({"ok": False, "error": "sesión no válida"}, 401)
+            return
+        q = parse_qs(urlparse(self.path).query)
+        url = (q.get("url") or [""])[0]
+        if not url.startswith("https://") or _host_privado(url):
+            self._json({"ok": False, "error": "dirección no permitida"}, 403)
+            return
+        import urllib.request
+        cab = {"User-Agent": "Mozilla/5.0 (SoundDS; uso familiar privado)"}
+        rango = self.headers.get("Range")
+        if rango:
+            cab["Range"] = rango
+        for clave, param in (("Referer", "referer"), ("Origin", "origen")):
+            if (q.get(param) or [""])[0]:
+                cab[clave] = q[param][0]
+        try:
+            req = urllib.request.Request(url, headers=cab)
+            with urllib.request.urlopen(req, timeout=30) as f:
+                self.send_response(f.status)
+                self.send_header("Content-Type",
+                                 f.headers.get("Content-Type") or "audio/mp4")
+                for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
+                    if f.headers.get(h):
+                        self.send_header(h, f.headers[h])
+                self.end_headers()
+                while True:
+                    bloque = f.read(65536)
+                    if not bloque:
+                        break
+                    self.wfile.write(bloque)
+        except Exception as e:
+            try:
+                self._json({"ok": False, "error": "la fuente no ha respondido: %s"
+                            % str(e)[:120]}, 502)
+            except Exception:
+                pass
+
+    def _leer_bytes(self, limite):
+        """Cuerpo en crudo (subida de música y carátulas). Devuelve None si
+
+        viene vacío o pasa del límite, para no llenar el disco sin querer.
+
+        Si pasa del límite se cierra la conexión: el cuerpo sin leer dejaría
+
+        la siguiente petición leída de más."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return None
+        if n <= 0 or n > limite:
+            self.close_connection = True
+            return None
+        try:
+            return self.rfile.read(n)
+        except Exception:
+            return None
+
     # ------------------------------------------------------------- HTTP
     def do_GET(self):
         ruta = urlparse(self.path).path
         self._ruta = ruta
         if ruta.startswith("/api/"):
+            if ruta == "/api/audio-remoto":
+                self._audio_remoto()
+                return
             self._api(ruta, {})
             return
         if ruta_protegida(ruta):
             self._json({"error": "no disponible"}, 403)
+            return
+        # La música y las carátulas subidas viven en datos/musica, que NUNCA
+        # se sirve como /datos: tienen su propia dirección /musica/ con el
+        # nombre del fichero (un identificador aleatorio), así no se puede
+        # adivinar dónde están las credenciales.
+        if ruta.startswith("/musica/"):
+            rel = _nombre_seguro(unquote(urlparse(self.path).path)[len("/musica/"):])
+            archivo = os.path.join(RUTA_MUSICA, rel)
+            if not os.path.isfile(archivo):
+                self._json({"error": "no encontrado"}, 404)
+                return
+            ext = os.path.splitext(archivo)[1].lower()
+            tipo = TIPOS_AUDIO.get(ext) or ("image/png" if ext == ".png" else
+                                            "image/jpeg" if ext in (".jpg", ".jpeg") else
+                                            "application/octet-stream")
+            try:
+                tamaño = os.path.getsize(archivo)
+                with open(archivo, "rb") as f:
+                    self.send_response(200)
+                    self.send_header("Content-Type", tipo)
+                    self.send_header("Content-Length", str(tamaño))
+                    # los ficheros no cambian: el nombre lleva el identificador
+                    self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+                    self.end_headers()
+                    shutil.copyfileobj(f, self.wfile)
+            except Exception:
+                pass
             return
         return super().do_GET()
 
     def do_POST(self):
         ruta = urlparse(self.path).path
         self._ruta = ruta
+        # Las subidas llevan el fichero en crudo en el cuerpo: no se pueden
+        # leer como JSON (y si se leyera antes, el fichero ya no estaría).
+        if ruta in ("/api/admin/subir-audio", "/api/admin/subir-caratura"):
+            # Sin sesión hay que responder 401, pero antes hay que LEER el
+            # cuerpo: si no, la conexión queda desincronizada.
+            if not self._usuario():
+                self._leer_bytes(MAX_AUDIO)
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            self._api(ruta, {})
+            return
         self._api(ruta, self._leer_cuerpo())
 
     def _solo_admin(self, u, ruta):
@@ -608,6 +878,107 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if not u:
             self._json({"ok": False, "error": "sesión no válida"}, 401)
             return
+        if ruta == "/api/buscar":
+            # BUSCAR y REPRODUCIR son cosas independientes: aquí solo se
+            # buscan candidatos, no se guarda nada y no suena nada.
+            texto = (cuerpo.get("texto") or "").strip()
+            if len(texto) < 2:
+                self._json({"resultados": [], "umbral": fuentes.UMBRAL_CONFIANZA})
+                return
+            resultados = []
+            # 1) lo que ya hay en casa, siempre por delante. Se busca POR
+            #    PALABRAS: "tema 1 viva la vida" encuentra "Tema 1", que una
+            #    búsqueda de frase exacta no encontraría.
+            palabras = [p for p in re.split(r"\s+", texto.lower()) if p]
+            if palabras:
+                # Cualquier palabra vale, pero las que aciertan más palabras
+                # suben arriba: "tema 1 viva la vida" encuentra "Tema 1" y lo
+                # pone el primero, que es lo que se espera de un buscador.
+                condicion = " OR ".join(
+                    ["(lower(titulo) LIKE ? OR lower(artista) LIKE ? "
+                     "OR lower(album) LIKE ?)"] * len(palabras))
+                params = []
+                for p in palabras:
+                    params += ["%" + p + "%"] * 3
+                locales = _db("SELECT * FROM canciones WHERE " + condicion
+                              + " LIMIT 40", params)
+                def aciertos(c):
+                    plano = ((c.get("titulo") or "") + " " + (c.get("artista") or "")
+                             + " " + (c.get("album") or "")).lower()
+                    return sum(1 for p in palabras if p in plano)
+                for c in sorted(locales, key=aciertos, reverse=True):
+                    if aciertos(c) > 0:
+                        resultados.append(dict(c, fuente="local",
+                                               confianza=round(aciertos(c) / len(palabras), 2)))
+            # 2) un enlace de plataforma: se identifica y se busca por él
+            enlace = fuentes.identificar_enlace(texto)
+            if enlace:
+                texto = enlace["texto"]
+            # 3) el resto de fuentes
+            try:
+                resultados.extend(fuentes.buscar(texto))
+            except Exception as e:
+                print("[SoundDS] búsqueda en fuentes fallida: %s" % e)
+            self._json({"resultados": resultados[:25],
+                        "umbral": fuentes.UMBRAL_CONFIANZA,
+                        "enlace": enlace or None})
+            return
+
+        if ruta == "/api/resolver":
+            # De dónde sale el audio de esta canción, en el momento de
+            # reproducirla. Para las fuentes remotas la dirección caduca, así
+            # que se resuelve cada vez y NUNCA se guarda en la biblioteca.
+            ficha = cuerpo.get("ficha") or {}
+            if not isinstance(ficha, dict):
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+            try:
+                self._json(fuentes.resolver(ficha))
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta == "/api/guardar":
+            # GUARDAR EN BIBLIOTECA = guardar la ficha y sus referencias.
+            # Ni un byte de audio: el audio se resuelve cuando se reproduce.
+            ficha = cuerpo.get("ficha") or {}
+            fuente = (ficha.get("fuente") or "").strip()
+            titulo = (ficha.get("titulo") or "").strip()
+            if not fuente or not titulo:
+                self._json({"ok": False, "error": "falta título o fuente"}, 400)
+                return
+            id_externo = str(ficha.get("id_externo") or "")
+            # misma canción encontrada por dos miembros = la misma ficha
+            previa = None
+            if id_externo:
+                filas = _db("SELECT * FROM canciones WHERE fuente=? AND id_externo=?",
+                            (fuente, id_externo))
+                previa = filas[0] if filas else None
+            if previa:
+                self._json({"ok": True, "cancion": previa, "reutilizada": True})
+                return
+            cid = "m_" + secrets.token_hex(6)
+            _db("INSERT OR REPLACE INTO canciones VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (cid, titulo[:200], (ficha.get("artista") or "")[:200],
+                 (ficha.get("album") or "")[:200], float(ficha.get("duracion") or 0),
+                 # archivo vacío a propósito: en la biblieta va la REFERENCIA,
+                 # no el audio. El audio se resuelve al reproducir.
+                 "", (ficha.get("portada") or "")[:400],
+                 time.strftime("%Y-%m-%d %H:%M:%S"),
+                 fuente, id_externo, (ficha.get("referencia") or "")[:400],
+                 (ficha.get("portada") or "")[:400],
+                 (ficha.get("anio") or "")[:8], (ficha.get("previa") or "")[:400]))
+            filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+            self._json({"ok": True, "cancion": filas[0]})
+            return
+
+        if ruta == "/api/biblioteca-ficha":
+            # La biblioteca central: fichas compartidas. Los datos personales
+            # (favoritos, historial, listas) NO viajan aquí.
+            filas = _db("SELECT * FROM canciones ORDER BY anadido DESC")
+            self._json({"canciones": filas})
+            return
+
 
         if ruta == "/api/favoritos":
             self._json({"ids": [r["cancion_id"] for r in
@@ -661,6 +1032,27 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         if ruta == "/api/historial":
+            if self.command == "GET":
+                # "Seguid escuchando": la última vez que se tocó cada canción
+                # y por dónde iba. La fila más reciente de cada canción es la
+                # que guarda la posición buena.
+                ultimas = _db(
+                    "SELECT cancion_id AS cid, segundos AS seg, cuando "
+                    "FROM historial WHERE usuario_id=? AND rowid IN "
+                    "(SELECT MAX(rowid) FROM historial WHERE usuario_id=? "
+                    " GROUP BY cancion_id) "
+                    "ORDER BY rowid DESC LIMIT 24", (u["id"], u["id"]))
+                canciones = []
+                for fila in ultimas:
+                    filas = _db("SELECT * FROM canciones WHERE id=?",
+                                (fila["cid"],))
+                    if filas:
+                        c = filas[0]
+                        c["seguir"] = fila["seg"] or 0
+                        c["cuando"] = fila["cuando"]
+                        canciones.append(c)
+                self._json({"canciones": canciones})
+                return
             _db("INSERT INTO historial VALUES (?,?,?,?)",
                 (u["id"], cuerpo.get("cancion"),
                  time.strftime("%Y-%m-%d %H:%M:%S"), cuerpo.get("segundos") or 0))
@@ -773,6 +1165,106 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             sembrar_biblioteca()
             self._json({"ok": True})
+            return
+
+        # -------- subir música de verdad --------
+        if ruta == "/api/admin/subir-audio":
+            # El cuerpo se lee ANTES de cualquier rechazo: si se responde sin
+            # haberlo leído, la conexión queda desincronizada y la petición
+            # siguiente se lee como basura (comprobado con una subida real).
+            datos = self._leer_bytes(MAX_AUDIO)
+            if self._solo_admin(u, ruta):
+                return
+            q = parse_qs(urlparse(self.path).query)
+            nombre = (q.get("nombre") or ["cancion.mp3"])[0]
+            titulo = (q.get("titulo") or [os.path.splitext(nombre)[0]])[0]
+            artista = (q.get("artista") or [""])[0]
+            album = (q.get("album") or [""])[0]
+            if not datos:
+                self._json({"ok": False,
+                            "error": "no llegó el fichero o es demasiado grande"}, 400)
+                return
+            cid = "m_" + secrets.token_hex(6)
+            archivo, err = guardar_audio(cid, nombre, datos)
+            if err:
+                self._json({"ok": False, "error": err}, 400)
+                return
+            _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
+                "duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?)",
+                (cid, titulo[:200], artista[:200], album[:200], 0,
+                 archivo, "", time.strftime("%Y-%m-%d %H:%M:%S")))
+            filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+            self._json({"ok": True, "cancion": filas[0]})
+            return
+
+        if ruta == "/api/admin/subir-caratura":
+            datos = self._leer_bytes(MAX_IMAGEN)
+            if self._solo_admin(u, ruta):
+                return
+            q = parse_qs(urlparse(self.path).query)
+            cid = (q.get("cancion") or [""])[0]
+            nombre = (q.get("nombre") or ["caratula.jpg"])[0]
+            if not _db("SELECT id FROM canciones WHERE id=?", (cid,)):
+                self._json({"ok": False, "error": "canción no encontrada"}, 404)
+                return
+            if not datos:
+                self._json({"ok": False,
+                            "error": "no llegó la imagen o es demasiado grande"}, 400)
+                return
+            ruta_rel, err = guardar_caratura(cid, datos, nombre)
+            if err:
+                self._json({"ok": False, "error": err}, 400)
+                return
+            _db("UPDATE canciones SET portada=? WHERE id=?", (ruta_rel, cid))
+            self._json({"ok": True, "portada": ruta_rel})
+            return
+
+        if ruta == "/api/admin/cancion-metadatos":
+            if self._solo_admin(u, ruta):
+                return
+            cid = cuerpo.get("id")
+            if not _db("SELECT id FROM canciones WHERE id=?", (cid,)):
+                self._json({"ok": False, "error": "canción no encontrada"}, 404)
+                return
+            cambios = []
+            params = []
+            for campo, clave in (("titulo", "titulo"), ("artista", "artista"),
+                                 ("album", "album"), ("portada", "portada")):
+                if cuerpo.get(clave) is not None:
+                    cambios.append(campo + "=?")
+                    params.append(str(cuerpo[clave])[:200])
+            if cuerpo.get("duracion") is not None:
+                cambios.append("duracion=?")
+                params.append(float(cuerpo.get("duracion") or 0))
+            if cambios:
+                params.append(cid)
+                _db("UPDATE canciones SET " + ", ".join(cambios) + " WHERE id=?",
+                    params)
+            filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+            self._json({"ok": True, "cancion": filas[0]})
+            return
+
+        if ruta == "/api/admin/cancion-borrar":
+            if self._solo_admin(u, ruta):
+                return
+            cid = cuerpo.get("id")
+            filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+            if not filas:
+                self._json({"ok": False, "error": "canción no encontrada"}, 404)
+                return
+            borrar_archivo_musica(filas[0]["archivo"])
+            borrar_archivo_musica(filas[0]["portada"])
+            _db("DELETE FROM canciones WHERE id=?", (cid,))
+            _db("DELETE FROM favoritos WHERE cancion_id=?", (cid,))
+            _db("DELETE FROM lista_canciones WHERE cancion_id=?", (cid,))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/admin/detectar-musica":
+            if self._solo_admin(u, ruta):
+                return
+            nuevas = detectar_musica_nueva()
+            self._json({"ok": True, "nuevas": nuevas})
             return
 
         if ruta == "/api/admin/probar-correo":

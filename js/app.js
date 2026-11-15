@@ -26,7 +26,20 @@ const $ = (id) => document.getElementById(id);
 const SIN_CARATULA = 'img/sin-caratula.svg';
 const FALLA_CARATULA = `onerror="this.onerror=null;this.src='${SIN_CARATULA}'"`;
 function portada(c) {
-  return (c && c.portada) ? 'img/' + c.portada : SIN_CARATULA;
+  const p = c && c.portada;
+  if (!p) return SIN_CARATULA;
+  // Las carátulas de las fuentes ya vienen como dirección completa.
+  if (/^https?:\/\//.test(p)) return p;
+  // Lo subido por la familia vive en datos/musica y se sirve por /musica/;
+  // las carátulas de los temas de prueba están en img/.
+  return p.startsWith('musica/') ? '/musica/' + p.slice(7) : 'img/' + p;
+}
+
+/* Dirección del audio: igual que la carátula, /musica/ para lo subido y
+ * audio/ para los temas de prueba que vienen con la app. */
+function urlAudio(c) {
+  const a = (c && c.archivo) || '';
+  return a.startsWith('musica/') ? '/musica/' + a.slice(7) : 'audio/' + a;
 }
 
 /* ================= AVISOS ================= */
@@ -96,8 +109,71 @@ async function cargarBiblioteca() {
   (f.ids || []).forEach(id => favoritos.add(id));
 }
 
+/* ============ SEGUID ESCUCHANDO (historial) ============ */
+let historial = [];          // lo último que se escuchó, con la posición
+
+async function cargarHistorial() {
+  try {
+    historial = (await api('/api/historial')).canciones || [];
+  } catch (e) {
+    historial = [];
+  }
+}
+
+/* mm:ss, para las marcas de "seguir desde". */
+function fmtTiempo(seg) {
+  seg = Math.max(0, Math.floor(seg || 0));
+  const m = Math.floor(seg / 60);
+  return m + ':' + String(seg % 60).padStart(2, '0');
+}
+
+/* Tarjeta de "seguid escuchando": igual que una tarjeta normal, pero con
+ * una línea de progreso sobre la carátula y la marca del minuto por el que
+ * se sigue. Si la canción quedó casi al final, se empieza de nuevo (nadie
+ * quiere reanudar a falta de dos segundos). */
+function tarjetaSeguirHTML(c) {
+  const i = biblioteca.findIndex(x => x.id === c.id);
+  const fav = favoritos.has(c.id);
+  const dur = c.duracion || 0;
+  const seg = Math.max(0, Math.min(c.seguir || 0, dur));
+  const casiFin = dur > 0 && seg > dur - 5;
+  const desde = casiFin ? 0 : seg;
+  const pct = dur > 0 ? (seg / dur * 100) : 0;
+  return `<div class="tarjeta seguir" data-i="${i}" data-seg="${desde}"
+      title="${t('inicio.reanudar')} ${fmtTiempo(desde)}">
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="tarjeta-cuerpo">
+      <div class="tarjeta-tit">${esc(c.titulo)}</div>
+      <div class="tarjeta-sub">${esc(c.artista)}</div>
+    </div>
+    <span class="tarjeta-marca">${fmtTiempo(desde)}</span>
+    <div class="tarjeta-progreso"><span style="width:${pct.toFixed(1)}%"></span></div>
+    <button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
+  </div>`;
+}
+
+async function pintarInicio() {
+  const caja = $('rejilla-inicio');
+  const recientes = historial.filter(c => biblioteca.some(x => x.id === c.id));
+  caja.innerHTML = recientes.length
+    ? recientes.map(c => {
+        const datos = biblioteca.find(x => x.id === c.id);
+        return tarjetaSeguirHTML(Object.assign({}, datos, { seguir: c.seguir }));
+      }).join('')
+    : (biblioteca.length
+        ? biblioteca.map(tarjetaHTML).join('')
+        : `<div class="vacio">${t('inicio.sinHistorial')}</div>`);
+  const btn = $('inicio-todas');
+  if (btn) {
+    btn.hidden = !recientes.length;
+    btn.textContent = t('inicio.toda');
+  }
+  enlazar(caja);
+}
+
 function pintarTodo() {
-  cargarBiblioteca().then(() => { pintarInicio(); pintarBiblioteca(); pintarFavoritos(); });
+  Promise.all([cargarBiblioteca(), cargarHistorial()])
+    .then(() => { pintarInicio(); pintarBiblioteca(); pintarFavoritos(); });
 }
 
 function tarjetaHTML(c, i) {
@@ -122,13 +198,6 @@ function filaHTML(c, i) {
     </div>
     <button class="fila-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
   </div>`;
-}
-
-function pintarInicio() {
-  $('rejilla-inicio').innerHTML = biblioteca.length
-    ? biblioteca.map(tarjetaHTML).join('')
-    : `<div class="vacio">${t('est.vacio')}</div>`;
-  enlazar($('rejilla-inicio'));
 }
 
 function pintarBiblioteca() {
@@ -156,7 +225,38 @@ function enlazar(caja) {
   caja.querySelectorAll('[data-i]').forEach(el => {
     el.onclick = (ev) => {
       if (ev.target.closest('[data-fav]')) return;
-      reproducir(parseInt(el.dataset.i, 10));
+      /* Si la tarjeta trae data-seg, es de "seguid escuchando": se
+       * reanuda por donde se dejó la canción. */
+      const opciones = el.dataset.seg !== undefined
+        ? { reanudar: Number(el.dataset.seg) } : undefined;
+      reproducir(parseInt(el.dataset.i, 10), opciones);
+    };
+  });
+  /* Resultado de búsqueda que NO es de casa: se escucha al momento, sin
+   * guardarlo y sin descargarlo. */
+  caja.querySelectorAll('[data-res]').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-guardar]')) return;
+      try {
+        oirResultado(JSON.parse(el.dataset.res), caja);
+      } catch (e) { aviso(t('err.red'), true); }
+    };
+  });
+  /* Guardar en la biblioteca: solo metadatos y referencias, nunca audio. */
+  caja.querySelectorAll('[data-guardar]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const tarjeta = b.closest('[data-res]');
+      let ficha = {};
+      try { ficha = JSON.parse(tarjeta.dataset.res); } catch (e) {}
+      try {
+        const r = await api('/api/guardar', { ficha });
+        if (r.ok) {
+          aviso(r.reutilizada ? t('est.yaEnBiblioteca') : t('est.guardado'));
+          await cargarBiblioteca();
+          pintarInicio(); pintarBiblioteca(); pintarFavoritos();
+        } else aviso(r.error || t('err.red'), true);
+      } catch (e) { aviso(t('err.red'), true); }
     };
   });
   caja.querySelectorAll('[data-fav]').forEach(b => {
@@ -170,17 +270,74 @@ function enlazar(caja) {
   });
 }
 
-function pintarBusqueda(q) {
+/* ================= BUSCADOR =================
+ * Busca en casa Y en las fuentes a la vez. Se puede escuchar cualquier
+ * resultado SIN guardarlo y SIN descargarlo: reproducir y guardar en
+ * biblioteca son dos acciones distintas en cada tarjeta. */
+async function buscar(q) {
   const caja = $('resultados');
-  const txt = (q || '').trim().toLowerCase();
-  if (!txt) { caja.innerHTML = ''; return; }
-  const encontrados = biblioteca.filter(c =>
-    (c.titulo + ' ' + c.artista + ' ' + c.album).toLowerCase().includes(txt));
-  caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
-  caja.innerHTML = encontrados.length
-    ? encontrados.map(c => (modoVista === 'lista' ? filaHTML : tarjetaHTML)(c, biblioteca.indexOf(c))).join('')
-    : `<div class="vacio">${t('est.sinResultados')}</div>`;
+  const txt = (q || '').trim();
+  if (txt.length < 2) {
+    caja.innerHTML = `<div class="vacio">${t('buscar.pista')}</div>`;
+    return;
+  }
+  caja.className = 'rejilla';
+  caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+  let r;
+  try {
+    r = await api('/api/buscar', { texto: txt });
+  } catch (e) {
+    caja.innerHTML = `<div class="vacio">${t('err.red')}</div>`;
+    return;
+  }
+  if (!r.resultados.length) {
+    caja.innerHTML = `<div class="vacio">${t('est.sinResultados')}</div>`;
+    return;
+  }
+  caja.innerHTML = r.resultados.map(c => tarjetaBusquedaHTML(c)).join('');
   enlazar(caja);
+}
+
+/* Oír un resultado de búsqueda SIN guardarlo y SIN descargarlo. Los
+ * resultados visibles hacen de cola, así que siguiente y anterior recorren
+ * la búsqueda en lugar de la biblioteca. */
+async function oirResultado(ficha, caja) {
+  if (ficha.fuente === 'local') {
+    const i = biblioteca.findIndex(x => x.id === ficha.id);
+    if (i >= 0) { estado.cola = biblioteca.slice(); reproducir(i); return; }
+  }
+  const lista = [...caja.querySelectorAll('[data-res]')].map(el => {
+    try { return JSON.parse(el.dataset.res); } catch (e) { return null; }
+  }).filter(Boolean);
+  estado.cola = lista;
+  estado.indice = Math.max(0, lista.indexOf(ficha));
+  sonarFicha(ficha);
+}
+
+/* Tarjeta de resultado de búsqueda. Los de internet no están en la
+ * biblioteca: su botón es «Guardar» (metadatos), no el corazón de favoritos
+ * de las canciones de casa. */
+function tarjetaBusquedaHTML(c) {
+  const deCasa = c.fuente === 'local';
+  const fav = deCasa && favoritos.has(c.id);
+  const etiqueta = deCasa ? t('buscar.deCasa') : nombreFuente(c.fuente);
+  const parcial = c.fuente === 'deezer' || c.fuente === 'itunes';
+  return `<div class="tarjeta resultado ${deCasa ? '' : 'remoto'}" data-res='${esc(JSON.stringify(c))}'>
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="tarjeta-cuerpo">
+      <div class="tarjeta-tit">${esc(c.titulo)}</div>
+      <div class="tarjeta-sub">${esc(c.artista)}</div>
+      <div class="tarjeta-origen">${esc(etiqueta)}${parcial ? ' · ' + t('buscar.fragmento') : ''}</div>
+    </div>
+    ${deCasa
+      ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>`
+      : `<button class="mini guardar" data-guardar="1" data-i18n-title="ayuda.guardarFicha" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button>`}
+  </div>`;
+}
+
+function nombreFuente(f) {
+  return { youtube: 'YouTube', deezer: 'Deezer', itunes: 'Apple Music',
+           musicbrainz: 'MusicBrainz', 'archive.org': 'Internet Archive' }[f] || f;
 }
 
 /* ================= REPRODUCTOR ================= */
@@ -191,44 +348,149 @@ const player = new SoundDSPlayer(audio, {
   onError: (e) => aviso('Error de audio: ' + (e && e.message || e), true)
 });
 
-function reproducir(i, options) {
+function reproducir(i, opciones) {
   if (i < 0 || i >= biblioteca.length) return;
   const c = biblioteca[i];
   estado.cola = biblioteca.slice();
   estado.indice = i;
+  /* Las canciones de la biblioteca que son solo REFERENCIA (se guardó la
+   * ficha, no el audio) se resuelven igual que un resultado de búsqueda. */
+  if (c.fuente && !c.archivo) { sonarFicha(c, opciones); return; }
   /* `audioUrl` es el campo que exige SoundDSPlayer.selectTrack(): sin él
    * devuelve null y la interfaz se queda en ▶ sin explicar nada. */
   player.selectTrack({
     id: c.id, titulo: c.titulo, artista: c.artista, album: c.album,
-    audioUrl: 'audio/' + c.archivo, portada: portada(c)
-  }, options);
+    audioUrl: urlAudio(c), portada: portada(c)
+  }, opciones || {});
   pintarPlayer(c);
   if (!$('escucha').hidden) actualizarEscucha(c);
   publicarMediaSession(c);
-  api('/api/historial', { cancion: c.id, segundos: 0 }).catch(() => {});
+  const desde = (opciones && opciones.reanudar) || 0;
+  api('/api/historial', { cancion: c.id, segundos: desde }).catch(() => {});
+  if (desde > 1) reanudarEn(desde);
+  programarGuardado();
 }
 
+/* ================= SONAR UNA FICHA (RESUELTA AL MOMENTO) =================
+ * Reproduce una canción que no es un fichero de casa: se le pregunta al
+ * servidor de dónde sale el audio ahora mismo y se pone a sonar por el paso
+ * de audio, que conserva los rangos (reproducción progresiva, avance y
+ * retroceso). No se descarga nada al dispositivo. */
+async function sonarFicha(ficha, opciones) {
+  let r;
+  try {
+    r = await api('/api/resolver', { ficha: {
+      id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
+      referencia: ficha.referencia, previa: ficha.previa,
+      id_externo: ficha.id_externo } });
+  } catch (e) { aviso(t('err.red'), true); return; }
+  if (!r || !r.ok) {
+    aviso(r && r.error ? r.error : t('buscar.sinFuente'), true);
+    return;
+  }
+  /* El paso de audio del servidor (y no la dirección de la fuente) es lo que
+   * oye el navegador: así la referencia no caduca en cuanto cambia la fuente. */
+  const url = r.tipo === 'remoto'
+    ? '/api/audio-remoto?url=' + encodeURIComponent(r.url)
+    : r.url;
+  player.selectTrack({
+    id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),
+    titulo: ficha.titulo, artista: ficha.artista, album: ficha.album,
+    audioUrl: url, portada: portada(ficha)
+  }, opciones || {});
+  pintarPlayer(ficha);
+  if (!$('escucha').hidden) actualizarEscucha(ficha);
+  publicarMediaSession(ficha);
+  if (r.parcial) aviso(r.nota || t('buscar.fragmento'));
+  if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
+  programarGuardado();
+}
+
+/* Llevar la canción a un punto concreto SIN tocar el reproductor del
+ * laboratorio: él no acepta seek mientras carga, así que se espera a que el
+ * audio tenga datos y se insiste unas pocas veces. Si no se consigue, la
+ * canción empieza desde el principio, que no es un fallo que se note. */
+function reanudarEn(segundos) {
+  let intentos = 0;
+  const saltar = () => {
+    if (estado.indice < 0) return false;
+    if (audio.readyState >= 2 && audio.duration > 0) {
+      player.seekTo(segundos);
+      return Math.abs(audio.currentTime - segundos) < 2;
+    }
+    return false;
+  };
+  if (saltar()) return;
+  const t = setInterval(() => {
+    intentos += 1;
+    if (saltar() || intentos > 20) clearInterval(t);   // hasta 4 segundos
+  }, 200);
+}
+
+/* ================= GUARDAR EL PROGRESO =================
+ * Es lo que hace posible "seguid escuchando" en otro aparato: cada 15
+ * segundos, al pausar y al salir se guarda por dónde va la canción. */
+let _guardadoT = null;
+
+function guardarProgreso() {
+  if (estado.indice < 0 || audio.paused) return;
+  const c = biblioteca[estado.indice];
+  if (!c) return;
+  api('/api/historial', {
+    cancion: c.id, segundos: +audio.currentTime.toFixed(1)
+  }).catch(() => {});
+}
+
+function programarGuardado() {
+  clearInterval(_guardadoT);
+  _guardadoT = setInterval(guardarProgreso, 15000);
+}
+
+window.addEventListener('pagehide', guardarProgreso);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) guardarProgreso();
+});
+
 function siguienteAutomatico() {
-  if (estado.repeticion === 'una') { reproducir(estado.indice); return; }
-  const ultimo = estado.indice >= biblioteca.length - 1;
+  if (estado.repeticion === 'una') {
+    if (estado.cola === biblioteca) reproducir(estado.indice);
+    else sonarFicha(estado.cola[estado.indice]);
+    return;
+  }
+  const ultimo = estado.indice >= estado.cola.length - 1;
   if (ultimo && estado.repeticion === 'no') { audio.pause(); return; }
   siguiente();
+}
+
+/* La cola puede ser la biblioteca o una lista puntual (resultados de una
+ * búsqueda): siguiente y anterior valen para las dos. */
+function mover(n) {
+  if (estado.indice < 0 || !estado.cola.length) return;
+  if (estado.cola === biblioteca) { reproducir(n); return; }
+  const c = estado.cola[n];
+  if (!c) return;
+  estado.indice = n;
+  if (c.fuente === 'local') {
+    const i = biblioteca.findIndex(x => x.id === c.id);
+    if (i >= 0) { estado.cola = biblioteca.slice(); reproducir(i); return; }
+  }
+  sonarFicha(c);
 }
 
 function siguiente() {
   if (estado.indice < 0) return;
   if (estado.aleatorio) {
-    let n; do { n = Math.floor(Math.random() * biblioteca.length); }
-    while (n === estado.indice && biblioteca.length > 1);
-    reproducir(n);
+    let n; do { n = Math.floor(Math.random() * estado.cola.length); }
+    while (n === estado.indice && estado.cola.length > 1);
+    mover(n);
   } else {
-    reproducir((estado.indice + 1) % biblioteca.length);
+    mover((estado.indice + 1) % estado.cola.length);
   }
 }
 
 function anterior() {
   if (estado.indice < 0) return;
-  reproducir((estado.indice - 1 + biblioteca.length) % biblioteca.length);
+  mover((estado.indice - 1 + estado.cola.length) % estado.cola.length);
 }
 
 function pintarPlayer(c) {
@@ -257,7 +519,8 @@ function publicarMediaSession(c) {
     });
     navigator.mediaSession.playbackState = 'playing';
     navigator.mediaSession.setActionHandler('play', () => player.resume());
-    navigator.mediaSession.setActionHandler('pause', () => player.pause());
+    /* Al pausar desde la pantalla de bloqueo también se guarda el punto. */
+    navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
   } catch (err) { console.warn('[SoundDS] MediaSession:', err); }
@@ -275,6 +538,11 @@ function irA(v) {
 }
 
 /* ================= EVENTOS ================= */
+
+/* Desde "Seguid escuchando" se salta a la biblioteca completa. */
+if ($('inicio-todas')) {
+  $('inicio-todas').onclick = () => irA('biblioteca');
+}
 document.querySelectorAll('.nav-btn').forEach(b => { b.onclick = () => irA(b.dataset.ir); });
 
 $('form-entrar').onsubmit = async (ev) => {
@@ -334,8 +602,19 @@ $('form-restablecer').onsubmit = async (ev) => {
   } catch (e) { err.textContent = t('err.red'); err.hidden = false; }
 };
 
+/* Pausar guarda el punto exacto (después de pausar ya no se puede leer
+ * currentTime con garantía de que sea el último). */
+function pausarYGuardar() {
+  const seg = audio.currentTime;
+  player.pause();
+  const c = biblioteca[estado.indice];
+  if (c) api('/api/historial', {
+    cancion: c.id, segundos: +seg.toFixed(1)
+  }).catch(() => {});
+}
+
 $('p-play').onclick = () => {
-  if (player.state === SoundDSState.PLAYING) player.pause();
+  if (player.state === SoundDSState.PLAYING) pausarYGuardar();
   else player.resume();
 };
 $('p-siguiente').onclick = siguiente;
@@ -354,7 +633,7 @@ audio.addEventListener('timeupdate', () => {
   }
 });
 
-$('campo-buscar').oninput = (ev) => pintarBusqueda(ev.target.value);
+$('campo-buscar').oninput = (ev) => buscar(ev.target.value);
 
 $('sel-idioma').onchange = async (ev) => {
   cambiarIdioma(ev.target.value);
@@ -704,7 +983,7 @@ $('p-caratula').onclick = abrirEscucha;
 $('p-texto').onclick = abrirEscucha;
 $('esc-cerrar').onclick = cerrarEscucha;
 $('esc-play').onclick = () => {
-  if (player.state === SoundDSState.PLAYING) player.pause(); else player.resume();
+  if (player.state === SoundDSState.PLAYING) pausarYGuardar(); else player.resume();
 };
 $('esc-siguiente').onclick = siguiente;
 $('esc-prior').onclick = anterior;

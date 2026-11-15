@@ -1,0 +1,170 @@
+# SoundDS — documento principal de estado
+
+> Plataforma musical familiar PRIVADA y no comercial. Objetivo de coste
+> adicional: **0 €**.
+>
+> **La distinción fundamental del proyecto:** BUSCAR, REPRODUCIR, GUARDAR EN
+> BIBLIOTECA y DESCARGAR son operaciones **independientes**. Ninguna implica
+> a las demás. Este documento dice, en cada momento, qué está hecho de verdad
+> y qué no.
+
+| | |
+|---|---|
+| **Versión local** | 0.8.0 (`version.txt`) |
+| **Repositorio** | propio (`git` en `soundds/`), `datos/` nunca versionado |
+| **Estado** | arrancado en `http://127.0.0.1:8901` para desarrollo |
+| **Coste generado** | 0 € (todas las fuentes son gratuitas y sin clave) |
+
+---
+
+## 1. Condición previa: LibraryDS — COMPROBADA (15/11/2026)
+
+Antes de iniciar la fase técnica de SoundDS se comprobó el estado real de
+LibraryDS, que es la condición que ponía el encargo:
+
+| Comprobación | Resultado |
+|---|---|
+| Misión actual de LibraryDS | **entregada**: versión local **3.18.1** con registro en `CHANGELOG.md` (No AI Slop en Escritor, importación de hojas CSV/XLSX/ODS, catálogo de modelos NVIDIA, servicios heredados de DetectStudio) |
+| Producción (OuiHeberg #75382) | **viva y en 3.18.1**: `https://libraryds.duckdns.org/health` → `{"status":"ok","version":"3.18.1"}`, `/` → 200, cabeceras de seguridad correctas, **3 lecturas seguidas iguales** |
+| Interferencias | **ninguna**: solo comprobaciones de lectura (GET). No se modificó ni reinició nada |
+| Incidencia encontrada (de documentación) | `CHANGELOG.md` de LibraryDS decía «producción NO modificada (v3.15.5)»; **la realidad comprobada es 3.18.1**. Queda anotada como discrepancia documental, no de código |
+
+SkateDS: **no tocado** (solo inspección de lectura de su motor musical).
+
+---
+
+## 2. Arquitectura
+
+```
+soundds/
+├── servidor.py          API + servidor estático (Python estándar, sin dependencias)
+├── motor/fuentes.py     MOTOR MUSICAL: buscar, identificar, resolver fuentes
+├── js/app.js            cliente (módulo ES): vistas, reproductor, búsqueda, offline
+├── js/i18n.js           Español y Català
+├── lab/SoundDSPlayer.js reproductor validado del laboratorio (NO se reescribe)
+├── css/                 identidad visual propia (turquesa sobre negro)
+├── sw.js                service worker: red primero HTML, caché estáticos,
+│                        nunca /api ni /datos ni /musica
+├── tests/               51 pruebas automáticas (Python estándar) + motor simulado
+├── datos/               NUNCA se sirve por HTTP ni se versiona:
+│   ├── usuarios.json, sesiones (SQLite), recuperaciones.json, config.json
+│   ├── letras/          .lrc de cada canción (local primero, internet si se permite)
+│   └── musica/          la música que sube la familia + sus carátulas
+└── version.txt          UNA fuente de verdad para la versión
+```
+
+### Separación de responsabilidades (lo que pide el encargo)
+
+| Operación | Quién | Dónde está | Qué NO hace |
+|---|---|---|---|
+| **BUSCAR** | `motor/fuentes.py` + `/api/buscar` | servidor | no reproduce, no guarda |
+| **REPRODUCIR** | cliente + `/api/resolver` + `/api/audio-remoto` | servidor | no guarda, no descarga al dispositivo |
+| **GUARDAR** | `/api/guardar` | base de datos | **no guarda audio**, solo la ficha y la referencia |
+| **DESCARGAR** | *(pendiente, fase D)* | dispositivo del usuario | no toca la biblioteca del servidor |
+
+---
+
+## 3. Fuentes musicales (comprobadas, no supuestas)
+
+| Fuente | Identificación | Metadatos | Audio | ¿Comprobado hoy? |
+|---|---|---|---|---|
+| **YouTube** (+SoundCloud y compatibles vía yt-dlp) | ✅ | ✅ | **completo** | ✅ búsqueda real, resolución real, reproducción real de 242 s |
+| **Deezer** | ✅ | ✅ | audición 30 s | ✅ API real respondida |
+| **iTunes** | ✅ | ✅ | audición 30 s | ✅ API real respondida |
+| **MusicBrainz** | ✅ | ✅ | — | ✅ |
+| **Internet Archive** | ✅ | ✅ | completo y legal | ✅ API respondida (catálogo libre) |
+| **local** (`datos/musica`) | — | ✅ | completo | ✅ subida, detección y borrado probados |
+
+Decisión del propietario registrada: SoundDS es privada, no comercial y
+funciona como laboratorio propio, por lo que se usan las fuentes potentes
+(YouTube incluido) además de las estrictamente libres.
+
+**Lo que NO se hace:** no se elude ningún DRM ni ninguna restricción técnica de
+las plataformas que la impongan. Si una fuente deja de permitir la
+reproducción, la ficha guardada sigue en la biblioteca y SoundDS lo dice, en
+lugar de fingir que suena.
+
+---
+
+## 4. Lo que funciona HOY (con pruebas reales)
+
+- Acceso con usuario y contraseña (PBKDF2 200 000 iteraciones, sal por
+  usuario, cookie httpOnly 30 días), registro, recuperación por código de un
+  solo uso, cambio de contraseña, Español/Català en toda la interfaz.
+- Panel Admin: usuarios (crear, bloquear, rol), correo SMTP, aspecto,
+  sistema (versión, interruptor de letras, resiembra, correo de prueba),
+  **música** (subir ficheros con portada, detectar copiados a mano, metadatos,
+  borrar).
+- Reproductor persistente con la máquina de estados validada del laboratorio:
+  play/pausa, anterior/siguiente, aleatorio, repetición, barra buscable,
+  cola, portada de reserva, MediaSession (pantalla de bloqueo).
+- Vista de escucha: carátula, ecualizador real (Web Audio) y karaoke; las
+  pestañas se mantienen **y** se cambia tocando la carátula o el ecualizador.
+- Letras: primero la del equipo (`datos/letras`), y si no está se busca una
+  vez en lrclib.net por título, artista y duración si el administrador lo
+  permite; se guarda. Los tres temas de prueba se avisan como ejemplo.
+- «Seguid escuchando»: progreso guardado y reanudado.
+- Móvil: 44 px en todo lo táctil (87 elementos medidos, 0 por debajo), zonas
+  seguras del iPhone, sin zoom al escribir, sin desbordes horizontales.
+- Buscador con resultados de casa y de internet, con su origen; oír al
+  momento sin guardar; guardar sin descargar.
+
+---
+
+## 5. Pendiente, por fases
+
+| Fase | Qué falta | Estado |
+|---|---|---|
+| **D — Listas** | listas privadas y familiares sobre las fichas (las tablas `listas`/`lista_canciones` ya existen; falta API e interfaz) | **siguiente** |
+| **D — Descargas offline** | botón «Usar en modo offline», apartado Descargas, espacio ocupado, reproducción sin red, borrado que no toca la biblioteca | pendiente |
+| **D — Ficha de canción** | pantalla de detalle con metadatos, fuentes y acciones | pendiente |
+| **B — Biblioteca** | editar metadatos de una ficha desde la interfaz, volver a resolver cuando la referencia caduca | parcial |
+| **C — Reproductor** | volumen, cola editable desde la interfaz | parcial |
+| **Admin** | editar correo/rol de una cuenta, restablecer su clave desde el panel, eliminar cuenta | pendiente |
+| **E — Letras** | pantalla para pegar o subir el `.lrc` de una canción | pendiente |
+| **E — Estabilización** | pruebas físicas en iPhone/Android, instalación PWA, incidencias §6 (contexto de audio al bloquear) y §7 (AirPlay) | pendiente |
+| **Despliegue** | OuiHeberg: **sin desplegar nada sin autorización expresa** | preparando |
+
+---
+
+## 6. Pruebas y cómo se comprueba
+
+```
+python3 tests/test_servidor.py          # 51 pruebas, ~15 s, sin red
+node --input-type=module --check < js/app.js   # sintaxis de módulo
+```
+
+Tipos de prueba incluidos: HTTP de extremo a extremo contra un servidor real
+sobre datos temporales; motor **simulado** para las rutas de buscar/resolver/
+guardar (la suite no depende de internet); comprobaciones de seguridad
+(`/datos` nunca se sirve, tampoco con rutas disfrazadas `%2F`; el registro
+público no puede darse rol de admin; anti-SSRF en el paso de audio; la clave
+SMTP nunca se devuelve); guardar metadatos sin crear ficheros de audio;
+duplicados; sesiones caducadas; código de recuperación de un solo uso.
+
+**Regla de este proyecto:** ninguna funcionalidad se declara terminada sin
+prueba verificable. Lo que esté solo simulado se dice.
+
+---
+
+## 7. Recuperación y reversión
+
+- `git` dentro de `soundds/`: cada cambio va con commit descriptivo.
+- `datos/` NUNCA entra en git (usuarios, sesiones, config, letras, música):
+  se respalda aparte.
+- Para volver atrás: `git revert`/`checkout` del commit anterior y reiniciar.
+- Las copias de SkateDS y LibraryDS no se tocan.
+
+## 8. Incidencias registradas
+
+| Día | Incidencia | Estado |
+|---|---|---|
+| 15/11 | Declaración duplicada en `js/app.js` dejaba la app entera sin handlers y sin error visible | **corregida** y ahora lo cubre una prueba |
+| 15/11 | `/datos` se servía con rutas disfrazadas (`/datos%2Fusuarios.json`) | **corregido** (403 comprobado) |
+| 15/11 | El registro público permitía pedir `rol: admin` | **corregido** (fuerza `familiar`) |
+| 15/11 | Los corazones de favorito no tenían CSS: botones nativos de 24×22 px | **corregido** |
+| 15/11 | El reproductor tapaba la esquina inferior (barra de navegación + safe-area) | **corregido** |
+| 15/11 | Una subida rechazada sin leer su cuerpo desincronizaba la conexión HTTP | **corregido** |
+| 15/11 | Documentación de LibraryDS desactualizada (producción) | anotada, no modificada |
+| 15/11 | El servidor de desarrollo lo mata el sistema de tanto en tanto | se reinicia; sin pérdida de datos (SQLite) |
+| — | Incidencias §6 (contexto de audio al bloquear la pantalla) y §7 (AirPlay) | **sin investigar** |

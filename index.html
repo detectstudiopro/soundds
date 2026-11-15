@@ -103,8 +103,9 @@
   <main id="vistas">
     <section class="vista activa" data-vista="inicio">
       <p class="vista-sub" data-i18n="inicio.sub">Seguid escuchando</p>
-      <p class="ayuda" data-i18n="ayuda.inicio">Toca una canción para empezar. Se guarda por dónde ibas, así que puedes seguir en otro aparato.</p>
+      <p class="ayuda" data-i18n="ayuda.inicio">Toca una canción para empezar donde la dejaste. Se guarda por dónde vas, así que puedes seguir en otro aparato.</p>
       <div class="rejilla" id="rejilla-inicio"></div>
+      <button class="ancho inicio-todas" id="inicio-todas" data-i18n="inicio.toda" hidden>Ver toda la biblioteca</button>
     </section>
 
     <section class="vista" data-vista="buscar">
@@ -189,10 +190,41 @@
 
       <nav class="admin-pestanas">
         <button class="activo" data-pan="usuarios" data-i18n-title="ayuda.tabUsuarios" data-i18n="admin.usuarios">Usuarios</button>
+        <button data-pan="musica" data-i18n-title="ayuda.tabMusica" data-i18n="admin.musica">Música</button>
         <button data-pan="correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
         <button data-pan="visual" data-i18n-title="ayuda.tabVisual" data-i18n="admin.visual">Visual</button>
         <button data-pan="sistema" data-i18n-title="ayuda.tabSistema" data-i18n="admin.sistema">Sistema</button>
       </nav>
+
+      <section class="admin-pan" data-pan="musica">
+        <p class="ayuda" data-i18n="ayuda.musica">Aquí se sube la música de la casa. SoundDS no la busca en ningún sitio: lo que se ve en la app es lo que hayas subido tú (o copiado en datos/musica).</p>
+
+        <div class="musica-subida" id="musica-zona">
+          <input type="file" id="musica-input" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple hidden>
+          <button class="ancho" id="musica-elegir" data-i18n="admin.musicaElegir">Elegir ficheros de música</button>
+          <p class="ayuda" data-i18n="ayuda.musicaSoltar">También puedes soltarlos aquí. Mp3, m4a, ogg, wav o flac, hasta 400 MB cada uno.</p>
+        </div>
+
+        <form id="form-musica" class="admin-form">
+          <label data-i18n="admin.musicaTitulo">Título</label>
+          <input type="text" id="mu-titulo" data-i18n-title="ayuda.musicaTitulo" placeholder="Como en el disco">
+          <label data-i18n="admin.musicaArtista">Artista</label>
+          <input type="text" id="mu-artista" data-i18n-title="ayuda.musicaArtista" placeholder="Madonna, por ejemplo">
+          <label data-i18n="admin.musicaAlbum">Álbum</label>
+          <input type="text" id="mu-album" data-i18n-title="ayuda.musicaAlbum" placeholder="Opcional">
+          <p class="ayuda" data-i18n="ayuda.musicaCampos">Si el fichero se llama «Artista - Título.mp3», se rellenan solos estos campos. Siempre se pueden corregir después.</p>
+          <button class="primario" id="musica-subir" data-i18n="admin.musicaSubir">Subir</button>
+          <p class="ayuda" id="musica-progreso" hidden></p>
+        </form>
+
+        <div class="admin-form">
+          <label data-i18n="admin.musicaCarpeta">Música copiada a mano</label>
+          <button class="ancho" id="musica-detectar" data-i18n-title="ayuda.musicaDetectar" data-i18n="admin.musicaDetectar">Detectar música nueva</button>
+          <p class="ayuda" data-i18n="ayuda.musicaDetectar">Si has copiado ficheros en datos/musica (por FTP o compartiendo ficheros), aquí se registran. Los nombres «Artista - Título.mp3» se separan solos.</p>
+        </div>
+
+        <div class="musica-lista" id="musica-lista"></div>
+      </section>
 
       <section class="admin-pan activo" data-pan="usuarios">
         <p class="ayuda" data-i18n="ayuda.usuarios">Crea cuentas, cambia su rol y bloquea a quien ya no deba entrar. La contraseña inicial la genera el servidor y se muestra una sola vez.</p>

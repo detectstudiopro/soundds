@@ -13,7 +13,7 @@
  *     el usuario y cuánto espacio ocupan. Cachear música a ciegas llenaría
  *     el disco del móvil sin que el usuario lo pida. */
 
-const VERSION = 'soundds-0.4.0';
+const VERSION = 'soundds-0.8.0';
 const ESQUELETO = [
   './',
   './index.html',
@@ -32,6 +32,7 @@ const ESQUELETO = [
 const NO_CACHear = (pathname) =>
   pathname.startsWith('/api/') ||
   pathname.startsWith('/datos/') ||
+  pathname.startsWith('/musica/') ||
   /\.(mp3|m4a|ogg|wav|flac)$/i.test(pathname);
 
 self.addEventListener('install', (e) => {

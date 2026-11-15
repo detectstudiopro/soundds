@@ -3,6 +3,61 @@
 SoundDS es una app independiente: no comparte usuarios, base de datos, sesiones
 ni configuración con SkateDS. Este registro es solo de SoundDS.
 
+## 0.8.0 — motor musical: buscar, oír al momento y biblioteca de referencias
+
+**La regla de oro de esta versión: BUSCAR · REPRODUCIR · GUARDAR ·
+DESCARGAR son cuatro operaciones independientes.**
+
+- **Motor musical propio** (`motor/fuentes.py`), con proveedores que se
+  añaden o se quitan tocando una lista:
+  · **YouTube** (también SoundCloud y sitios compatibles) vía yt-dlp, el
+    mismo motor que ya usa SkateDS en producción: audio COMPLETO. Uso
+    privado y no comercial, por decisión del propietario.
+  · **Deezer** e **iTunes**: catálogo real, metadatos y audición de 30 s.
+  · **MusicBrainz**: base abierta de metadatos, sin clave.
+  · **Internet Archive**: audio completo y legal (libre, CC, dominio público).
+  · **local**: la música de la familia subida o copiada en `datos/musica`.
+- **Buscar** (`POST /api/buscar`): lo de casa por delante (buscando por
+  palabras, no por frase) y detrás las fuentes. Devuelve candidatos con su
+  confianza; no reproduce nada y no guarda nada.
+- **Reproducir al momento** (`POST /api/resolver`): cada canción se resuelve
+  en el instante de reproducirla, porque las direcciones de estas fuentes
+  caducan. Se prefiere `m4a/mp4` (Safari no reproduce WebM/Opus fiable),
+  lección ya aprendida en SkateDS.
+- **Paso de audio** (`/api/audio-remoto`): reenvía los rangos del navegador a
+  la fuente, así la reproducción es progresiva de verdad (se puede avanzar y
+  retroceder sin descargar el fichero) y la dirección real no sale al cliente.
+  Con anti-SSRF: nunca alcanza la red interna.
+- **Biblioteca de REFERENCIAS** (`POST /api/guardar`): guarda la ficha
+  (título, artista, álbum, duración, carátula, fuentes, identificadores) y la
+  referencia para volver a resolverla. **Ni un byte de audio**: comprobado en
+  disco (`datos/musica` vacío tras guardar).
+- **Sin duplicados**: si dos miembros encuentran la misma canción, se reusa la
+  misma ficha (`fuente` + `id_externo`).
+- **Interfaz**: el buscador muestra el origen de cada resultado («YouTube»,
+  «Deezer», «En tu biblioteca»), con botón **Guardar** en los que no son de
+  casa y el corazón de favoritos en los que sí. Reproducir un resultado no lo
+  guarda ni lo descarga.
+- **Identificación de enlaces**: pegar un enlace de YouTube/Spotify/etc. se
+  reconoce y se busca por él.
+- **Pruebas**: 51/51. Incluyen un **motor simulado** (sin red) para las rutas
+  de buscar/resolver/guardar, y una prueba que analiza los módulos del frontal
+  como módulos de verdad (`node --input-type=module --check`): una
+  declaración repetida dejaba la app entera sin cargar sin un solo error
+  visible.
+
+**Comprobado en el navegador, con la app real y la red real:** buscar
+«Viva la Vida Coldplay» devuelve 20 resultados con su origen; el primero se
+pone a sonar entero (242 s de 242 s, barra avanzando, 0 errores de consola);
+guardarlo crea la ficha con `archivo` vacío y `datos/musica` sigue vacío.
+
+## 0.5.0 — «Seguid escuchando» y historial visible
+
+- El progreso se guarda cada 15 segundos, al pausar (incluida la pantalla de
+  bloqueo) y al salir; la vista de inicio muestra las últimas canciones con
+  una línea de progreso sobre la carátula y el minuto por el que se sigue.
+- Tocar una tarjeta de «seguid escuchando» reanuda justo donde se dejó.
+
 ## 0.4.0 — optimización para móvil
 
 Comprobado en un iPhone 14 Pro emulado (390×844, táctil) con 87 elementos
