@@ -159,6 +159,15 @@ genera otra desde Admin → Usuarios → 🔑).
         -d '{"usuario":"pruebas-movil"}' \
         http://127.0.0.1:8901/api/admin/usuario-borrar
 
+## 5cuater. COLA DE TRABAJO (bugs y mejoras pendientes)
+
+| # | Informe del usuario | Estado |
+|---|---|---|
+| 1 | «Busco una canción, la reproduzco (carátula correcta). Busco una segunda y sigue apareciendo la carátula de la anterior.» | **En curso.** No se ha podido reproducir en el navegador integrado (probado con dos búsquedas reales y la portada cambia). Causa más probable: la imagen anterior sigue visible mientras carga la nueva (red lenta o carátula ausente). **Arreglo aplicado:** se quita la portada anterior antes de poner la nueva (reproductor y vista de escucha). Falta que el usuario lo confirme. |
+| 2 | «En karaoke, al pulsar otra vez para volver a carátula, la canción salta a la línea que pulse. Quiero las dos cosas: que el texto siga saltando, pero poder cambiar de vista pulsando.» | **CORREGIDO** (pulsar una línea salta; pulsar el fondo del karaoke cambia de vista) |
+| 3 | «Cierro sesión y continúa sonando un rato la canción que estaba escuchando.» | **CORREGIDO** (al salir se guarda el punto, se pausa el reproductor y se corta el audio) |
+| 4 | «Recuerda la vista carrusel.» | **HECHA** en 0.19.0: el Inicio se muestra en carruseles horizontales (Segid escuchando / Tu biblioteca / Favoritos) con «Ver todo» al final de cada franja | **Diseño acordado, pendiente de implementar:** en karaoke, pulsar una **línea de letra** salta a ese momento (se mantiene) y pulsar **fuera del texto** (el fondo del panel) cambia de vista. Las pestañas de arriba siguen funcionando igual. |
+
 ## 6. Pruebas y cómo se comprueba
 
 ```

@@ -1189,6 +1189,61 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "total": len(canciones)})
             return
 
+        if ruta == "/api/identificar":
+            # Identificar una canción importada con NUESTRAS fuentes y, si
+            # encaja, dejar guardada su ficha (referencias, nunca audio).
+            # Devuelve siempre lo que ha pasado: si no hay coincidencia
+            # fiable, lo dice en lugar de inventarla.
+            titulo = (cuerpo.get("titulo") or "").strip()
+            artista = (cuerpo.get("artista") or "").strip()
+            if not titulo:
+                self._json({"ok": False, "error": "falta el título"}, 400)
+                return
+            try:
+                candidatos = fuentes.buscar(("%s %s" % (titulo, artista)).strip(),
+                                            limite=8)
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+                return
+            if not candidatos:
+                self._json({"ok": False, "motivo": "sin_candidatos"})
+                return
+            mejor = candidatos[0]
+            guardar = cuerpo.get("guardar", True)
+            if guardar and mejor.get("confianza", 0) >= fuentes.UMBRAL_CONFIANZA:
+                # misma canción encontrada dos veces = la misma ficha
+                filas = _db("SELECT * FROM canciones WHERE fuente=? AND id_externo=?",
+                            (mejor.get("fuente"), str(mejor.get("id_externo") or "")))
+                if filas:
+                    ficha = filas[0]
+                else:
+                    cid = "m_" + secrets.token_hex(6)
+                    ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+                    _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
+                        "duracion, archivo, portada, anadido, fuente, id_externo, "
+                        "referencia, portada_url, anio, previa) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (cid, (mejor.get("titulo") or "")[:200],
+                         (mejor.get("artista") or "")[:200],
+                         (mejor.get("album") or "")[:200],
+                         float(mejor.get("duracion") or 0), "",
+                         (mejor.get("portada") or "")[:400], ahora,
+                         mejor.get("fuente"), str(mejor.get("id_externo") or ""),
+                         (mejor.get("referencia") or "")[:400],
+                         (mejor.get("portada") or "")[:400],
+                         (mejor.get("anio") or "")[:8],
+                         (mejor.get("previa") or "")[:400]))
+                    ficha = _db("SELECT * FROM canciones WHERE id=?", (cid,))[0]
+                self._json({"ok": True, "cancion": ficha,
+                            "confianza": mejor.get("confianza", 0),
+                            "fuente": mejor.get("fuente"),
+                            "alternativas": candidatos[:5]})
+                return
+            self._json({"ok": False, "motivo": "sin_confianza",
+                        "confianza": mejor.get("confianza", 0),
+                        "mejor": mejor, "alternativas": candidatos[:5]})
+            return
+
         if ruta == "/api/biblioteca-ficha":
             # La biblioteca central: fichas compartidas. Los datos personales
             # (favoritos, historial, listas) NO viajan aquí.

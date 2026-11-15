@@ -341,6 +341,82 @@ $('tm-cola').onclick = () => abrirCola();
 $('cola-cerrar').onclick = () => { $('cola').hidden = true; };
 $('p-siguiente-info') && ($('p-siguiente-info').onclick = () => abrirCola());
 
+/* ================= IMPORTAR LISTAS (Fase 10.1/2) =================
+ * Se importan METADATOS, nunca audio. Cada canción se identifica con
+ * nuestras fuentes y, si encaja, se guarda su ficha (referencias). */
+let importadas = [];        // lo que ha devuelto el importador
+let importadasFichas = {};  // por índice: la ficha identificada (si la hay)
+
+$('imp-buscar').onclick = async () => {
+  const origen = $('imp-origen').value;
+  const datos = $('imp-datos').value.trim();
+  if (!datos) return;
+  $('imp-resultado').innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+  let r;
+  try { r = await api('/api/importar', { origen, datos }); }
+  catch (e) { $('imp-resultado').innerHTML = `<div class="vacio">${t('err.red')}</div>`; return; }
+  if (!r.ok || !r.total) {
+    $('imp-resultado').innerHTML = `<div class="vacio">${r.error || t('importar.nada')}</div>`;
+    return;
+  }
+  importadas = r.canciones;
+  importadasFichas = {};
+  $('imp-resultado').innerHTML =
+    `<p class="ayuda">${r.total} ${t('importar.encontradas')}</p>` +
+    importadas.map((c, i) => `
+      <div class="fila tm-fila importada" data-imp="${i}">
+        <img src="${portada(c) || SIN_CARATULA}" alt="">
+        <div class="fila-info">
+          <div class="fila-tit">${esc(c.titulo)}</div>
+          <div class="fila-sub">${esc(c.artista)}${c.duracion ? ' · ' + fmtTiempo(c.duracion) : ''}</div>
+          <div class="imp-estado" id="imp-estado-${i}"></div>
+        </div>
+        <button class="mini" data-identificar="${i}">${t('importar.identificar')}</button>
+        <button class="mini" data-guardar-importada="${i}" hidden>${t('importar.anadir')}</button>
+      </div>`).join('');
+  $('imp-resultado').querySelectorAll('[data-identificar]').forEach(b => {
+    b.onclick = () => identificarImportada(+b.dataset.identificar);
+  });
+  $('imp-resultado').querySelectorAll('[data-guardar-importada]').forEach(b => {
+    b.onclick = () => guardarImportada(+b.dataset.guardarImportada);
+  });
+};
+
+async function identificarImportada(i) {
+  const c = importadas[i];
+  const estado = $('imp-estado-' + i);
+  estado.textContent = t('buscar.buscando');
+  let r;
+  try { r = await api('/api/identificar', { titulo: c.titulo, artista: c.artista }); }
+  catch (e) { estado.textContent = t('err.red'); return; }
+  const botonGuardar = document.querySelector(`[data-guardar-importada="${i}"]`);
+  if (r.ok) {
+    importadasFichas[i] = r.cancion;
+    estado.textContent = '✓ ' + r.cancion.fuente + ' — ' + r.cancion.titulo;
+    if (botonGuardar) botonGuardar.hidden = false;
+    await cargarBiblioteca();
+    pintarInicio(); pintarBiblioteca(); pintarFavoritos();
+  } else {
+    estado.textContent = t('importar.sinCoincidencia');
+    if (botonGuardar) botonGuardar.hidden = true;
+  }
+}
+
+async function guardarImportada(i) {
+  const ficha = importadasFichas[i];
+  if (!ficha) return;
+  // Añadir a una lista: se guarda la REFERENCIA, no el audio.
+  let listas;
+  try { listas = (await api('/api/listas')).listas; } catch (e) { return; }
+  if (!listas.length) { aviso(t('listas.vacia'), true); return; }
+  const objetivo = window.prompt(t('importar.lista') + ':\n' +
+    listas.map((l, n) => (n + 1) + '. ' + l.nombre).join('\n'), listas[0].nombre);
+  const elegida = listas.find(l => l.nombre === objetivo) || listas[0];
+  await api('/api/lista-anadir', { lista: elegida.id, cancion: ficha.id }).catch(() => {});
+  aviso(t('listas.anadida'));
+  pintarListas();
+}
+
 /* ================= LISTAS (privadas y familiares) =================
  * Una lista guarda REFERENCIAS a las fichas de la biblioteca: nunca copia la
  * canción ni descarga audio. */
@@ -527,23 +603,55 @@ function tarjetaSeguirHTML(c) {
   </div>`;
 }
 
+/* ================= INICIO CON CARRUSELES =================
+ * La portada se parece a la de las apps modernas: franjas horizontales que se
+ * desplazan con el dedo, una por sección, y un "ver todo" al final de cada
+ * una. La rejilla de siempre se mantiene por debajo (para pantallas anchas y
+ * para quien la prefiera). */
 async function pintarInicio() {
-  const caja = $('rejilla-inicio');
   const recientes = historial.filter(c => biblioteca.some(x => x.id === c.id));
-  caja.innerHTML = recientes.length
-    ? recientes.map(c => {
-        const datos = biblioteca.find(x => x.id === c.id);
-        return tarjetaSeguirHTML(Object.assign({}, datos, { seguir: c.seguir }));
-      }).join('')
-    : (biblioteca.length
-        ? biblioteca.map(tarjetaHTML).join('')
-        : `<div class="vacio">${t('inicio.sinHistorial')}</div>`);
-  const btn = $('inicio-todas');
-  if (btn) {
-    btn.hidden = !recientes.length;
-    btn.textContent = t('inicio.toda');
+  const vistos = new Set(recientes.map(c => c.id));
+  const resto = biblioteca.filter(c => !vistos.has(c.id));
+  const favoritosBib = biblioteca.filter(c => favoritos.has(c.id));
+
+  const carruseles = [];
+  if (recientes.length) {
+    carruseles.push(carruselHTML(t('inicio.sub'), recientes, true, 'inicio'));
   }
+  if (resto.length) {
+    carruseles.push(carruselHTML(t('inicio.biblioteca'), resto.slice(0, 24), false, 'biblioteca'));
+  }
+  if (favoritosBib.length) {
+    carruseles.push(carruselHTML(t('nav.fav'), favoritosBib.slice(0, 24), false, 'favoritos'));
+  }
+  const cajaC = $('carruseles-inicio');
+  cajaC.innerHTML = carruseles.join('') || `<div class="vacio">${t('listas.vacia')}</div>`;
+  enlazar(cajaC);
+  cajaC.querySelectorAll('[data-ver]').forEach(b => {
+    b.onclick = () => irA(b.dataset.ver);
+  });
+
+  // La rejiga clásica se mantiene oculta por defecto (la usa "ver todo")
+  const caja = $('rejilla-inicio');
+  caja.innerHTML = recientes.length
+    ? recientes.map(c => tarjetaSeguirHTML(Object.assign({}, biblioteca.find(x => x.id === c.id), { seguir: c.seguir }))).join('')
+    : (biblioteca.length ? biblioteca.map(tarjetaHTML).join('')
+                         : `<div class="vacio">${t('inicio.sinHistorial')}</div>`);
   enlazar(caja);
+}
+
+function carruselHTML(titulo, canciones, esSeguir, ver) {
+  const tarjetas = canciones.map(c => {
+    const datos = esSeguir
+      ? Object.assign({}, biblioteca.find(x => x.id === c.id) || c, { seguir: c.seguir })
+      : c;
+    return esSeguir ? tarjetaSeguirHTML(datos) : tarjetaHTML(datos, biblioteca.indexOf(datos));
+  }).join('');
+  return `<div class="carrusel">
+    <div class="carrusel-tit"><span>${esc(titulo)}</span>
+      <a data-ver="${ver}">${t('inicio.verTodo')} ›</a></div>
+    <div class="carrusel-pista">${tarjetas}</div>
+  </div>`;
 }
 
 function pintarTodo() {
@@ -884,8 +992,18 @@ function pintarPlayer(c) {
    * tiene o no llega, el dibujo del ecualizador. */
   const img = $('p-caratula');
   img.onerror = () => { img.onerror = null; img.src = SIN_CARATULA; };
-  img.src = portada(c);
+  /* Se quita la portada anterior ANTES de poner la nueva: si la nueva tarda
+   * en cargar (o no existe), antes se quedaba visible la de la pista previa
+   * y parecía que no había cambiado de canción. */
+  img.removeAttribute('src');
   img.alt = c.titulo;
+  img.src = portada(c);
+  const esc = $('esc-caratula');
+  if (esc) {
+    esc.onerror = () => { esc.onerror = null; esc.src = SIN_CARATULA; };
+    esc.removeAttribute('src');
+    esc.src = portada(c);
+  }
 }
 
 function actualizarBotonPlay() {
@@ -1102,7 +1220,19 @@ $('form-cambiar-clave').onsubmit = async (ev) => {
   } catch (e) { err.textContent = t('err.red'); err.hidden = false; }
 };
 
-$('btn-salir').onclick = async () => { await api('/api/salir', {}).catch(() => {}); mostrarAcceso(); };
+$('btn-salir').onclick = async () => {
+  /* Al salir se guarda el punto por el que se iba, se para la música (si no,
+   * seguía sonando un rato tras cerrar sesión) y se corta el guardado
+   * periódico. */
+  guardarProgreso();
+  await api('/api/salir', {}).catch(() => {});
+  clearInterval(_guardadoT); _guardadoT = null;
+  try { player.pause(); } catch (e) {}
+  try { audio.pause(); } catch (e) {}
+  audio.removeAttribute('src');
+  audio.load();
+  mostrarAcceso();
+};
 $('btn-perfil').onclick = () => { $('config').hidden = false; };
 $('config-cerrar').onclick = () => { $('config').hidden = true; };
 
@@ -1488,6 +1618,14 @@ $('esc-letra').addEventListener('click', (ev) => {
   if (!p || !letraLineas) return;
   const i = [...$('esc-letra').children].indexOf(p);
   if (i >= 0 && letraLineas[i]) player.seekTo(letraLineas[i].t);
+});
+
+/* …y tocar el FONDO del karaoke (fuera del texto) cambia de vista, igual que
+ * la carátula y el ecualizador. Así el texto salta y a la vez se puede pasar
+ * de vista sin ir a las pestañas de arriba. */
+document.querySelector('.esc-panel[data-modo="karaoke"]').addEventListener('click', (ev) => {
+  if (ev.target.closest('p') || ev.target.closest('button')) return;
+  if (escModo === 'karaoke') siguienteModoEscucha();
 });
 
 /* El contexto de audio puede quedar suspendido tras bloquear la pantalla:

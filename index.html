@@ -104,7 +104,8 @@
     <section class="vista activa" data-vista="inicio">
       <p class="vista-sub" data-i18n="inicio.sub">Seguid escuchando</p>
       <p class="ayuda" data-i18n="ayuda.inicio">Toca una canción para empezar donde la dejaste. Se guarda por dónde vas, así que puedes seguir en otro aparato.</p>
-      <div class="rejilla" id="rejilla-inicio"></div>
+      <div class="carruseles" id="carruseles-inicio"></div>
+      <div class="rejilla" id="rejilla-inicio" hidden></div>
       <button class="ancho inicio-todas" id="inicio-todas" data-i18n="inicio.toda" hidden>Ver toda la biblioteca</button>
     </section>
 
@@ -142,6 +143,24 @@
 
       <div id="listas-caja" class="listas-caja"></div>
       <div id="lista-detalle" hidden></div>
+
+      <div class="importar-caja">
+        <h3 class="tm-tit" data-i18n="importar.titulo">Importar una lista</h3>
+        <p class="ayuda" data-i18n="ayuda.importar">Trae las canciones de otra plataforma como DATOS (título, artista, álbum, duración, portada). No se copia el audio de nadie: cada canción se identifica después con las fuentes de SoundDS y se guarda solo su ficha.</p>
+        <form id="form-importar" class="admin-form">
+          <label data-i18n="importar.origen">De dónde viene</label>
+          <select id="imp-origen">
+            <option value="deezer" data-i18n="importar.deezer">Enlace de lista de Deezer (gratis)</option>
+            <option value="texto" data-i18n="importar.texto">Texto pegado (una canción por línea)</option>
+            <option value="m3u" data-i18n="importar.m3u">Fichero M3U</option>
+          </select>
+          <label data-i18n="importar.datos">Pega aquí el enlace, el texto o el M3U</label>
+          <textarea id="imp-datos" rows="5" spellcheck="false"
+            placeholder="https://www.deezer.com/playlist/…&#10;Coldplay - Viva la Vida&#10;Madonna - Hung Up"></textarea>
+          <button class="primario" id="imp-buscar" data-i18n="importar.buscar">Buscar las canciones</button>
+        </form>
+        <div id="imp-resultado"></div>
+      </div>
     </section>
 
     <section class="vista" data-vista="tumusica">

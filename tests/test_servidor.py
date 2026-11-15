@@ -984,6 +984,49 @@ class PruebasServidor(unittest.TestCase):
                              "datos": "#EXTINF:221,Queen - Bohemian Rhapsody"})
         self.assertEqual(js["canciones"][0]["titulo"], "Bohemian Rhapsody")
 
+    def test_identificar_cancion_importada(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # coincidencia clara: se guarda la ficha con la referencia
+        estado, js = c.post("/api/identificar",
+                            {"titulo": "Viva La Vida", "artista": "Coldplay"})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["ok"], js)
+        ficha = js["cancion"]
+        self.assertEqual(ficha["fuente"], "deezer")
+        self.assertTrue(ficha["referencia"])
+        self.assertFalse(ficha["archivo"])          # nunca audio
+        # aparece en la biblioteca
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertIn(ficha["id"], [x["id"] for x in canciones])
+        # volver a identificar la misma canción REUTILIZA la ficha
+        estado, js = c.post("/api/identificar",
+                            {"titulo": "Viva La Vida", "artista": "Coldplay"})
+        self.assertEqual(js["cancion"]["id"], ficha["id"])
+        # sin título: error claro
+        self.assertEqual(c.post("/api/identificar", {"titulo": ""})[0], 400)
+
+    def test_importar_lista_deezer_con_enlace(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.post("/api/importar",
+                            {"origen": "deezer",
+                             "datos": "https://www.deezer.com/playlist/1976454162"})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["total"] >= 1)
+        p = js["canciones"][0]
+        self.assertTrue(p["titulo"])                # el motor simulado devuelve una fija
+        self.assertEqual(p["origen"], "deezer")
+        self.assertNotIn("archivo", p)              # solo metadatos
+        # importar no guarda nada por sí solo: ni una ficha nueva
+        canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
+        titulo = p["titulo"]
+        antes = len([x for x in canciones if x["titulo"] == titulo])
+        estado, js = c.post("/api/importar",
+                            {"origen": "texto", "datos": titulo + " - Alguien"})
+        despues = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertEqual(len([x for x in despues if x["titulo"] == titulo]), antes)
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)
