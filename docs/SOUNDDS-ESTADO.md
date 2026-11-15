@@ -127,6 +127,23 @@ lugar de fingir que suena.
 
 ---
 
+## 5bis. Cómo acceder desde el móvil (misma Wi-Fi)
+
+El servidor escucha en **0.0.0.0:8901** (todas las redes) desde la versión
+0.18.1, así que cualquier aparato de la casa puede entrar con:
+
+    http://192.168.0.17:8901/
+
+(La IP local del Mac se comprueba con `ipconfig getifaddr en0`; si cambia, hay
+que usar la nueva. Para volver a escuchar solo en el Mac: `SOUNDDS_HOST=127.0.0.1`.)
+
+Comprobado el 15/11/2026: la página carga, el inicio de sesión funciona, la
+sesión se mantiene al recargar y la API responde igual que por localhost.
+
+**Aviso de seguridad:** 0.0.0.0 deja SoundDS abierto a toda la red local. La
+app sigue pidiendo usuario y contraseña por cada cuenta, pero cualquiera en el
+mismo Wi-Fi puede intentar entrar. Para producción debería ir detrás de HTTPS.
+
 ## 6. Pruebas y cómo se comprueba
 
 ```

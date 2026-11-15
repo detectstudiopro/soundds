@@ -1599,8 +1599,16 @@ def main():
         print("=" * 62)
 
     Handler = partial(Manejador, directory=BASE)
-    print("SoundDS escuchando en http://127.0.0.1:%d" % puerto)
-    Servidor(("127.0.0.1", puerto), Handler).serve_forever()
+    # Dirección de escucha. Por omisión 0.0.0.0 (todas las redes) para que
+    # SoundDS también se alcance desde el móvil y el resto de aparatos de la
+    # casa por la IP local del Mac, por ejemplo http://192.168.0.17:8901/.
+    # Para volver a escuchar solo en este equipo: SOUNDDS_HOST=127.0.0.1.
+    # AVISO DE SEGURIDAD: 0.0.0.0 deja SoundDS abierto a toda la red local.
+    # La app sigue pidiendo usuario y contraseña, pero cualquiera en el mismo
+    # Wi-Fi puede intentar entrar. En producción debería ir detrás de HTTPS.
+    host = os.environ.get("SOUNDDS_HOST") or "0.0.0.0"
+    print("SoundDS escuchando en http://%s:%d" % (host, puerto))
+    Servidor((host, puerto), Handler).serve_forever()
 
 
 if __name__ == "__main__":
