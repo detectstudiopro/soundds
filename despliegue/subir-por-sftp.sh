@@ -31,6 +31,17 @@ USUARIO="${SOUNDDS_SFTP_USER:-f5suqrs7.a721612f}"
 CLAVE="${SOUNDDS_SFTP_CLAVE:-}"
 REMOTO="${SOUNDDS_SFTP_DIR:-/home/container}"
 
+# Clave dedicada a SoundDS: privada, solo en este equipo. Si existe se usa
+# siempre, y solo ella (IdentitiesOnly), para no ofrecer otras claves al
+# servidor. La huella esperada del servidor, para poder comprobarla:
+#   256 SHA256:rY1cbWF84Si1x/KZcfvMh84hVTrhNes9GhNDIS37QXE [gm08-dc04...]:2022
+HUELLA_ESPERADA="SHA256:rY1cbWF84Si1x/KZcfvMh84hVTrhNes9GhNDIS37QXE"
+IDENTIDAD="${SOUNDDS_SFTP_IDENTIDAD:-$HOME/.ssh/soundds_despliegue}"
+OPC_IDENT=""
+if [ -f "$IDENTIDAD" ]; then
+  OPC_IDENT="-i $IDENTIDAD -o IdentitiesOnly=yes"
+fi
+
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"        # …/soundds
 LANZAR_LOCAL="$AQUI/despliegue/lanzar.sh"
 
@@ -55,6 +66,14 @@ b()  { printf '\033[1m%s\033[0m\n' "$*"; }
 ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 no() { printf '  \033[31m✗\033[0m %s\n' "$*"; }
 av() { printf '  \033[33m!\033[0m %s\n' "$*"; }
+
+# Con contraseña NO se ofrece ninguna clave: si está puesta SOUNDDS_SFTP_CLAVE
+# se entra por contraseña y se desactiva la autenticación por clave (si no,
+# IdentitiesOnly rechazaría el servidor antes de pedir la contraseña).
+OPC_CONEXION="$OPC_IDENT"
+if [ -n "$CLAVE" ]; then
+  OPC_CONEXION="-o PubkeyAuthentication=no"
+fi
 
 b "SoundDS — subida por SFTP a OuiHeberg"
 echo "  servidor : $USUARIO@$HOST:$PUERTO"
@@ -92,7 +111,7 @@ EOF
 
 if [ "$SECO" = "1" ]; then
   b "DRY-RUN: no se conecta a ningún sitio. Esto es lo que se ejecutaría:"
-  echo "  sftp -P $PUERTO -b $LOTE $USUARIO@$HOST"
+  echo "  sftp -P $PUERTO $OPC_CONEXION -b $LOTE $USUARIO@$HOST"
   echo
   echo "  y el lote contiene:"
   sed 's/^/    /' "$LOTE"
@@ -102,6 +121,20 @@ if [ "$SECO" = "1" ]; then
   exit 0
 fi
 
+# --- comprobar la huella del servidor ANTES de mandarle nada ---
+HUELLA_REAL=$(ssh-keyscan -p "$PUERTO" -t ed25519 "$HOST" 2>/dev/null | ssh-keygen -lf - 2>/dev/null | awk '{print $2}')
+if [ -z "$HUELLA_REAL" ]; then
+  no "no pude obtener la huella del servidor: no se sube nada."
+  rm -f "$LOTE"; exit 1
+fi
+if [ "$HUELLA_REAL" != "$HUELLA_ESPERADA" ]; then
+  no "la huella del servidor NO coincide con la esperada: no se sube nada."
+  echo "     esperada: $HUELLA_ESPERADA"
+  echo "     obtenida: $HUELLA_REAL"
+  rm -f "$LOTE"; exit 1
+fi
+ok "huella del servidor verificada: $HUELLA_REAL"
+
 b "Conectando y subiendo…"
 SALIDA="$(mktemp -t soundds-sftp-out)"
 if [ -n "$CLAVE" ]; then
@@ -110,7 +143,7 @@ if [ -n "$CLAVE" ]; then
   expect - <<EOF > "$SALIDA" 2>&1
     log_user 1
     set timeout 300
-    spawn sftp -P $PUERTO -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -b $LOTE $USUARIO@$HOST
+    spawn sftp -P $PUERTO $OPC_CONEXION -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -b $LOTE $USUARIO@$HOST
     expect {
       -re "(?i)password:" { send -- "\$env(SOUNDDS_SFTP_CLAVE)\r"; exp_continue }
       eof
@@ -118,17 +151,18 @@ if [ -n "$CLAVE" ]; then
 EOF
   RC=$?
 else
-  sftp -P "$PUERTO" -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 \
+  sftp -P "$PUERTO" $OPC_CONEXION -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 \
        -o BatchMode=yes -b "$LOTE" "$USUARIO@$HOST" > "$SALIDA" 2>&1
   RC=$?
 fi
 
 if [ "$RC" != "0" ] && [ -z "$CLAVE" ]; then
   echo
-  no "No se pudo conectar sin contraseña (hace falta clave autorizada)."
+  no "No se pudo conectar con la clave dedicada."
+  [ -f "$IDENTIDAD" ] || echo "     (no encuentro la clave: $IDENTIDAD)"
   echo "     Prueba una de estas dos:"
-  echo "       a) autorizar tu clave pública en el servidor (entonces este"
-  echo "          script funciona sin contraseña nunca más), o"
+  echo "       a) comprobar que la clave pública está autorizada en el"
+  echo "          servidor (ssh-copy-id), o"
   echo "       b) SOUNDDS_SFTP_CLAVE='...' bash subir-por-sftp.sh"
   rm -f "$LOTE" "$SALIDA"
   exit 1
