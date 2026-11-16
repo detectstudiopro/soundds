@@ -402,3 +402,14 @@ a:focus-visible, [tabindex]:focus-visible {
   margin: 14px 2px 0; font-size: 10.5px; color: var(--texto-suave);
   text-align: center; opacity: .8;
 }
+
+/* Crear una lista desde el propio elegidor, cuando todavía no hay ninguna. */
+.elegir-crear {
+  display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;
+}
+.elegir-crear input {
+  flex: 1 1 180px; min-width: 0; padding: 11px 13px; font: inherit;
+  color: var(--texto); background: var(--panel2);
+  border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.elegir-crear .primario { flex: 0 0 auto; }

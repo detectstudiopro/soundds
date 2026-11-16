@@ -1254,7 +1254,31 @@ async function elegirListaPara(idCancion) {
   let listas;
   try { listas = (await api('/api/listas')).listas; } catch (e) { return; }
   if (!listas.length) {
-    caja.innerHTML = `<div class="vacio">${t('listas.vacia')}</div>`;
+    /* No hay ninguna lista: se crea aquí mismo, sin salir de la pantalla,
+       y la canción entra en ella. Antes solo se decía «no hay listas». */
+    caja.innerHTML = `<div class="vacio">${t('listas.vacia')}</div>
+      <div class="elegir-crear">
+        <input type="text" id="el-nueva-lista" maxlength="60"
+               data-i18n-ph="listas.nuevaPh" placeholder="Nombre de la lista nueva">
+        <button class="primario" id="el-crear-lista">${t('listas.crearYAnadir')}</button>
+      </div>`;
+    const nombre = $('el-nueva-lista');
+    const crear = async () => {
+      const n = (nombre.value || '').trim();
+      if (!n) { aviso(t('listas.pideNombre'), true); return; }
+      let r;
+      try { r = await api('/api/listas', { nombre: n }); }
+      catch (e) { aviso(t('err.red'), true); return; }
+      if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+      await api('/api/lista-anadir',
+        { lista: r.lista.id, cancion: idCancion }).catch(() => {});
+      aviso(t('listas.anadida'));
+      $('elegir-lista').hidden = true;
+      pintarListas(); pintarTodo();
+    };
+    $('el-crear-lista').onclick = crear;
+    nombre.onkeydown = (ev) => { if (ev.key === 'Enter') crear(); };
+    nombre.focus();
     return;
   }
   caja.innerHTML = listas.map(l => `
