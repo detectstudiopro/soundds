@@ -1,0 +1,13 @@
+COMANDO DE ARRANQUE ORIGINAL DEL CONTENEDOR SkateDS (a721612f)
+Guardado el 16/11/2026 antes de cambiar a soundds-lanzar.sh.
+Para restaurarlo, pegar tal cual en Configuración → Modificar el comando de inicio:
+
+if [[ -d .git ]] && [[ "0" == "1" ]]; then git pull; fi; if [[ ! -z "" ]]; then pip install -U --prefix .local ; fi; if [[ -f /home/container/${REQUIREMENTS_FILE} ]]; then pip install -U --prefix .local -r ${REQUIREMENTS_FILE}; fi; /usr/local/bin/python /home/container/app.py
+
+NUEVO (SoundDS):
+SOUNDDS_HOST=0.0.0.0 SOUNDDS_ADMIN_CLAVE=<la temporal> SOUNDDS_ADMIN_USUARIO=admin bash /home/container/soundds-lanzar.sh
+
+ROLLBACK RÁPIDO (sin tocar más nada):
+  1. Restaurar el comando de arriba en Configuración.
+  2. Reiniciar el contenedor.
+  3. SkateDS arranca exactamente como antes. SoundDS no llega a arrancar.
