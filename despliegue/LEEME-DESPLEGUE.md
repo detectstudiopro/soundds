@@ -107,7 +107,7 @@ y AirPlay.
 | `elegir-puerto.sh` | Escoge el primero libre de 8210/8215/8220/8225/8901 y lo guarda en `puerto.txt` |
 | Cierre con SIGTERM al lanzador | Para los dos servicios de forma ordenada |
 | Backup de `datos/` | 10 ficheros, base legible con todas las tablas |
-| `/api/salud` | Público y sin secretos: `{"ok":true,"version":"0.21.0","bd":"ok"}` |
+| `/api/salud` | Público y sin secretos: `{"ok":true,"version":"0.21.1","bd":"ok"}` |
 
 **Pendiente de comprobar en el servidor (Etapa 2):** que 8210 esté libre
 (`ss -ltn | grep 8210`) — si no, `bash despliegue/elegir-puerto.sh`.

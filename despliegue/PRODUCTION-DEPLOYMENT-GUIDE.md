@@ -1,6 +1,6 @@
 # SoundDS — Guía de despliegue en producción (OuiHeberg)
 
-**Versión:** 0.21.0  
+**Versión:** 0.21.1  
 **Fecha:** 16/11/2026  
 **Estado:** Preparado para despliegue
 
@@ -8,7 +8,7 @@
 
 ## Resumen ejecutivo
 
-Este documento guía el despliegue de SoundDS v0.21.0 en la instancia OuiHeberg compartida con SkateDS. El despliegue crea una aplicación independiente con su propio proceso, puerto, datos y dominio, sin afectar a SkateDS existente.
+Este documento guía el despliegue de SoundDS v0.21.1 en la instancia OuiHeberg compartida con SkateDS. El despliegue crea una aplicación independiente con su propio proceso, puerto, datos y dominio, sin afectar a SkateDS existente.
 
 - **Objetivo:** SoundDS accesible en `https://soundds.duckdns.org`
 - **Puerto preferente:** 8210 (alternativas: 8215, 8220, 8225, 8901)
@@ -214,7 +214,7 @@ bash /home/container/soundds/despliegue/inicio.sh
 - `docs/DEPLOYMENT.md`: Documentación del despliegue en producción
 
 ### Estado del proyecto
-- **Versión:** 0.21.0
+- **Versión:** 0.21.1
 - **Funcionalidades:** Autenticación, reproducción, listas, importación, novedades
 - **Pendientes:** Rediseño visual, funciones avanzadas, optimizaciones móviles
 

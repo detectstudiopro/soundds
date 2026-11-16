@@ -6,7 +6,7 @@ Usa esta lista para verificar cada paso del despliegue y asegurarte de que todo 
 
 ## ✅ Pre-despliegue (hecho por el agente)
 
-- [x] Versión confirmada: 0.21.0 (commit 5b1b14f)
+- [x] Versión confirmada: 0.21.1 (commit 1395e1a)
 - [x] Backup local de datos: `~/backups_soundds/datos_unica_20261116`
 - [x] Paquete de despliegue completo y probado
 - [x] Scripts de inicio y rollback listos
@@ -51,7 +51,7 @@ Usa esta lista para verificar cada paso del despliegue y asegurarte de que todo 
 - [ ] Certificado HTTPS válido (icono de candado en el navegador)
 
 ### Salud del servicio
-- [ ] `https://soundds.duckdns.org/api/salud` devuelve: `{"ok":true,"version":"0.21.0","bd":"ok"}`
+- [ ] `https://soundds.duckdns.org/api/salud` devuelve: `{"ok":true,"version":"0.21.1","bd":"ok"}`
 
 ---
 
@@ -140,13 +140,13 @@ Usa esta lista para verificar cada paso del despliegue y asegurarte de que todo 
 Una vez completadas todas las verificaciones, el agente actualizará:
 - [ ] `docs/DEPLOYMENT.md` con detalles del despliegue
 - [ ] `docs/SOUNDDS-ESTADO.md` con estado actual del proyecto
-- [ ] `CHANGELOG.md` con registro del despliegue v0.21.0
+- [ ] `CHANGELOG.md` con registro del despliegue v0.21.1
 
 ---
 
 ## ✅ Estado final
 
-- [ ] SoundDS v0.21.0 operativo en HTTPS
+- [ ] SoundDS v0.21.1 operativo en HTTPS
 - [ ] SkateDS funcionando sin interrupciones
 - [ ] Todos los tests funcionales superados
 - [ ] Documentación actualizada

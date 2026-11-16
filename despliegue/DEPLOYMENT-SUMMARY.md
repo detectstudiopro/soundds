@@ -1,6 +1,6 @@
 # SoundDS — Resumen del despliegue en OuiHeberg
 
-**Versión:** 0.21.0  
+**Versión:** 0.21.1  
 **Fecha:** 16/11/2026  
 **Estado:** Preparado para despliegue  
 **Instancia:** OuiHeberg (a721612f) compartida con SkateDS
@@ -10,7 +10,7 @@
 ## Estado actual del despliegue
 
 ### ✅ Completado (preparación)
-- [x] Versión 0.21.0 confirmada (commit 5b1b14f)
+- [x] Versión 0.21.1 confirmada (commit 1395e1a)
 - [x] Backup local de datos (`~/backups_soundds/datos_unica_20261116`)
 - [x] Paquete de despliegue completo y probado localmente
 - [x] Scripts automatizados de despliegue y rollback

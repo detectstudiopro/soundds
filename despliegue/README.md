@@ -1,6 +1,6 @@
 # SoundDS — Paquete de despliegue para OuiHeberg
 
-Este directorio contiene todos los recursos necesarios para desplegar SoundDS v0.21.0 en una instancia OuiHeberg compartida con SkateDS.
+Este directorio contiene todos los recursos necesarios para desplegar SoundDS v0.21.1 en una instancia OuiHeberg compartida con SkateDS.
 
 ---
 
@@ -58,5 +58,5 @@ Para problemas durante el despliegue, consultar:
 
 ---
 
-**Versión:** 0.21.0  
+**Versión:** 0.21.1  
 **Fecha:** 16/11/2026

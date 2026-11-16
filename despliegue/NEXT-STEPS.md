@@ -2,7 +2,7 @@
 
 **Fecha:** 16/11/2026  
 **Estado:** Preparado para ejecutar despliegue  
-**Versión:** 0.21.0
+**Versión:** 0.21.1
 
 ---
 
@@ -151,7 +151,7 @@ El agente estará disponible para:
 
 Con las credenciales SSH, el agente ejecutará todo el despliegue técnico. Tu participación se limita a las configuraciones manuales de DNS y Proxy Manager, y al reinicio final.
 
-Una vez desplegado, SoundDS v0.21.0 estará operativo en OuiHeberg, listo para uso y continuará evolucionando con las mejoras pendientes.
+Una vez desplegado, SoundDS v0.21.1 estará operativo en OuiHeberg, listo para uso y continuará evolucionando con las mejoras pendientes.
 
 ---
 
