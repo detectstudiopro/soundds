@@ -2,7 +2,7 @@
 
 **Fecha:** 16/11/2026
 **Estado:** paquete probado y verificado; falta solo lo que requiere el panel
-**Versión:** 0.21.1 (commit 3890cb1)
+**Versión:** 0.22.0 (commit 3890cb1)
 
 ---
 
@@ -22,7 +22,7 @@ no ejecuta ni descomprime. Son tres cosas, y las tres las haces tú en el panel.
 
 | Pieza | Estado |
 |---|---|
-| Paquete `soundds-paquete.tar.gz` (21 MB, 1.103 ficheros) | ✅ construido y **arrancado** desde carpeta vacía → `0.21.1`, `datos/` creado solo |
+| Paquete `soundds-paquete.tar.gz` (21 MB, 1.103 ficheros) | ✅ construido y **arrancado** desde carpeta vacía → `0.22.0`, `datos/` creado solo |
 | `soundds-lanzar.sh` (arranca y extrae) | ✅ probado en simulación completa de producción |
 | No duplicar SkateDS si ya responde en 8206 | ✅ probado (en este Mac hay un SkateDS real en el 8206 y no se duplicó) |
 | Recuperación de SoundDS tras `kill -9` | ✅ **7 s**, SkateDS 200 en todo momento |
@@ -56,12 +56,19 @@ Sube dos ficheros, verifica tamaños y deja una copia anterior en
 
 Panel → contenedor `a721612f` → **Startup**:
 
-- Variables: `SOUNDDS_HOST=0.0.0.0` · `SOUNDDS_PUERTO=` (vacío → 8210)
+- Variables:
+  - `SOUNDDS_HOST=0.0.0.0`
+  - `SOUNDDS_ADMIN_CLAVE=` → **la clave de administrador de SoundDS, la
+    escribes tú**. El servidor la usa en el primer arranque y **nunca la
+    imprime ni la registra**: nadie más que tú la conoce.
+  - `SOUNDDS_ADMIN_USUARIO=` → `admin` (u otro nombre)
+  - `SOUNDDS_PUERTO=` (vacío → 8210)
 - **Startup Command**, cambiar de:
   `/usr/local/bin/python /home/container/app.py`
   a:
   `bash /home/container/soundds-lanzar.sh`
-- **Reiniciar** el contenedor y **guardar la clave de administrador** que
+- **Reiniciar** el contenedor.
+- Si dejaste `SOUNDDS_ADMIN_CLAVE` vacía, **guarda la clave aleatoria** que
   saldrá una sola vez en la consola.
 
 ### 3. Tú — crear el host en Proxy Manager (5 minutos)
@@ -82,10 +89,11 @@ Nueva conexión:
 
 ### 4. Los dos — verificar
 
-- `curl -s https://soundds.duckdns.org/api/salud` → `{"ok":true,"version":"0.21.1","bd":"ok"}`
+- `curl -s https://soundds.duckdns.org/api/salud` → `{"ok":true,"version":"0.22.0","bd":"ok"}`
 - `https://skateds.duckdns.org` sigue a HTTP 200.
-- Entrar con `admin` y la clave del primer arranque; cambiarla; probar buscar,
-  reproducir y crear una lista.
+- Entrar con el administrador, crear tu usuario propio, entrar con el tuyo y
+  borrar el administrador temporal.
+- **No se da por terminado** hasta que entras en producción con tu usuario.
 
 ---
 

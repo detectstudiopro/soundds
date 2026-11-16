@@ -51,13 +51,19 @@ def puerto_libre():
 class ServidorDePrueba:
     """Servidor real en un puerto libre, con su propio directorio de datos."""
 
-    def __init__(self):
+    def __init__(self, env_extra=None):
         self.datos = os.path.join(TMP, "srv-%d" % puerto_libre())
         os.makedirs(self.datos, exist_ok=True)
         self.puerto = puerto_libre()
         env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1",
                    # motor de mentira: la suite no depende de internet
                    SOUNDDS_MOTOR_SIMULADO=os.path.join(BASE, "tests", "simulado"))
+        if env_extra:
+            for k, v in env_extra.items():
+                if v is None:            # None = desactivarla explícitamente
+                    env.pop(k, None)
+                else:
+                    env[k] = v
         self.proc = subprocess.Popen(
             [sys.executable, SERVIDOR, str(self.puerto)],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -1103,6 +1109,78 @@ class PruebasServidor(unittest.TestCase):
         self.assertEqual(r.status, 401)   # cuerpo ilegible = credenciales malas
         conn.close()
         self.assertEqual(self.anon.get("/api/estado")[0], 200)
+
+
+# ============================================== administrador de primer arranque
+class PruebasAdminInicial(unittest.TestCase):
+    """El administrador con el que se entra a una instalación nueva.
+
+    En producción nadie debe conocer la clave de administrador salvo quien la
+    pone: por eso se puede fijar con SOUNDDS_ADMIN_CLAVE (la escribe el usuario
+    en el panel) y el servidor NO la imprime. Si no se pone, se genera una al
+    azar y se muestra una sola vez.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        # clave elegida por "el usuario": aquí un valor fijo de prueba
+        cls.clave = "Clave-Admin-Puesta-Por-El-Usuario-9"
+        cls.usuario = "admin"
+        cls.srv = ServidorDePrueba(env_extra={
+            "SOUNDDS_ADMIN_CLAVE": cls.clave,
+            "SOUNDDS_ADMIN_USUARIO": cls.usuario,
+        })
+        cls.puerto = cls.srv.puerto
+        cls.c = Cliente(cls.puerto)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def test_entra_con_la_clave_puesta_y_es_admin(self):
+        estado, js = self.c.entrar(self.usuario, self.clave)
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["usuario"], self.usuario)
+        self.assertEqual(js["rol"], "admin")
+        # permisos administrativos REALES: una ruta de solo-admin funciona
+        estado, js = self.c.get("/api/admin/config")
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js.get("ok"), js)
+
+    def test_la_clave_puesta_no_se_imprime_por_consola(self):
+        # Lo que se ve en el arranque no debe filtrar la clave de nadie.
+        with open(self.srv.ruta_datos("usuarios.json"), encoding="utf-8") as f:
+            contenido = f.read()
+        self.assertNotIn(self.clave, contenido, "la clave quedó en texto plano")
+        self.assertIsNone(self.srv.clave_admin,
+                          "se imprimió una clave que no debía imprimirse")
+
+    def test_con_la_clave_mala_no_entra(self):
+        estado, js = self.c.entrar(self.usuario, "no-es-la-clave")
+        self.assertEqual(estado, 401, js)
+        self.assertEqual(js["error"], "usuario o clave incorrectos")
+
+    def test_usuario_admin_se_puede_cambiar_de_nombre(self):
+        srv = ServidorDePrueba(env_extra={
+            "SOUNDDS_ADMIN_CLAVE": "Otra-Clave-Valida-7",
+            "SOUNDDS_ADMIN_USUARIO": "albert",
+        })
+        try:
+            estado, js = Cliente(srv.puerto).entrar("albert", "Otra-Clave-Valida-7")
+            self.assertEqual(estado, 200, js)
+            self.assertEqual(js["rol"], "admin")
+        finally:
+            srv.parar()
+
+    def test_sin_variable_se_genera_y_se_muestra_una_vez(self):
+        srv = ServidorDePrueba()          # sin SOUNDDS_ADMIN_CLAVE
+        try:
+            estado, js = Cliente(srv.puerto).entrar("admin", srv.clave_admin)
+            self.assertEqual(estado, 200, js)
+            self.assertEqual(js["rol"], "admin")
+            self.assertTrue(srv.clave_admin and len(srv.clave_admin) >= 10)
+        finally:
+            srv.parar()
 
 
 # ======================================================= pruebas del frontal

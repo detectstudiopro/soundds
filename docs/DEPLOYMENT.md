@@ -1,6 +1,6 @@
 # SoundDS — Documentación del despliegue en producción
 
-**Versión:** 0.21.1  
+**Versión:** 0.22.0  
 **Fecha:** 16/11/2026  
 **Estado:** Preparado para despliegue  
 **Instancia:** OuiHeberg (a721612f) compartida con SkateDS
@@ -9,7 +9,7 @@
 
 ## Resumen
 
-Este documento detalla el despliegue de SoundDS v0.21.1 en la instancia OuiHeberg. SoundDS se ejecuta como aplicación independiente junto a SkateDS, compartiendo recursos pero con procesos, puertos, datos y configuración completamente separados.
+Este documento detalla el despliegue de SoundDS v0.22.0 en la instancia OuiHeberg. SoundDS se ejecuta como aplicación independiente junto a SkateDS, compartiendo recursos pero con procesos, puertos, datos y configuración completamente separados.
 
 - **Dominio:** `https://soundds.duckdns.org`
 - **Puerto interno:** 8210 (o alternativo)
@@ -95,7 +95,7 @@ SOUNDDS_PUERTO=          # vacío para usar puerto.txt o 8210
 ### Verificación HTTPS
 ```bash
 curl -k -s https://soundds.duckdns.org/api/salud
-# Esperado: {"ok":true,"version":"0.21.1","bd":"ok"}
+# Esperado: {"ok":true,"version":"0.22.0","bd":"ok"}
 ```
 
 ---
@@ -129,7 +129,7 @@ Deja una copia anterior en `backups_soundds/` y verifica el tamaño subido.
 > El paquete se genera con:
 > `tar -czf soundds-paquete.tar.gz -T lista.txt` (lista sin `.git`, `datos/`,
 > `__pycache__`, `.DS_Store`). Está **probado arrancando** desde una carpeta
-> vacía: crea su `datos/` y responde `{"ok":true,"version":"0.21.1","bd":"ok"}`.
+> vacía: crea su `datos/` y responde `{"ok":true,"version":"0.22.0","bd":"ok"}`.
 
 ### Paso 3: Configuración (panel de OuiHeberg → Startup)
 1. Variables: `SOUNDDS_HOST=0.0.0.0` · `SOUNDDS_PUERTO=` (vacío → 8210).
@@ -224,7 +224,7 @@ bash /home/container/soundds/despliegue/rollback.sh
 
 ## Estado actual del proyecto
 
-### Versión 0.21.1
+### Versión 0.22.0
 - **Funcionalidades implementadas:**
   - Autenticación y roles con aislamiento por usuario
   - Búsqueda y reproducción streaming

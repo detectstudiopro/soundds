@@ -48,8 +48,15 @@ Si en el servidor ya había una versión anterior, la deja en
 - **Acción:** Configurar las siguientes variables en la pestaña "Startup" del contenedor:
   ```
   SOUNDDS_HOST=0.0.0.0
+  SOUNDDS_ADMIN_CLAVE=     # la clave de administrador de SoundDS (la escribes tú)
+  SOUNDDS_ADMIN_USUARIO=   # admin, u otro nombre si lo prefieres
   SOUNDDS_PUERTO=          # Dejar vacío (el script usará 8210 o elegirá otro)
   ```
+- **Por qué `SOUNDDS_ADMIN_CLAVE`:** producción arranca con `datos/` nuevo, así
+  que el administrador se crea en el primer arranque. Si pones tu clave aquí, el
+  servidor la usa y **nunca la imprime ni la registra**: nadie más que tú
+  conoce la clave de administrador. Si la dejas vacía, genera una aleatoria y la
+  muestra una sola vez en la consola.
 - **Cómo:** 
   1. En el panel de OuiHeberg, selecciona el contenedor.
   2. Ve a la pestaña "Startup".
@@ -106,29 +113,43 @@ Si en el servidor ya había una versión anterior, la deja en
 - **Acción:** Realizar pruebas manuales
 - **Pruebas básicas:**
   1. Abre `https://soundds.duckdns.org` en tu navegador.
-  2. Inicia sesión con `admin` y la clave que SoundDS generó en el **primer
-     arranque**: está en el log/consola del contenedor (panel de OuiHeberg,
-     pestaña «Console»), dentro de un bloque rodeado de `=`:
+  2. Inicia sesión con tu usuario administrador:
+     - **Si pusiste `SOUNDDS_ADMIN_CLAVE`** (§2.1): entras con el usuario de
+       `SOUNDDS_ADMIN_USUARIO` (`admin` salvo que lo cambiaras) y **la clave
+       que tú escribiste en el panel**.
+     - **Si la dejaste vacía:** el servidor generó una clave aleatoria en el
+       primer arranque y la mostró **una sola vez** en la consola del
+       contenedor (panel → Console), en un bloque como este:
 
-     ```
-     ==============================================================
-       SoundDS — usuario administrador creado
-       usuario: admin
-       clave:   <la que salga en tu log>
-       Guárdala: no se volverá a mostrar. Cámbiala al entrar.
-     ==============================================================
-     ```
+       ```
+       ==============================================================
+         SoundDS — usuario administrador creado
+         usuario: admin
+         clave:   <la que salga en tu log>
+         Guárdala: no se volverá a mostrar. Cámbiala al entrar.
+       ==============================================================
+       ```
 
-     **No es la clave de casa** (`XqjPVnI9fj8vQ`): producción arranca con
-     `datos/` nuevo, así que el servidor crea su propio administrador y su
-     propia clave aleatoria. Se muestra una única vez; después solo vive el
-     hash. Si la pierdes, hay procedimiento de recuperación (ver
-     PRODUCTION-DEPLOYMENT-GUIDE.md § «Clave de administrador perdida»).
-  3. Nada más entrar, cámbiala desde la propia app (Perfil → cambiar clave).
-  4. Verifica que `https://skateds.duckdns.org` sigue funcionando.
-  5. Prueba buscar y reproducir una canción.
-  6. Crea una lista privada y añade una canción.
-  7. Cierra sesión y vuelve a entrar para verificar persistencia.
+     En ningún caso es la clave de casa (`XqjPVnI9fj8vQ`): producción arranca
+     con `datos/` nuevo. Si pierdes la clave, hay procedimiento de recuperación
+     en PRODUCTION-DEPLOYMENT-GUIDE.md § «Administrador perdido».
+  3. Comprueba que aparece la zona de **ADMINISTRACIÓN** (usuarios, novedades,
+     configuración). Si no aparece, el rol no es admin: revisa
+     `SOUNDDS_ADMIN_USUARIO`.
+  4. Cámbiala la clave desde la propia app (Perfil → cambiar clave) y guárdala
+     en tu gestor de contraseñas.
+  5. Verifica que `https://skateds.duckdns.org` sigue funcionando.
+  6. Prueba buscar y reproducir una canción.
+  7. Crea una lista privada y añade una canción.
+  8. Cierra sesión y vuelve a entrar para verificar persistencia.
+
+### 3.2bis Comprobación automática (la ejecuto yo, no necesita tu clave)
+```bash
+bash despliegue/verificar-admin.sh https://soundds.duckdns.org
+```
+Verifica que el servicio está sano, que entrar con clave inválida se rechaza con
+401, que la administración sin sesión se rechaza (los roles se cumplen) y que
+los datos privados no están expuestos.
 
 ### 3.3 Documentar resultados
 - **Acción:** Comunicar al agente los resultados de tus pruebas

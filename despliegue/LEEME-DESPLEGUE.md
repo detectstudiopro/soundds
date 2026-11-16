@@ -155,8 +155,8 @@ y AirPlay.
 | `elegir-puerto.sh` | Escoge el primero libre de 8210/8215/8220/8225/8901 y lo guarda en `puerto.txt` |
 | Cierre con SIGTERM al lanzador | Para los dos servicios de forma ordenada |
 | Backup de `datos/` | 10 ficheros, base legible con todas las tablas |
-| `/api/salud` | Público y sin secretos: `{"ok":true,"version":"0.21.1","bd":"ok"}` |
-| **Paquete de subida** (21 MB, 1.103 ficheros, sin `.git` ni `datos/`) | Extraído en una carpeta vacía **arranca solo** y responde `0.21.1` |
+| `/api/salud` | Público y sin secretos: `{"ok":true,"version":"0.22.0","bd":"ok"}` |
+| **Paquete de subida** (21 MB, 1.103 ficheros, sin `.git` ni `datos/`) | Extraído en una carpeta vacía **arranca solo** y responde `0.22.0` |
 | **Simulación del arranque de producción** (paquete + `soundds-lanzar.sh`, con un SkateDS vivo en el 8206) | Extrae 1.112 ficheros, **no duplica SkateDS**, SoundDS sano en el 8210 y `datos/` nuevo |
 | Rearrancar el lanzador sobre lo ya instalado | **No vuelve a descomprimir** (no pisa la instalación ni los datos) |
 | Clave de administrador en un arranque limpio | Se genera aleatoria y se muestra **una sola vez**: documentado el procedimiento |

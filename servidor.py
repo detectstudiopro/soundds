@@ -1720,17 +1720,42 @@ def main():
     sembrar_biblioteca()
     sembrar_letras()
 
-    # Usuario administrador de primer arranque. La clave se genera y se
-    # muestra UNA sola vez por consola; después solo vive su hash.
+    # Usuario administrador de primer arranque.
+    #
+    # Dos formas de crearlo, ambas sin que la clave viaje por ningún sitio
+    # que no sea tu propio panel:
+    #
+    #   1. SOUNDDS_ADMIN_CLAVE puesta en las variables de entorno del
+    #      contenedor: la clave es la TUYA, escrita por ti en el panel. El
+    #      servidor nunca la imprime ni la registra. Es la forma recomendada
+    #      para producción (y la que permite desplegar sin que nadie más que
+    #      tú conozca la clave de administrador).
+    #   2. Si no se pone esa variable, se genera una aleatoria y se muestra
+    #      UNA sola vez por consola; después solo vive el hash.
+    #
+    # SOUNDDS_ADMIN_USUARIO (por omisión "admin") permite usar otro nombre
+    # de usuario. La clave se puede cambiar desde la app al entrar.
     if not usuarios()["usuarios"]:
-        clave = secrets.token_urlsafe(10)
-        crear_usuario("admin", clave, "", rol="admin")
-        print("=" * 62)
-        print("  SoundDS — usuario administrador creado")
-        print("  usuario: admin")
-        print("  clave:   %s" % clave)
-        print("  Guárdala: no se volverá a mostrar. Cámbiala al entrar.")
-        print("=" * 62)
+        admin_usuario = os.environ.get("SOUNDDS_ADMIN_USUARIO") or "admin"
+        clave_puesta = os.environ.get("SOUNDDS_ADMIN_CLAVE") or ""
+        if clave_puesta:
+            clave = clave_puesta
+            crear_usuario(admin_usuario, clave, "", rol="admin")
+            print("=" * 62)
+            print("  SoundDS — administrador creado con la clave de")
+            print("  SOUNDDS_ADMIN_CLAVE (la del panel, no se muestra aquí).")
+            print("  usuario: %s" % admin_usuario)
+            print("  Ya puedes entrar y cambiarla desde la app.")
+            print("=" * 62)
+        else:
+            clave = secrets.token_urlsafe(10)
+            crear_usuario(admin_usuario, clave, "", rol="admin")
+            print("=" * 62)
+            print("  SoundDS — usuario administrador creado")
+            print("  usuario: %s" % admin_usuario)
+            print("  clave:   %s" % clave)
+            print("  Guárdala: no se volverá a mostrar. Cámbiala al entrar.")
+            print("=" * 62)
 
     Handler = partial(Manejador, directory=BASE)
     # Dirección de escucha. Por omisión 0.0.0.0 (todas las redes) para que

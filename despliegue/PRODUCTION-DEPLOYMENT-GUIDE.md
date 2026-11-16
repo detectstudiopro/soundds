@@ -212,50 +212,88 @@ quien arranca los dos servicios.)
 
 ---
 
-## Clave de administrador en producción (leer antes de la primera entrada)
+## Administrador de SoundDS en producción (requisito de cierre)
 
-**Producción arranca con `datos/` nuevo**, no con el de casa. La primera vez
-que el servidor no encuentra ningún usuario, crea `admin` con una clave
-**aleatoria** y la imprime **una sola vez** en la consola (`servidor.py`).
-Después solo se guarda el hash: no hay forma de volver a leerla.
+SoundDS tiene **su propio administrador**, que no tiene nada que ver con el
+usuario SFTP de OuiHeberg ni con SkateDS: es un usuario dentro de la base de
+datos de SoundDS, con rol `admin`, y **no concede acceso al sistema operativo**.
+Solo entra por la web, como cualquier otro usuario de la aplicación.
 
-Dónde buscarla: panel de OuiHeberg → contenedor `a721612f` → pestaña
-**Console** (o el registro de arranque). Aparece en un bloque como este:
+**Producción arranca con `datos/` nuevo**, no con el de casa: la clave de casa
+(`XqjPVnI9fj8vQ`) no funciona allí.
 
+### Crearlo sin que la clave pase por ningún chat (recomendado)
+
+Panel de OuiHeberg → contenedor `a721612f` → **Startup → variables de entorno**:
+
+| Variable | Valor | Para qué |
+|---|---|---|
+| `SOUNDDS_ADMIN_CLAVE` | la que tú escribas | clave del administrador la primera vez |
+| `SOUNDDS_ADMIN_USUARIO` | `admin` (u otro nombre) | nombre del administrador |
+
+Reglas importantes:
+
+- Se usa **solo en el primer arranque**, cuando `datos/` está vacío. Después
+  el administrador ya existe y la variable se ignora.
+- El servidor **nunca la imprime ni la escribe en ningún registro**. En la
+  consola aparece solo:
+  `SoundDS — administrador creado con la clave de SOUNDDS_ADMIN_CLAVE`
+  (sin el valor). Está comprobado por prueba automática.
+- Se guarda como hash con sal (PBKDF2-HMAC-SHA256): en `usuarios.json` no hay
+  ninguna clave en texto claro.
+- **Después de la primera entrada, cambia la clave desde la app** (Perfil →
+  cambiar clave) y guárdala en tu gestor de contraseñas. A partir de ahí puedes
+  borrar la variable del panel si quieres (el administrador ya está creado).
+- Longitud recomendada: 12 caracteres o más, con números y alguna mayúscula.
+
+> Si prefieres no escribir ninguna clave en el panel, deja las dos variables
+> vacías: el servidor genera una aleatoria y la muestra **una sola vez** en la
+> consola del contenedor (panel → Console). Es igual de seguro, pero depende de
+> que copies esa clave antes de reiniciar.
+
+### Verificar que el acceso administrativo funciona (sin credenciales)
+
+```bash
+bash despliegue/verificar-admin.sh https://soundds.duckdns.org
 ```
-==============================================================
-  SoundDS — usuario administrador creado
-  usuario: admin
-  clave:   <clave aleatoria de 14 caracteres>
-  Guárdala: no se volverá a mostrar. Cámbiala al entrar.
-==============================================================
-```
 
-Consecuencias prácticas:
+Comprueba, **sin necesidad de saber ninguna contraseña**:
 
-- La clave de casa (`XqjPVnI9fj8vQ`) **no funciona** en producción. Es
-  deliberate: cada instancia tiene su propio administrador y su propio secreto.
-- Nada más entrar, cámbiala desde la app (Perfil → cambiar clave) y guárdala
-  en tu gestor de contraseñas.
-- Como la consola del panel guarda el histórico, **no la borres ni reinicies
-  el contenedor sin haberla copiado**.
+1. que el servicio está sano y publica la versión;
+2. que entrar con una clave inválida se rechaza con 401 (el acceso por
+   contraseña está activo);
+3. que la administración sin sesión se rechaza con 401/403 (los roles se
+   cumplen de verdad, no es una pantalla que se pueda colar);
+4. que `datos/usuarios.json` y compañía no están expuestos;
+5. que la aplicación carga por HTTPS y el certificado cubre el dominio.
 
-### Clave de administrador perdida
+Y lo que confirmas tú, con tu clave:
 
-Si se perdió y ya no hay nadie que pueda entrar, el procedimiento seguro es
-recrear el administrador con los datos intactos:
+1. entras en `https://soundds.duckdns.org`;
+2. aparece la zona de **ADMINISTRACIÓN** (usuarios, novedades, configuración);
+3. cambias la clave desde la app;
+4. `https://skateds.duckdns.org` sigue igual.
 
-1. Parar SoundDS (sin tocar SkateDS): `kill $(cat /home/container/soundds/soundds.pid)`.
-2. Copia de seguridad de los datos: `cp -a /home/container/soundds/datos /home/container/backups_soundds/datos_antes_admin_$(date +%Y%m%d_%H%M%S)`.
-3. Borrar **solo** el administrador perdido de `datos/usuarios.json`
-   (dejando el resto de usuarios y listas intactos).
-4. Arrancar SoundDS: al no quedar usuarios, generará administrador y clave
-   nuevos, y los mostrará en la consola.
-5. Entrar con esa clave, cambiarla y restaurar desde el panel de administración
-   los roles de los demás usuarios.
+**No se da el despliegue por terminado hasta que entras con tu administrador.**
 
-**No es necesario borrar la base de datos**: biblioteca, listas e historial
-siguen en `datos/soundds.db`.
+### Administrador perdido (sin perder los datos)
+
+Si un día nadie puede entrar, se recrea el administrador **sin tocar la base de
+datos**: biblioteca, listas e historial siguen intactos.
+
+1. Parar SoundDS (sin tocar SkateDS):
+   `kill $(cat /home/container/soundds/soundds.pid)`
+2. Copia de seguridad de los datos:
+   `cp -a /home/container/soundds/datos /home/container/backups_soundds/datos_antes_admin_$(date +%Y%m%d_%H%M%S)`
+3. Borrar **solo** el administrador perdido de `datos/usuarios.json`, dejando
+   el resto de usuarios y listas.
+4. Poner `SOUNDDS_ADMIN_CLAVE` (o dejarla vacía para que genere una) y arrancar
+   SoundDS: al no quedar usuarios, crea administrador nuevo.
+5. Entrar con esa clave, cambiarla y devolver el rol de administrador a quien
+   toque desde el panel de administración.
+
+Si queda **algún** usuario con rol admin, entrar con él y crear otro desde
+Administración → usuarios: ni hace falta tocar ficheros.
 
 ---
 

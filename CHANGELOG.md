@@ -1,5 +1,28 @@
 # SoundDS — registro de cambios
 
+## 0.22.0 — administrador de producción sin secretos por el chat
+
+- **`SOUNDDS_ADMIN_CLAVE`**: la clave del administrador de primer arranque la
+  escribes **tú** en las variables de entorno del contenedor (panel). El
+  servidor la usa para crear el administrador y **nunca la imprime ni la
+  registra**: en la consola solo sale «administrador creado con la clave de
+  SOUNDDS_ADMIN_CLAVE». Así nadie más que tú conoce la clave de administrador
+  de producción, y no hace falta pasarla por ningún chat.
+- **`SOUNDDS_ADMIN_USUARIO`** (por omisión `admin`): permite que el
+  administrador se llame como quieras, no obligatoriamente `admin`.
+- Si no se pone ninguna variable, el comportamiento es el de siempre: se
+  genera una clave aleatoria y se muestra **una sola vez** por consola.
+- **5 pruebas nuevas** (70/70): entrar con la clave puesta y rol `admin`
+  comprobado contra una ruta de solo-administración; la clave no aparece en
+  `usuarios.json` ni en la consola; con la clave mala no se entra; se puede
+  cambiar el nombre del administrador; y sin variable se sigue generando y
+  mostrando una vez.
+- Documentado el procedimiento de **recuperación** del administrador sin borrar
+  la base de datos (biblioteca, listas e historial intactos).
+- Añadido `despliegue/verificar-admin.sh`: comprueba en producción, **sin
+  necesidad de ninguna credencial**, que el acceso está protegido, que los
+  roles se hacen cumplir y que la administración responde.
+
 ## 0.21.0 — preparación para OuiHeberg (Etapa 1 de la misión de despliegue)
 
 - **Endpoint `/api/salud`** público (sin sesión) para supervisión y
