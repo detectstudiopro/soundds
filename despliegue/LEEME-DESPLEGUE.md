@@ -1,10 +1,21 @@
 # SoundDS — despliegue en OuiHeberg (instancia `a721612f`, compartida con SkateDS)
 
-**Estado: paquete construido, probado y verificado (16/11/2026). Nada se ha
-tocado en producción.**
+**Estado (16/11/2026, 13:25): paquete SUBIDO y VERIFICADO en el servidor.
+Faltan dos cosas que solo se hacen desde el panel: el Startup Command y el host
+de Proxy Manager.**
+
 El acceso al contenedor es **solo SFTP** (puerto 2022), así que el despliegue
 se reduce a **subir dos ficheros** y que tú autorices, en el panel, el cambio
 de arranque y el host de Proxy Manager (§6).
+
+### Comprobado en el servidor (subida por SFTP, contraseña del panel)
+
+| Fichero en `/home/container/` | Tamaño en el servidor | Tamaño local | |
+|---|---|---|---|
+| `soundds-paquete.tar.gz` | 21619215 | 21619215 | ✅ coincide |
+| `soundds-lanzar.sh` | 2429 | 2429 | ✅ coincide |
+
+SkateDS no se ha tocado: no se ha leído, movido ni parado nada suyo.
 
 ---
 
