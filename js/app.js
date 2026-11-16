@@ -873,6 +873,7 @@ function tarjetaBusquedaHTML(c) {
       <div class="tarjeta-tit">${esc(c.titulo)}</div>
       <div class="tarjeta-sub">${esc(c.artista)}</div>
       <div class="tarjeta-origen">${esc(etiqueta)}${parcial ? ' · ' + t('buscar.fragmento') : ''}</div>
+      ${parcial ? `<div class="tarjeta-porque" data-i18n-title="buscar.fragmentoPorQue" title="${t('buscar.fragmentoPorQue')}">${t('buscar.porque')} ⓘ</div>` : ''}
     </div>
     ${deCasa
       ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>

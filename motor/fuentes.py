@@ -338,6 +338,10 @@ PROVEEDORES = (
     ("archive.org", _archive),
 )
 
+# Fuentes que dan la canción ENTERA. Las demás (Deezer, iTunes) solo dejan
+# oír 30 segundos, que es todo lo que su catálogo público ofrece.
+COMPLETAS = {"youtube", "archive.org"}
+
 # Por debajo de esta confianza, SoundDS NO reproduce: avisa de que no ha
 # encontrado ninguna coincidencia suficientemente fiable.
 UMBRAL_CONFIANZA = 0.6
@@ -361,13 +365,18 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
     vistos = set()
     orden = []
-    for c in sorted(encontrados, key=lambda x: -confianza(x, texto)):
+    # Primero las fuentes que dan la canción ENTERA, luego las de fragmento de
+    # 30 s. Dentro de cada grupo, por confianza. Así la primera opción siempre
+    # suena completa en vez de un trozo, que era la confusión habitual.
+    for c in sorted(encontrados,
+                    key=lambda x: (x.fuente not in COMPLETAS, -confianza(x, texto))):
         clave = (_normalizar(c.titulo), _normalizar(c.artista))
         if not c.titulo or clave in vistos:
             continue
         vistos.add(clave)
         c_dic = c.a_diccionario()
         c_dic["confianza"] = round(confianza(c, texto), 2)
+        c_dic["completa"] = c.fuente in COMPLETAS
         orden.append(c_dic)
         if len(orden) >= limite:
             break

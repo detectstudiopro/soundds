@@ -164,6 +164,12 @@ a:focus-visible, [tabindex]:focus-visible {
   margin-top: 5px; font-size: 11px; font-weight: 750; letter-spacing: .3px;
   text-transform: uppercase; color: var(--acento-osc);
 }
+/* «¿Por qué?» al lado del aviso de los 30 segundos: al tocarlo se explica. */
+.tarjeta-porque {
+  display: inline-block; margin-top: 3px; padding: 2px 7px;
+  font-size: 10.5px; color: var(--texto-suave); cursor: help;
+  border: 1px solid var(--borde); border-radius: 20px;
+}
 .resultado .mini.guardar {
   position: absolute; top: 6px; right: 6px; z-index: 2;
   background: rgba(11,11,18,.82); color: var(--texto);
