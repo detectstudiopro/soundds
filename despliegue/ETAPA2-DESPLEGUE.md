@@ -102,7 +102,9 @@ ss -ltn | grep 8210 || bash /home/container/soundds/despliegue/elegir-puerto.sh
 
 ### 5.1 Pruebas básicas (HTTPS)
 - [ ] Apertura de SoundDS en `https://soundds.duckdns.org`
-- [ ] Inicio de sesión (admin: `XqjPVnI9fj8vQ`)
+- [ ] Inicio de sesión con la clave de administrador del **primer arranque**
+      (generada al azar y mostrada una sola vez en el log del contenedor;
+      NO es la de casa)
 - [ ] Roles y aislamiento entre usuarios
 - [ ] Búsqueda de canciones y reproducción
 - [ ] Guardado de canciones en biblioteca (sin descargar audio)

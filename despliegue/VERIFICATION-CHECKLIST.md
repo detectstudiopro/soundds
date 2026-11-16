@@ -59,7 +59,7 @@ Usa esta lista para verificar cada paso del despliegue y asegurarte de que todo 
 
 ### Autenticación y usuarios
 - [ ] Página de login aparece correctamente
-- [ ] Login con admin (`admin / XqjPVnI9fj8vQ`) funciona
+- [ ] Login con admin funciona con la clave del primer arranque (del log del contenedor; no es la de casa)
 - [ ] Crear nuevo usuario funciona
 - [ ] Roles (admin, usuario, invitado) funcionan correctamente
 

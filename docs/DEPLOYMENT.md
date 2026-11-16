@@ -132,7 +132,8 @@ ssh usuario@host "rm -rf /home/container/soundds/datos"
 
 ### Pruebas mínimas
 - [ ] Acceso HTTPS a SoundDS
-- [ ] Login con admin (`admin / XqjPVnI9fj8vQ`)
+- [ ] Login con admin usando la clave del **primer arranque** (ver «Clave de
+      administrador en producción» más abajo: NO es la de casa)
 - [ ] Búsqueda y reproducción de canciones
 - [ ] Creación de listas privadas
 - [ ] SkateDS sigue funcionando

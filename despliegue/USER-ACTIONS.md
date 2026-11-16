@@ -80,11 +80,29 @@ Este documento detalla las acciones que **tú (el usuario)** necesitarás realiz
 - **Acción:** Realizar pruebas manuales
 - **Pruebas básicas:**
   1. Abre `https://soundds.duckdns.org` en tu navegador.
-  2. Inicia sesión con `admin / XqjPVnI9fj8vQ`.
-  3. Verifica que `https://skateds.duckdns.org` sigue funcionando.
-  4. Prueba buscar y reproducir una canción.
-  5. Crea una lista privada y añade una canción.
-  6. Cierra sesión y vuelve a entrar para verificar persistencia.
+  2. Inicia sesión con `admin` y la clave que SoundDS generó en el **primer
+     arranque**: está en el log/consola del contenedor (panel de OuiHeberg,
+     pestaña «Console»), dentro de un bloque rodeado de `=`:
+
+     ```
+     ==============================================================
+       SoundDS — usuario administrador creado
+       usuario: admin
+       clave:   <la que salga en tu log>
+       Guárdala: no se volverá a mostrar. Cámbiala al entrar.
+     ==============================================================
+     ```
+
+     **No es la clave de casa** (`XqjPVnI9fj8vQ`): producción arranca con
+     `datos/` nuevo, así que el servidor crea su propio administrador y su
+     propia clave aleatoria. Se muestra una única vez; después solo vive el
+     hash. Si la pierdes, hay procedimiento de recuperación (ver
+     PRODUCTION-DEPLOYMENT-GUIDE.md § «Clave de administrador perdida»).
+  3. Nada más entrar, cámbiala desde la propia app (Perfil → cambiar clave).
+  4. Verifica que `https://skateds.duckdns.org` sigue funcionando.
+  5. Prueba buscar y reproducir una canción.
+  6. Crea una lista privada y añade una canción.
+  7. Cierra sesión y vuelve a entrar para verificar persistencia.
 
 ### 3.3 Documentar resultados
 - **Acción:** Comunicar al agente los resultados de tus pruebas

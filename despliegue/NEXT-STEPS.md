@@ -106,7 +106,8 @@ Una recibidas las credenciales, el agente ejecutará:
 - Todas las funciones deberían trabajar sobre HTTPS
 
 ### Pruebas recomendadas
-1. Login con admin (`admin / XqjPVnI9fj8vQ`)
+1. Login con admin y la clave generada en el primer arranque (está en el log
+   del contenedor; no es la de casa)
 2. Búsqueda y reproducción de una canción
 3. Creación de una lista privada
 4. Verificación de persistencia tras reinicio

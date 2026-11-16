@@ -180,6 +180,53 @@ bash /home/container/soundds/despliegue/inicio.sh
 
 ---
 
+## Clave de administrador en producción (leer antes de la primera entrada)
+
+**Producción arranca con `datos/` nuevo**, no con el de casa. La primera vez
+que el servidor no encuentra ningún usuario, crea `admin` con una clave
+**aleatoria** y la imprime **una sola vez** en la consola (`servidor.py`).
+Después solo se guarda el hash: no hay forma de volver a leerla.
+
+Dónde buscarla: panel de OuiHeberg → contenedor `a721612f` → pestaña
+**Console** (o el registro de arranque). Aparece en un bloque como este:
+
+```
+==============================================================
+  SoundDS — usuario administrador creado
+  usuario: admin
+  clave:   <clave aleatoria de 14 caracteres>
+  Guárdala: no se volverá a mostrar. Cámbiala al entrar.
+==============================================================
+```
+
+Consecuencias prácticas:
+
+- La clave de casa (`XqjPVnI9fj8vQ`) **no funciona** en producción. Es
+  deliberate: cada instancia tiene su propio administrador y su propio secreto.
+- Nada más entrar, cámbiala desde la app (Perfil → cambiar clave) y guárdala
+  en tu gestor de contraseñas.
+- Como la consola del panel guarda el histórico, **no la borres ni reinicies
+  el contenedor sin haberla copiado**.
+
+### Clave de administrador perdida
+
+Si se perdió y ya no hay nadie que pueda entrar, el procedimiento seguro es
+recrear el administrador con los datos intactos:
+
+1. Parar SoundDS (sin tocar SkateDS): `kill $(cat /home/container/soundds/soundds.pid)`.
+2. Copia de seguridad de los datos: `cp -a /home/container/soundds/datos /home/container/backups_soundds/datos_antes_admin_$(date +%Y%m%d_%H%M%S)`.
+3. Borrar **solo** el administrador perdido de `datos/usuarios.json`
+   (dejando el resto de usuarios y listas intactos).
+4. Arrancar SoundDS: al no quedar usuarios, generará administrador y clave
+   nuevos, y los mostrará en la consola.
+5. Entrar con esa clave, cambiarla y restaurar desde el panel de administración
+   los roles de los demás usuarios.
+
+**No es necesario borrar la base de datos**: biblioteca, listas e historial
+siguen en `datos/soundds.db`.
+
+---
+
 ## Solución de problemas
 
 ### Problemas comunes
@@ -193,7 +240,10 @@ bash /home/container/soundds/despliegue/inicio.sh
    - Comprobar que DuckDNS ha propagado
    - Revisar configuración de Force SSL
 
-3. **SkateDS no funciona**
+3. **No recuerdo la clave de administrador**
+   - Ver la sección «Clave de administrador perdida» de esta misma guía.
+
+4. **SkateDS no funciona**
    - Ejecutar rollback inmediatamente
    - Restaurar arranque original: `/usr/local/bin/python /home/container/app.py`
    - Reiniciar contenedor
