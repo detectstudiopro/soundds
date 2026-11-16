@@ -95,3 +95,19 @@ de 10 s, velocidad/tono, fichas de artista/álbum, cola multidispositivo, listas
 inteligentes, radio, Last.fm (credenciales), MusicBrainz, importar de
 Spotify/YouTube Music/Apple Music (credenciales), audio con pantalla bloqueada
 y AirPlay.
+
+
+## 9. Comprobaciones hechas en local (16/11/2026, antes de la Etapa 2)
+
+| Comprobación | Resultado |
+|---|---|
+| SkateDS real (puerto 8206) ya levantado por otra instancia | El lanzador **lo detecta y no arranca otro**: se supervisa el que hay |
+| Matar SoundDS con `kill -9` | Se levanta solo en < 10 s y **SkateDS sigue respondiendo 200** |
+| Puerto ocupado | SoundDS **no arranca a medias**: avisa y deja SkateDS intacto |
+| `elegir-puerto.sh` | Escoge el primero libre de 8210/8215/8220/8225/8901 y lo guarda en `puerto.txt` |
+| Cierre con SIGTERM al lanzador | Para los dos servicios de forma ordenada |
+| Backup de `datos/` | 10 ficheros, base legible con todas las tablas |
+| `/api/salud` | Público y sin secretos: `{"ok":true,"version":"0.21.0","bd":"ok"}` |
+
+**Pendiente de comprobar en el servidor (Etapa 2):** que 8210 esté libre
+(`ss -ltn | grep 8210`) — si no, `bash despliegue/elegir-puerto.sh`.

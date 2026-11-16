@@ -51,7 +51,7 @@ Validado localmente · Validado físicamente · Validado en producción**
 
 | | |
 |---|---|
-| **Versión local** | 0.15.0 (`version.txt`) |
+| **Versión local** | 0.21.0 (`version.txt`) |
 | **Repositorio** | propio (`git` en `soundds/`), `datos/` nunca versionado |
 | **Estado** | arrancado en `http://127.0.0.1:8901` para desarrollo |
 | **Coste generado** | 0 € (todas las fuentes son gratuitas y sin clave) |
