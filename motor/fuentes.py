@@ -342,6 +342,16 @@ PROVEEDORES = (
 # oír 30 segundos, que es todo lo que su catálogo público ofrece.
 COMPLETAS = {"youtube", "archive.org"}
 
+# Fuentes que suenan ENTERAS. Las demás (Deezer, iTunes) solo dejan oír 30 s,
+# así que sus resultados se apartan de la búsqueda normal: quien busca una
+# canción quiere oírla, no un trozo.
+PREVIA_SOLO = {"deezer", "itunes"}
+
+# Una canción de menos de un minuto, en la prática, no es una canción: es un
+# tropezón, una sintonía o un fragmento de vídeo. Se descarta salvo que la
+# duración no se sepa (0), que entonces no se puede juzgar.
+MIN_DURACION = 60
+
 # Por debajo de esta confianza, SoundDS NO reproduce: avisa de que no ha
 # encontrado ninguna coincidencia suficientemente fiable.
 UMBRAL_CONFIANZA = 0.6
@@ -350,7 +360,11 @@ UMBRAL_CONFIANZA = 0.6
 def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
                                           "musicbrainz", "archive.org")):
     """Busca en todas las fuentes y devuelve los candidatos ordenados por
-    confianza. No reproduce nada y no guarda nada."""
+    confianza. No reproduce nada y no guarda nada.
+
+    Se queda solo con lo que se puede OÍR entero: se apartan las fuentes que
+    únicamente dan un fragmento de 30 s y lo que dure menos de un minuto, que
+    casi nunca es una canción completa."""
     texto = (busqueda or "").strip()
     if len(texto) < 2:
         return []
@@ -359,7 +373,12 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
         if nombre not in incluir:
             continue
         try:
-            encontrados.extend(funcion(texto, limite) or [])
+            for c in (funcion(texto, limite) or []):
+                if c.fuente in PREVIA_SOLO:
+                    continue                     # solo sonaría un fragmento
+                if c.duracion and c.duracion < MIN_DURACION:
+                    continue                     # demasiado corto para ser canción
+                encontrados.append(c)
         except Exception:
             continue
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)

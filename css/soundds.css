@@ -395,3 +395,10 @@ a:focus-visible, [tabindex]:focus-visible {
 .tarjeta-lista:active { background: var(--acento); color: #04241d; border-color: var(--acento); }
 .resultado .mini.lista { min-height: 36px; padding: 8px 10px; font-size: 11.5px; }
 .caja-listas { max-width: 440px; }
+
+/* Crédito de los metadatos: pequeño y en gris, para cumplir con los términos
+   de las APIs que obligan a citar su nombre sin molestar en la lista. */
+.credito-fuentes {
+  margin: 14px 2px 0; font-size: 10.5px; color: var(--texto-suave);
+  text-align: center; opacity: .8;
+}

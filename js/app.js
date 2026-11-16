@@ -839,7 +839,8 @@ async function buscar(q) {
     caja.innerHTML = `<div class="vacio">${t('est.sinResultados')}</div>`;
     return;
   }
-  caja.innerHTML = r.resultados.map(c => tarjetaBusquedaHTML(c)).join('');
+  caja.innerHTML = r.resultados.map(c => tarjetaBusquedaHTML(c)).join('')
+    + `<p class="credito-fuentes">${t('buscar.credito')}</p>`;
   enlazar(caja);
 }
 
@@ -865,15 +866,17 @@ async function oirResultado(ficha, caja) {
 function tarjetaBusquedaHTML(c) {
   const deCasa = c.fuente === 'local';
   const fav = deCasa && favoritos.has(c.id);
+  /* El origen no se enseña: a quien busca le da igual de dónde salga la
+     canción. Solo lo llevan las fuentes que OBLIGAN a poner su nombre por
+     dejarnos usar su catálogo (Deezer, para su API). */
+  const obligaAtribuir = PROVEEDORES_ATRIBUCION.has(c.fuente);
   const etiqueta = deCasa ? t('buscar.deCasa') : nombreFuente(c.fuente);
-  const parcial = c.fuente === 'deezer' || c.fuente === 'itunes';
   return `<div class="tarjeta resultado ${deCasa ? '' : 'remoto'}" data-res='${esc(JSON.stringify(c))}'>
     <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
     <div class="tarjeta-cuerpo">
       <div class="tarjeta-tit">${esc(c.titulo)}</div>
       <div class="tarjeta-sub">${esc(c.artista)}</div>
-      <div class="tarjeta-origen">${esc(etiqueta)}${parcial ? ' · ' + t('buscar.fragmento') : ''}</div>
-      ${parcial ? `<div class="tarjeta-porque" data-i18n-title="buscar.fragmentoPorQue" title="${t('buscar.fragmentoPorQue')}">${t('buscar.porque')} ⓘ</div>` : ''}
+      ${obligaAtribuir ? `<div class="tarjeta-origen">${esc(etiqueta)}</div>` : ''}
     </div>
     ${deCasa
       ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
@@ -882,6 +885,10 @@ function tarjetaBusquedaHTML(c) {
          <button class="mini lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}">${t('listas.anadirA')}</button>`}
   </div>`;
 }
+
+/* Proveedores que obligan a poner su nombre por dejar usar su catálogo.
+   El resto del origen no se enseña: a quien busca le da igual. */
+const PROVEEDORES_ATRIBUCION = new Set(['deezer']);
 
 function nombreFuente(f) {
   return { youtube: 'YouTube', deezer: 'Deezer', itunes: 'Apple Music',

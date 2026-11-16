@@ -1426,6 +1426,32 @@ class PruebasImportarLista(unittest.TestCase):
         self.assertEqual(r[0]["artista"], "Coldplay")
         self.assertEqual(r[0]["titulo"], "Viva la Vida")
 
+    def test_buscar_aparta_fragmentos_y_canciones_cortas(self):
+        """Lo que se busca tiene que poderse OÍR entero: se apartan las fuentes
+        que solo dan 30 s y lo que dura menos de un minuto."""
+        import motor.fuentes as f
+        original = f.PROVEEDORES
+        candidatos = {
+            "deezer": [f.Candidato("deezer", "1", "Tema entero", "Grupo", duracion=240)],
+            "youtube": [
+                f.Candidato("youtube", "2", "Entera y larga", "Grupo", duracion=245),
+                f.Candidato("youtube", "3", "Trozo corto", "Grupo", duracion=42),
+            ],
+            "itunes": [f.Candidato("itunes", "4", "Otra previa", "Grupo", duracion=240)],
+            "archive.org": [f.Candidato("archive.org", "5", "Duración desconocida",
+                                        "Grupo", duracion=0)],
+        }
+        f.PROVEEDORES = tuple((n, (lambda t, l, n=n: candidatos[n]))
+                              for n in candidatos)
+        self.addCleanup(lambda: setattr(f, "PROVEEDORES", original))
+        r = f.buscar("tema entero grupo", limite=20)
+        titulos = {c["titulo"] for c in r}
+        self.assertIn("Entera y larga", titulos)
+        self.assertIn("Duración desconocida", titulos)   # no se sabe: se deja
+        self.assertNotIn("Tema entero", titulos)         # Deezer: solo 30 s
+        self.assertNotIn("Otra previa", titulos)         # iTunes: solo 30 s
+        self.assertNotIn("Trozo corto", titulos)         # 42 s: no es canción
+
 
 if __name__ == "__main__":
     try:
