@@ -1,15 +1,15 @@
 # SoundDS — Etapa 2: Despliegue en OuiHeberg (instancia `a721612f`)
 
 **Fecha:** 16/11/2026  
-**Versión:** 0.21.1  
-**Commit:** 1395e1a  
+**Versión:** 0.22.0  
+**Commit:** 36fb280  
 **Estado:** Preparado; esperando credenciales SSH para ejecutar
 
 ---
 
 ## 1. Comprobación inicial (pre-despliegue)
 
-- ✅ **Repositorio y versión:** `soundds/` v0.21.1 (commit `1395e1a`), sin cambios no documentados.
+- ✅ **Repositorio y versión:** `soundds/` v0.22.0 (commit `36fb280`), sin cambios no documentados.
 - ✅ **Backup local:** `~/backups_soundds/datos_unica_20261116` intacto (10 ficheros, base de datos legible).
 - ✅ **Paquete de despliegue:** `despliegue/` contiene `inicio.sh`, `elegir-puerto.sh`, `rollback.sh`, `comprobar.sh` y `LEEME-DESPLEGUE.md`.
 - ✅ **Entorno de producción:** Instancia `a721612f` (UUID `a721612f-88db-4569-bc9d-02f9ed7a4993`), nodo `GAME08-DC04`, 5 GiB RAM, 15 GiB disco, 4 vCPU, imagen `ghcr.io/parkervcp/yolks:python_3.13`.
@@ -94,7 +94,7 @@ ss -ltn | grep 8210 || bash /home/container/soundds/despliegue/elegir-puerto.sh
 - **No modificar:** `skateds.duckdns.org` ni su configuración.
 
 ### 4.3 Comprobación HTTPS
-- `curl -k -s https://soundds.duckdns.org/api/salud` → debe devolver `{"ok":true,"version":"0.21.1","bd":"ok"}`.
+- `curl -k -s https://soundds.duckdns.org/api/salud` → debe devolver `{"ok":true,"version":"0.22.0","bd":"ok"}`.
 
 ---
 
@@ -152,12 +152,12 @@ bash /home/container/soundds/despliegue/rollback.sh
 ### 7.1 Documentación actualizada
 - [ ] `docs/DEPLOYMENT.md`: despliegue en producción
 - [ ] `docs/SOUNDDS-ESTADO.md`: estado actual del proyecto
-- [ ] `CHANGELOG.md`: registro del despliegue v0.21.1
+- [ ] `CHANGELOG.md`: registro del despliegue v0.22.0
 
 ### 7.2 Datos del despliegue
-- Versión: 0.21.1
+- Versión: 0.22.0
 - Fecha: 16/11/2026
-- Commit: 1395e1a
+- Commit: 36fb280
 - Directorio: `/home/container/soundds/`
 - Puerto: [ ] 8210 [ ] 8215 [ ] Otro: _______
 - Dominio: `https://soundds.duckdns.org`
@@ -188,7 +188,7 @@ bash /home/container/soundds/despliegue/rollback.sh
 ## 9. Estado final de preparación
 
 ### ✅ Listo para despliegue
-- **Versión:** 0.21.1 (commit 1395e1a)
+- **Versión:** 0.22.0 (commit 36fb280)
 - **Pruebas:** 65/65 superadas localmente
 - **Convivencia:** Probada con SkateDS (detección, supervisión, recuperación)
 - **Recursos:** Medidos (9.1 MB RAM, 2.2 MB datos)
@@ -216,7 +216,7 @@ bash /home/container/soundds/despliegue/rollback.sh
 
 ---
 
-**OBJETIVO FINAL:** SoundDS v0.21.1 operativo en OuiHeberg mediante HTTPS, con datos persistentes, arranque y recuperación independientes, y SkateDS funcionando sin interrupciones.
+**OBJETIVO FINAL:** SoundDS v0.22.0 operativo en OuiHeberg mediante HTTPS, con datos persistentes, arranque y recuperación independientes, y SkateDS funcionando sin interrupciones.
 
 ---
 
