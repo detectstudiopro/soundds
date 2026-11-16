@@ -391,15 +391,26 @@ def resolver(ficha):
         referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
         if not referencia:
             return {"ok": False, "error": "falta la referencia"}
-        try:
+        # YouTube estrangula las direcciones de solo audio según desde dónde se
+        # pidan. Medido el 16/11/2026 con la misma canción: 32 KB/s con el
+        # cliente de siempre frente a 14,5 MB/s con el cliente «android».
+        # Se prueba «android» primero y, si ese falla, el de siempre.
+        info = None
+        for cliente in ("android", None):
             opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
                         "socket_timeout": 25}
-            with yt_dlp.YoutubeDL(opciones) as ydl:
-                info = ydl.extract_info(referencia, download=False)
-        except Exception as e:
-            return {"ok": False, "error": "no se ha podido resolver: %s" % e}
+            if cliente:
+                opciones["extractor_args"] = {"youtube": {"player_client": [cliente]}}
+            try:
+                with yt_dlp.YoutubeDL(opciones) as ydl:
+                    info = ydl.extract_info(referencia, download=False)
+                if isinstance(info, dict) and (info.get("formats") or []):
+                    break
+                info = None
+            except Exception:
+                info = None
         if not isinstance(info, dict):
-            return {"ok": False, "error": "la fuente no ha devuelto datos"}
+            return {"ok": False, "error": "no se ha podido resolver"}
         # el mejor formato de solo audio: m4a lo decodifica cualquier navegador
         formatos = [f for f in (info.get("formats") or [])
                     if f.get("acodec") not in (None, "none") and f.get("url")]
@@ -489,19 +500,43 @@ def top10(limite=10):
             "referencia": str(r.get("id") or ""), "previa": r.get("preview") or ""})
     return salida
 
+def _resolver_enlace(url):
+    """Sigue las redirecciones de un enlace y devuelve la dirección final.
+
+    Los enlaces cortos de Deezer (`link.deezer.com/s/XXXX`) no llevan el
+    identificador de la lista: hay que seguirlos hasta la página real, que sí
+    lo trae. Devuelve None si no se puede resolver.
+    """
+    try:
+        r = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(r, timeout=TIMEOUT) as f:
+            return f.geturl()
+    except Exception:
+        return None
+
+
 def importar_lista(origen, datos):
     """Convierte un origen externo en una lista de canciones CRUDAS.
 
     No descarga ni copia audio de nadie: solo metadatos. Formatos:
       · "deezer"  → un enlace de lista pública de Deezer (API sin clave,
-                    verificado el 15/11/2026).
+                    verificado el 15/11/2026). Valen el enlace largo
+                    (`deezer.com/es/playlist/123`) y el corto de compartir
+                    (`link.deezer.com/s/XXXX`), que se resuelve solo.
       · "texto"   → una canción por línea ("Artista - Título").
       · "m3u"     → un fichero M3U (las líneas #EXTINF traen el nombre).
     """
     salida = []
     if origen == "deezer":
         import re as _re
-        m = _re.search(r"playlist/(\d+)", datos)
+        texto = (datos or "").strip()
+        # Enlace corto de compartir: no tiene el id, hay que resolverlo.
+        if "link.deezer.com" in texto or "/s/" in texto.split("?")[0]:
+            if not _re.search(r"playlist/\d+", texto):
+                final = _resolver_enlace(texto)
+                if final:
+                    texto = final
+        m = _re.search(r"playlist/(\d+)", texto)
         if not m:
             return []
         d = _get_json("https://api.deezer.com/playlist/" + m.group(1))

@@ -1,5 +1,17 @@
 # SoundDS — registro de cambios
 
+## 0.22.2 — dos fallos reales corregidos
+
+- **Enlaces cortos de Deezer**: `link.deezer.com/s/XXXX` ya se pueden importar.
+  Antes el importador buscaba `playlist/<id>` en el texto y, como el enlace
+  corto no lo lleva, no importaba nada. Ahora se resuelve la redirección y se
+  saca el id de la dirección final. Comprobado con una lista real: 100 temas.
+- **Añadir el correo a una cuenta ya creada**: desde Administración → usuarios,
+  el correo ahora se guarda en cuanto se confirma. Antes había que pasar también
+  por el prompt del rol y, si se cancelaba, el correo se perdía sin avisar.
+- **4 pruebas nuevas** (77/77), sin depender de la red: enlace corto resuelto,
+  enlace largo sin resolver, enlace irresoluble → vacío, y texto sigue igual.
+
 ## 0.22.1 — panel de administración: contraseña a mano y textos traducidos
 
 - **Crear usuario con contraseña a mano**: en Administración → usuarios hay un

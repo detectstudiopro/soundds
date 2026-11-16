@@ -822,22 +822,34 @@ class PruebasServidor(unittest.TestCase):
         self.assertEqual(estado, 403)
 
 # ------------------------------------------------------------- listas
-    def test_listas_privadas_y_familiares(self):
+    def test_listas_privadas_y_compartidas(self):
+        """Una lista nace privada. Solo la ve quien su dueño elige, una a una."""
         nomA, cA = self.usuario_nuevo()
         cA.entrar(nomA, "clave-inicial-1")
         nomB, cB = self.usuario_nuevo()
         cB.entrar(nomB, "clave-inicial-1")
-        # A crea una privada y una familiar
-        _, l1 = cA.post("/api/listas", {"nombre": "Mía privada"})
-        _, l2 = cA.post("/api/listas", {"nombre": "Para todos", "compartida": True})
-        lidA, lidB = l1["lista"]["id"], l2["lista"]["id"]
-        # B solo ve las familiares, no las privadas de A
-        estado, js = cB.get("/api/listas")
-        self.assertEqual([x["nombre"] for x in js["listas"]], ["Para todos"])
-        estado, js = cA.get("/api/listas")
-        self.assertEqual(len(js["listas"]), 2)
-        # la privada de A no se puede leer desde B
-        self.assertEqual(cB.get("/api/lista?id=" + lidA)[0], 404)
+        nomC, cC = self.usuario_nuevo()
+        cC.entrar(nomC, "clave-inicial-1")
+        _, l = cA.post("/api/listas", {"nombre": "Mía privada"})
+        lid = l["lista"]["id"]
+        # sin compartir: nadie más la ve
+        self.assertEqual([x["nombre"] for x in cB.get("/api/listas")[1]["listas"]], [])
+        self.assertEqual([x["nombre"] for x in cC.get("/api/listas")[1]["listas"]], [])
+        self.assertEqual(cB.get("/api/lista?id=" + lid)[0], 404)
+        # A la comparte SOLO con B
+        idB = self.admin.get("/api/admin/usuarios")[1]
+        idB = [x["id"] for x in idB["usuarios"] if x["usuario"] == nomB][0]
+        estado, js = cA.post("/api/lista-compartir",
+                             {"lista": lid, "usuarios": [idB], "puedeEditar": True})
+        self.assertEqual(estado, 200, js)
+        # B ya la ve; C sigue sin verla
+        self.assertEqual([x["nombre"] for x in cB.get("/api/listas")[1]["listas"]],
+                         ["Mía privada"])
+        self.assertEqual([x["nombre"] for x in cC.get("/api/listas")[1]["listas"]], [])
+        self.assertEqual(cB.get("/api/lista?id=" + lid)[0], 200)
+        self.assertEqual(cC.get("/api/lista?id=" + lid)[0], 404)
+        # y A la ve siempre
+        self.assertEqual(len(cA.get("/api/listas")[1]["listas"]), 1)
 
     def test_anadir_a_lista_no_descarga_ni_copia(self):
         nom, c = self.usuario_nuevo()
@@ -862,6 +874,51 @@ class PruebasServidor(unittest.TestCase):
         canciones = self.anon.get("/api/biblioteca")[1]["canciones"]
         self.assertIn("t1", [x["id"] for x in canciones])
 
+    def _id_de(self, cliente_admin, nombre):
+        js = cliente_admin.get("/api/admin/usuarios")[1]
+        return [x["id"] for x in js["usuarios"] if x["usuario"] == nombre][0]
+
+    # ------------------- quitar canciones de la biblioteca
+    def test_quitar_cancion_solo_el_dueno(self):
+        nomA, cA = self.usuario_nuevo()
+        cA.entrar(nomA, "clave-inicial-1")
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        # A guarda una canción en la biblioteca
+        estado, js = cA.post("/api/guardar", {"ficha": {
+            "titulo": "Canción de A", "artista": "Artista A",
+            "fuente": "youtube", "id_externo": "solo-de-A-1",
+            "referencia": "https://www.youtube.com/watch?v=solo-de-A-1"}})
+        self.assertEqual(estado, 200, js)
+        cid = js["cancion"]["id"]
+        # B no puede quitarla: la añadió A
+        estado, js = cB.post("/api/cancion-quitar", {"id": cid})
+        self.assertEqual(estado, 403, js)
+        # A sí puede
+        estado, js = cA.post("/api/cancion-quitar", {"id": cid})
+        self.assertEqual(estado, 200, js)
+        estado, js = cA.get("/api/biblioteca")
+        self.assertFalse(any(c["id"] == cid for c in js["canciones"]))
+
+    def test_biblioteca_dice_quien_puede_quitar(self):
+        nomA, cA = self.usuario_nuevo()
+        cA.entrar(nomA, "clave-inicial-1")
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        _, js = cA.post("/api/guardar", {"ficha": {
+            "titulo": "Otra de A", "artista": "Artista A",
+            "fuente": "youtube", "id_externo": "solo-de-A-2",
+            "referencia": "https://www.youtube.com/watch?v=solo-de-A-2"}})
+        cid = js["cancion"]["id"]
+        # A ve la equis; B no
+        mis = {c["id"]: c["puedoQuitar"] for c in cA.get("/api/biblioteca")[1]["canciones"]}
+        suyas = {c["id"]: c["puedoQuitar"] for c in cB.get("/api/biblioteca")[1]["canciones"]}
+        self.assertTrue(mis.get(cid))
+        self.assertFalse(suyas.get(cid))
+        # sin sesión, la biblioteca se ve pero no se puede quitar nada
+        filas = self.anon.get("/api/biblioteca")[1]["canciones"]
+        self.assertTrue(all(c["puedoQuitar"] is False for c in filas))
+
     def test_lista_permisos(self):
         nomA, cA = self.usuario_nuevo()
         cA.entrar(nomA, "clave-inicial-1")
@@ -869,22 +926,40 @@ class PruebasServidor(unittest.TestCase):
         cB.entrar(nomB, "clave-inicial-1")
         _, l = cA.post("/api/listas", {"nombre": "Solo mía"})
         lid = l["lista"]["id"]
-        # otro no puede tocar una lista privada
+        # privada: otro no la ve ni la toca
         self.assertEqual(cB.post("/api/lista-anadir", {"lista": lid, "cancion": "t1"})[0], 404)
         self.assertEqual(cB.post("/api/lista-quitar", {"lista": lid, "cancion": "t1"})[0], 404)
         self.assertEqual(cB.post("/api/lista-borrar", {"lista": lid})[0], 403)
         self.assertEqual(cB.post("/api/lista-renombrar", {"lista": lid, "nombre": "x"})[0], 403)
-        # en una familiar sí puede añadir (colaborativa), pero no borrarla
-        _, l2 = cA.post("/api/listas", {"nombre": "Familiar", "compartida": True})
-        lid2 = l2["lista"]["id"]
-        estado, js = cB.post("/api/lista-anadir", {"lista": lid2, "cancion": "t2"})
+        # compartida CON EDICIÓN: B añade y quita, pero no la borra ni renombra
+        estado, js = cA.post("/api/lista-compartir",
+                             {"lista": lid, "usuarios": [self._id_de(self.admin, nomB)],
+                              "puedeEditar": True})
         self.assertEqual(estado, 200, js)
-        self.assertEqual(cB.post("/api/lista-borrar", {"lista": lid2})[0], 403)
+        estado, js = cB.post("/api/lista-anadir", {"lista": lid, "cancion": "t2"})
+        self.assertEqual(estado, 200, js)
+        estado, js = cB.post("/api/lista-quitar", {"lista": lid, "cancion": "t2"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(cB.post("/api/lista-borrar", {"lista": lid})[0], 403)
+        self.assertEqual(cB.post("/api/lista-renombrar", {"lista": lid, "nombre": "x"})[0], 403)
+        # compartida SOLO PARA ESCUCHAR: B ve pero no cambia nada
+        _, l2 = cA.post("/api/listas", {"nombre": "Para oír"})
+        lid2 = l2["lista"]["id"]
+        estado, js = cA.post("/api/lista-compartir",
+                             {"lista": lid2, "usuarios": [self._id_de(self.admin, nomB)],
+                              "puedeEditar": False})
+        self.assertEqual(estado, 200, js)
+        estado, js = cB.get("/api/lista?id=" + lid2)
+        self.assertEqual(estado, 200, js)
+        self.assertFalse(js["puedoEditar"])
+        self.assertEqual(cB.post("/api/lista-anadir", {"lista": lid2, "cancion": "t2"})[0], 403)
         # el dueño sí la borra
         estado, js = cA.post("/api/lista-borrar", {"lista": lid2})
         self.assertEqual(estado, 200, js)
-        estado, js = cA.get("/api/lista?id=" + lid2)
-        self.assertEqual(estado, 404)
+        self.assertEqual(cA.get("/api/lista?id=" + lid2)[0], 404)
+        # y solo el dueño comparte: B no puede cambiar con quién
+        self.assertEqual(cB.post("/api/lista-compartir",
+                                 {"lista": lid, "usuarios": [], "puedeEditar": True})[0], 403)
 
     def test_lista_orden_y_validaciones(self):
         nom, c = self.usuario_nuevo()
@@ -1307,6 +1382,49 @@ class PruebasHash(unittest.TestCase):
     def test_version_del_modulo(self):
         with open(os.path.join(BASE, "version.txt"), encoding="utf-8") as f:
             self.assertEqual(servidor.version(), f.read().strip())
+
+
+# ============================================ importar listas de Deezer
+class PruebasImportarLista(unittest.TestCase):
+    """El enlace corto de compartir de Deezer (`link.deezer.com/s/XXXX`) no
+    lleva el id de la lista: hay que resolverlo. Aquí se simula la resolución
+    para no depender de la red."""
+
+    RESPUESTA = {"tracks": {"data": [
+        {"title": "La canción", "artist": {"name": "El artista"},
+         "album": {"title": "El álbum"}, "duration": 200}]}}
+
+    def _fuentes(self, resuelto):
+        import motor.fuentes as f
+        originales = (f._resolver_enlace, f._get_json)
+        f._resolver_enlace = lambda url: resuelto
+        f._get_json = lambda url: dict(self.RESPUESTA)
+        self.addCleanup(lambda: setattr(f, "_resolver_enlace", originales[0]))
+        self.addCleanup(lambda: setattr(f, "_get_json", originales[1]))
+        return f
+
+    def test_enlace_corto_se_resuelve(self):
+        f = self._fuentes("https://www.deezer.com/es/playlist/1116190041?utm_source=x")
+        r = f.importar_lista("deezer", "https://link.deezer.com/s/34YJNOj3F1SIlGJxYr0mX")
+        self.assertEqual(len(r), 1)
+        self.assertEqual(r[0]["artista"], "El artista")
+        self.assertEqual(r[0]["titulo"], "La canción")
+
+    def test_enlace_largo_no_necesita_resolverse(self):
+        f = self._fuentes(None)          # si resolviera, daría error el test
+        r = f.importar_lista("deezer", "https://www.deezer.com/es/playlist/1116190041")
+        self.assertEqual(len(r), 1)
+
+    def test_enlace_que_no_se_puede_resolver_devuelve_vacio(self):
+        f = self._fuentes(None)
+        self.assertEqual(f.importar_lista("deezer", "https://link.deezer.com/s/XX"), [])
+
+    def test_texto_sigue_funcionando(self):
+        f = self._fuentes(None)
+        r = f.importar_lista("texto", "Viva la Vida - Coldplay\nA Sky Full of Stars - Coldplay")
+        self.assertEqual(len(r), 2)
+        self.assertEqual(r[0]["artista"], "Coldplay")
+        self.assertEqual(r[0]["titulo"], "Viva la Vida")
 
 
 if __name__ == "__main__":

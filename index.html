@@ -204,6 +204,7 @@
       <button class="player-btn" id="p-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
     </div>
     <div class="player-barra" id="p-barra" data-i18n-title="ayuda.barra" role="slider" aria-label="Progreso"><div class="player-progreso" id="p-progreso"></div></div>
+      <p class="player-tiempo" id="p-tiempo">0:00 / 0:00</p>
       <div class="siguiente-info" id="p-siguiente-info" data-i18n-title="ayuda.verCola" hidden></div>
   </div>
 
@@ -233,6 +234,11 @@
           <p class="ayuda" data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
           <button class="ancho" id="perfil-clave" data-i18n-title="ayuda.cambiarClave" data-i18n="perfil.cambiarClave">Cambiar contraseña</button>
           <button class="ancho" id="perfil-idioma" data-i18n-title="ayuda.idiomaPanel" data-i18n="perfil.idioma">Idioma: Español</button>
+        </div>
+        <div class="panel">
+          <h2 data-i18n="config.misListas">Mis listas</h2>
+          <p class="ayuda" data-i18n="ayuda.misListas">Elige con quién compartes cada lista tuya. Quien esté marcado la ve; si marcas también «puede cambiarla», podrá añadir y quitar canciones.</p>
+          <div id="config-listas" class="config-listas"></div>
         </div>
       </div>
     </div>
@@ -540,6 +546,7 @@
         <button class="player-btn" id="esc-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
       </div>
       <div class="player-barra" id="esc-barra" data-i18n-title="ayuda.barra"><div class="player-progreso" id="esc-progreso"></div></div>
+      <p class="player-tiempo" id="esc-tiempo">0:00 / 0:00</p>
       <p class="ayuda esc-ayuda" data-i18n="ayuda.escAyuda">Las pestañas cambian la vista, y también la cambias tocando la carátula o el ecualizador. En el karaoke, toca una línea para saltar justo a ese punto.</p>
     </div>
   </div>

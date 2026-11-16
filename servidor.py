@@ -166,10 +166,44 @@ def usuarios():
     return _leer_json(RUTA_USUARIOS, {"usuarios": []})
 
 
-def usuario_por_nombre(nombre):
+def _permiso_lista(u, lid):
+    """¿Qué puede hacer este usuario con esta lista? Devuelve (ve, edita).
+
+    El dueño ve y edita siempre. Los demás, si están en la tabla de
+    compartidas: ven siempre y editan solo quien tenga puede_editar. Las
+    listas antiguas marcadas «familiares» (compartida=1, antes de existir la
+    tabla de compartidas) las ve todo el mundo pero no las edita.
+    """
+    filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+    if not filas:
+        return False, False
+    l = filas[0]
+    if l["usuario_id"] == u["id"]:
+        return True, True
+    filas = _db("SELECT puede_editar FROM lista_compartida "
+                "WHERE lista_id=? AND usuario_id=?", (lid, u["id"]))
+    if filas:
+        return True, bool(filas[0]["puede_editar"])
+    return False, False
+
+
+def _lista_de(u, lid):
+    """La fila de la lista si el usuario puede verla; si no, None."""
+    ve, _ = _permiso_lista(u, lid)
+    if not ve:
+        return None
+    filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+    return filas[0] if filas else None
     n = (nombre or "").strip().lower()
     for u in usuarios()["usuarios"]:
         if u["usuario"].lower() == n:
+            return u
+    return None
+
+
+def usuario_por_nombre(nombre):
+    for u in usuarios()["usuarios"]:
+        if u["usuario"] == nombre:
             return u
     return None
 
@@ -251,6 +285,11 @@ def _db_init():
     CREATE TABLE IF NOT EXISTS lista_canciones (
       lista_id TEXT, cancion_id TEXT, orden INTEGER
     );
+    CREATE TABLE IF NOT EXISTS lista_compartida (
+      lista_id TEXT, usuario_id TEXT, puede_editar INTEGER DEFAULT 1,
+      cuando TEXT,
+      PRIMARY KEY (lista_id, usuario_id)
+    );
     CREATE TABLE IF NOT EXISTS historial (
       usuario_id TEXT, cancion_id TEXT, cuando TEXT, segundos REAL
     );
@@ -267,11 +306,35 @@ def _db_init():
     # ALTER TABLE sobre una tabla que ya existe no falla si se comprueba antes.
     for col, tipo in (("fuente", "TEXT"), ("id_externo", "TEXT"),
                       ("referencia", "TEXT"), ("portada_url", "TEXT"),
-                      ("anio", "TEXT"), ("previa", "TEXT")):
+                      ("anio", "TEXT"), ("previa", "TEXT"),
+                      ("usuario_id", "TEXT")):
         try:
             _conn.c.execute("ALTER TABLE canciones ADD COLUMN %s %s" % (col, tipo))
         except Exception:
             pass            # la columna ya está: nada que hacer
+    # Migración única: las listas que eran «familiares» (compartida=1, un sí/no
+    # global) pasan a la tabla de compartidas con TODOS los usuarios, para que
+    # nadie pierda el acceso que tenía. La condición (tabla vacía y todavía
+    # queda alguna lista «familiar» antigua) hace que se ejecuta una sola vez:
+    # en cuanto se comparte algo por el camino nuevo, la tabla deja de estar
+    # vacía; y si se quita el último compartido, la lista deja de ser «familiar».
+    if (_conn.c.execute("SELECT COUNT(*) FROM lista_compartida").fetchone()[0] == 0
+            and _conn.c.execute("SELECT COUNT(*) FROM listas WHERE compartida=1").fetchone()[0]):
+        antiguas = _conn.c.execute(
+            "SELECT id, usuario_id FROM listas WHERE compartida=1").fetchall()
+        todos = [r["id"] for r in _conn.c.execute("SELECT id FROM usuarios").fetchall()]
+        for lid, dueno in antiguas:
+            for uid in todos:
+                if uid == dueno:
+                    continue
+                _conn.c.execute(
+                    "INSERT OR IGNORE INTO lista_compartida "
+                    "(lista_id, usuario_id, puede_editar, cuando) "
+                    "VALUES (?,?,0,?)", (lid, uid, time.strftime("%Y-%m-%d %H:%M:%S")))
+        # La marca vieya ya está copiada a la tabla: se limpia para que no
+        # vuelva a significar «visible para todos» nunca más.
+        _conn.c.execute("UPDATE listas SET compartida=0 WHERE compartida=1")
+        _conn.c.commit()
     _conn.c.commit()
 
 
@@ -694,12 +757,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         for clave, param in (("Referer", "referer"), ("Origin", "origen")):
             if (q.get(param) or [""])[0]:
                 cab[clave] = q[param][0]
+        # El tipo que el cliente espera: si la fuente dice «video/…» (pasa con
+        # los MP4 mezclados de YouTube) se usa el que indicó el resolvedor,
+        # que es el de la pista de audio. Si no se pasa, el de la fuente.
+        mime_querido = (q.get("mime") or [""])[0]
         try:
             req = urllib.request.Request(url, headers=cab)
             with urllib.request.urlopen(req, timeout=30) as f:
                 self.send_response(f.status)
-                self.send_header("Content-Type",
-                                 f.headers.get("Content-Type") or "audio/mp4")
+                tipo_fuente = f.headers.get("Content-Type") or ""
+                if tipo_fuente.startswith("video/") and mime_querido:
+                    tipo_fuente = mime_querido
+                self.send_header("Content-Type", tipo_fuente or "audio/mp4")
                 for h in ("Content-Length", "Content-Range", "Accept-Ranges"):
                     if f.headers.get(h):
                         self.send_header(h, f.headers[h])
@@ -826,7 +895,39 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
         if ruta == "/api/biblioteca":
             sembrar_biblioteca()
-            self._json({"canciones": _db("SELECT * FROM canciones ORDER BY titulo")})
+            filas = _db("SELECT * FROM canciones ORDER BY titulo")
+            # De cada canción se dice si quien pregunta puede quitarla: la suya
+            # sí; la de otro (o las sembradas) solo si administra. Sin sesión
+            # (la biblioteca también se ve sin entrar) no se puede quitar nada.
+            self._json({"canciones": [
+                dict(f, puedoQuitar=bool(u) and (
+                    f["usuario_id"] == u["id"] or u.get("rol") == "admin"))
+                for f in filas]})
+            return
+
+        if ruta == "/api/cancion-quitar":
+            # Quitar UNA canción de la biblioteca. Solo su dueño (o un
+            # administrador, para las que no tienen dueño: las sembradas).
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            cid = cuerpo.get("id")
+            filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+            if not filas:
+                self._json({"ok": False, "error": "canción no encontrada"}, 404)
+                return
+            f = filas[0]
+            if f["usuario_id"] != u["id"] and u.get("rol") != "admin":
+                self._json({"ok": False,
+                            "error": "esa canción la añadió otra persona"}, 403)
+                return
+            borrar_archivo_musica(f["archivo"])
+            borrar_archivo_musica(f["portada"])
+            _db("DELETE FROM canciones WHERE id=?", (cid,))
+            _db("DELETE FROM favoritos WHERE cancion_id=? AND usuario_id=?",
+                (cid, u["id"]))
+            _db("DELETE FROM lista_canciones WHERE cancion_id=?", (cid,))
+            self._json({"ok": True})
             return
 
         if ruta == "/api/entrar":
@@ -991,7 +1092,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": True, "cancion": previa, "reutilizada": True})
                 return
             cid = "m_" + secrets.token_hex(6)
-            _db("INSERT OR REPLACE INTO canciones VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            _db("INSERT OR REPLACE INTO canciones VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (cid, titulo[:200], (ficha.get("artista") or "")[:200],
                  (ficha.get("album") or "")[:200], float(ficha.get("duracion") or 0),
                  # archivo vacío a propósito: en la biblieta va la REFERENCIA,
@@ -1000,17 +1101,29 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                  time.strftime("%Y-%m-%d %H:%M:%S"),
                  fuente, id_externo, (ficha.get("referencia") or "")[:400],
                  (ficha.get("portada") or "")[:400],
-                 (ficha.get("anio") or "")[:8], (ficha.get("previa") or "")[:400]))
+                 (ficha.get("anio") or "")[:8], (ficha.get("previa") or "")[:400],
+                 u["id"]))
             filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
             self._json({"ok": True, "cancion": filas[0]})
             return
 
         # ------------------------------------------------------- listas (Fase D)
+        if ruta == "/api/usuarios" and self.command == "GET":
+            # Solo nombre de usuario: nunca el correo ni nada interno. Sirve
+            # para elegir con quién compartir una lista.
+            self._json({"usuarios": [
+                {"id": x["id"], "usuario": x["usuario"]}
+                for x in usuarios()["usuarios"] if x["id"] != u["id"]]})
+            return
+
         if ruta == "/api/listas":
             if self.command == "GET":
-                # Las mías y las familiares. Las privadas de otro, ni se ven.
-                listas = _db("SELECT * FROM listas WHERE usuario_id=? OR compartida=1 "
-                             "ORDER BY cuando DESC LIMIT 100", (u["id"],))
+                # Las mías y las que han compartido conmigo. Las privadas de
+                # otro, ni se ven.
+                listas = _db(
+                    "SELECT * FROM listas WHERE usuario_id=? OR id IN "
+                    "(SELECT lista_id FROM lista_compartida WHERE usuario_id=?) "
+                    "ORDER BY cuando DESC LIMIT 100", (u["id"], u["id"]))
                 self._json({"listas": listas})
                 return
             nombre = (cuerpo.get("nombre") or "").strip()
@@ -1018,9 +1131,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "ponle un nombre (hasta 60 letras)"}, 400)
                 return
             lid = "l_" + secrets.token_hex(6)
+            # Una lista nace PRIVADA. Compartirla es otro paso, que se hace
+            # con /api/lista-compartir eligiendo usuario por usuario.
             _db("INSERT INTO listas VALUES (?,?,?,?,?)",
-                (lid, u["id"], nombre[:60],
-                 1 if cuerpo.get("compartida") else 0,
+                (lid, u["id"], nombre[:60], 0,
                  time.strftime("%Y-%m-%d %H:%M:%S")))
             filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
             self._json({"ok": True, "lista": filas[0]})
@@ -1028,14 +1142,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
         if ruta == "/api/lista":
             lid = (parse_qs(urlparse(self.path).query).get("id") or [""])[0]
-            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
-            if not filas or (filas[0]["usuario_id"] != u["id"] and not filas[0]["compartida"]):
+            ve, edita = _permiso_lista(u, lid)
+            if not ve:
                 self._json({"ok": False, "error": "lista desconocida"}, 404)
                 return
+            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
             canciones = _db("SELECT c.* FROM canciones c JOIN lista_canciones lc "
                             "ON lc.cancion_id = c.id WHERE lc.lista_id=? "
                             "ORDER BY lc.orden, lc.rowid", (lid,))
-            self._json({"ok": True, "lista": filas[0], "canciones": canciones})
+            self._json({"ok": True, "lista": filas[0],
+                        "canciones": canciones,
+                        "puedoEditar": edita,
+                        "esMia": filas[0]["usuario_id"] == u["id"]})
             return
 
         if ruta == "/api/lista-anadir":
@@ -1043,9 +1161,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # canción en la biblioteca y no descarga nada.
             lid = cuerpo.get("lista")
             cid = cuerpo.get("cancion")
-            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
-            if not filas or (filas[0]["usuario_id"] != u["id"] and not filas[0]["compartida"]):
+            ve, edita = _permiso_lista(u, lid)
+            if not ve:
                 self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            if not edita:
+                self._json({"ok": False,
+                            "error": "solo escuchas esta lista: no puedes cambiarla"}, 403)
                 return
             if not _db("SELECT id FROM canciones WHERE id=?", (cid,)):
                 self._json({"ok": False, "error": "canción desconocida"}, 404)
@@ -1062,9 +1184,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
         if ruta == "/api/lista-quitar":
             lid, cid = cuerpo.get("lista"), cuerpo.get("cancion")
-            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
-            if not filas or (filas[0]["usuario_id"] != u["id"] and not filas[0]["compartida"]):
+            ve, edita = _permiso_lista(u, lid)
+            if not ve:
                 self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            if not edita:
+                self._json({"ok": False,
+                            "error": "solo escuchas esta lista: no puedes cambiarla"}, 403)
                 return
             _db("DELETE FROM lista_canciones WHERE lista_id=? AND cancion_id=?",
                 (lid, cid))
@@ -1089,8 +1215,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if not isinstance(canciones, list) or len(canciones) > 500:
                 self._json({"ok": False, "error": "orden no válido"}, 400)
                 return
-            if not _db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?", (lid, u["id"])):
-                self._json({"ok": False, "error": "solo el dueño reordena su lista"}, 403)
+            ve, edita = _permiso_lista(u, lid)
+            if not ve:
+                self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            if not edita:
+                self._json({"ok": False,
+                            "error": "solo escuchas esta lista: no puedes cambiarla"}, 403)
                 return
             for i, cid in enumerate(canciones):
                 _db("UPDATE lista_canciones SET orden=? WHERE lista_id=? AND cancion_id=?",
@@ -1105,7 +1236,50 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             _db("DELETE FROM listas WHERE id=?", (lid,))
             _db("DELETE FROM lista_canciones WHERE lista_id=?", (lid,))
+            _db("DELETE FROM lista_compartida WHERE lista_id=?", (lid,))
             self._json({"ok": True})
+            return
+
+        # ---- compartir una lista, usuario por usuario ----
+        # Lo hace el DUEÑO desde su Configuración (no es cosa de administración):
+        # cada usuario decide con quién comparte cada lista suya.
+        if ruta == "/api/lista-compartir":
+            lid = cuerpo.get("lista") if self.command == "POST" else \
+                (parse_qs(urlparse(self.path).query).get("lista") or [""])[0]
+            if self.command == "GET":
+                # Con quién está compartida y qué puede hacer cada uno.
+                filas = _db("SELECT usuario_id, puede_editar FROM lista_compartida "
+                            "WHERE lista_id=?", (lid,))
+                demas = [x for x in usuarios()["usuarios"] if x["id"] != u["id"]]
+                self._json({
+                    "compartido": [
+                        {"usuario": x["usuario"], "id": x["id"],
+                         "edita": bool(next((f["puede_editar"] for f in filas
+                                             if f["usuario_id"] == x["id"]), 0))}
+                        for x in demas],
+                    "mias": bool(_db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?",
+                                     (lid, u["id"])))
+                })
+                return
+            if not _db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?", (lid, u["id"])):
+                self._json({"ok": False,
+                            "error": "solo el dueño comparte su lista"}, 403)
+                return
+            elegidos = cuerpo.get("usuarios") or []
+            edita = bool(cuerpo.get("puedeEditar", True))
+            if not isinstance(elegidos, list) or len(elegidos) > 100:
+                self._json({"ok": False, "error": "lista de usuarios no válida"}, 400)
+                return
+            # Solo se permiten usuarios que existen de verdad.
+            validos = {x["id"] for x in usuarios()["usuarios"]}
+            elegidos = [x for x in elegidos if x in validos and x != u["id"]][:100]
+            _db("DELETE FROM lista_compartida WHERE lista_id=?", (lid,))
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+            for uid in elegidos:
+                _db("INSERT OR REPLACE INTO lista_compartida "
+                    "(lista_id, usuario_id, puede_editar, cuando) VALUES (?,?,?,?)",
+                    (lid, uid, 1 if edita else 0, ahora))
+            self._json({"ok": True, "compartidos": len(elegidos)})
             return
 
         if ruta == "/api/letra-guardar":

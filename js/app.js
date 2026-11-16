@@ -675,6 +675,7 @@ function tarjetaHTML(c, i) {
     </div>
     <button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
     <button class="tarjeta-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>
+    ${c.puedoQuitar ? `<button class="tarjeta-quitar" data-quitar-bib="${c.id}" title="${t('bib.quitar')}" aria-label="${t('bib.quitar')}">✕</button>` : ''}
   </div>`;
 }
 
@@ -687,6 +688,7 @@ function filaHTML(c, i) {
       <div class="fila-sub">${esc(c.artista)} · ${esc(c.album)}</div>
     </div>
     <button class="fila-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
+    ${c.puedoQuitar ? `<button class="fila-quitar" data-quitar-bib="${c.id}" title="${t('bib.quitar')}" aria-label="${t('bib.quitar')}">✕</button>` : ''}
   </div>`;
 }
 
@@ -718,6 +720,7 @@ function enlazar(caja) {
   caja.querySelectorAll('[data-i]').forEach(el => {
     el.onclick = (ev) => {
       if (ev.target.closest('[data-fav]')) return;
+      if (ev.target.closest('[data-quitar-bib]')) return;
       /* Si la tarjeta trae data-seg, es de "seguid escuchando": se
        * reanuda por donde se dejó la canción. */
       const opciones = el.dataset.seg !== undefined
@@ -789,6 +792,25 @@ function enlazar(caja) {
       if (r.favorito) favoritos.add(b.dataset.fav); else favoritos.delete(b.dataset.fav);
       aviso(r.favorito ? t('est.favorito') : t('est.noFavorito'));
       pintarTodo();
+    };
+  });
+  /* Quitar una canción de la biblioteca. Se pide confirmación: es la ficha
+     que se guardó, no un audio que se pueda recuperar después. */
+  caja.querySelectorAll('[data-quitar-bib]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.quitarBib;
+      const c = biblioteca.find(x => x.id === id);
+      if (!c) return;
+      if (!window.confirm(t('bib.confirmarQuitar') + '\n\n' + c.titulo + '\n' + (c.artista || ''))) return;
+      const r = await api('/api/cancion-quitar', { id: id }).catch(() => ({ ok: false }));
+      if (r.ok) {
+        aviso(t('bib.quitada'));
+        await cargarBiblioteca();
+        pintarTodo();
+      } else {
+        aviso(r.error || t('err.red'), true);
+      }
     };
   });
 }
@@ -920,7 +942,8 @@ async function sonarFicha(ficha, opciones) {
   /* El paso de audio del servidor (y no la dirección de la fuente) es lo que
    * oye el navegador: así la referencia no caduca en cuanto cambia la fuente. */
   const url = r.tipo === 'remoto'
-    ? '/api/audio-remoto?url=' + encodeURIComponent(r.url)
+    ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
+      (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '')
     : r.url;
   player.selectTrack({
     id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),
@@ -1341,7 +1364,21 @@ audio.addEventListener('timeupdate', () => {
     $('esc-progreso').style.width = pct;
     resaltarLetra();
   }
+  pintarTiempos();
 });
+/* La duración se conoce cuando los metadatos están listos, antes de darle al
+   play: así se ve "0:00 / 3:20" desde el primer momento. */
+audio.addEventListener('loadedmetadata', pintarTiempos);
+audio.addEventListener('durationchange', pintarTiempos);
+
+function pintarTiempos() {
+  const trans = fmtTiempo(audio.currentTime || 0);
+  const dur = audio.duration && isFinite(audio.duration)
+    ? fmtTiempo(audio.duration) : '0:00';
+  const texto = trans + ' / ' + dur;
+  if ($('p-tiempo')) $('p-tiempo').textContent = texto;
+  if ($('esc-tiempo')) $('esc-tiempo').textContent = texto;
+}
 
 $('campo-buscar').oninput = (ev) => buscar(ev.target.value);
 
@@ -1478,17 +1515,27 @@ async function cargarAdmin() {
       await cargarAdmin();
     };
   });
-  /* Editar correo y rol de una cuenta. */
+  /* Editar correo y rol de una cuenta.
+     El correo se guarda SOLO y en cuanto se confirma: antes había que pasar
+     también por el prompt del rol y, si se cancelaba, el correo se perdía. */
   $('admin-usuarios').querySelectorAll('[data-editar]').forEach(b => {
     b.onclick = async () => {
+      const usuario = b.dataset.editar;
       const correo = window.prompt(t('admin.correoUsuario'), b.dataset.correo || '');
-      if (correo === null) return;
-      const rol = window.prompt(t('admin.rolUsuario') + ' (' + t('admin.rolAdmin') + ' / ' + t('admin.rolFamiliar') + ')', b.dataset.rol || 'familiar');
-      if (!rol) return;
-      const r = await api('/api/admin/usuario-editar',
-        { usuario: b.dataset.editar, email: correo.trim(), rol: rol.trim() })
-        .catch(() => ({ ok: false }));
-      aviso(r.ok ? t('est.guardado') : t('err.red'), !r.ok);
+      if (correo === null) return;              // cancelado: no se toca nada
+      if (correo.trim() !== (b.dataset.correo || '').trim()) {
+        const r = await api('/api/admin/usuario-editar',
+          { usuario: usuario, email: correo.trim() }).catch(() => ({ ok: false }));
+        if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+        aviso(t('est.guardado'));
+      }
+      // El rol es otro cambio aparte: cancelarlo aquí ya no deshace el correo.
+      const rol = window.prompt(t('admin.rolUsuario') + ' (' + t('admin.rolAdmin')
+        + ' / ' + t('admin.rolFamiliar') + ')', b.dataset.rol || 'familiar');
+      if (rol === null || !rol.trim()) { await cargarAdmin(); return; }
+      const r2 = await api('/api/admin/usuario-editar',
+        { usuario: usuario, rol: rol.trim().toLowerCase() }).catch(() => ({ ok: false }));
+      if (!r2.ok) aviso(r2.error || t('err.red'), true);
       await cargarAdmin();
     };
   });
