@@ -1,0 +1,7 @@
+# SoundDS no depende de NADA fuera de la biblioteca estándar de Python 3.13:
+#   http.server, sqlite3, socketserver, smtplib, email, urllib, hashlib, hmac…
+# yt-dlp (motor de YouTube/SoundCloud) va EMPAQUETADO en motor/yt_dlp: no hace
+# falta instalarlo ni pip en el servidor. Licencia Unlicense (dominio público).
+#
+# Para comprobar que no falta nada:
+#   python3 -c "import servidor; print('importa OK')"

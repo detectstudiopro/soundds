@@ -1,5 +1,24 @@
 # SoundDS — registro de cambios
 
+## 0.21.0 — preparación para OuiHeberg (Etapa 1 de la misión de despliegue)
+
+- **Endpoint `/api/salud`** público (sin sesión) para supervisión y
+  comprobaciones externas.
+- **Cierre ordenado con SIGTERM** (lo envía Pterodactyl/OuiHeberg al parar).
+- **yt-dlp empaquetado** en `motor/yt_dlp` (15 MB, licencia Unlicense): YouTube
+  y SoundCloud funcionan en el servidor **sin pip ni descargas al arrancar**.
+- **Cero dependencias**: `requirements.txt` documento que todo sale de la
+  biblioteca estándar de Python 3.13.
+- **Paquete de despliegue** en `despliegue/`: `inicio.sh` (arranca SkateDS
+  **igual que ahora** y SoundDS además, con supervisión independiente),
+  `comprobar.sh` (procesos, puertos, salud) y `LEEME-DESPLEGUE.md` con el
+  procedimiento completo, el rollback y el puerto recomendado (**8210**).
+- Medido: **9,1 MB de RAM en reposo**, `datos/` 2,2 MB.
+- **Pruebas**: 65/65.
+- **No se ha tocado producción de nada.** El despliegue espera autorización.
+
+## 0.20.3 — «Añadir a lista» y arreglos de raíz
+
 ## 0.18.0 — Tu música, cola editable y ranking externo (misiones 5, 6 y 7)
 
 - **Vista «Tu música»** con tres paneles: *Últimas reproducciones* (portada,

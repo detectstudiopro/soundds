@@ -1,5 +1,7 @@
 # Datos personales: usuarios, claves hasheadas, códigos y letras descargadas.
 datos/
+motor/yt_dlp/    # yt-dlp empaquetado (15 MB): se copia al desplegar, no al repo
+
 __pycache__/
 *.pyc
 .DS_Store

@@ -1074,6 +1074,14 @@ class PruebasServidor(unittest.TestCase):
                                          {"novedades": "no soy un diccionario"})[0], 400)
         self.admin.post("/api/admin/novedades", {"novedades_activas": True})
 
+    def test_salud_del_servicio(self):
+        # Salud: la usa el supervisor y las comprobaciones externas.
+        self.assertEqual(self.anon.get("/api/salud")[0], 200)
+        estado, js = self.anon.get("/api/salud")
+        self.assertTrue(js["ok"])
+        self.assertEqual(js["bd"], "ok")
+        self.assertTrue(js["version"])
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)

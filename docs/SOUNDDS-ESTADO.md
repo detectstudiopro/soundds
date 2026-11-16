@@ -1,5 +1,46 @@
 # SoundDS — documento principal de estado
 
+## MAPA DE ESTADO (16/11/2026)
+
+Estados usados: **Pendiente · En investigación · En desarrollo · Implementado ·
+Validado localmente · Validado físicamente · Validado en producción**
+
+| Función | Estado |
+|---|---|
+| Acceso, roles, aislamiento por usuario | Validado localmente |
+| Móvil (44 px, notch, sin desbordes) | Validado localmente |
+| Vista de escucha (carátula/ecualizador/karaoke) | Validado localmente |
+| Buscar → oír al momento (streaming) | Validado localmente |
+| Guardar en biblioteca sin audio | Validado localmente |
+| Listas privadas y familiares | Validado localmente |
+| Añadir a lista desde búsqueda/biblioteca | Validado localmente |
+| Historial y estadísticas | Validado localmente |
+| «Las 10 de hoy» (Deezer) | Validado localmente |
+| Cola editable + siguiente canción | Validado localmente |
+| Aleatorio de lo escuchado | Validado localmente |
+| Importar listas (Deezer/M3U/texto) + identificar | Validado localmente |
+| Sistema de novedades | Validado localmente |
+| Carrusel de inicio | Validado localmente |
+| Servidor accesible por Wi-Fi + supervisor | Validado localmente |
+| **Despliegue en OuiHeberg** | **Preparado (Etapa 1). Falta autorización** |
+| Despliegue validado en producción | Pendiente |
+| Rediseño visual completo | Pendiente |
+| Color dinámico | Pendiente |
+| Muestra de 10 segundos | Pendiente |
+| Velocidad y tono | Pendiente |
+| Fichas de artista y álbum | Pendiente |
+| Cola multidispositivo | Pendiente |
+| Listas inteligentes | Pendiente |
+| Radio por internet | Pendiente |
+| Last.fm | Pendiente (necesita cuenta) |
+| MusicBrainz (carátulas/metadatos) | Pendiente |
+| Importar Spotify/YouTube Music/Apple Music | Pendiente (necesita registro de desarrollador) |
+| Transcoding según red | Pendiente |
+| WebGL (visualizador) | Pendiente |
+| Audio con pantalla bloqueada (§6) y AirPlay (§7) | Pendiente |
+| Pruebas físicas iPhone/Android | Pendiente |
+
+
 > Plataforma musical familiar PRIVADA y no comercial. Objetivo de coste
 > adicional: **0 €**.
 >

@@ -813,6 +813,17 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "pref": u.get("pref", {}) if u else {}})
             return
 
+        if ruta == "/api/salud":
+            # Salud del servicio: pública, sin sesión, porque la consultan el
+            # supervisor y las comprobaciones externas. No revela datos.
+            try:
+                _db("SELECT 1")
+                bd = "ok"
+            except Exception:
+                bd = "error"
+            self._json({"ok": bd == "ok", "version": VERSION_ACTUAL, "bd": bd})
+            return
+
         if ruta == "/api/biblioteca":
             sembrar_biblioteca()
             self._json({"canciones": _db("SELECT * FROM canciones ORDER BY titulo")})
@@ -1734,5 +1745,18 @@ def main():
     Servidor((host, puerto), Handler).serve_forever()
 
 
+def _cerrar_ordenado(sig, _h):
+    """Cierre ordenado.
+
+    OuiHeberg (Pterodactyl) envía SIGTERM al parar el contenedor. Los datos ya
+    se guardan en cada operación (SQLite con commit y JSON con os.replace), así
+    que no hay nada que perder, pero conviene salir sin dejar medias peticiones
+    colgadas."""
+    print("[SoundDS] señal %s recibida: cerrando." % sig)
+    sys.exit(0)
+
+
 if __name__ == "__main__":
+    import signal
+    signal.signal(signal.SIGTERM, _cerrar_ordenado)
     main()
