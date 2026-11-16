@@ -81,6 +81,9 @@ def version():
     except Exception:
         return "0.0.0"
 
+
+VERSION_ACTUAL = version()   # la versión que está corriendo ahora mismo
+
 SAL_ITER = 200_000           # mismas iteraciones que SkateDS
 TTL_SESION = 30 * 24 * 3600  # 30 días
 TTL_CODIGO = 15 * 60         # 15 minutos
@@ -254,6 +257,10 @@ def _db_init():
     CREATE TABLE IF NOT EXISTS sesiones (
       token_hash TEXT PRIMARY KEY, usuario_id TEXT, expira_en REAL
     );
+    CREATE TABLE IF NOT EXISTS novedades_vistas (
+      usuario_id TEXT, version TEXT, cuando TEXT,
+      PRIMARY KEY (usuario_id, version)
+    );
     """)
     # Columnas de la biblioteca de REFERENCIAS: la canción se guarda con sus
     # metadatos y la referencia para volver a resolverla, nunca con el audio.
@@ -293,6 +300,21 @@ CONFIG_POR_DEFECTO = {
     # Si está activo, cuando una canción no tenga letra se busca en internet
     # por título, artista y duración. Solo viajan esos tres datos.
     "letras_internet": True,
+    # Sistema de novedades (panel flotante al entrar tras una actualización).
+    "novedades_activas": True,
+    "novedades_segundos": 10,
+    # Contenido por versión, en lenguaje cotidiano. Lo escribe el administrador
+    # desde el panel; aquí queda el de la versión actual como semilla.
+    "novedades": {
+        VERSION_ACTUAL: {
+            "mejoras": ["El inicio se ve en carruseles que se desplazan con el dedo"],
+            "funciones": ["Importar listas de Deezer, M3U o texto pegado",
+                          "Las 10 canciones de hoy en Deezer",
+                          "Ver y ordenar la cola de reproducción"],
+            "correcciones": ["La música ya se para al cerrar sesión",
+                             "El karaoke salta al tocar una línea y cambia de vista al tocar el fondo"]
+        }
+    },
 }
 
 
@@ -1158,6 +1180,52 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if filas:
                     canciones.append(filas[0])
             self._json({"ok": True, "canciones": canciones})
+            return
+
+        # ---- sistema de novedades ----
+        if ruta == "/api/novedades":
+            cfg = config_leer()
+            vistas = [r["version"] for r in
+                      _db("SELECT version FROM novedades_vistas WHERE usuario_id=?",
+                          (u["id"],))]
+            todas = cfg.get("novedades", {})
+            self._json({"activas": bool(cfg.get("novedades_activas", True)),
+                        "segundos": int(cfg.get("novedades_segundos", 10)),
+                        "version": VERSION_ACTUAL,
+                        "actual": todas.get(VERSION_ACTUAL, {}),
+                        "historial": [{"version": v, **c} for v, c in
+                                      sorted(todas.items(), reverse=True)[:12]],
+                        "vistas": vistas})
+            return
+
+        if ruta == "/api/novedades-vista":
+            # Se marca SOLO cuando el panel se ha mostrado de verdad, y se
+            # guarda por usuario y versión: así no reaparece al salir y volver
+            # a entrar, ni al recargar.
+            ver = (cuerpo.get("version") or "")[:20]
+            if not ver:
+                self._json({"ok": False, "error": "falta la versión"}, 400)
+                return
+            _db("INSERT OR IGNORE INTO novedades_vistas VALUES (?,?,?)",
+                (u["id"], ver, time.strftime("%Y-%m-%d %H:%M:%S")))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/admin/novedades":
+            if self._solo_admin(u, ruta):
+                return
+            cambios = {}
+            for k in ("novedades_activas", "novedades_segundos", "novedades"):
+                if k in cuerpo:
+                    cambios[k] = cuerpo[k]
+            if "novedades_segundos" in cambios:
+                cambios["novedades_segundos"] = max(0, min(300, int(cambios["novedades_segundos"])))
+            if "novedades" in cambios and not isinstance(cambios["novedades"], dict):
+                self._json({"ok": False, "error": "contenido no válido"}, 400)
+                return
+            if cambios:
+                config_guardar(cambios)
+            self._json({"ok": True, "cfg": config_leer()})
             return
 
         # ---- ranking externo (Fase 7): Deezer, verificado sin clave ----

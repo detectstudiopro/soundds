@@ -327,3 +327,52 @@ a:focus-visible, [tabindex]:focus-visible {
   scroll-snap-align: start; text-align: center; padding: 10px;
 }
 .carruset-todo:active { border-color: var(--acento); color: var(--acento); }
+
+/* ---- panel flotante de novedades ---- */
+.novedades-panel {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--nav-alto) + var(--player-alto) + 18px);
+  width: min(92vw, 420px); z-index: 96;
+  background: linear-gradient(160deg, #1d2b3a 0%, var(--fondo-alto) 60%);
+  border: 1px solid rgba(31,214,176,.35); border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.55);
+  padding: 14px 16px 12px;
+  animation: novEntra .35s ease;
+}
+@keyframes novEntra { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.novedades-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.novedades-cabecera h3 { margin: 0; font-size: 15.5px; color: var(--acento); }
+.novedades-cabecera .cerrar { min-height: 36px; padding: 7px 12px; }
+.novedades-intro { font-size: 13px; color: var(--texto-suave); margin: 8px 0 10px; }
+.novedades-cuerpo { max-height: 40vh; overflow: auto; }
+.nov-bloque h4 { margin: 10px 0 4px; font-size: 12px; color: var(--acento-osc); text-transform: uppercase; letter-spacing: .5px; }
+.nov-bloque ul { margin: 0; padding-left: 18px; }
+.nov-bloque li { font-size: 13px; color: var(--texto); margin-bottom: 3px; line-height: 1.45; }
+.novedades-pie { display: flex; align-items: center; gap: 8px; margin-top: 12px;
+  padding-top: 10px; border-top: 1px solid var(--borde); font-size: 11.5px; color: var(--texto-suave); }
+.novedades-cuenta {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px;
+  background: rgba(31,214,176,.16); color: var(--acento);
+  border-radius: 999px; font-weight: 750; font-size: 12px;
+}
+.novedades-pie .mini { margin-left: auto; min-height: 34px; }
+.nov-version { margin-bottom: 12px; }
+.nov-version h4 { margin: 0 0 4px; font-size: 13px; color: var(--acento); }
+.nov-etiqueta { font-size: 11px; color: var(--texto-suave); text-transform: uppercase; margin: 6px 0 2px; }
+.nov-version ul { margin: 0 0 4px; padding-left: 18px; }
+.nov-version li { font-size: 13px; margin-bottom: 2px; }
+.nov-historial { max-height: 40vh; overflow: auto; }
+#nov-contenido { min-height: 150px; }
+#nov-historial { border: 1px solid var(--borde); border-radius: 10px; padding: 10px; }
+
+/* ---- botón "añadir a lista" en las tarjetas ---- */
+.tarjeta-lista {
+  position: absolute; bottom: 6px; right: 6px; z-index: 2;
+  width: 40px; height: 40px; display: grid; place-items: center;
+  background: rgba(11,11,18,.8); color: var(--texto-suave);
+  border: 1px solid var(--borde); border-radius: 50%;
+  font-size: 15px; cursor: pointer; min-height: 40px;
+}
+.tarjeta-lista:active { background: var(--acento); color: #04241d; border-color: var(--acento); }
+.resultado .mini.lista { min-height: 36px; padding: 8px 10px; font-size: 11.5px; }
+.caja-listas { max-width: 440px; }

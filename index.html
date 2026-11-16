@@ -250,6 +250,7 @@
       </header>
 
       <nav class="admin-pestanas">
+        <button data-pan="novedades" data-i18n-title="ayuda.tabNovedades" data-i18n="admin.novedades">Novedades</button>
         <button class="activo" data-pan="usuarios" data-i18n-title="ayuda.tabUsuarios" data-i18n="admin.usuarios">Usuarios</button>
         <button data-pan="musica" data-i18n-title="ayuda.tabMusica" data-i18n="admin.musica">Música</button>
         <button data-pan="correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
@@ -285,6 +286,28 @@
         </div>
 
         <div class="musica-lista" id="musica-lista"></div>
+      </section>
+
+      <section class="admin-pan" data-pan="novedades">
+        <p class="ayuda" data-i18n="ayuda.novedades">El aviso flotante aparece una sola vez por persona y versión, justo después de una actualización. Desde aquí decides si se publica, cuánto dura y qué dice cada versión.</p>
+        <div class="admin-form">
+          <label class="interruptor" for="nov-activas">
+            <input type="checkbox" id="nov-activas">
+            <span class="interruptor-caja" aria-hidden="true"></span>
+            <span data-i18n="novedades.publicar">Publicar novedades</span>
+          </label>
+          <label data-i18n="novedades.duracion">Duración del aviso (segundos)</label>
+          <input type="number" id="nov-segundos" min="0" max="300" value="10">
+          <p class="ayuda" data-i18n="ayuda.novDuracion">Cambiar la duración NO vuelve a mostrar avisos que alguien ya haya visto.</p>
+          <label data-i18n="novedades.contenido">Contenido de la versión actual</label>
+          <textarea id="nov-contenido" rows="7" spellcheck="false"
+            placeholder="Mejoras: una por línea&#10;Funciones: una por línea&#10;Correcciones: una por línea"></textarea>
+          <p class="ayuda" data-i18n="ayuda.novContenido">Escribe en lenguaje cotidiano. Empieza cada bloque con «Mejoras:», «Funciones:» o «Correcciones:».</p>
+          <button class="primario" id="nov-guardar" data-i18n="admin.guardar">Guardar</button>
+          <p class="ayuda" id="nov-estado"></p>
+        </div>
+        <h4 data-i18n="novedades.historial">Versiones publicadas</h4>
+        <div id="nov-historial" class="nov-historial"></div>
       </section>
 
       <section class="admin-pan activo" data-pan="usuarios">
@@ -442,6 +465,20 @@
         <button class="primario" id="letra-guardar" data-i18n="admin.guardar">Guardar</button>
         <p class="acceso-error" id="letra-error" hidden></p>
       </div>
+    </div>
+  </div>
+
+  <!-- ============ AÑADIR UNA CANCIÓN A UNA LISTA ============ -->
+  <div id="elegir-lista" class="capa" hidden>
+    <div class="caja-admin caja-listas">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="listas.anadirA">Añadir a una lista</h2>
+          <p class="ayuda" data-i18n="ayuda.anadirALista">Elige una de tus listas (o una familiar). Guarda la canción en la biblioteca como referencia, no el audio.</p>
+        </div>
+        <button class="cerrar" id="el-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="elegir-cuerpo" id="el-cuerpo"></div>
     </div>
   </div>
 

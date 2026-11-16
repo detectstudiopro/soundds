@@ -1027,6 +1027,53 @@ class PruebasServidor(unittest.TestCase):
         despues = self.anon.get("/api/biblioteca")[1]["canciones"]
         self.assertEqual(len([x for x in despues if x["titulo"] == titulo]), antes)
 
+    def test_novedades_una_vez_por_persona_y_version(self):
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # requiere sesión
+        self.assertEqual(self.anon.get("/api/novedades")[0], 401)
+        estado, js = c.get("/api/novedades")
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["actual"].get("mejoras"), js)   # contenido de la versión actual
+        self.assertEqual(js["vistas"], [])            # todavía no lo ha visto
+        # marcarlo como visto
+        estado, js = c.post("/api/novedades-vista", {"version": "0.20.0"})
+        self.assertEqual(estado, 200, js)
+        estado, js = c.get("/api/novedades")
+        self.assertEqual(js["vistas"], ["0.20.0"])    # no vuelve a aparecer
+        # marcarlo dos veces no rompe nada
+        self.assertEqual(c.post("/api/novedades-vista", {"version": "0.20.0"})[0], 200)
+        estado, js = c.get("/api/novedades")
+        self.assertEqual(js["vistas"], ["0.20.0"])
+        # cada cuenta tiene su propio registro
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        self.assertEqual(cB.get("/api/novedades")[1]["vistas"], [])
+
+    def test_admin_configura_novedades(self):
+        # solo el administrador
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.post("/api/admin/novedades", {"novedades_activas": False})
+        self.assertEqual(estado, 403, js)
+        # el administrador apaga las novedades
+        estado, js = self.admin.post("/api/admin/novedades", {"novedades_activas": False})
+        self.assertEqual(estado, 200, js)
+        self.assertFalse(js["cfg"]["novedades_activas"])
+        nom2, c2 = self.usuario_nuevo()
+        c2.entrar(nom2, "clave-inicial-1")
+        self.assertFalse(c2.get("/api/novedades")[1]["activas"])
+        # cambia la duración sin tocar el registro de quién las ha visto
+        c2.post("/api/novedades-vista", {"version": "0.20.0"})
+        estado, js = self.admin.post("/api/admin/novedades", {"novedades_segundos": 15})
+        self.assertEqual(js["cfg"]["novedades_segundos"], 15)
+        self.assertEqual(c2.get("/api/novedades")[1]["vistas"], ["0.20.0"])
+        self.assertEqual(c2.get("/api/novedades")[1]["segundos"], 15)
+        # contenido no válido se rechaza
+        self.assertEqual(self.admin.post("/api/admin/novedades",
+                                         {"novedades": "no soy un diccionario"})[0], 400)
+        self.admin.post("/api/admin/novedades", {"novedades_activas": True})
+
     # ------------------------------------------------------------- varias
     def test_ruta_desconocida(self):
         # sin sesión: 401 (no se revela qué rutas existen)

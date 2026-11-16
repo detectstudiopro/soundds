@@ -104,6 +104,7 @@ function entrar() {
   if ($('sistema-version')) $('sistema-version').textContent = v ? 'SoundDS ' + v : '—';
   if ($('ayuda-version')) $('ayuda-version').textContent = v ? 'SoundDS ' + v : 'SoundDS';
   pintarTodo();
+  comprobarNovedades();
 }
 
 /* ================= DESCARGAS OFFLINE =================
@@ -155,7 +156,12 @@ async function pintarDescargas() {
 
 /* Botón «Usar en modo offline» de una canción concreta. */
 async function botonOffline(ficha, boton) {
-  const id = ficha.id;
+  const id = ficha && ficha.id;          // los resultados remotos aún no tienen ficha
+  if (!id) {
+    boton.textContent = t('descargas.usar');
+    boton.disabled = false;
+    return;
+  }
   const ya = await offline.leerDescarga(id);
   if (ya) {
     boton.textContent = t('descargas.descargada');
@@ -668,6 +674,7 @@ function tarjetaHTML(c, i) {
       <div class="tarjeta-sub">${esc(c.artista)}</div>
     </div>
     <button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
+    <button class="tarjeta-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>
   </div>`;
 }
 
@@ -718,7 +725,37 @@ function enlazar(caja) {
       reproducir(parseInt(el.dataset.i, 10), opciones);
     };
   });
-  /* Resultado de búsqueda que NO es de casa: se escucha al momento, sin
+    /* Añadir una canción a una lista: desde resultados, biblioteca y carrusel.
+   * Si la canción no está en la biblioteca, primero se guarda su ficha (solo
+   * metadatos) y luego se elige la lista. */
+  caja.querySelectorAll('[data-lista]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const tarjeta = b.closest('[data-res], [data-i]');
+      let c = null;
+      if (tarjeta && tarjeta.dataset.res) {
+        try { c = JSON.parse(tarjeta.dataset.res); } catch (e) {}
+      }
+      if (!c && tarjeta && tarjeta.dataset.i !== undefined) {
+        c = biblioteca[parseInt(tarjeta.dataset.i, 10)] || null;
+      }
+      if (!c) return;
+      let ficha = c;
+      if (!biblioteca.some(x => x.id === c.id)) {
+        try {
+          const r = await api('/api/guardar', { ficha: c });
+          if (r.ok) {
+            ficha = r.cancion;
+            await cargarBiblioteca();
+            pintarInicio(); pintarBiblioteca(); pintarFavoritos();
+          } else { aviso(r.error || t('err.red'), true); return; }
+        } catch (e) { aviso(t('err.red'), true); return; }
+      }
+      elegirListaPara(ficha.id);
+    };
+  });
+
+/* Resultado de búsqueda que NO es de casa: se escucha al momento, sin
    * guardarlo y sin descargarlo. */
   caja.querySelectorAll('[data-res]').forEach(el => {
     el.onclick = (ev) => {
@@ -816,8 +853,10 @@ function tarjetaBusquedaHTML(c) {
       <div class="tarjeta-origen">${esc(etiqueta)}${parcial ? ' · ' + t('buscar.fragmento') : ''}</div>
     </div>
     ${deCasa
-      ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>`
-      : `<button class="mini guardar" data-guardar="1" data-i18n-title="ayuda.guardarFicha" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button>`}
+      ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="Favorito">♥</button>
+         <button class="tarjeta-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>`
+      : `<button class="mini guardar" data-guardar="1" data-i18n-title="ayuda.guardarFicha" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button>
+         <button class="mini lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}">${t('listas.anadirA')}</button>`}
   </div>`;
 }
 
@@ -839,6 +878,7 @@ function reproducir(i, opciones) {
   const c = biblioteca[i];
   estado.cola = biblioteca.slice();
   estado.indice = i;
+  pintarPlayerVacia();          // nada de la pista anterior mientras carga
   /* Las canciones de la biblioteca que son solo REFERENCIA (se guardó la
    * ficha, no el audio) se resuelven igual que un resultado de búsqueda. */
   if (c.fuente && !c.archivo) { sonarFicha(c, opciones); return; }
@@ -865,6 +905,7 @@ function reproducir(i, opciones) {
  * de audio, que conserva los rangos (reproducción progresiva, avance y
  * retroceso). No se descarga nada al dispositivo. */
 async function sonarFicha(ficha, opciones) {
+  pintarPlayerVacia();          // la anterior desaparece ya, no al resolver
   let r;
   try {
     r = await api('/api/resolver', { ficha: {
@@ -985,6 +1026,28 @@ function anterior() {
   mover((estado.indice - 1 + estado.cola.length) % estado.cola.length);
 }
 
+/* Se vacía el reproductor en cuanto se pide una canción nueva. Así, si la
+ * nueva tarda en resolverse (o no se puede reproducir), nunca se queda visible
+ * la portada y el título de la pista anterior. */
+function pintarPlayerVacia() {
+  $('p-titulo').textContent = '—';
+  $('p-artista').textContent = '';
+  for (const id of ['p-caratula', 'esc-caratula']) {
+    const img = $(id);
+    if (!img) continue;
+    img.onerror = null;
+    img.removeAttribute('src');
+    img.src = SIN_CARATULA;
+  }
+  const letra = $('esc-letra');
+  if (letra) {
+    letraLineas = null; letraPlana = null;
+    letra.innerHTML = `<p class="ayuda">${esc(t('esc.cargando'))}</p>`;
+  }
+  const nota = $('esc-letra-nota');
+  if (nota) nota.textContent = '';
+}
+
 function pintarPlayer(c) {
   $('p-titulo').textContent = c.titulo;
   $('p-artista').textContent = c.artista;
@@ -1071,7 +1134,120 @@ $('esc-poner-letra').onclick = async () => {
 };
 $('letra-cerrar').onclick = () => { $('letra-editar').hidden = true; };
 
-/* ================= EVENTOS ================= */
+/* ================= SISTEMA DE NOVEDADES =================
+ * Aviso flotante que aparece UNA sola vez por persona y versión, justo
+ * después de una actualización, con cuenta atrás y cierre automático.
+ * El "ya lo vi" se guarda en el servidor: no reaparece al salir y volver a
+ * entrar ni al recargar. */
+let _novedadesCuenta = null;
+
+async function comprobarNovedades() {
+  let r;
+  try { r = await api('/api/novedades'); } catch (e) { return; }
+  if (!r.activas || !r.actual || !Object.keys(r.actual).length) return;
+  if (r.vistas.includes(r.version)) return;      // ya lo vio esta persona
+  mostrarNovedades(r);
+}
+
+function mostrarNovedades(r) {
+  const panel = $('novedades-panel');
+  const caja = $('novedades-cuerpo');
+  if (!panel || !caja) return;          // sin panel no se rompe el arranque
+  const bloques = [
+    ['novedades.mejoras', r.actual.mejoras],
+    ['novedades.funciones', r.actual.funciones],
+    ['novedades.correcciones', r.actual.correcciones]
+  ].filter(b => b[1] && b[1].length);
+  caja.innerHTML = bloques.map(b => `
+    <div class="nov-bloque">
+      <h4>${t(b[0])}</h4>
+      <ul>${b[1].map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    </div>`).join('') || `<p class="suave">${t('novedades.titulo')} ${r.version}</p>`;
+  panel.hidden = false;
+
+  // se marca como visto en el servidor en cuanto se muestra
+  api('/api/novedades-vista', { version: r.version }).catch(() => {});
+
+  const segundos = Math.max(0, r.segundos || 0);
+  let quedan = segundos;
+  const cuenta = $('novedades-cuenta');
+  cuenta.textContent = quedan;
+  clearInterval(_novedadesCuenta);
+  if (quedan > 0) {
+    _novedadesCuenta = setInterval(() => {
+      quedan -= 1;
+      cuenta.textContent = quedan;
+      if (quedan <= 0) { clearInterval(_novedadesCuenta); panel.hidden = true; }
+    }, 1000);
+  }
+  $('novedades-cerrar').onclick = () => {
+    clearInterval(_novedadesCuenta);
+    panel.hidden = true;
+  };
+  $('novedades-ver').onclick = () => {
+    clearInterval(_novedadesCuenta);
+    panel.hidden = true;
+    abrirNovedades();
+  };
+}
+
+/* Ventana con las novedades de la versión actual y las anteriores. */
+async function abrirNovedades() {
+  let r;
+  try { r = await api('/api/novedades'); } catch (e) { return; }
+  const lista = r.historial.length ? r.historial : [{ version: r.version, ...r.actual }];
+  $('ayuda').hidden = false;
+  const cuerpo = document.querySelector('#ayuda .ayuda-cuerpo');
+  const previo = cuerpo.innerHTML;
+  cuerpo.innerHTML = `
+    <h3>${t('novedades.titulo')} — ${r.version}</h3>
+    ${lista.map(v => `
+      <div class="nov-version">
+        <h4>${v.version}${v.version === r.version ? ' · ' + t('admin.version').toLowerCase() : ''}</h4>
+        ${['mejoras', 'funciones', 'correcciones'].map(k => (v[k] && v[k].length)
+          ? `<p class="nov-etiqueta">${t('novedades.' + (k === 'funciones' ? 'funciones' : k))}</p><ul>${v[k].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '').join('')}
+      </div>`).join('')}
+    <button class="ancho" id="nov-volver">${t('comun.volver')}</button>`;
+  $('nov-volver').onclick = () => { cuerpo.innerHTML = previo; aplicarTextos(); };
+  $('ayuda-cerrar').onclick = () => { cuerpo.innerHTML = previo; aplicarTextos(); $('ayuda').hidden = true; };
+}
+
+/* El botón «Novedades» que va debajo del número de versión. */
+if ($('btn-novedades')) $('btn-novedades').onclick = () => abrirNovedades();
+
+/* Ventana para elegir a qué lista va la canción. */
+async function elegirListaPara(idCancion) {
+  const caja = $('el-cuerpo');
+  $('elegir-lista').hidden = false;
+  caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+  let listas;
+  try { listas = (await api('/api/listas')).listas; } catch (e) { return; }
+  if (!listas.length) {
+    caja.innerHTML = `<div class="vacio">${t('listas.vacia')}</div>`;
+    return;
+  }
+  caja.innerHTML = listas.map(l => `
+    <div class="fila elegir-fila" data-lista-id="${l.id}">
+      <div class="fila-info">
+        <div class="fila-tit">${esc(l.nombre)}</div>
+        <div class="fila-sub">${l.compartida ? t('listas.fam') : t('listas.privada')}</div>
+      </div>
+      <button class="mini" data-elegir-lista="${l.id}">${t('listas.anadirA')}</button>
+    </div>`).join('');
+  caja.querySelectorAll('[data-elegir-lista]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      await api('/api/lista-anadir',
+        { lista: b.dataset.elegirLista, cancion: idCancion }).catch(() => {});
+      aviso(t('listas.anadida'));
+      $('elegir-lista').hidden = true;
+      pintarListas();
+    };
+  });
+}
+$('el-cerrar').onclick = () => { $('elegir-lista').hidden = true; };
+
+/* ================= EVENTOS ================= 
 
 /* Desde "Seguid escuchando" se salta a la biblioteca completa. */
 if ($('inicio-todas')) {
@@ -1252,7 +1428,7 @@ $('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
  * en el móvil no estorba. */
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar']) {
+  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista']) {
     const el = $(id);
     if (el && !el.hidden) { el.hidden = true; return; }
   }
@@ -1348,6 +1524,49 @@ async function cargarAdmin() {
   }
   const cfg = await api('/api/admin/config').catch(() => ({}));
   if (cfg.cfg) $('admin-letras').checked = !!cfg.cfg.letras_internet;
+  // panel de novedades
+  try {
+    const nov = await api('/api/admin/novedades', {});
+    if (nov.cfg) {
+      $('nov-activas').checked = !!nov.cfg.novedades_activas;
+      $('nov-segundos').value = nov.cfg.novedades_segundos || 10;
+      const actual = (nov.cfg.novedades || {})[usuario.version || ''];
+      if (actual) {
+        const lineas = [];
+        for (const [k, v] of Object.entries({ Mejoras: actual.mejoras, Funciones: actual.funciones, Correcciones: actual.correcciones })) {
+          (v || []).forEach(x => lineas.push(k + ': ' + x));
+        }
+        $('nov-contenido').value = lineas.join('\n');
+      }
+      const historial = Object.entries(nov.cfg.novedades || {}).sort((a, b) => b[0].localeCompare(a[0]));
+      $('nov-historial').innerHTML = historial.map(([v, c]) =>
+        `<div class="nov-version"><h4>${esc(v)}</h4>` +
+        (Object.keys(c).length ? Object.entries(c).map(([k, arr]) =>
+          `<p class="nov-etiqueta">${esc(k)}</p><ul>${(arr||[]).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('') : '') +
+        `</div>`).join('') || `<p class="suave">—</p>`;
+    }
+  } catch (e) {}
+
+$('nov-guardar').onclick = async () => {
+  const texto = $('nov-contenido').value || '';
+  const contenido = { Mejoras: [], Funciones: [], Correcciones: [] };
+  let clave = null;
+  for (const linea of texto.split('\n')) {
+    const l = linea.trim();
+    if (!l) continue;
+    const m = l.match(/^(Mejoras|Funciones|Correcciones):\s*(.*)$/i);
+    if (m) { clave = m[1]; contenido[clave].push(m[2]); }
+    else if (clave) contenido[clave].push(l);
+  }
+  const r = await api('/api/admin/novedades', {
+    novedades_activas: $('nov-activas').checked,
+    novedades_segundos: +$('nov-segundos').value || 10,
+    novedades: Object.assign({}, (await api('/api/admin/novedades', {})).cfg.novedades || {},
+      { [usuario.version || '']: { mejoras: contenido.Mejoras, funciones: contenido.Funciones, correcciones: contenido.Correcciones } })
+  }).catch(() => ({ ok: false }));
+  $('nov-estado').textContent = r.ok ? t('est.guardado') : t('err.red');
+  await cargarAdmin();
+}
 }
 
 $('admin-letras').onchange = async (ev) => {
@@ -1527,6 +1746,7 @@ function parseLRC(txt) {
 async function cargarLetra(c) {
   const caja = $('esc-letra');
   const nota = $('esc-letra-nota');
+  const pedida = c.id;                 // por si se cambia de canción mientras llega
   letraLineas = null;
   letraPlana = null;
   caja.innerHTML = `<p class="ayuda">${esc(t('esc.cargando'))}</p>`;
@@ -1534,11 +1754,14 @@ async function cargarLetra(c) {
 
   let r;
   try {
-    r = await api('/api/letra?cancion=' + encodeURIComponent(c.id));
+    r = await api('/api/letra?cancion=' + encodeURIComponent(pedida));
   } catch (e) {
     caja.innerHTML = `<div class="vacio">${esc(t('esc.sinRed'))}</div>`;
     return;
   }
+  // Si mientras cargaba se ha cambiado de canción, esta letra ya no vale.
+  const actual = biblioteca[estado.indice] || (estado.cola && estado.cola[estado.indice]);
+  if (!actual || (actual.id !== pedida)) return;
   if (!r.letra) {
     caja.innerHTML = `<div class="vacio">${esc(t('esc.sinLetra'))}</div>`;
     return;
@@ -1553,7 +1776,7 @@ async function cargarLetra(c) {
     nota.textContent = t('esc.letraSinTiempos');
   }
   if (r.ejemplo) nota.textContent = t('esc.letraEjemplo');
-  else if (r.origen === 'internet') nota.textContent = t('esc.letraInternet');
+  else if (r.origen === 'internet') nota.textContent = t('esc.letraInternetRevisar');
   else if (r.origen === 'local' && !nota.textContent) nota.textContent = t('esc.letraLocal');
   if (escModo === 'karaoke') resaltarLetra();
 }
