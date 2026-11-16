@@ -1,21 +1,58 @@
 # SoundDS — despliegue en OuiHeberg (instancia `a721612f`, compartida con SkateDS)
 
-**Estado (16/11/2026, 13:25): paquete SUBIDO y VERIFICADO en el servidor.
-Faltan dos cosas que solo se hacen desde el panel: el Startup Command y el host
-de Proxy Manager.**
+**Estado (16/11/2026): ✅ SOUNDDS 0.22.0 DESPLEGADO Y VERIFICADO EN PRODUCCIÓN.**
 
-El acceso al contenedor es **solo SFTP** (puerto 2022), así que el despliegue
-se reduce a **subir dos ficheros** y que tú autorices, en el panel, el cambio
-de arranque y el host de Proxy Manager (§6).
+- `https://soundds.duckdns.org` → HTTP 200, `{"ok":true,"version":"0.22.0","bd":"ok"}`
+- Administrador creado y comprobado: entra con rol `admin` y permisos reales.
+- `https://skateds.duckdns.org` → HTTP 200, intacto.
 
-### Comprobado en el servidor (subida por SFTP, contraseña del panel)
+## ⚠️ La trampa del SFTP de OuiHeberg (leer antes de subir nada)
 
-| Fichero en `/home/container/` | Tamaño en el servidor | Tamaño local | |
-|---|---|---|---|
-| `soundds-paquete.tar.gz` | 21619215 | 21619215 | ✅ coincide |
-| `soundds-lanzar.sh` | 2429 | 2429 | ✅ coincide |
+**Lo que se sube por SFTP a `/home/container/X` acaba en
+`/home/container/home/container/X` dentro del contenedor.**
 
-SkateDS no se ha tocado: no se ha leído, movido ni parado nada suyo.
+El SFTP y el gestor de archivos del panel comparten esa visión; el proceso que
+corre dentro del contenedor ve la ruta real. Por eso el paquete hay que
+buscarlo en las dos rutas, que es lo que hace el comando de arranque (§6.2).
+Consecuencias prácticas:
+
+- SkateDS **no** vive en `/home/container/`: vive en `/home/container/skateds/`.
+  Sus ficheros (`app.py` de la raíz es solo un lanzador) nunca estuvieron en
+  peligro por las subidas a la raíz.
+- Si algo "no aparece" tras subirlo, casi siempre es esto.
+
+## 1. Cómo se desplegó al final
+
+Comando de arranque del contenedor (panel → Configuración → Modificar el
+comando de inicio). SkateDS se arranca **en primer plano, igual que siempre**, y
+SoundDS en segundo plano con su propio supervisor:
+
+```bash
+mkdir -p /home/container/logs /home/container/soundds
+if [ ! -f /home/container/soundds/servidor.py ]; then
+  for p in /home/container/home/container/soundds-paquete.tar.gz \
+           /home/container/soundds-paquete.tar.gz; do
+    if [ -f "$p" ]; then tar -xzf "$p" -C /home/container/soundds; break; fi
+  done
+fi
+SOUNDDS_HOST=0.0.0.0 SOUNDDS_ADMIN_CLAVE=<la temporal> SOUNDDS_ADMIN_USUARIO=admin \
+  bash -c 'while :; do /usr/local/bin/python /home/container/soundds/servidor.py 8210 \
+           >>/home/container/logs/soundds.log 2>&1; sleep 3; done' &
+/usr/local/bin/python /home/container/app.py
+```
+
+Por qué así y no con `soundds-lanzar.sh`: el lanzador propio hacía la
+extracción en un temporal y luego un `mv`, que fue lo que falló y dejó ficheros
+suertos. Con `tar` directo al destino y SkateDS en primer plano, un fallo de
+SoundDS no puede tumbar SkateDS.
+
+## 2. Rollback (volver a como estaba hoy)
+
+1. Panel → Configuración → Modificar el comando de inicio.
+2. Pegar el comando original (guardado en
+   `despliegue/rollback/comando-arranque-original.txt`).
+3. Reiniciar el contenedor.
+4. SkateDS arranca exactamente como antes. SoundDS deja de escuchar.
 
 ---
 

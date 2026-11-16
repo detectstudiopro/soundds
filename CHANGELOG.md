@@ -1,5 +1,27 @@
 # SoundDS — registro de cambios
 
+## 0.22.0 — DESPLEGADO EN PRODUCCIÓN (OuiHeberg, 16/11/2026)
+
+- **SoundDS 0.22.0 en producción**: `https://soundds.duckdns.org` responde
+  HTTP 200 y `{"ok":true,"version":"0.22.0","bd":"ok"}`. Proxy Manager y
+  certificado de Let's Encrypt ya operativos.
+- **Convivencia con SkateDS verificada**: SkateDS sigue en HTTP 200. El comando
+  de arranque lo deja **en primer plano, igual que siempre**, y SoundDS corre en
+  segundo plano con su propio supervisor, así que un fallo de SoundDS no puede
+  tumbar SkateDS.
+- **Administrador de producción comprobado**: se entra con `rol: "admin"`, la
+  administración sin sesión se rechaza (401/403) y se han creado y borrado
+  usuarios desde el panel de administración (permisos reales, no solo la
+  pantalla).
+- **Trampa del SFTP de OuiHeberg documentada**: lo que se sube a
+  `/home/container/X` acaba en `/home/container/home/container/X` dentro del
+  contenedor. SkateDS vive en `/home/container/skateds/`.
+- **`despliegue/verificar-admin.sh`**: comprueba en producción, sin credenciales,
+  servicio sano, acceso rechazando claves inválidas, roles cumpliéndose, datos
+  privados no expuestos y certificado válido.
+- **Rollback documentado y probado** (`despliegue/rollback/`): restaurar el
+  comando de arranque original y reiniciar devuelve SkateDS a su estado exacto.
+
 ## 0.22.0 — administrador de producción sin secretos por el chat
 
 - **`SOUNDDS_ADMIN_CLAVE`**: la clave del administrador de primer arranque la
