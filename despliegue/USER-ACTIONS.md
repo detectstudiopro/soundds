@@ -1,31 +1,48 @@
 # SoundDS — Acciones manuales requeridas para el despliegue (Etapa 2)
 
-Este documento detalla las acciones que **tú (el usuario)** necesitarás realizar para completar el despliegue de SoundDS en OuiHeberg. El agente se encargará de todas las tareas que puedan automatizarse mediante SSH o scripts.
+Este documento detalla las acciones que **tú (el usuario)** necesitarás realizar para completar el despliegue de SoundDS en OuiHeberg. El acceso al contenedor es **solo SFTP** (puerto 2022): deja ficheros, pero no ejecuta ni descomprime. Por eso el agente sube dos ficheros y el resto lo autorizas tú en el panel.
 
 ---
 
 ## 1. Antes de ejecutar el despliegue
 
-### 1.1 Configurar DuckDNS
-- **Acción:** Crear o actualizar un registro en DuckDNS para `soundds.duckdns.org`
-- **Destino:** `88.151.197.44` (IP compartida del proxy de OuiHeberg)
-- **Cómo:** 
-  1. Inicia sesión en tu cuenta de DuckDNS.
-  2. Asegúrate de que el dominio `soundds.duckdns.org` existe y apunta a `88.151.197.44`.
-  3. Si es nuevo, puede tardar unos minutos en propagarse.
-- **Verificación:** `ping soundds.duckdns.org` debe responder desde la IP correcta.
+### 1.1 Configurar DuckDNS — YA ESTÁ HECHO
+- **Estado:** `soundds.duckdns.org` ya resuelve a `88.151.197.44`
+  (comprobado el 16/11/2026: `host soundds.duckdns.org`).
+- **Verificación por si quieres repetirla:** `ping soundds.duckdns.org`.
+- **Nada que hacer aquí.**
 
-### 1.2 Preparar acceso SSH
-- **Acción:** Proporcionar al agente los datos de acceso SSH al contenedor
-- **Requerido:**
-  - Host/IP del servidor (ej: `ssh-panel.ouiheberg.com`)
-  - Usuario de SSH
-  - Contraseña o clave privada (si usas clave, proporciona el contenido del archivo `.pem`)
-- **Cómo:** Envía estos datos al agente de forma segura.
+### 1.2 Preparar acceso al contenedor
+- **Lo que hay:** SFTP en `gm08-dc04.ouiheberg.com:2022`, usuario
+  `f5suqrs7.a721612f`. Contraseña: la de tu cuenta OuiPanel.
+- **Lo que necesita el agente:** que autorices **una** de estas dos cosas:
+  - **(A)** que te pida la contraseña de OuiPanel y la use una sola vez para
+    subir (no se guarda en ficheros, código, logs ni documentación), o
+  - **(B, más segura y para siempre)** que autorices una clave pública tuya en
+    el servidor; a partir de ahí el agente conecta sin contraseña.
+- **Cómo (opción B):** en tu terminal del Mac,
+  `ssh-copy-id -p 2022 tu-clave.pub f5suqrs7.a721612f@gm08-dc04.ouiheberg.com`
+  (si tu gestor SFTP solo permite subir ficheros, se hace añadiendo la clave a
+  `~/.ssh/authorized_keys` por SFTP).
 
 ---
 
 ## 2. Durante el despliegue
+
+### 2.0 Lo que hace el agente (sin que tú tengas que estar)
+```bash
+bash despliegue/subir-por-sftp.sh --dry-run   # te enseña qué subiría
+bash despliegue/subir-por-sftp.sh             # sube
+```
+Sube exactamente dos ficheros y **no toca SkateDS**:
+
+| Fichero | Destino |
+|---|---|
+| `soundds-paquete.tar.gz` (21 MB) | `/home/container/soundds-paquete.tar.gz` |
+| `soundds-lanzar.sh` | `/home/container/soundds-lanzar.sh` |
+
+Si en el servidor ya había una versión anterior, la deja en
+`backups_soundds/` (solo una) y sube la nueva.
 
 ### 2.1 Configurar variables de entorno (OuiHeberg Panel)
 - **Acción:** Configurar las siguientes variables en la pestaña "Startup" del contenedor:
@@ -43,8 +60,11 @@ Este documento detalla las acciones que **tú (el usuario)** necesitarás realiz
 - **Acción:** Cambiar el comando de arranque del contenedor
 - **Nuevo comando:** 
   ```
-  bash /home/container/soundds/despliegue/inicio.sh
+  bash /home/container/soundds-lanzar.sh
   ```
+- **Por qué ese y no el antiguo:** el paquete llega comprimido (SFTP no
+  descomprime) y `soundds-lanzar.sh` es quien lo abre y después llama a
+  `despliegue/inicio.sh`, que arranca SkateDS igual que ahora y SoundDS además.
 - **Cómo:**
   1. En la misma pestaña "Startup", busca el campo "Startup Command".
   2. Reemplaza el contenido actual con el nuevo comando.
@@ -58,12 +78,18 @@ Este documento detalla las acciones que **tú (el usuario)** necesitarás realiz
      - **Domain Names:** `soundds.duckdns.org`
      - **Scheme:** `http`
      - **Forward Hostname / IP:** `127.0.0.1`
-     - **Forward Port:** [El puerto que elija el script, probablemente 8210]
+     - **Forward Port:** `8210` (o el puerto que acabe usando SoundDS)
      - **SSL Certificate:** "Request a new SSL Certificate"
      - **Force SSL:** Activado
      - **WebSockets Support:** Activado
   3. Guarda la configuración.
   4. Espera a que Let's Encrypt genere el certificado (puede tardar 1-2 minutos).
+  5. **No toques** `skateds.duckdns.org` ni su configuración.
+
+> **Haz esto DESPUÉS de reiniciar** el contenedor (§3.1), cuando SoundDS ya
+> esté escuchando en el 8210. Si se pide el certificado antes, Let's Encrypt
+> puede no validar. Estado actual: este host **todavía no existe**
+> (`https://soundds.duckdns.org` da error TLS y en HTTP llano un 404).
 
 ---
 

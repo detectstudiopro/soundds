@@ -1,7 +1,10 @@
 # SoundDS — despliegue en OuiHeberg (instancia `a721612f`, compartida con SkateDS)
 
-**Estado: preparado localmente (Etapa 1). Nada se ha tocado en producción.**
-El despliegue (Etapa 2) se ejecuta solo con autorización expresa.
+**Estado: paquete construido, probado y verificado (16/11/2026). Nada se ha
+tocado en producción.**
+El acceso al contenedor es **solo SFTP** (puerto 2022), así que el despliegue
+se reduce a **subir dos ficheros** y que tú autorices, en el panel, el cambio
+de arranque y el host de Proxy Manager (§6).
 
 ---
 
@@ -16,7 +19,10 @@ El despliegue (Etapa 2) se ejecuta solo con autorización expresa.
 | Endpoint de salud | `/api/salud` | supervisión y comprobaciones |
 | Cierre ordenado | SIGTERM en `servidor.py` | Pterodactyl lo envía al parar |
 | Lanzador de los dos servicios | `despliegue/inicio.sh` | SkateDS se arranca **igual que ahora** y SoundDS además |
-| Comprobaciones | `despliegue/comprobar.sh` | ver procesos, puertos y salud |
+| **Arranque con auto-extracción** | `despliegue/lanzar.sh` | con SFTP no se puede descomprimir: el contenedor abre el paquete él solo |
+| **Subida por SFTP** | `despliegue/subir-por-sftp.sh` | sube 2 ficheros con verificación de tamaño y sin guardar contraseñas |
+| Comprobaciones | `despliegue/comprobar.sh`, `STATUS-CHECK.sh` | ver procesos, puertos y salud |
+| Paquete listo para subir | `soundds-paquete.tar.gz` (21 MB) | generado y **probado arrancando** desde una carpeta vacía |
 
 ## 2. Puerto recomendado: **8210**
 
@@ -63,16 +69,49 @@ mp3 ocupa gigas): se mide y se avisa antes de llenarlo.
 
 ## 6. Procedimiento de despliegue (Etapa 2)
 
-1. Backup de `app.py`, configuración y proxy de SkateDS.
-2. Copiar `soundds/` (con `motor/yt_dlp` incluido, **sin** `datos/`) a
-   `/home/container/soundds/`.
-3. Poner el puerto en la variable `SOUNDDS_PUERTO` del panel.
-4. Cambiar el arranque a `bash /home/container/soundds/despliegue/inicio.sh`.
-5. Reiniciar el contenedor (solo cuando lo autorices).
-6. `bash despliegue/comprobar.sh` → ver los dos procesos y la salud.
-7. Configurar Proxy Manager + Let's Encrypt.
+**Lo que se tiene del contenedor: solo SFTP (puerto 2022).** SFTP deja
+ficheros: no ejecuta ni descomprime. Por eso el despliegue se ha diseñado para
+necesitar lo mínimo posible del servidor: **subir dos ficheros** y que sea el
+propio contenedor quien abra el paquete al arrancar.
+
+### 6.1 Subida (la hago yo, por SFTP)
+
+```
+soundds-paquete.tar.gz   →  /home/container/soundds-paquete.tar.gz   (21 MB)
+soundds-lanzar.sh        →  /home/container/soundds-lanzar.sh
+```
+
+Con `bash despliegue/subir-por-sftp.sh` (tiene `--dry-run`; la contraseña, si
+hace falta, se pasa por variable de entorno y no se guarda en ningún sitio).
+Antes de sobrescribir deja **una** copia anterior en `backups_soundds/`.
+**SkateDS no se lee, no se mueve y no se para.**
+
+### 6.2 Arranque (lo autorizas tú, en el panel)
+
+1. Panel → contenedor `a721612f` → **Startup**.
+2. Variables: `SOUNDDS_HOST=0.0.0.0` y `SOUNDDS_PUERTO=` (vacío → 8210).
+3. **Startup Command**, de:
+   `/usr/local/bin/python /home/container/app.py`
+   a:
+   `bash /home/container/soundds-lanzar.sh`
+4. **Reiniciar el contenedor.** Al arrancar, `soundds-lanzar.sh` descomprime el
+   paquete en `/home/container/soundds/` (solo la primera vez) y ejecuta
+   `despliegue/inicio.sh`, que arranca SkateDS **igual que ahora** y SoundDS
+   además.
+5. En la consola saldrá la clave de administrador **una sola vez**: guardarla
+   (ver PRODUCTION-DEPLOYMENT-GUIDE.md § «Clave de administrador en producción»).
+
+### 6.3 Después
+
+6. `bash despliegue/comprobar.sh` (o `STATUS-CHECK.sh`) → procesos y salud.
+7. Configurar **Proxy Manager** + Let's Encrypt para `soundds.duckdns.org`.
 8. Pruebas de producción (login, biblioteca, listas, búsqueda, cola…).
 9. Comprobar SkateDS.
+
+> **Nota sobre el arranque:** como Pterodactyl solo ejecuta un comando de
+> arranque, es el lanzador quien levanta los dos servicios. Si en el puerto
+> 8206 ya responde SkateDS, **no lo arranca por duplicado**: se limita a
+> supervisarlo. Ese comportamiento está probado (tabla de §9).
 
 ## 7. Recuperación y rollback
 
@@ -82,7 +121,13 @@ mp3 ocupa gigas): se mide y se avisa antes de llenarlo.
   ningún momento.**
 - **De SkateDS:** sus copias y su arranque original quedan intactos; no hay
   nada de SoundDS dentro de su proceso.
+- **Rápido y sin tocar SkateDS:** dejar el Startup Command como estaba y
+  borrar `/home/container/soundds-paquete.tar.gz` y `soundds-lanzar.sh`.
+  SkateDS arranca solo con su comando de siempre.
 - Copia de seguridad local del estado actual: `~/backups_soundds/datos_unica_20261116`.
+- `ROLLBACK-SCRIPT.sh` y `despliegue/rollback.sh` cubren el caso con acceso de
+  shell; con SFTP solo, el rollback lo haces tú desde el panel (está descrito
+  paso a paso en USER-ACTIONS.md § 4).
 
 ## 8. Clasificación para la beta
 
@@ -97,17 +142,40 @@ Spotify/YouTube Music/Apple Music (credenciales), audio con pantalla bloqueada
 y AirPlay.
 
 
-## 9. Comprobaciones hechas en local (16/11/2026, antes de la Etapa 2)
+## 9. Comprobaciones hechas (16/11/2026, antes de la Etapa 2)
+
+### 9.1 En local, de verdad (ejecutadas, no supuestas)
 
 | Comprobación | Resultado |
 |---|---|
 | SkateDS real (puerto 8206) ya levantado por otra instancia | El lanzador **lo detecta y no arranca otro**: se supervisa el que hay |
 | Matar SoundDS con `kill -9` | Se levanta solo en < 10 s y **SkateDS sigue respondiendo 200** |
+| Medido en la simulación completa | recuperación en **7 s**, PID nuevo, SkateDS 200 en todo momento |
 | Puerto ocupado | SoundDS **no arranca a medias**: avisa y deja SkateDS intacto |
 | `elegir-puerto.sh` | Escoge el primero libre de 8210/8215/8220/8225/8901 y lo guarda en `puerto.txt` |
 | Cierre con SIGTERM al lanzador | Para los dos servicios de forma ordenada |
 | Backup de `datos/` | 10 ficheros, base legible con todas las tablas |
 | `/api/salud` | Público y sin secretos: `{"ok":true,"version":"0.21.1","bd":"ok"}` |
+| **Paquete de subida** (21 MB, 1.103 ficheros, sin `.git` ni `datos/`) | Extraído en una carpeta vacía **arranca solo** y responde `0.21.1` |
+| **Simulación del arranque de producción** (paquete + `soundds-lanzar.sh`, con un SkateDS vivo en el 8206) | Extrae 1.112 ficheros, **no duplica SkateDS**, SoundDS sano en el 8210 y `datos/` nuevo |
+| Rearrancar el lanzador sobre lo ya instalado | **No vuelve a descomprimir** (no pisa la instalación ni los datos) |
+| Clave de administrador en un arranque limpio | Se genera aleatoria y se muestra **una sola vez**: documentado el procedimiento |
+
+### 9.2 En el servidor, de verdad (comprobado por red, sin tocar nada)
+
+| Comprobación | Resultado |
+|---|---|
+| Puerto SFTP 2022 de `gm08-dc04.ouiheberg.com` | **abierto** |
+| `soundds.duckdns.org` en DNS | **ya resuelve a `88.151.197.44`** (el paso de DNS ya está hecho) |
+| `https://skateds.duckdns.org` | **HTTP 200** → el proxy compartido está vivo |
+| `https://soundds.duckdns.org` | **error TLS `unrecognized name`** y en HTTP llano **404** → **falta crear el host en Proxy Manager** (acción tuya, §5) |
+| Autenticación por clave en el servidor | Mis claves no están autorizadas (`Permission denied (password,publickey)`) |
+
+> **Consecuencia práctica:** con lo que hay ahora mismo, subir el paquete por
+> SFTP **no basta** para que SoundDS se vea desde internet. Hacen falta dos
+> cosas que solo se pueden hacer desde el panel: cambiar el Startup Command y
+> crear el host en Proxy Manager. Ambas están descritas paso a paso y **las
+> dos requieren tu autorización**; ninguna toca SkateDS si se siguen tal cual.
 
 **Pendiente de comprobar en el servidor (Etapa 2):** que 8210 esté libre
 (`ss -ltn | grep 8210`) — si no, `bash despliegue/elegir-puerto.sh`.

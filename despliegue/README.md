@@ -7,15 +7,19 @@ Este directorio contiene todos los recursos necesarios para desplegar SoundDS v0
 ## Contenido
 
 - `inicio.sh` - Script de arranque que gestiona SoundDS y SkateDS
+- `lanzar.sh` - Arranque con auto-extracción (para cuando solo hay SFTP)
+- `subir-por-sftp.sh` - **Sube el paquete por SFTP** con `--dry-run`
 - `elegir-puerto.sh` - Selecciona un puerto libre para SoundDS
 - `rollback.sh` - Script de reversión del despliegue
 - `comprobar.sh` - Verifica el estado de los servicios
 - `LEEME-DESPLEGUE.md` - Documentación general del despliegue
-- `DEPLOYMENT-SCRIPT.sh` - Script principal de despliegue automatizado
+- `DEPLOYMENT-SCRIPT.sh` - Script de despliegue para cuando haya shell (SSH)
 - `ROLLBACK-SCRIPT.sh` - Script de reversión automatizado
+- `DIAGNOSTIC-CHECK.sh` / `STATUS-CHECK.sh` - Diagnóstico y estado
 - `USER-ACTIONS.md` - Acciones manuales requeridas
 - `VERIFICATION-CHECKLIST.md` - Checklist de verificación
 - `PRODUCTION-DEPLOYMENT-GUIDE.md` - Guía completa del despliegue
+- `NEXT-STEPS.md` - Estado real y lo que falta, por quién
 
 ---
 
@@ -30,13 +34,21 @@ Este directorio contiene todos los recursos necesarios para desplegar SoundDS v0
 
 ## Despliegue rápido
 
-1. **Configurar DuckDNS** para `soundds.duckdns.org`
-2. **Ejecutar script de despliegue**:
+**El acceso al contenedor es solo SFTP** (puerto 2022), así que:
+
+1. ~~Configurar DuckDNS~~ → **ya está hecho**: `soundds.duckdns.org` ya
+   resuelve a `88.151.197.44`.
+2. **Subir el paquete** (2 ficheros, sin tocar SkateDS):
    ```bash
-   bash DEPLOYMENT-SCRIPT.sh
+   bash subir-por-sftp.sh --dry-run     # ver qué haría
+   bash subir-por-sftp.sh               # subir de verdad
    ```
-3. **Configurar Proxy Manager** para nuevo dominio
-4. **Reiniciar contenedor** y verificar
+3. **Tú autorizas el arranque** (panel → Startup): cambiar el Startup Command a
+   `bash /home/container/soundds-lanzar.sh` y reiniciar.
+4. **Crear el host en Proxy Manager** para `soundds.duckdns.org` → `127.0.0.1:8210`.
+5. Verificar `https://soundds.duckdns.org/api/salud`.
+
+Detalle completo en `NEXT-STEPS.md` y `PRODUCTION-DEPLOYMENT-GUIDE.md`.
 
 ---
 

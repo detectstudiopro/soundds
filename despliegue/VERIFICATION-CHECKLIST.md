@@ -17,19 +17,20 @@ Usa esta lista para verificar cada paso del despliegue y asegurarte de que todo 
 ## 🔧 Configuración requerida (tú)
 
 ### DNS y Proxy Manager
-- [ ] **DuckDNS:** `soundds.duckdns.org` apunta a `88.151.197.44`
+- [x] **DuckDNS:** `soundds.duckdns.org` apunta a `88.151.197.44` (ya resuelve, comprobado 16/11/2026)
 - [ ] **Proxy Manager:** Nuevo host configurado para `soundds.duckdns.org`
-  - Backend: `http://127.0.0.1:<puerto>`
+  - Backend: `http://127.0.0.1:8210`
   - SSL: Let's Encrypt
   - Force SSL: Activado
   - WebSockets: Activado
+  - Estado actual: **no existe** (`https://soundds.duckdns.org` da error TLS)
 
 ### Variables de entorno (OuiHeberg Panel)
 - [ ] `SOUNDDS_HOST=0.0.0.0`
 - [ ] `SOUNDDS_PUERTO=` (vacío)
 
 ### Línea de arranque (OuiHeberg Panel)
-- [ ] Cambiado a: `bash /home/container/soundds/despliegue/inicio.sh`
+- [ ] Cambiado a: `bash /home/container/soundds-lanzar.sh`
 
 ---
 
@@ -37,9 +38,15 @@ Usa esta lista para verificar cada paso del despliegue y asegurarte de que todo 
 
 - [ ] Acceso SSH al contenedor verificado
 - [ ] Puerto 8210 comprobado (o alternativo elegido)
-- [ ] Archivos transferidos a `/home/container/soundds/`
-- [ ] Script de inicio ejecutado
+- [ ] Acceso SFTP verificado (puerto 2022 abierto)
+- [ ] `soundds-paquete.tar.gz` subido a `/home/container/`
+- [ ] `soundds-lanzar.sh` subido a `/home/container/`
+- [ ] SkateDS intacto: sin leer, sin mover, sin parar
+- [ ] Startup Command cambiado a `bash /home/container/soundds-lanzar.sh`
+- [ ] Variables `SOUNDDS_HOST=0.0.0.0` y `SOUNDDS_PUERTO=` puestas
 - [ ] Contenedor reiniciado
+- [ ] Clave de administrador del primer arranque **guardada**
+- [ ] SoundDS responde dentro del contenedor (`http://127.0.0.1:8210/api/salud`)
 
 ---
 

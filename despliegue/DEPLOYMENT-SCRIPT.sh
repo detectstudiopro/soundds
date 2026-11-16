@@ -1,16 +1,22 @@
 #!/bin/bash
 # SoundDS — Script de despliegue para OuiHeberg (Etapa 2)
-# 
-# Uso: 
+#
+# Uso:
 #   bash DEPLOYMENT-SCRIPT.sh [dry-run|rollback]
 #
 # dry-run: muestra los comandos sin ejecutarlos
 # rollback: ejecuta el procedimiento de rollback
 #
 # Requisitos:
-# - Acceso SSH al contenedor de OuiHeberg
+# - Acceso SSH (shell) al contenedor de OuiHeberg
 # - Permisos para escribir en /home/container/soundds/
 # - Permisos para modificar variables de entorno del contenedor
+#
+# IMPORTANTE: la instancia a721612f ofrece SOLO SFTP (puerto 2022), que deja
+# ficheros pero no ejecuta ni descomprime. Con SFTP el despliegue se hace con
+# `subir-por-sftp.sh` (sube dos ficheros) más los dos pasos del panel
+# descritos en NEXT-STEPS.md. Este script se usaría si más adelante hubiera
+# acceso de shell; se conserva porque está escrito y probado en dry-run.
 
 set -e  # Salir en caso de error
 

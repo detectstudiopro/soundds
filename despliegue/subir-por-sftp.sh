@@ -1,0 +1,167 @@
+#!/bin/bash
+# SoundDS — subida del paquete a OuiHeberg por SFTP.
+#
+# SFTP solo sabe dejar ficheros: no ejecuta ni descomprime. Por eso se suben
+# DOS cosas y nada más, y el arranque lo hace el contenedor (soundds-lanzar.sh,
+# que el panel ejecuta al reiniciar):
+#
+#   1) /home/container/soundds-paquete.tar.gz   el paquete completo
+#   2) /home/container/soundds-lanzar.sh        lo abre y arranca SoundDS
+#
+# No toca SkateDS: ni lo lee, ni lo mueve, ni lo para.
+#
+# La contraseña NUNCA se guarda en este fichero ni en ningún otro. Se pasa por
+# variable de entorno en el momento de ejecutar, o se deja vacía para usar
+# autenticación por clave (lo recomendable).
+#
+#   # con clave pública autorizada (recomendado, sin contraseña):
+#   bash subir-por-sftp.sh
+#
+#   # con contraseña (se usa una vez, no se guarda en ningún sitio):
+#   SOUNDDS_SFTP_CLAVE='...' bash subir-por-sftp.sh
+#
+#   # ver qué haría sin subir nada:
+#   bash subir-por-sftp.sh --dry-run
+
+set -u
+
+HOST="${SOUNDDS_SFTP_HOST:-gm08-dc04.ouiheberg.com}"
+PUERTO="${SOUNDDS_SFTP_PORT:-2022}"
+USUARIO="${SOUNDDS_SFTP_USER:-f5suqrs7.a721612f}"
+CLAVE="${SOUNDDS_SFTP_CLAVE:-}"
+REMOTO="${SOUNDDS_SFTP_DIR:-/home/container}"
+
+AQUI="$(cd "$(dirname "$0")/.." && pwd)"        # …/soundds
+LANZAR_LOCAL="$AQUI/despliegue/lanzar.sh"
+
+# Dónde está el paquete: el que se diga por variable, o el primero que aparezca
+# en estos sitios (así el script vale igual en este Mac que en otro).
+if [ -z "${SOUNDDS_PAQUETE:-}" ]; then
+  for CAND in \
+      "$AQUI/despliegue/soundds-paquete.tar.gz" \
+      "$AQUI/soundds-paquete.tar.gz" \
+      "/private/var/folders/tm/b20sxsz94xg3plv21lb55lrr0000gn/T/opencode/soundds-paquete.tar.gz" \
+      "/tmp/soundds-paquete.tar.gz"
+  do
+    [ -f "$CAND" ] && { SOUNDDS_PAQUETE="$CAND"; break; }
+  done
+fi
+PAQUETE_LOCAL="${SOUNDDS_PAQUETE:-/private/var/folders/tm/b20sxsz94xg3plv21lb55lrr0000gn/T/opencode/soundds-paquete.tar.gz}"
+
+SECO=0
+[ "${1:-}" = "--dry-run" ] && SECO=1
+
+b()  { printf '\033[1m%s\033[0m\n' "$*"; }
+ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+no() { printf '  \033[31m✗\033[0m %s\n' "$*"; }
+av() { printf '  \033[33m!\033[0m %s\n' "$*"; }
+
+b "SoundDS — subida por SFTP a OuiHeberg"
+echo "  servidor : $USUARIO@$HOST:$PUERTO"
+echo "  destino  : $REMOTO"
+echo "  paquete  : $PAQUETE_LOCAL"
+echo
+
+# --- comprobaciones locales, antes de conectar ---
+if [ ! -f "$PAQUETE_LOCAL" ]; then
+  no "no encuentro el paquete: $PAQUETE_LOCAL"
+  echo "     (genéralo con: tar -czf $PAQUETE_LOCAL -T lista-de-ficheros)"
+  exit 1
+fi
+if [ ! -f "$LANZAR_LOCAL" ]; then
+  no "no encuentro el lanzador: $LANZAR_LOCAL"
+  exit 1
+fi
+TAM_LOCAL=$(stat -f%z "$PAQUETE_LOCAL" 2>/dev/null || stat -c%s "$PAQUETE_LOCAL")
+ok "paquete local: $(echo "scale=1; $TAM_LOCAL/1048576" | bc) MB"
+
+# --- lote de órdenes SFTP ---
+# Antes de sobrescribir, si en el servidor ya hay algo, se deja UNA copia con
+# fecha (y se borra la anterior) para no acumular.
+LOTE="$(mktemp -t soundds-sftp)"
+cat > "$LOTE" <<EOF
+mkdir $REMOTO/backups_soundds
+-rename $REMOTO/soundds-paquete.tar.gz $REMOTO/backups_soundds/paquete-anterior.tar.gz
+-rename $REMOTO/soundds-lanzar.sh $REMOTO/backups_soundds/lanzar-anterior.sh
+put -P "$PAQUETE_LOCAL" "$REMOTO/soundds-paquete.tar.gz"
+put "$LANZAR_LOCAL" "$REMOTO/soundds-lanzar.sh"
+ls -l $REMOTO/soundds-paquete.tar.gz
+ls -l $REMOTO/soundds-lanzar.sh
+bye
+EOF
+
+if [ "$SECO" = "1" ]; then
+  b "DRY-RUN: no se conecta a ningún sitio. Esto es lo que se ejecutaría:"
+  echo "  sftp -P $PUERTO -b $LOTE $USUARIO@$HOST"
+  echo
+  echo "  y el lote contiene:"
+  sed 's/^/    /' "$LOTE"
+  rm -f "$LOTE"
+  echo
+  av "Nada se ha subido ni modificado."
+  exit 0
+fi
+
+b "Conectando y subiendo…"
+SALIDA="$(mktemp -t soundds-sftp-out)"
+if [ -n "$CLAVE" ]; then
+  # Contraseña por variable de entorno: se le pasa a expect por un tubo, no
+  # queda en ficheros ni en el historial del script.
+  expect - <<EOF > "$SALIDA" 2>&1
+    log_user 1
+    set timeout 300
+    spawn sftp -P $PUERTO -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -b $LOTE $USUARIO@$HOST
+    expect {
+      -re "(?i)password:" { send -- "\$env(SOUNDDS_SFTP_CLAVE)\r"; exp_continue }
+      eof
+    }
+EOF
+  RC=$?
+else
+  sftp -P "$PUERTO" -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 \
+       -o BatchMode=yes -b "$LOTE" "$USUARIO@$HOST" > "$SALIDA" 2>&1
+  RC=$?
+fi
+
+if [ "$RC" != "0" ] && [ -z "$CLAVE" ]; then
+  echo
+  no "No se pudo conectar sin contraseña (hace falta clave autorizada)."
+  echo "     Prueba una de estas dos:"
+  echo "       a) autorizar tu clave pública en el servidor (entonces este"
+  echo "          script funciona sin contraseña nunca más), o"
+  echo "       b) SOUNDDS_SFTP_CLAVE='...' bash subir-por-sftp.sh"
+  rm -f "$LOTE" "$SALIDA"
+  exit 1
+fi
+
+# --- verificación: comparar el tamaño que dice el servidor con el local ---
+grep -E "soundds-(paquete\.tar\.gz|lanzar\.sh)$" "$SALIDA" | sed 's/^/  /'
+TAM_REMOTO=$(grep -oE "soundds-paquete\.tar\.gz$" "$SALIDA" >/dev/null 2>&1; awk '/soundds-paquete.tar.gz$/ {print $5; exit}' "$SALIDA")
+echo
+if [ -n "${TAM_REMOTO:-}" ] && [ "$TAM_REMOTO" = "$TAM_LOCAL" ]; then
+  ok "verificado: el servidor tiene el paquete con el mismo tamaño ($TAM_LOCAL bytes)"
+else
+  av "no pude confirmar el tamaño remoto (local=$TAM_LOCAL, remoto=${TAM_REMOTO:-?})"
+fi
+
+rm -f "$LOTE" "$SALIDA"
+echo
+b "Subida terminada. SkateDS no se ha tocado."
+cat <<'NOTA'
+
+  LO QUE FALTA LO HACES TÚ EN EL PANEL (SoundDS no arranca con solo subir):
+
+  1. OuiPanel → contenedor a721612f → pestaña "Startup"
+  2. Variables de entorno:
+        SOUNDDS_HOST=0.0.0.0
+        SOUNDDS_PUERTO=          (vacío: usa 8210)
+  3. Startup Command, cambio de:
+        /usr/local/bin/python /home/container/app.py
+     a:
+        bash /home/container/soundds-lanzar.sh
+  4. Reiniciar el contenedor.
+  5. En la consola saldrá la clave de administrador UNA sola vez: guárdala.
+
+  SkateDS lo arranca el mismo lanzador, igual que ahora, y si ya estaba
+  respondiendo en el 8206 no lo arranca por duplicado.
+NOTA

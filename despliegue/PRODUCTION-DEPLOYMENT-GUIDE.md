@@ -36,41 +36,40 @@ Este documento guía el despliegue de SoundDS v0.21.1 en la instancia OuiHeberg 
 ## Flujo de despliegue
 
 ### Fase 1: Preparación (tú)
-1. **Configurar DuckDNS**
-   - Asegurar que `soundds.duckdns.org` apunta a `88.151.197.44`
-   - Verificar propagación DNS
+1. ~~**Configurar DuckDNS**~~ → **ya está hecho**: `soundds.duckdns.org`
+   resuelve a `88.151.197.44` (verificado el 16/11/2026).
+2. **Proporcionar acceso**: la instancia da **solo SFTP**
+   (`gm08-dc04.ouiheberg.com:2022`, usuario `f5suqrs7.a721612f`), que deja
+   ficheros pero no ejecuta. Para el resto, acceso al panel de OuiHeberg.
 
-2. **Proporcionar acceso**
-   - Enviar credenciales SSH al agente
-   - Confirmar acceso al panel de OuiHeberg
+### Fase 2: Despliegue (agente, por SFTP)
+1. **Verificar entorno** (solo lectura, ya hecho)
+   - Puerto 2022 abierto; DNS correcto; `skateds.duckdns.org` responde 200
+   - `soundds.duckdns.org` da error TLS: **falta el host de Proxy Manager**
+2. **Transferir dos ficheros** con `bash despliegue/subir-por-sftp.sh`
+   - `soundds-paquete.tar.gz` → `/home/container/`
+   - `soundds-lanzar.sh` → `/home/container/`
+   - No se copia `datos/`: producción arranca con el suyo propio.
+3. **Arranque**: lo autorizas tú en el panel (Fase 2b). El script
+   `soundds-lanzar.sh` descomprime el paquete y delega en
+   `despliegue/inicio.sh`, que arranca SkateDS igual que ahora y SoundDS además.
+4. **Verificar**: `bash despliegue/comprobar.sh` (procesos, puertos, salud).
 
-### Fase 2: Despliegue (agente)
-1. **Verificar entorno**
-   - Confirmar acceso al contenedor
-   - Verificar estado de SkateDS
-   - Comprobar disponibilidad del puerto
-
-2. **Transferir archivos**
-   - Copiar `soundds/` a `/home/container/soundds/`
-   - Excluir `datos/` (se respalda aparte)
-
-3. **Configurar arranque**
-   - Establecer variables de entorno
-   - Cambiar comando de arranque
-   - Configurar supervisión
-
-4. **Reiniciar y verificar**
-   - Reiniciar contenedor
-   - Comprobar salud de ambos servicios
+### Fase 2b: Arranque (tú, en el panel — requiere autorización)
+- Variables: `SOUNDDS_HOST=0.0.0.0` · `SOUNDDS_PUERTO=` (vacío → 8210)
+- Startup Command: `bash /home/container/soundds-lanzar.sh`
+- Reiniciar el contenedor y **guardar la clave de administrador** que se
+  imprime una sola vez en la consola.
 
 ### Fase 3: Configuración pública (tú)
 1. **Configurar Proxy Manager**
    - Nuevo host para `soundds.duckdns.org`
-   - Backend al puerto interno
+   - Backend `http://127.0.0.1:8210`
    - SSL con Let's Encrypt
+   - **Después** de que SoundDS escuche: así Let's Encrypt valida sin problemas
 
 2. **Verificar acceso**
-   - Probar HTTPS
+   - `curl -s https://soundds.duckdns.org/api/salud`
    - Realizar pruebas funcionales
 
 ---
@@ -107,20 +106,40 @@ Script de selección de puerto:
 - Prueba puertos en orden: 8210, 8215, 8220, 8225, 8901
 - Guarda puerto elegido en `puerto.txt`
 
-### 4. comprobar.sh
-Script de verificación:
-- Muestra procesos activos
-- Verifica puertos abiertos
-- Comprueba salud de servicios
+### 4. subir-por-sftp.sh — EL QUE SE USA CON SFTP
+Subida del paquete sin acceso de shell:
+- Sube **dos ficheros** (`soundds-paquete.tar.gz` y `soundds-lanzar.sh`)
+- Deja una copia anterior en `backups_soundds/`
+- Verifica el tamaño remoto contra el local
+- La contraseña se pasa por variable de entorno; **no se guarda en ningún sitio**
+- Tiene `--dry-run`
+
+Uso:
+```bash
+bash subir-por-sftp.sh --dry-run
+SOUNDDS_SFTP_CLAVE='...' bash subir-por-sftp.sh
+```
+
+### 5. soundds-lanzar.sh — el Startup Command del panel
+- Descomprime el paquete **solo la primera vez** (nunca sobre una instalación
+  ya hecha, para no pisar datos)
+- Delega en `despliegue/inicio.sh`
+- Si algo falla, deja SkateDS intacto y lo cuenta en `logs/soundds.log`
+
+### 6. comprobar.sh / STATUS-CHECK.sh
+Scripts de verificación:
+- Muestran procesos activos
+- Verifican puertos abiertos
+- Comprueban salud de servicios
 
 ---
 
 ## Acciones manuales requeridas
 
-### 1. Configuración DNS (DuckDNS)
+### 1. Configuración DNS (DuckDNS) — YA ESTÁ HECHA
 - **Dominio:** `soundds.duckdns.org`
 - **IP:** `88.151.197.44`
-- **Tiempo de propagación:** 0-60 minutos
+- **Estado:** resuelve correctamente (verificado el 16/11/2026). Nada que hacer.
 
 ### 2. Configuración Proxy Manager
 - **Dominio:** `soundds.duckdns.org`
@@ -137,12 +156,25 @@ SOUNDDS_PUERTO=
 
 ### 4. Comando de arranque (OuiHeberg Panel)
 ```
-bash /home/container/soundds/despliegue/inicio.sh
+bash /home/container/soundds-lanzar.sh
 ```
+(`soundds-lanzar.sh` abre el paquete y llama a `despliegue/inicio.sh`, que es
+quien arranca los dos servicios.)
 
 ### 5. Reinicio de contenedor
 - Ejecutar mediante panel de OuiHeberg
 - Esperar 1-2 minutos para completar
+- **Guardar la clave de administrador** que se imprime una sola vez en la consola
+
+### 6. Orden recomendado
+
+1. Subir el paquete por SFTP
+2. Cambiar el Startup Command y **reiniciar** → SoundDS escucha en el 8210
+3. Comprobar la salud dentro del contenedor
+4. **Entonces** crear el host de Proxy Manager y pedir el certificado
+
+> Crear el host antes de que SoundDS escuche puede hacer fallar la validación
+> de Let's Encrypt.
 
 ---
 
@@ -150,7 +182,7 @@ bash /home/container/soundds/despliegue/inicio.sh
 
 ### Pruebas mínimas requeridas
 1. Acceso HTTPS a SoundDS
-2. Login con credenciales admin
+2. Login con admin y la clave del primer arranque (no es la de casa)
 3. Búsqueda y reproducción de una canción
 4. Creación de una lista privada
 5. Verificación de que SkateDS sigue funcionando

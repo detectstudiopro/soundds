@@ -1,159 +1,121 @@
 # SoundDS — Próximos pasos para el despliegue (Etapa 2)
 
-**Fecha:** 16/11/2026  
-**Estado:** Preparado para ejecutar despliegue  
-**Versión:** 0.21.1
+**Fecha:** 16/11/2026
+**Estado:** paquete probado y verificado; falta solo lo que requiere el panel
+**Versión:** 0.21.1 (commit 3890cb1)
 
 ---
 
 ## Resumen ejecutivo
 
-La preparación técnica para el despliegue de SoundDS en OuiHeberg está **completada**. Todos los recursos, scripts y documentación necesarios están listos. El despliegue real requiere solo:
+Todo lo que se podía preparar y **verificar de verdad**, está hecho: el paquete
+de 21 MB está construido y **arranca solo** desde una carpeta vacía; el
+arranque de producción está **simulado entero** (extracción, no duplicar
+SkateDS, recuperación en 7 s, no volver a extraer).
 
-1. **Credenciales SSH** al contenedor
-2. **Configuración manual** de DNS y Proxy Manager
-3. **Reinicio del contenedor**
-
----
-
-## Acciones inmediatas requeridas
-
-### 1. Proporcionar acceso SSH (necesario ahora)
-- **Qué se necesita:**
-  - Host/IP del servidor (ej: `ssh-panel.ouiheberg.com`)
-  - Usuario de SSH
-  - Contraseña o clave privada (si usas clave, proporciona el contenido del archivo `.pem`)
-- **Cómo enviarlo:** Envía estos datos de forma segura al agente
-- **Tiempo estimado:** 2 minutos
-
-### 2. Configuración manual (tú)
-- **DuckDNS:** Configurar `soundds.duckdns.org` → `88.151.197.44`
-- **Proxy Manager:** Nuevo host para `soundds.duckdns.org` con SSL
-- **Variables de entorno:** `SOUNDDS_HOST=0.0.0.0`, `SOUNDDS_PUERTO=`
-- **Comando de arranque:** `bash /home/container/soundds/despliegue/inicio.sh`
-- **Tiempo estimado:** 15 minutos
-
-### 3. Reinicio y verificación (tú)
-- **Reiniciar contenedor** mediante panel de OuiHeberg
-- **Probar acceso** HTTPS a SoundDS
-- **Verificar** que SkateDS sigue funcionando
-- **Tiempo estimado:** 10 minutos
+Lo que queda **no lo puedo hacer con SFTP**, porque SFTP solo deja ficheros:
+no ejecuta ni descomprime. Son tres cosas, y las tres las haces tú en el panel.
 
 ---
 
-## Flujo de trabajo esperado
+## Estado real de cada pieza (comprobado, no supuesto)
 
-1. **Tú proporcionas** las credenciales SSH
-2. **Agente ejecuta** `DEPLOYMENT-SCRIPT.sh` (5-10 minutos)
-3. **Tú configuras** DNS y Proxy Manager (15 minutos)
-4. **Tú reinicias** el contenedor (2 minutos)
-5. **Ambos verifican** el despliegue (10 minutos)
-6. **Total:** ~30-40 minutos
-
----
-
-## Scripts disponibles para el agente
-
-Una recibidas las credenciales, el agente ejecutará:
-
-### DEPLOYMENT-SCRIPT.sh
-- Verifica acceso al contenedor
-- Comprueba puerto 8210 (o elige alternativo)
-- Transfiere archivos a `/home/container/soundds/`
-- Configura variables de entorno
-- Cambia comando de arranque
-- Realiza verificaciones básicas
-
-### ROLLBACK-SCRIPT.sh
-- Detiene SoundDS
-- Restaura arranque original
-- Elimina configuración
-- Verifica SkateDS
-
-### DIAGNOSTIC-CHECK.sh y STATUS-CHECK.sh
-- Verifican estado del despliegue
-- Detectan problemas comunes
-- Proporcionan información para solución
+| Pieza | Estado |
+|---|---|
+| Paquete `soundds-paquete.tar.gz` (21 MB, 1.103 ficheros) | ✅ construido y **arrancado** desde carpeta vacía → `0.21.1`, `datos/` creado solo |
+| `soundds-lanzar.sh` (arranca y extrae) | ✅ probado en simulación completa de producción |
+| No duplicar SkateDS si ya responde en 8206 | ✅ probado (en este Mac hay un SkateDS real en el 8206 y no se duplicó) |
+| Recuperación de SoundDS tras `kill -9` | ✅ **7 s**, SkateDS 200 en todo momento |
+| DNS `soundds.duckdns.org` → `88.151.197.44` | ✅ **ya resuelve** (este paso ya estaba hecho) |
+| Puerto SFTP 2022 | ✅ abierto |
+| `https://skateds.duckdns.org` | ✅ HTTP 200 (proxy compartido vivo) |
+| **Host de Proxy Manager para SoundDS** | ❌ **no existe**: `https://soundds.duckdns.org` da error TLS y en HTTP llano 404 |
+| **Startup Command del contenedor** | ❌ sin cambiar (sigue siendo el de SkateDS) |
+| SoundDS en producción | ❌ no arrancado (ni un fichero subido todavía) |
 
 ---
 
-## Documentación para ti
+## Lo que queda, por quién
 
-### Acciones manuales
-- `USER-ACTIONS.md` - Detalla cada paso que necesitas realizar
-- `VERIFICATION-CHECKLIST.md` - Lista para verificar cada función
+### 1. Yo — subir el paquete por SFTP (necesito acceso)
 
-### Guías completas
-- `PRODUCTION-DEPLOYMENT-GUIDE.md` - Guía completa del despliegue
-- `DEPLOYMENT.md` - Documentación oficial del despliegue en producción
+```
+bash despliegue/subir-por-sftp.sh --dry-run     # ver exactamente qué haría
+SOUNDDS_SFTP_CLAVE='...' bash despliegue/subir-por-sftp.sh
+```
 
-### Referencia rápida
-- `DEPLOYMENT-SUMMARY.md` - Resumen de todo el despliegue
-- `README.md` - Resumen del paquete de despliegue
+Sube dos ficheros, verifica tamaños y deja una copia anterior en
+`backups_soundds/`. **No toca SkateDS.**
 
----
+> La contraseña de OuiPanel no me la has pasado. Si prefieres no dármela, la
+> alternativa es que autorices una clave pública tuya en el servidor (un
+> comando que ejecutas tú en tu terminal) y a partir de ahí conecto sin
+> contraseña nunca más. Cualquiera de las dos vale.
 
-## Qué esperar después del despliegue
+### 2. Tú — configurar el arranque (2 minutos)
 
-### Inmediatamente después del reinicio
-- SoundDS debería estar accesible en `http://<puerto>` (local)
-- SkateDS debería seguir funcionando en `http://127.0.0.1:8206`
-- Los logs deberían mostrar ambos servicios activos
+Panel → contenedor `a721612f` → **Startup**:
 
-### Después de configurar HTTPS
-- SoundDS accesible en `https://soundds.duckdns.org`
-- Certificado válido (icono de candado en navegador)
-- Todas las funciones deberían trabajar sobre HTTPS
+- Variables: `SOUNDDS_HOST=0.0.0.0` · `SOUNDDS_PUERTO=` (vacío → 8210)
+- **Startup Command**, cambiar de:
+  `/usr/local/bin/python /home/container/app.py`
+  a:
+  `bash /home/container/soundds-lanzar.sh`
+- **Reiniciar** el contenedor y **guardar la clave de administrador** que
+  saldrá una sola vez en la consola.
 
-### Pruebas recomendadas
-1. Login con admin y la clave generada en el primer arranque (está en el log
-   del contenedor; no es la de casa)
-2. Búsqueda y reproducción de una canción
-3. Creación de una lista privada
-4. Verificación de persistencia tras reinicio
-5. Prueba de caída y recuperación (matar proceso de SoundDS)
+### 3. Tú — crear el host en Proxy Manager (5 minutos)
 
----
+Nueva conexión:
 
-## Posibles problemas y soluciones
+| Campo | Valor |
+|---|---|
+| Domain Names | `soundds.duckdns.org` |
+| Scheme | `http` |
+| Forward Hostname / IP | `127.0.0.1` |
+| Forward Port | `8210` (o el que acabe usando SoundDS) |
+| SSL Certificate | Request a new SSL Certificate (Let's Encrypt) |
+| Force SSL | activado |
+| WebSockets Support | activado |
 
-### Problema común: Puerto ocupado
-- **Solución:** El script `elegir-puerto.sh` automáticamente probará alternativas
-- **Verificación:** `ss -ltn | grep 8210` o puerto elegido
+**No tocar** `skateds.duckdns.org` ni su configuración.
 
-### Problema común: HTTPS no funciona
-- **Solución:** Verificar configuración de Proxy Manager y esperar a Let's Encrypt
-- **Verificación:** `curl -k -s https://soundds.duckdns.org/api/salud`
+### 4. Los dos — verificar
 
-### Problema grave: SkateDS no funciona
-- **Solución:** Ejecutar `ROLLBACK-SCRIPT.sh` inmediatamente
-- **Verificación:** `curl -s http://127.0.0.1:8206/`
-
----
-
-## Soporte durante el despliegue
-
-Si encuentras problemas:
-1. Consulta la documentación adjunta
-2. Ejecuta scripts de diagnóstico disponibles
-3. Comunica el problema específico con detalles
-
-El agente estará disponible para:
-- Ejecutar scripts de despliegue
-- Realizar verificaciones técnicas
-- Ayudar con solución de problemas
-- Documentar resultados
+- `curl -s https://soundds.duckdns.org/api/salud` → `{"ok":true,"version":"0.21.1","bd":"ok"}`
+- `https://skateds.duckdns.org` sigue a HTTP 200.
+- Entrar con `admin` y la clave del primer arranque; cambiarla; probar buscar,
+  reproducir y crear una lista.
 
 ---
 
-## Conclusión
+## Por qué el orden importa
 
-**¡SoundDS está listo para desplegarse!** 🚀
+El Proxy Manager apunta al puerto **8210**. Si se crea el host **antes** de que
+SoundDS escuche ahí, Let's Encrypt puede fallar al validar. Orden seguro:
 
-Con las credenciales SSH, el agente ejecutará todo el despliegue técnico. Tu participación se limita a las configuraciones manuales de DNS y Proxy Manager, y al reinicio final.
-
-Una vez desplegado, SoundDS v0.21.1 estará operativo en OuiHeberg, listo para uso y continuará evolucionando con las mejoras pendientes.
+1. subir paquete → 2. cambiar arranque y reiniciar (SoundDS escucha) →
+3. comprobar `http://127.0.0.1:8210/api/salud` dentro del contenedor →
+4. crear el host y el certificado.
 
 ---
 
-**Próximo paso:** Proporcionar credenciales SSH al agente para iniciar el despliegue.
+## Si algo se tuerce
+
+| Síntoma | Qué hacer |
+|---|---|
+| SkateDS no responde | Dejar el Startup Command como estaba y reiniciar. Nada de SoundDS vive dentro de SkateDS |
+| SoundDS no arranca | Revisar `/home/container/logs/soundds.log`; comprobar que el puerto no esté ocupado |
+| Puerto ocupado | `SOUNDDS_PUERTO=8215` (o ejecutar `elegir-puerto.sh`) y cambiar el Forward Port del proxy |
+| HTTPS con error de certificado | Esperar a Let's Encrypt; si persiste, revisar que el DNS resuelva a `88.151.197.44` |
+| Perdí la clave de admin | PRODUCTION-DEPLOYMENT-GUIDE.md § «Clave de administrador perdida» |
+
+---
+
+## Después del despliegue
+
+Con SoundDS en producción, el trabajo continúa en local (Etapa 3): rediseño
+visual completo y las funciones pendientes (color dinámico, muestra de 10 s,
+velocidad/tono, fichas de artista/álbum, cola multidispositivo, listas
+inteligentes, radio, Last.fm, MusicBrainz, importar de Spotify/YT Music/Apple
+Music, audio con pantalla bloqueada y AirPlay).

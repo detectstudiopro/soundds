@@ -103,28 +103,50 @@ curl -k -s https://soundds.duckdns.org/api/salud
 ## Procedimiento de despliegue
 
 ### Paso 1: Preparación
-1. Configurar DuckDNS para `soundds.duckdns.org`
-2. Proporcionar acceso SSH al contenedor
-3. Realizar backup de configuración actual
+1. ~~Configurar DuckDNS~~ → **ya está**: `soundds.duckdns.org` resuelve a
+   `88.151.197.44` (comprobado el 16/11/2026).
+2. Acceso al contenedor: **solo SFTP** (`gm08-dc04.ouiheberg.com:2022`,
+   usuario `f5suqrs7.a721612f`). SFTP deja ficheros: no ejecuta ni descomprime.
+3. Backup local de los datos de SoundDS: `~/backups_soundds/datos_unica_20261116`.
 
-### Paso 2: Transferencia
+### Paso 2: Transferencia (por SFTP, dos ficheros)
+
 ```bash
-# Copiar archivos al contenedor
-scp -r /ruta/local/soundds/* usuario@host:/home/container/soundds/
-
-# Excluir datos si existen localmente
-ssh usuario@host "rm -rf /home/container/soundds/datos"
+bash despliegue/subir-por-sftp.sh --dry-run   # ver qué haría, sin subir nada
+bash despliegue/subir-por-sftp.sh             # subir
 ```
 
-### Paso 3: Configuración
-1. Establecer variables de entorno en panel OuiHeberg
-2. Cambiar comando de arranque a `bash /home/container/soundds/despliegue/inicio.sh`
-3. Configurar Proxy Manager para nuevo dominio
+Sube, y nada más:
+
+| Fichero local | Destino |
+|---|---|
+| `soundds-paquete.tar.gz` (21 MB, 1.103 ficheros, sin `datos/` ni `.git`) | `/home/container/soundds-paquete.tar.gz` |
+| `despliegue/lanzar.sh` | `/home/container/soundds-lanzar.sh` |
+
+Deja una copia anterior en `backups_soundds/` y verifica el tamaño subido.
+**No lee, no mueve y no para SkateDS.**
+
+> El paquete se genera con:
+> `tar -czf soundds-paquete.tar.gz -T lista.txt` (lista sin `.git`, `datos/`,
+> `__pycache__`, `.DS_Store`). Está **probado arrancando** desde una carpeta
+> vacía: crea su `datos/` y responde `{"ok":true,"version":"0.21.1","bd":"ok"}`.
+
+### Paso 3: Configuración (panel de OuiHeberg → Startup)
+1. Variables: `SOUNDDS_HOST=0.0.0.0` · `SOUNDDS_PUERTO=` (vacío → 8210).
+2. Startup Command, de `/usr/local/bin/python /home/container/app.py` a
+   `bash /home/container/soundds-lanzar.sh`.
+   Ese script descomprime el paquete (solo la primera vez) y delega en
+   `despliegue/inicio.sh`, que arranca SkateDS igual que ahora y SoundDS además.
+3. Proxy Manager: host nuevo para `soundds.duckdns.org` → `http://127.0.0.1:8210`
+   con Let's Encrypt, Force SSL y Websockets activados. **No tocar**
+   `skateds.duckdns.org`.
 
 ### Paso 4: Reinicio y verificación
-1. Reiniciar contenedor
-2. Verificar salud de ambos servicios
-3. Realizar pruebas funcionales
+1. Reiniciar contenedor.
+2. **Guardar la clave de administrador** que se imprime una sola vez en la
+   consola (producción arranca con `datos/` nuevo: no es la de casa).
+3. Verificar salud de ambos servicios y realizar pruebas funcionales.
+4. Comprobar que `https://skateds.duckdns.org` sigue respondiendo 200.
 
 ---
 
