@@ -168,17 +168,56 @@ if [ "$RC" != "0" ] && [ -z "$CLAVE" ]; then
   exit 1
 fi
 
+# --- comprobación explícita de la autenticación ---
+if grep -qi "permission denied\|authentication fail\|no supported authentication" "$SALIDA"; then
+  echo
+  no "El servidor rechazó la contraseña (Permission denied)."
+  echo "     Nada se ha subido. Comprueba que la contraseña es la de OuiPanel"
+  echo "     y que no ha caducado."
+  rm -f "$LOTE" "$SALIDA"
+  exit 1
+fi
+
 # --- verificación: comparar el tamaño que dice el servidor con el local ---
-grep -E "soundds-(paquete\.tar\.gz|lanzar\.sh)$" "$SALIDA" | sed 's/^/  /'
-TAM_REMOTO=$(grep -oE "soundds-paquete\.tar\.gz$" "$SALIDA" >/dev/null 2>&1; awk '/soundds-paquete.tar.gz$/ {print $5; exit}' "$SALIDA")
 echo
-if [ -n "${TAM_REMOTO:-}" ] && [ "$TAM_REMOTO" = "$TAM_LOCAL" ]; then
-  ok "verificado: el servidor tiene el paquete con el mismo tamaño ($TAM_LOCAL bytes)"
+b "Lo que dice el servidor de los dos ficheros:"
+# Se quita cualquier línea que pueda contener la contraseña tecleada.
+grep -iv "password" "$SALIDA" | sed 's/^/  /'
+
+b "Verificación de tamaños:"
+TAM_LANZ=$(stat -f%z "$LANZAR_LOCAL" 2>/dev/null || stat -c%s "$LANZAR_LOCAL")
+falla=0
+for f in "soundds-paquete.tar.gz:$TAM_LOCAL" "soundds-lanzar.sh:$TAM_LANZ"; do
+  NOM="${f%%:*}"; ESP="${f##*:}"
+  # El tamaño es el número que va justo antes de la fecha (Jan..Dec). Si el
+  # servidor no imprime fecha, se cae al campo 5, que es donde lo pone ls -l.
+  REM=$(awk -v n="$NOM" '$0 ~ n"$" {
+        for (i = 2; i < NF; i++)
+          if ($i ~ /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/) {
+            print $(i-1); exit
+          }
+        print $5
+      }' "$SALIDA" | head -1)
+  if [ -n "$REM" ] && [ "$REM" = "$ESP" ]; then
+    ok "$NOM → $REM bytes, coincide con el local"
+  elif [ -z "$REM" ]; then
+    no "$NOM → no aparece en la respuesta del servidor: no se subió"
+    falla=1
+  else
+    no "$NOM → el servidor tiene $REM bytes y el local $ESP: NO coincide"
+    falla=1
+  fi
+done
+
+echo
+if [ "$falla" = "0" ]; then
+  ok "transferencia verificada: los dos ficheros están en el servidor y enteros"
 else
-  av "no pude confirmar el tamaño remoto (local=$TAM_LOCAL, remoto=${TAM_REMOTO:-?})"
+  no "la transferencia NO está verificada: hay que repetirla"
 fi
 
 rm -f "$LOTE" "$SALIDA"
+[ "$falla" = "0" ] || exit 1
 echo
 b "Subida terminada. SkateDS no se ha tocado."
 cat <<'NOTA'
