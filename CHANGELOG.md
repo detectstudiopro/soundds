@@ -17,6 +17,24 @@
 - **Pruebas**: 65/65.
 - **No se ha tocado producción de nada.** El despliegue espera autorización.
 
+## 0.21.1 — preparación final para despliegue (Etapa 2 completada)
+
+- **Scripts automatizados** de despliegue (`DEPLOYMENT-SCRIPT.sh`) y rollback
+  (`ROLLBACK-SCRIPT.sh`) con soporte para dry-run.
+- **Documentación completa** para el despliegue:
+  - `despliegue/USER-ACTIONS.md`: Acciones manuales requeridas.
+  - `despliegue/VERIFICATION-CHECKLIST.md`: Checklist de verificación.
+  - `despliegue/PRODUCTION-DEPLOYMENT-GUIDE.md`: Guía completa del despliegue.
+  - `docs/DEPLOYMENT.md`: Documentación oficial del despliegue en producción.
+- **Mejoras en el lanzador**:
+  - Detecta si SkateDS ya está activo y no lo duplica.
+  - Supervisa servicios independientemente (un fallo no afecta al otro).
+  - Maneja puertos ocupados sin arrancar a medias.
+- **Pruebas de convivencia** locales exitosas:
+  - SoundDS se reinicia automáticamente tras caída (< 10 s).
+  - SkateDS permanece operativo SoundDS se detiene.
+- **Listo para despliegue** en OuiHeberg con todos los recursos documentados.
+
 ## 0.20.3 — «Añadir a lista» y arreglos de raíz
 
 ## 0.18.0 — Tu música, cola editable y ranking externo (misiones 5, 6 y 7)

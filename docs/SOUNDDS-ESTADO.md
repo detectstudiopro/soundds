@@ -1,6 +1,6 @@
 # SoundDS — documento principal de estado
 
-## MAPA DE ESTADO (16/11/2026)
+## MAPA DE ESTADO (16/11/2026) — versión **0.21.0**
 
 Estados usados: **Pendiente · En investigación · En desarrollo · Implementado ·
 Validado localmente · Validado físicamente · Validado en producción**

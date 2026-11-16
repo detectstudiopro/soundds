@@ -1,0 +1,255 @@
+# SoundDS — Documentación del despliegue en producción
+
+**Versión:** 0.21.0  
+**Fecha:** 16/11/2026  
+**Estado:** Preparado para despliegue  
+**Instancia:** OuiHeberg (a721612f) compartida con SkateDS
+
+---
+
+## Resumen
+
+Este documento detalla el despliegue de SoundDS v0.21.0 en la instancia OuiHeberg. SoundDS se ejecuta como aplicación independiente junto a SkateDS, compartiendo recursos pero con procesos, puertos, datos y configuración completamente separados.
+
+- **Dominio:** `https://soundds.duckdns.org`
+- **Puerto interno:** 8210 (o alternativo)
+- **Directorio:** `/home/container/soundds/`
+- **Arranque:** Supervisado por script `inicio.sh`
+
+---
+
+## Arquitectura de despliegue
+
+### Componentes
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     Instancia OuiHeberg                    │
+│  ┌─────────────────────┐    ┌─────────────────────────┐   │
+│  │      SkateDS        │    │        SoundDS         │   │
+│  │                     │    │                         │   │
+│  │ - Proceso: Python   │    │ - Proceso: Python       │   │
+│  │ - Puerto: 8206     │    │ - Puerto: 8210          │   │
+│  │ - Datos: /app/      │    │ - Datos: /soundds/datos/│   │
+│  │ - Dominio: skateds  │    │ - Dominio: soundds      │   │
+│  │                     │    │                         │   │
+│  └─────────────────────┘    └─────────────────────────┘   │
+│           │                           │                    │
+│           │                           │                    │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │              Proxy Manager (OuiPanel)                   │   │
+│  │ - skateds.duckdns.org → 127.0.0.1:8206                 │   │
+│  │ - soundds.duckdns.org → 127.0.0.1:8210                 │   │
+│  └─────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Convivencia
+- **Procesos independientes:** Un fallo de SoundDS no afecta a SkateDS
+- **Recursos compartidos:** RAM y CPU compartidos (4 vCPU, 5 GiB RAM)
+- **Datos separados:** Bases de datos y usuarios independientes
+- **Logs separados:** `/home/container/logs/skateds.log` y `/home/container/logs/soundds.log`
+
+---
+
+## Despliegue técnico
+
+### Requisitos del servidor
+- **Python 3.13:** Disponible en imagen `ghcr.io/parkervcp/yolks:python_3.13`
+- **Dependencias:** Ninguna externa (todo en biblioteca estándar)
+- **yt-dlp:** Empaquetado en `motor/yt_dlp/` (15 MB, licencia Unlicense)
+- **Almacenamiento:** Datos en `/home/container/soundds/datos/`
+
+### Arranque y supervisión
+```bash
+# Script de arranque
+bash /home/container/soundds/despliegue/inicio.sh
+
+# Variables de entorno
+SOUNDDS_HOST=0.0.0.0
+SOUNDDS_PUERTO=          # vacío para usar puerto.txt o 8210
+```
+
+### Características técnicas
+- **Escucha en 0.0.0.0:** Permite acceso desde proxy
+- **SIGTERM:** Cierre ordenado al recibir señal de Pterodactyl
+- **Supervisión automática:** Recuperación tras caídas
+- **Endpoint de salud:** `/api/salud` para monitorización
+
+---
+
+## Configuración de dominio y HTTPS
+
+### DNS (DuckDNS)
+- **Dominio:** `soundds.duckdns.org`
+- **IP:** `88.151.197.44` (proxy compartido de OuiHeberg)
+- **Propagación:** 0-60 minutos
+
+### Proxy Manager (OuiPanel)
+- **Configuración:**
+  - Dominio: `soundds.duckdns.org`
+  - Backend: `http://127.0.0.1:<puerto>`
+  - SSL: Let's Encrypt
+  - Force SSL: Activado
+  - WebSockets: Activado
+
+### Verificación HTTPS
+```bash
+curl -k -s https://soundds.duckdns.org/api/salud
+# Esperado: {"ok":true,"version":"0.21.0","bd":"ok"}
+```
+
+---
+
+## Procedimiento de despliegue
+
+### Paso 1: Preparación
+1. Configurar DuckDNS para `soundds.duckdns.org`
+2. Proporcionar acceso SSH al contenedor
+3. Realizar backup de configuración actual
+
+### Paso 2: Transferencia
+```bash
+# Copiar archivos al contenedor
+scp -r /ruta/local/soundds/* usuario@host:/home/container/soundds/
+
+# Excluir datos si existen localmente
+ssh usuario@host "rm -rf /home/container/soundds/datos"
+```
+
+### Paso 3: Configuración
+1. Establecer variables de entorno en panel OuiHeberg
+2. Cambiar comando de arranque a `bash /home/container/soundds/despliegue/inicio.sh`
+3. Configurar Proxy Manager para nuevo dominio
+
+### Paso 4: Reinicio y verificación
+1. Reiniciar contenedor
+2. Verificar salud de ambos servicios
+3. Realizar pruebas funcionales
+
+---
+
+## Verificación funcional
+
+### Pruebas mínimas
+- [ ] Acceso HTTPS a SoundDS
+- [ ] Login con admin (`admin / XqjPVnI9fj8vQ`)
+- [ ] Búsqueda y reproducción de canciones
+- [ ] Creación de listas privadas
+- [ ] SkateDS sigue funcionando
+
+### Pruebas completas
+- [ ] Todas las funciones descritas en VERIFICATION-CHECKLIST.md
+- [ ] Persistencia tras reinicio
+- [ ] Recuperación tras caídas
+- [ ] Múltiples usuarios simultáneos
+
+---
+
+## Monitoreo y mantenimiento
+
+### Endpoints de salud
+```bash
+# SoundDS
+curl -s https://soundds.duckdns.org/api/salud
+
+# SkateDS (ejemplo, ruta puede variar)
+curl -s https://skateds.duckdns.org/api/estado
+```
+
+### Logs
+```bash
+# SoundDS
+tail -f /home/container/logs/soundds.log
+
+# SkateDS
+tail -f /home/container/logs/skateds.log
+```
+
+### Recursos
+```bash
+# Procesos activos
+ps aux | grep python
+
+# Puertos abiertos
+ss -ltn | grep -E "8206|8210"
+
+# Uso de RAM
+free -h
+```
+
+---
+
+## Recuperación y rollback
+
+### Script de rollback
+```bash
+# Ejecutar en el contenedor
+bash /home/container/soundds/despliegue/rollback.sh
+```
+
+### Pasos manuales de rollback
+1. Detener SoundDS: `kill -9 $(cat /home/container/soundds/soundds.pid)`
+2. Restaurar arranque original: `/usr/local/bin/python /home/container/app.py`
+3. Reiniciar contenedor
+4. Verificar SkateDS
+
+### Copias de seguridad
+- **Configuración:** `/home/container/backups_soundds/`
+- **Datos de SoundDS:** `/home/container/soundds/datos/` (opcionalmente respaldado)
+
+---
+
+## Estado actual del proyecto
+
+### Versión 0.21.0
+- **Funcionalidades implementadas:**
+  - Autenticación y roles con aislamiento por usuario
+  - Búsqueda y reproducción streaming
+  - Biblioteca y listas privadas/familiares
+  - Importación de listas (Deezer, M3U, texto)
+  - Historial y estadísticas
+  - Sistema de novedades
+  - Carrusel en página de inicio
+  - Reproducción con carátula, ecualizador y karaoke
+
+- **Pruebas:** 65/65 superadas localmente
+
+### Pendientes
+- Rediseño visual completo
+- Color dinámico
+- Muestras de 10 segundos
+- Control de velocidad y tono
+- Fichas de artista y álbum
+- Cola multidispositivo
+- Listas inteligentes
+- Radio por internet
+- Integración Last.fm
+- Importación desde Spotify/YouTube Music/Apple Music
+- Audio con pantalla bloqueada
+- AirPlay
+
+---
+
+## Documentación relacionada
+
+- [despliegue/ETAPA2-DESPLEGUE.md](../despliegue/ETAPA2-DESPLEGUE.md) - Registro del despliegue
+- [despliegue/USER-ACTIONS.md](../despliegue/USER-ACTIONS.md) - Acciones manuales requeridas
+- [despliegue/VERIFICATION-CHECKLIST.md](../despliegue/VERIFICATION-CHECKLIST.md) - Lista de verificación
+- [despliegue/PRODUCTION-DEPLOYMENT-GUIDE.md](../despliegue/PRODUCTION-DEPLOYMENT-GUIDE.md) - Guía completa
+- [CHANGELOG.md](../CHANGELOG.md) - Registro de cambios
+- [INVESTIGACION.md](../INVESTIGACION.md) - Investigación de funciones
+
+---
+
+## Soporte
+
+Para problemas durante o después del despliegue:
+1. Revisar logs de ambos servicios
+2. Consultar checklist de verificación
+3. Ejecutar scripts de diagnóstico
+4. Contactar con el equipo de desarrollo con detalles específicos del error
+
+---
+
+**Última actualización:** 16/11/2026  
+**Próximos pasos:** Continuar con desarrollo de funciones pendientes (Etapa 3)
