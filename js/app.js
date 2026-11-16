@@ -97,7 +97,7 @@ function entrar() {
   viendoDescargas = false;
   $('btn-admin').hidden = usuario.rol !== 'admin';
   $('perfil-nombre').textContent = usuario.usuario;
-  $('perfil-rol').textContent = usuario.rol === 'admin' ? 'Administrador' : 'Familiar (PRO)';
+  $('perfil-rol').textContent = usuario.rol === 'admin' ? t('perfil.rolAdmin') : t('perfil.rolFamiliar');
   /* El número de versión viene del servidor (version.txt): así no pueden
    * discrepar lo que ve el usuario y lo que responde la API. */
   const v = usuario.version || '';
@@ -870,7 +870,7 @@ const player = new SoundDSPlayer(audio, {
   seekStep: 10,
   onStateChange: () => actualizarBotonPlay(),
   onTrackEnded: () => siguienteAutomatico(),
-  onError: (e) => aviso('Error de audio: ' + (e && e.message || e), true)
+  onError: (e) => aviso(t('err.audio') + (e && e.message || e), true)
 });
 
 function reproducir(i, opciones) {
@@ -1283,7 +1283,7 @@ $('form-registro').onsubmit = async (ev) => {
       usuario: $('reg-usuario').value, correo: $('reg-correo').value, clave: $('reg-clave').value
     });
     if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
-    aviso('Cuenta creada. Ya puedes entrar.');
+    aviso(t('reg.cuentaCreada'));
     $('registro').hidden = true; $('acceso').hidden = false;
   } catch (e) { err.textContent = t('err.red'); err.hidden = false; }
 };
@@ -1458,11 +1458,11 @@ async function cargarAdmin() {
   $('admin-usuarios').innerHTML = (u.usuarios || []).map(x => `<tr>
     <td>${esc(x.usuario)}</td>
     <td>${esc(x.email || '—')}</td>
-    <td>${esc(x.rol)}</td>
-    <td><span class="etiqueta ${x.estado === 'activo' ? 'activo' : 'bloqueado'}">${esc(x.estado)}</span></td>
+    <td>${esc(x.rol === 'admin' ? t('admin.rolAdmin') : t('admin.rolFamiliar'))}</td>
+    <td><span class="etiqueta ${x.estado === 'activo' ? 'activo' : 'bloqueado'}">${esc(x.estado === 'activo' ? t('admin.estadoActivo') : t('admin.estadoBloqueado'))}</span></td>
     <td class="admin-acciones">
       ${soyYo(x) ? '' :
-        `<button class="mini" data-bloq="${esc(x.usuario)}">${x.estado === 'activo' ? 'Bloquear' : 'Activar'}</button>`}
+        `<button class="mini" data-bloq="${esc(x.usuario)}">${x.estado === 'activo' ? t('admin.bloquear') : t('admin.activar')}</button>`}
       ${soyYo(x) ? '' :
         `<button class="mini" data-editar="${esc(x.usuario)}" data-correo="${esc(x.email || '')}" data-rol="${esc(x.rol)}" title="${t('admin.editar')}" aria-label="${t('admin.editar')}">✎</button>`}
       ${soyYo(x) ? '' :
@@ -1483,7 +1483,7 @@ async function cargarAdmin() {
     b.onclick = async () => {
       const correo = window.prompt(t('admin.correoUsuario'), b.dataset.correo || '');
       if (correo === null) return;
-      const rol = window.prompt(t('admin.rolUsuario') + ' (admin / familiar)', b.dataset.rol || 'familiar');
+      const rol = window.prompt(t('admin.rolUsuario') + ' (' + t('admin.rolAdmin') + ' / ' + t('admin.rolFamiliar') + ')', b.dataset.rol || 'familiar');
       if (!rol) return;
       const r = await api('/api/admin/usuario-editar',
         { usuario: b.dataset.editar, email: correo.trim(), rol: rol.trim() })
@@ -1520,7 +1520,7 @@ async function cargarAdmin() {
     $('smtp-host').value = c.host || '';
     $('smtp-puerto').value = c.puerto || 587;
     $('smtp-usuario').value = c.usuario || '';
-    $('smtp-estado').textContent = c.host ? 'SMTP configurado.' : 'SMTP sin configurar.';
+    $('smtp-estado').textContent = c.host ? t('admin.smtpConfigurado') : t('admin.smtpSinConfigurar');
   }
   const cfg = await api('/api/admin/config').catch(() => ({}));
   if (cfg.cfg) $('admin-letras').checked = !!cfg.cfg.letras_internet;
@@ -1577,10 +1577,20 @@ $('admin-letras').onchange = async (ev) => {
 $('form-nuevo-usuario').onsubmit = async (ev) => {
   ev.preventDefault();
   const r = await api('/api/admin/crear-usuario', {
-    usuario: $('nu-usuario').value, email: $('nu-correo').value, rol: $('nu-rol').value
+    usuario: $('nu-usuario').value, email: $('nu-correo').value,
+    rol: $('nu-rol').value, clave: $('nu-clave').value
   }).catch(() => ({ ok: false }));
-  aviso(r.ok ? 'Usuario creado. Se le enviará su clave por correo si hay SMTP.' : (r.error || 'No se pudo crear.'));
-  if (r.ok) { $('nu-usuario').value = $('nu-correo').value = ''; await cargarAdmin(); }
+  if (r.ok) {
+    aviso(r.clave_puesta
+      ? t('admin.usuarioCreadoClave')
+      : t('admin.usuarioCreado'));
+  } else {
+    aviso(r.error || t('admin.usuarioNoCreado'), true);
+  }
+  if (r.ok) {
+    $('nu-usuario').value = $('nu-correo').value = $('nu-clave').value = '';
+    await cargarAdmin();
+  }
 };
 
 $('form-smtp').onsubmit = async (ev) => {
@@ -1601,7 +1611,7 @@ $('admin-resembrar').onclick = async () => {
 
 $('admin-probar-correo').onclick = async () => {
   const r = await api('/api/admin/probar-correo', {}).catch(() => ({ ok: false }));
-  aviso(r.ok ? 'Correo de prueba enviado.' : 'No se pudo enviar. Revisa el SMTP.', !r.ok);
+  aviso(r.ok ? t('admin.correoPruebaOk') : t('admin.correoPruebaMal'), !r.ok);
 };
 
 /* ================= VISTA DE ESCUCHA ================= */

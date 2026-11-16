@@ -1,5 +1,21 @@
 # SoundDS — registro de cambios
 
+## 0.22.1 — panel de administración: contraseña a mano y textos traducidos
+
+- **Crear usuario con contraseña a mano**: en Administración → usuarios hay un
+  campo nuevo, «Contraseña (opcional)». Si se deja vacío, el servidor genera una
+  y la muestra una sola vez (como siempre). Si se pone, se usa esa y **no se
+  devuelve en la respuesta** ni se manda por correo (ya la sabe quien la puso).
+  Mínimo 8 caracteres, validado en el servidor.
+- **Textos del panel de administración internacionalizados** (es / ca): roles de
+  la tabla (Administrador / familiar), estados (activo / bloqueado), botones
+  Bloquear/Activar, avisos de creación de usuario, estado del SMTP, correo de
+  prueba, el prompt de edición de rol, el rol del perfil, el aviso de cuenta
+  creada y el error de audio. Antes salían en español fijo.
+- El placeholder de «Novedades» también se traduce.
+- **3 pruebas nuevas** (73/73) para la clave a mano: se puede entrar con ella,
+  una clave corta se rechaza con 400 y sin clave se sigue generando.
+
 ## 0.22.0 — DESPLEGADO EN PRODUCCIÓN (OuiHeberg, 16/11/2026)
 
 - **SoundDS 0.22.0 en producción**: `https://soundds.duckdns.org` responde

@@ -1454,9 +1454,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if ruta == "/api/admin/crear-usuario":
             if self._solo_admin(u, ruta):
                 return
-            # La clave se genera en el servidor: no la elige el administrador
-            # y no viaja por la red. Se muestra una sola vez para pasarla.
-            clave0 = secrets.token_urlsafe(10)
+            # La clave puede ponerla el administrador a mano (para darle una que
+            # la persona recuerde). Si no la pone, se genera en el servidor: no
+            # la elige nadie, no viaja por la red y se muestra UNA sola vez.
+            clave_puesta = (cuerpo.get("clave") or "").strip()
+            generada = not clave_puesta
+            clave0 = secrets.token_urlsafe(10) if generada else clave_puesta
             nuevo, err = crear_usuario(cuerpo.get("usuario"), clave0,
                                        cuerpo.get("email"),
                                        cuerpo.get("rol", "familiar"))
@@ -1465,12 +1468,26 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             enviado = False
             if nuevo.get("email"):
+                # Si la clave la puso el administrador, NO se manda por correo:
+                # ya la sabe él y no debe viajar por un canal que no controla.
+                if generada:
+                    cuerpo_correo = (
+                        "Se ha creado tu cuenta de SoundDS.\n\n"
+                        "Usuario: %s\nClave:   %s\n\nCámbiala al entrar."
+                        % (nuevo["usuario"], clave0))
+                else:
+                    cuerpo_correo = (
+                        "Se ha creado tu cuenta de SoundDS.\n\n"
+                        "Usuario: %s\n\nLa contraseña te la dirá quien creó la "
+                        "cuenta. Cámbiala al entrar." % nuevo["usuario"])
                 enviado = enviar_correo(
-                    nuevo["email"], "Tu cuenta de SoundDS",
-                    "Se ha creado tu cuenta de SoundDS.\n\nUsuario: %s\nClave:   %s\n\nCámbiala al entrar."
-                    % (nuevo["usuario"], clave0))
-            self._json({"ok": True, "clave_inicial": clave0,
-                        "correo_enviado": enviado})
+                    nuevo["email"], "Tu cuenta de SoundDS", cuerpo_correo)
+            if generada:
+                self._json({"ok": True, "clave_inicial": clave0,
+                            "correo_enviado": enviado})
+            else:
+                self._json({"ok": True, "clave_puesta": True,
+                            "correo_enviado": enviado})
             return
 
         if ruta == "/api/admin/usuario-estado":

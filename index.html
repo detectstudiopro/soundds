@@ -301,7 +301,7 @@
           <p class="ayuda" data-i18n="ayuda.novDuracion">Cambiar la duración NO vuelve a mostrar avisos que alguien ya haya visto.</p>
           <label data-i18n="novedades.contenido">Contenido de la versión actual</label>
           <textarea id="nov-contenido" rows="7" spellcheck="false"
-            placeholder="Mejoras: una por línea&#10;Funciones: una por línea&#10;Correcciones: una por línea"></textarea>
+            data-i18n-ph="admin.novContenidoPh" placeholder="Mejoras: una por línea&#10;Funciones: una por línea&#10;Correcciones: una por línea"></textarea>
           <p class="ayuda" data-i18n="ayuda.novContenido">Escribe en lenguaje cotidiano. Empieza cada bloque con «Mejoras:», «Funciones:» o «Correcciones:».</p>
           <button class="primario" id="nov-guardar" data-i18n="admin.guardar">Guardar</button>
           <p class="ayuda" id="nov-estado"></p>
@@ -314,11 +314,12 @@
         <p class="ayuda" data-i18n="ayuda.usuarios">Crea cuentas, cambia su rol y bloquea a quien ya no deba entrar. La contraseña inicial la genera el servidor y se muestra una sola vez.</p>
         <form id="form-nuevo-usuario" class="admin-fila-form">
           <input type="text" id="nu-usuario" data-i18n-ph="admin.nuUsuario" data-i18n-title="ayuda.nuUsuario" placeholder="Usuario" required>
+          <input type="text" id="nu-clave" data-i18n-ph="admin.nuClave" data-i18n-title="ayuda.nuClave" placeholder="Contraseña" autocomplete="off">
           <input type="email" id="nu-correo" data-i18n-ph="admin.nuCorreo" data-i18n-title="ayuda.nuCorreo" placeholder="Correo">
-          <select id="nu-rol" data-i18n-title="ayuda.nuRol"><option value="familiar">familiar</option><option value="admin">admin</option></select>
+          <select id="nu-rol" data-i18n-title="ayuda.nuRol"><option value="familiar" data-i18n="admin.rolFamiliar">familiar</option><option value="admin" data-i18n="admin.rolAdmin">admin</option></select>
           <button class="primario" data-i18n="admin.anadir">Añadir</button>
         </form>
-        <p class="ayuda" data-i18n="ayuda.nuAyuda">El correo es opcional, pero sin él esa persona no podrá recuperar su contraseña sola.</p>
+        <p class="ayuda" data-i18n="ayuda.nuAyuda">El correo es opcional, pero sin él esa persona no podrá recuperar su contraseña sola. Si no pones contraseña, el servidor genera una y se muestra una sola vez.</p>
         <div class="tabla-scroll">
         <table class="admin-tabla"><thead><tr>
           <th data-i18n="admin.thUsuario">Usuario</th><th data-i18n="admin.thCorreo">Correo</th>

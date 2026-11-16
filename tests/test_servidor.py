@@ -351,6 +351,41 @@ class PruebasServidor(unittest.TestCase):
         estado, js = self.admin.entrar("admin", self.srv.clave_admin)
         self.assertEqual(estado, 200, "el admin se bloqueó a sí mismo")
 
+    # --------------------------- crear usuario con clave a mano
+    def test_crear_usuario_con_clave_puesta_a_mano(self):
+        nom = self.nombre() + "m"
+        estado, js = self.admin.post("/api/admin/crear-usuario",
+            {"usuario": nom, "clave": "Clave-Puesta-Por-El-Admin-7",
+             "rol": "familiar"})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js.get("ok"), js)
+        self.assertTrue(js.get("clave_puesta"), "debe decir que la clave la puso el admin")
+        self.assertNotIn("clave_inicial", js,
+                         "no debe devolver la clave que puso el administrador")
+        c = Cliente(self.puerto)
+        estado, js = c.entrar(nom, "Clave-Puesta-Por-El-Admin-7")
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["usuario"], nom)
+
+    def test_crear_usuario_con_clave_demasiado_corta(self):
+        nom = self.nombre() + "c"
+        estado, js = self.admin.post("/api/admin/crear-usuario",
+            {"usuario": nom, "clave": "corta"})
+        self.assertEqual(estado, 400, js)
+        self.assertIn("8", js.get("error", ""))
+        c = Cliente(self.puerto)
+        self.assertEqual(c.entrar(nom, "corta")[0], 401)
+
+    def test_crear_usuario_sin_clave_sigue_generando(self):
+        nom = self.nombre() + "g"
+        estado, js = self.admin.post("/api/admin/crear-usuario", {"usuario": nom})
+        self.assertEqual(estado, 200, js)
+        self.assertIn("clave_inicial", js)
+        self.assertNotIn("clave_puesta", js)
+        c = Cliente(self.puerto)
+        estado, js = c.entrar(nom, js["clave_inicial"])
+        self.assertEqual(estado, 200, js)
+
     def test_admin_rechaza_a_quien_no_lo_es(self):
         nom, c = self.usuario_nuevo()
         c.entrar(nom, "clave-inicial-1")
