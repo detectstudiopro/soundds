@@ -52,8 +52,8 @@ def puerto_libre():
 class ServidorDePrueba:
     """Servidor real en un puerto libre, con su propio directorio de datos."""
 
-    def __init__(self, env_extra=None):
-        self.datos = os.path.join(TMP, "srv-%d" % puerto_libre())
+    def __init__(self, env_extra=None, datos=None):
+        self.datos = datos or os.path.join(TMP, "srv-%d" % puerto_libre())
         os.makedirs(self.datos, exist_ok=True)
         self.puerto = puerto_libre()
         env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1",
@@ -1499,6 +1499,35 @@ class PruebasTraducciones(unittest.TestCase):
         for k in ("mejoras", "funciones", "correcciones"):
             self.assertIn("novedades." + k, es)
             self.assertIn("novedades." + k, ca)
+
+
+class PruebasSembradoUnaVez(unittest.TestCase):
+    """Las pistas de prueba se siembran UNA sola vez: quien las borra y quiere
+    empezar en blanco no debe verlas reaparecer en el siguiente arranque."""
+
+    def test_borrar_las_de_prueba_no_las_devuelve(self):
+        # servidor propio, con sus datos: no se toca el de las otras pruebas
+        srv = ServidorDePrueba()
+        try:
+            c = Cliente(srv.puerto)
+            estado, _ = c.entrar("admin", srv.clave_admin)
+            self.assertEqual(estado, 200)
+            canciones = c.get("/api/biblioteca")[1]["canciones"]
+            self.assertTrue(canciones, "debería haber las de prueba al principio")
+            for x in canciones:
+                estado, _ = c.post("/api/cancion-quitar", {"id": x["id"]})
+                self.assertEqual(estado, 200)
+            self.assertEqual(c.get("/api/biblioteca")[1]["canciones"], [])
+        finally:
+            srv.parar()
+        # arranque nuevo sobre LOS MISMOS datos: tienen que seguir vacías
+        srv2 = ServidorDePrueba(datos=srv.datos)
+        try:
+            c2 = Cliente(srv2.puerto)
+            self.assertEqual(c2.get("/api/biblioteca")[1]["canciones"], [],
+                             "las pistas de prueba volvieron a aparecer")
+        finally:
+            srv2.parar()
 
 
 if __name__ == "__main__":

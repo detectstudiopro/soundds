@@ -13,7 +13,7 @@
  *     el usuario y cuánto espacio ocupan. Cachear música a ciegas llenaría
  *     el disco del móvil sin que el usuario lo pida. */
 
-const VERSION = 'soundds-0.22.7';
+const VERSION = 'soundds-0.22.8';
 const ESQUELETO = [
   './',
   './index.html',

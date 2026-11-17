@@ -388,6 +388,14 @@ def _db_init():
 
 
 def sembrar_biblioteca():
+    """Las tres pistas de prueba, UNA sola vez en la vida del instalación.
+
+    Antes se sembraba siempre que la biblioteca estuviera vacía, así que si
+    borrabas las tres te volvían a aparecer en el siguiente arranque. Ahora
+    queda marcado en la configuración: quien quiera empezar en blanco puede
+    hacerlo, y no hay forma de que las vuelvan a meter a escondidas."""
+    if config_leer().get("sembrado"):
+        return
     _db("SELECT id FROM canciones LIMIT 1")
     if _db("SELECT id FROM canciones LIMIT 1"):
         return
@@ -404,6 +412,8 @@ def sembrar_biblioteca():
         _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
             "duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?)",
             f + (ahora,))
+    # Queda marcado: nunca más se sembrará, ni aunque se borren las tres.
+    config_guardar({"sembrado": True})
     return True
 
 
