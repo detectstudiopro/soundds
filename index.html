@@ -149,6 +149,37 @@
       <div id="listas-caja" class="listas-caja"></div>
       <div id="lista-detalle" hidden></div>
 
+      <!-- ==== importar una lista entera DENTRO de una lista ==== -->
+      <div id="importar-lista" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="impLista.titulo">Importar a esta lista</h2>
+              <p class="ayuda" data-i18n="ayuda.impLista">Pega un enlace de lista de otra plataforma. Se te dirá cuántas canciones entrarían antes de añadir nada.</p>
+            </div>
+            <button class="cerrar" id="imp-lista-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+          </header>
+          <div class="admin-form">
+            <label data-i18n="importar.origen">De dónde viene</label>
+            <select id="imp-lista-origen">
+              <option value="deezer" data-i18n="importar.deezer">Enlace de lista de Deezer (gratis)</option>
+              <option value="texto" data-i18n="importar.texto">Texto pegado (una canción por línea)</option>
+              <option value="m3u" data-i18n="importar.m3u">Fichero M3U</option>
+            </select>
+            <label data-i18n="importar.datos">Pega aquí el enlace, el texto o el M3U</label>
+            <textarea id="imp-lista-datos" rows="4" spellcheck="false"
+              data-i18n-ph="importar.phDatos" placeholder="https://link.deezer.com/s/…"></textarea>
+            <button class="primario" id="imp-lista-buscar" data-i18n="impLista.leer">Leer cuántas canciones hay</button>
+            <p class="ayuda" id="imp-lista-info"></p>
+            <div class="imp-lista-botones" id="imp-lista-confirmar" hidden>
+              <button class="primario" id="imp-lista-si" data-i18n="impLista.si">Sí, añadirlas</button>
+              <button class="mini" id="imp-lista-no" data-i18n="comun.no">No</button>
+            </div>
+            <p class="ayuda" id="imp-lista-progreso" hidden></p>
+          </div>
+        </div>
+      </div>
+
       <div class="importar-caja">
         <h3 class="tm-tit" data-i18n="importar.titulo">Importar una lista</h3>
         <p class="ayuda" data-i18n="ayuda.importar">Trae las canciones de otra plataforma como DATOS (título, artista, álbum, duración, portada). No se copia el audio de nadie: cada canción se identifica después con las fuentes de SoundDS y se guarda solo su ficha.</p>

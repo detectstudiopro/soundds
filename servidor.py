@@ -175,6 +175,46 @@ def usuarios():
     return _leer_json(RUTA_USUARIOS, {"usuarios": []})
 
 
+def _identificar_y_guardar(titulo, artista, usuario_id=None):
+    """Busca la canción en nuestras fuentes y, si encaja de verdad, deja su
+    ficha guardada (referencias, nunca audio). Devuelve la ficha o None.
+
+    Es el mismo criterio que usa «Identificar» en la app: si no hay una
+    coincidencia fiable, no se inventa ninguna.
+    """
+    try:
+        candidatos = fuentes.buscar(("%s %s" % (titulo, artista)).strip(), limite=8)
+    except Exception:
+        return None
+    if not candidatos:
+        return None
+    mejor = candidatos[0]
+    if mejor.get("confianza", 0) < fuentes.UMBRAL_CONFIANZA:
+        return None
+    filas = _db("SELECT * FROM canciones WHERE fuente=? AND id_externo=?",
+                (mejor.get("fuente"), str(mejor.get("id_externo") or "")))
+    if filas:
+        return filas[0]                      # misma canción, otra vez
+    cid = "m_" + secrets.token_hex(6)
+    ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+    _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
+        "duracion, archivo, portada, anadido, fuente, id_externo, "
+        "referencia, portada_url, anio, previa, usuario_id) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (cid, (mejor.get("titulo") or "")[:200],
+         (mejor.get("artista") or "")[:200],
+         (mejor.get("album") or "")[:200],
+         float(mejor.get("duracion") or 0), "",
+         (mejor.get("portada") or "")[:400], ahora,
+         mejor.get("fuente"), str(mejor.get("id_externo") or ""),
+         (mejor.get("referencia") or "")[:400],
+         (mejor.get("portada") or "")[:400],
+         (mejor.get("anio") or "")[:8],
+         (mejor.get("previa") or "")[:400], usuario_id))
+    filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
+    return filas[0] if filas else None
+
+
 def _permiso_lista(u, lid):
     """¿Qué puede hacer este usuario con esta lista? Devuelve (ve, edita).
 
@@ -1505,6 +1545,79 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": False, "motivo": "sin_confianza",
                         "confianza": mejor.get("confianza", 0),
                         "mejor": mejor, "alternativas": candidatos[:5]})
+            return
+
+        if ruta == "/api/importar-a-lista":
+            """Traer una lista ENTERA de otra plataforma a una lista nuestra.
+
+            Dos pasos, para que nada se guarde sin que la persona lo confirme:
+              1) sin «confirmar»: se lee el origen y se dice CUÁNTAS canciones
+                 entrarían (y cuáles son). No se guarda nada.
+              2) con «confirmar»: se identifican y se añaden por TANDAS, para
+                 que una lista de 100 canciones no deje la petición colgada.
+            """
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            lid = cuerpo.get("lista")
+            ve, edita = _permiso_lista(u, lid)
+            if not ve:
+                self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            if not edita:
+                self._json({"ok": False,
+                            "error": "solo escuchas esta lista"}, 403)
+                return
+            origen = (cuerpo.get("origen") or "").strip()
+            datos = (cuerpo.get("datos") or "").strip()
+            if not origen or not datos:
+                self._json({"ok": False, "error": "falta el origen o el enlace"},
+                            400)
+                return
+            try:
+                canciones = fuentes.importar_lista(origen, datos)
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:150]})
+                return
+            if not canciones:
+                self._json({"ok": False,
+                            "error": "no he podido leer ninguna canción de ahí"},
+                            400)
+                return
+            total = len(canciones)
+            if not cuerpo.get("confirmar"):
+                self._json({"ok": True, "total": total,
+                            "canciones": canciones[:200]})
+                return
+            # ---- tanda: identificar y añadir ----
+            try:
+                desde = max(0, int(cuerpo.get("desde") or 0))
+                cuantas = max(1, min(int(cuerpo.get("cuantas") or 5), 10))
+            except Exception:
+                desde, cuantas = 0, 5
+            tanda = canciones[desde:desde + cuantas]
+            anadidas, noEncontradas = [], []
+            for c in tanda:
+                ficha = _identificar_y_guardar(c.get("titulo") or "",
+                                               c.get("artista") or "", u["id"])
+                if not ficha:
+                    noEncontradas.append({"titulo": c.get("titulo") or "",
+                                          "artista": c.get("artista") or ""})
+                    continue
+                if _db("SELECT 1 FROM lista_canciones WHERE lista_id=? AND cancion_id=?",
+                       (lid, ficha["id"])):
+                    anadidas.append(ficha)          # ya estaba: no se duplica
+                    continue
+                orden = _db("SELECT MAX(orden) AS m FROM lista_canciones "
+                            "WHERE lista_id=?", (lid,))[0]["m"] or 0
+                _db("INSERT INTO lista_canciones VALUES (?,?,?)",
+                    (lid, ficha["id"], orden + 1))
+                anadidas.append(ficha)
+            self._json({"ok": True, "total": total,
+                        "procesadas": desde + len(tanda),
+                        "quedan": max(0, total - (desde + len(tanda))),
+                        "anadidas": len(anadidas),
+                        "noEncontradas": noEncontradas})
             return
 
         if ruta == "/api/biblioteca-ficha":

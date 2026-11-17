@@ -472,6 +472,7 @@ async function abrirLista(id) {
     </div>
     <div class="lista-acciones">
       <button class="mini" id="lista-anadir">+ ${t('listas.anadirCanciones')}</button>
+      <button class="mini" id="lista-importar">${t('listas.importar')}</button>
       <button class="mini" id="lista-renombrar">${t('listas.renombrar')}</button>
       <button class="mini peligro" id="lista-borrar">${t('listas.borrar')}</button>
     </div>
@@ -482,6 +483,7 @@ async function abrirLista(id) {
   $('lista-volver').onclick = () => { listaAbierta = null; caja.hidden = true;
     $('listas-caja').hidden = false; pintarListas(); };
   $('lista-anadir').onclick = () => elegirCanciones(id);
+  $('lista-importar').onclick = () => abrirImportarALista(id);
   $('lista-borrar').onclick = async () => {
     await api('/api/lista-borrar', { lista: id }).catch(() => {});
     aviso(t('listas.borrada'));
@@ -1482,6 +1484,84 @@ $('btn-salir').onclick = async () => {
 $('btn-perfil').onclick = async () => {
   $('config').hidden = false;
   await pintarConfigListas();
+};
+
+/* ============ IMPORTAR UNA LISTA ENTERA A UNA LISTA ============
+ * Pegar un enlace, ver cuántas canciones entrarían, confirmar, y seguimiento
+ * del progreso canción por canción. */
+let impListaTanda = null;      // {lista, origen, datos, total, desde, anadidas, fallidas}
+
+function abrirImportarALista(lid) {
+  impListaTanda = { lista: lid, origen: 'deezer', datos: '', total: 0,
+                    desde: 0, anadidas: 0, fallidas: 0 };
+  $('imp-lista-datos').value = '';
+  $('imp-lista-info').textContent = '';
+  $('imp-lista-confirmar').hidden = true;
+  $('imp-lista-progreso').hidden = true;
+  $('imp-lista').hidden = false;
+}
+
+$('imp-lista-cerrar').onclick = () => { $('imp-lista').hidden = true; };
+
+$('imp-lista-buscar').onclick = async () => {
+  const origen = $('imp-lista-origen').value;
+  const datos = $('imp-lista-datos').value.trim();
+  if (!datos) { $('imp-lista-info').textContent = t('impLista.pegaAlgo'); return; }
+  $('imp-lista-info').textContent = t('buscar.buscando');
+  $('imp-lista-confirmar').hidden = true;
+  let r;
+  try {
+    r = await api('/api/importar-a-lista',
+      { lista: impListaTanda.lista, origen: origen, datos: datos });
+  } catch (e) { $('imp-lista-info').textContent = t('err.red'); return; }
+  if (!r.ok) {
+    $('imp-lista-info').textContent = r.error || t('importar.nada');
+    return;
+  }
+  impListaTanda.origen = origen;
+  impListaTanda.datos = datos;
+  impListaTanda.total = r.total;
+  impListaTanda.desde = 0;
+  impListaTanda.anadidas = 0;
+  impListaTanda.fallidas = 0;
+  const nombres = (r.canciones || []).slice(0, 3).map(c =>
+    (c.titulo || '') + (c.artista ? ' — ' + c.artista : '')).join('\n');
+  $('imp-lista-info').innerHTML = esc(t('impLista.encontradas') + ' ' + r.total)
+    + (nombres ? '\n' + esc(nombres) : '');
+  $('imp-lista-confirmar').hidden = false;
+};
+
+$('imp-lista-no').onclick = () => {
+  $('imp-lista-confirmar').hidden = true;
+  $('imp-lista-info').textContent = t('impLista.noAnadido');
+};
+
+$('imp-lista-si').onclick = async () => {
+  $('imp-lista-confirmar').hidden = true;
+  const p = $('imp-lista-progreso');
+  p.hidden = false;
+  const T = impListaTanda;
+  p.textContent = '0 / ' + T.total + '…';
+  // Se añade por tandas: cada petición identifica unas pocas canciones, así
+  // la interfaz va mostrando el avance y nada se queda colgado.
+  while (T.desde < T.total) {
+    let r;
+    try {
+      r = await api('/api/importar-a-lista',
+        { lista: T.lista, origen: T.origen, datos: T.datos,
+          confirmar: true, desde: T.desde, cuantas: 5 });
+    } catch (e) { p.textContent = t('err.red'); return; }
+    if (!r.ok) { p.textContent = r.error || t('err.red'); return; }
+    T.desde = r.procesadas;
+    T.anadidas += r.anadidas;
+    T.fallidas += (r.noEncontradas || []).length;
+    p.textContent = T.desde + ' / ' + T.total + ' · '
+      + t('impLista.anadidasAhora') + ' ' + T.anadidas
+      + (T.fallidas ? ' · ' + t('impLista.sinEncontrar') + ' ' + T.fallidas : '');
+  }
+  aviso(t('listas.anadida') + ' · ' + T.anadidas);
+  if (listaAbierta === T.lista) await pintarListaDetalle(T.lista);
+  pintarListas();
 };
 
 /* ============ COMPARTIR MIS LISTAS, USUARIO POR USUARIO ============

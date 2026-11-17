@@ -468,3 +468,8 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 .config-compartir-edita { font-size: 11px; color: var(--texto-suave); margin-left: auto; }
 .config-compartir-editar { border-top: 1px solid var(--borde); margin-top: 6px; }
+
+/* Botones Sí/No del «¿añadir X canciones?» y el progreso de la importación. */
+.imp-lista-botones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.imp-lista-botones .primario { flex: 1 1 auto; }
+#imp-lista-progreso { font-variant-numeric: tabular-nums; }
