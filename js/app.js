@@ -103,6 +103,7 @@ function entrar() {
   const v = usuario.version || '';
   if ($('sistema-version')) $('sistema-version').textContent = v ? 'SoundDS ' + v : '—';
   if ($('ayuda-version')) $('ayuda-version').textContent = v ? 'SoundDS ' + v : 'SoundDS';
+  if ($('cab-version')) $('cab-version').textContent = v ? 'v' + v : 'v—';
   pintarTodo();
   comprobarNovedades();
 }
@@ -439,7 +440,7 @@ async function pintarListas() {
     return;
   }
   caja.innerHTML = r.listas.map(l => {
-    const mia = l.usuario_id === (usuario && usuario.usuario ? usuario.usuario : '-');
+    const mia = l.usuario_id === (usuario && usuario.id);
     return `<div class="fila lista-fila" data-lista="${l.id}">
       <div class="fila-info">
         <div class="fila-tit">${esc(l.nombre)}</div>
@@ -1478,7 +1479,97 @@ $('btn-salir').onclick = async () => {
   audio.load();
   mostrarAcceso();
 };
-$('btn-perfil').onclick = () => { $('config').hidden = false; };
+$('btn-perfil').onclick = async () => {
+  $('config').hidden = false;
+  await pintarConfigListas();
+};
+
+/* ============ COMPARTIR MIS LISTAS, USUARIO POR USUARIO ============
+ * Se hace desde la Configuración de cada uno, no desde Admin: cualquier
+ * persona decide con quién comparte cada lista suya. */
+let configListasCargadas = null;     // {usuarios, porLista:{id:{compartido:[]}}}
+
+async function pintarConfigListas() {
+  const caja = $('config-listas');
+  if (!caja) return;
+  caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+  let listas, usuarios;
+  try {
+    listas = (await api('/api/listas')).listas || [];
+    usuarios = (await api('/api/usuarios')).usuarios || [];
+  } catch (e) { caja.innerHTML = ''; return; }
+
+  const mias = listas.filter(l => l.usuario_id === usuario.id);
+  if (!mias.length) {
+    caja.innerHTML = `<div class="vacio">${t('config.sinListas')}</div>`;
+    return;
+  }
+  if (!usuarios.length) {
+    caja.innerHTML = `<div class="vacio">${t('config.sinUsuarios')}</div>`;
+    return;
+  }
+  // El estado de compartir de cada lista, una por una
+  const porLista = {};
+  for (const l of mias) {
+    try { porLista[l.id] = (await api('/api/lista-compartir?lista=' + l.id)).compartido || []; }
+    catch (e) { porLista[l.id] = []; }
+  }
+  configListasCargadas = { usuarios, porLista };
+
+  caja.innerHTML = mias.map(l => {
+    const compartidos = porLista[l.id] || [];
+    const filas = usuarios.map(u => {
+      const c = compartidos.find(x => x.id === u.id);
+      return `<label class="config-compartir-fila">
+        <input type="checkbox" data-lista="${l.id}" data-usuario="${u.id}"
+               ${c ? 'checked' : ''}>
+        <span>${esc(u.usuario)}</span>
+        ${c ? `<span class="config-compartir-edita">${c.edita ? t('config.puedeCambiar') : t('config.soloOir')}</span>` : ''}
+      </label>`;
+    }).join('');
+    const conAlguien = compartidos.length > 0;
+    return `<div class="config-lista" data-lista="${l.id}">
+      <div class="config-lista-cab">
+        <strong>${esc(l.nombre)}</strong>
+        <span class="suave">${conAlguien ? compartidos.length + ' ' + t('config.compartidos') : t('listas.privada')}</span>
+      </div>
+      <div class="config-compartir">${filas}</div>
+      <label class="config-compartir-editar">
+        <input type="checkbox" data-editar="${l.id}" ${compartidos.some(x => x.edita) ? 'checked' : ''}>
+        <span>${t('config.editarTambien')}</span>
+      </label>
+    </div>`;
+  }).join('');
+
+  // marcar o desmarcar un usuario: se manda la lista completa de ese momento
+  caja.querySelectorAll('.config-compartir input[type=checkbox]').forEach(ch => {
+    ch.onchange = async () => {
+      const lid = ch.dataset.lista, uid = ch.dataset.usuario;
+      const cajaLista = caja.querySelector(`.config-lista[data-lista="${lid}"]`);
+      const marcados = Array.from(
+        cajaLista.querySelectorAll(`input[data-usuario]`)).filter(x => x.checked)
+        .map(x => x.dataset.usuario);
+      const edita = cajaLista.querySelector(`input[data-editar="${lid}"]`).checked;
+      const r = await api('/api/lista-compartir',
+        { lista: lid, usuarios: marcados, puedeEditar: edita }).catch(() => ({ ok: false }));
+      aviso(r.ok ? t('est.guardado') : t('err.red'), !r.ok);
+      await pintarConfigListas();
+    };
+  });
+  // el «pueden cambiarla» va aparte: no debe reescribir los usuarios marcados
+  caja.querySelectorAll('input[data-editar]').forEach(ch => {
+    ch.onchange = async () => {
+      const lid = ch.dataset.editar;
+      const cajaLista = caja.querySelector(`.config-lista[data-lista="${lid}"]`);
+      const marcados = Array.from(
+        cajaLista.querySelectorAll('input[data-usuario]')).filter(x => x.checked)
+        .map(x => x.dataset.usuario);
+      const r = await api('/api/lista-compartir',
+        { lista: lid, usuarios: marcados, puedeEditar: ch.checked }).catch(() => ({ ok: false }));
+      aviso(r.ok ? t('est.guardado') : t('err.red'), !r.ok);
+    };
+  });
+}
 $('config-cerrar').onclick = () => { $('config').hidden = true; };
 
 /* ================= PANEL DE ADMINISTRACIÓN ================= */

@@ -87,7 +87,11 @@
 <div id="app" hidden>
 
   <header id="cabecera">
-    <h1 class="vista-tit" id="tit-vista">SoundDS</h1>
+    <div class="cab-marca">
+      <img class="cab-logo" src="img/icono-192.png" alt="">
+      <span class="cab-nombre">SoundDS</span>
+      <span class="cab-version" id="cab-version" title="Versión">v—</span>
+    </div>
     <div class="cabecera-acciones">
       <select id="sel-idioma" data-i18n-title="ayuda.idioma" aria-label="Idioma">
         <option value="es">ES</option>
@@ -101,6 +105,7 @@
   </header>
 
   <main id="vistas">
+    <h1 class="vista-tit" id="tit-vista">SoundDS</h1>
     <section class="vista activa" data-vista="inicio">
       <p class="vista-sub" data-i18n="inicio.sub">Seguid escuchando</p>
       <p class="ayuda" data-i18n="ayuda.inicio">Toca una canción para empezar donde la dejaste. Se guarda por dónde vas, así que puedes seguir en otro aparato.</p>

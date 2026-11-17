@@ -149,12 +149,21 @@ def enviar_correo(destino, asunto, texto):
         m["To"] = destino
         m["Subject"] = asunto
         m.set_content(texto)
-        with smtplib.SMTP(cfg["host"], int(cfg.get("puerto", 587)), timeout=30) as s:
+        puerto = int(cfg.get("puerto", 587))
+        # 465 cifra desde el principio (TLS directo); 587 empieza en claro y
+        # sube con STARTTLS. Antes solo se sabía lo segundo y el 465 fallaba.
+        if puerto == 465:
+            s = smtplib.SMTP_SSL(cfg["host"], puerto, timeout=30)
+        else:
+            s = smtplib.SMTP(cfg["host"], puerto, timeout=30)
             if cfg.get("tls", True):
                 s.starttls()
+        try:
             if cfg.get("user"):
                 s.login(cfg["user"], cfg.get("password", ""))
             s.send_message(m)
+        finally:
+            s.quit()
         return True
     except Exception as e:
         print("[SoundDS] error enviando correo: %s" % e)
@@ -877,6 +886,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if ruta == "/api/estado":
             self._json({"conectado": bool(u),
                         "usuario": u["usuario"] if u else None,
+                        "id": u["id"] if u else None,
                         "rol": u.get("rol") if u else None,
                         "version": version(),
                         "pref": u.get("pref", {}) if u else {}})
