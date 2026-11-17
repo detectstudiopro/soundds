@@ -473,3 +473,9 @@ a:focus-visible, [tabindex]:focus-visible {
 .imp-lista-botones { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .imp-lista-botones .primario { flex: 1 1 auto; }
 #imp-lista-progreso { font-variant-numeric: tabular-nums; }
+
+/* Botón «Ver más» al final de los resultados de búsqueda. */
+#ver-mas-resultados {
+  grid-column: 1 / -1; margin: 6px 0 4px; min-height: 44px;
+  font-size: 13px; color: var(--texto-suave);
+}

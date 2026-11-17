@@ -1428,8 +1428,9 @@ class PruebasImportarLista(unittest.TestCase):
         self.assertEqual(r[0]["titulo"], "Viva la Vida")
 
     def test_buscar_aparta_fragmentos_y_canciones_cortas(self):
-        """Lo que se busca tiene que poderse OÍR entero: se apartan las fuentes
-        que solo dan 30 s y lo que dura menos de un minuto."""
+        """Lo que se busca tiene que poderse OÍR entero y ser una canción: sin
+        fragmentos de 30 s, sin durar menos de un minuto, sin pasarse de 12
+        (álbum, directo largo o pódcast) y sin títulos de manual o programa."""
         import motor.fuentes as f
         original = f.PROVEEDORES
         candidatos = {
@@ -1437,6 +1438,9 @@ class PruebasImportarLista(unittest.TestCase):
             "youtube": [
                 f.Candidato("youtube", "2", "Entera y larga", "Grupo", duracion=245),
                 f.Candidato("youtube", "3", "Trozo corto", "Grupo", duracion=42),
+                f.Candidato("youtube", "7", "Álbum completo del grupo", "Grupo", duracion=4200),
+                f.Candidato("youtube", "8", "Cómo tocar la canción paso a paso", "Grupo", duracion=300),
+                f.Candidato("youtube", "9", "Pódcast del Grupo Episodio 4", "Grupo", duracion=3000),
             ],
             "itunes": [f.Candidato("itunes", "4", "Otra previa", "Grupo", duracion=240)],
             "archive.org": [f.Candidato("archive.org", "5", "Duración desconocida",
@@ -1452,6 +1456,9 @@ class PruebasImportarLista(unittest.TestCase):
         self.assertNotIn("Tema entero", titulos)         # Deezer: solo 30 s
         self.assertNotIn("Otra previa", titulos)         # iTunes: solo 30 s
         self.assertNotIn("Trozo corto", titulos)         # 42 s: no es canción
+        self.assertNotIn("Álbum completo del grupo", titulos)   # 70 min: álbum
+        self.assertNotIn("Cómo tocar la canción paso a paso", titulos)  # manual
+        self.assertNotIn("Pódcast del Grupo Episodio 4", titulos)        # pódcast
 
 
 class PruebasTraducciones(unittest.TestCase):

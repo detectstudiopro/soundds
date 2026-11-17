@@ -13,7 +13,7 @@
  *     el usuario y cuánto espacio ocupan. Cachear música a ciegas llenaría
  *     el disco del móvil sin que el usuario lo pida. */
 
-const VERSION = 'soundds-0.22.6';
+const VERSION = 'soundds-0.22.7';
 const ESQUELETO = [
   './',
   './index.html',
@@ -38,7 +38,13 @@ const NO_CACHear = (pathname) =>
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(VERSION)
-      .then(c => Promise.all(ESQUELETO.map(u => c.add(u).catch(() => null))))
+      .then(c => Promise.all(
+        // «cache: reload» es IMPRESCINDIBLE: sin él la petición pasa por el
+        // service worker viejo, que responde con la copia anterior, y la
+        // caché nueva se queda con los ficheros de siempre (traducciones
+        // antiguas incluidas) hasta que el usuario la borre a mano.
+        ESQUELETO.map(u => c.add(new Request(u, { cache: 'reload' }))
+                          .catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });

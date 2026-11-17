@@ -822,6 +822,31 @@ function enlazar(caja) {
  * Busca en casa Y en las fuentes a la vez. Se puede escuchar cualquier
  * resultado SIN guardarlo y SIN descargarlo: reproducir y guardar en
  * biblioteca son dos acciones distintas en cada tarjeta. */
+/* Los resultados se muestran por paginas de 20: con 38 o 40 canciones la
+   pantalla se vuelve infinita y cuesta llegar al final. */
+const POR_PAGINA = 20;
+let resultadosBusqueda = [];
+let paginaBusqueda = 1;
+
+function pintarPaginaBusqueda() {
+  const caja = $('resultados');
+  const hasta = paginaBusqueda * POR_PAGINA;
+  const trozo = resultadosBusqueda.slice(0, hasta);
+  caja.innerHTML = trozo.map(c => tarjetaBusquedaHTML(c)).join('')
+    + `<p class="credito-fuentes">${t('buscar.credito')}</p>`
+    + (resultadosBusqueda.length > hasta
+        ? `<button class="mini ancho" id="ver-mas-resultados">`
+          + `${t('buscar.verMas')} (${resultadosBusqueda.length - hasta})`
+          + `</button>`
+        : '');
+  enlazar(caja);
+  const b = $('ver-mas-resultados');
+  if (b) b.onclick = () => {
+    paginaBusqueda++;
+    pintarPaginaBusqueda();
+  };
+}
+
 async function buscar(q) {
   const caja = $('resultados');
   const txt = (q || '').trim();
@@ -842,9 +867,9 @@ async function buscar(q) {
     caja.innerHTML = `<div class="vacio">${t('est.sinResultados')}</div>`;
     return;
   }
-  caja.innerHTML = r.resultados.map(c => tarjetaBusquedaHTML(c)).join('')
-    + `<p class="credito-fuentes">${t('buscar.credito')}</p>`;
-  enlazar(caja);
+  resultadosBusqueda = r.resultados;
+  paginaBusqueda = 1;
+  pintarPaginaBusqueda();
 }
 
 /* Oír un resultado de búsqueda SIN guardarlo y SIN descargarlo. Los

@@ -200,7 +200,10 @@ def _youtube(busqueda, limite):
         opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
                     "extract_flat": True, "socket_timeout": 20}
         with yt_dlp.YoutubeDL(opciones) as ydl:
-            info = ydl.extract_info("ytsearch%d:%s" % (max(1, min(limite, 10)), busqueda),
+            # Se piden 40 a YouTube (tarda ~3 s) y el frontal pagina: así se
+            # ven TODOS los resultados y no solo los diez primeros.
+            cuantos = max(1, min(limite, 40))
+            info = ydl.extract_info("ytsearch%d:%s" % (cuantos, busqueda),
                                     download=False)
     except Exception:
         return []
@@ -209,8 +212,6 @@ def _youtube(busqueda, limite):
     for e in entradas:
         if not isinstance(e, dict) or not e.get("title"):
             continue
-        if e.get("duration") and e.get("duration") > 15 * 60:
-            continue          # entrevistas y directos largos: no son canciones
         salida.append(Candidato(
             fuente="youtube",
             id_externo=e.get("id") or e.get("url") or "",
@@ -352,6 +353,43 @@ PREVIA_SOLO = {"deezer", "itunes"}
 # duración no se sepa (0), que entonces no se puede juzgar.
 MIN_DURACION = 60
 
+# Y por arriba: por encima de 12 minutos casi nunca es una canción, sino un
+# álbum entero, una recopilación, un directo largo o un pódcast.
+MAX_DURACION = 12 * 60
+
+# Palabras que delatan que NO es música: manuales, pódcast, programas, cursos,
+# recopilaciones. Se buscan en el título, que es lo único que se tiene al
+# buscar (YouTube no da la categoría en una búsqueda plana).
+NO_MUSICA_TITULO = (
+    "podcast", "guía", "guia", "tutorial", "manual", "entrevista",
+    "documental", "audiolibro", "audiobook", "capítulo", "capitulo",
+    "curso", "clase", "review", "análisis", "analisis", "noticias",
+    "highlights", "resumen", "charla", "conferencia", "webinar",
+    "explicación", "explicacion", "making of", "detrás", "detras",
+    "unboxing", "gameplay", "full album", "álbum completo",
+    "album completo", "greatest hits", "compilación", "compilacion",
+    "top 10", "top 20", "top 50",
+)
+
+
+def parece_cancion(c):
+    """¿Es una canción y no un pódcast, un manual o un álbum entero?
+
+    Con lo único que se tiene al buscar: el título y la duración. Si la
+    duración no se sabe (0), no se juzga por ella: se acepta salvo que el
+    título cante. Lo de la biblioteca de casa es del usuario y se respeta.
+    """
+    titulo = (c.titulo or "").lower()
+    if c.fuente == "local":
+        return True
+    for palabra in NO_MUSICA_TITULO:
+        if palabra in titulo:
+            return False
+    dur = c.duracion or 0
+    if dur and (dur < MIN_DURACION or dur > MAX_DURACION):
+        return False
+    return True
+
 # Por debajo de esta confianza, SoundDS NO reproduce: avisa de que no ha
 # encontrado ninguna coincidencia suficientemente fiable.
 UMBRAL_CONFIANZA = 0.6
@@ -362,9 +400,10 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     """Busca en todas las fuentes y devuelve los candidatos ordenados por
     confianza. No reproduce nada y no guarda nada.
 
-    Se queda solo con lo que se puede OÍR entero: se apartan las fuentes que
-    únicamente dan un fragmento de 30 s y lo que dure menos de un minuto, que
-    casi nunca es una canción completa."""
+    Se queda solo con lo que se puede OÍR entero y lo que de verdad parece una
+    canción: sin fragmentos de 30 s, sin durar menos de un minuto, sin pasarse
+    de 12 (eso ya es un álbum o un pódcast) y sin títulos que canten a manual,
+    pódcast o recopilación."""
     texto = (busqueda or "").strip()
     if len(texto) < 2:
         return []
@@ -376,8 +415,8 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
             for c in (funcion(texto, limite) or []):
                 if c.fuente in PREVIA_SOLO:
                     continue                     # solo sonaría un fragmento
-                if c.duracion and c.duracion < MIN_DURACION:
-                    continue                     # demasiado corto para ser canción
+                if not parece_cancion(c):
+                    continue                     # no es una canción
                 encontrados.append(c)
         except Exception:
             continue

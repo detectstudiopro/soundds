@@ -263,7 +263,9 @@ export const TEXTOS = {
     'impLista.leer': 'Leer cuántas canciones hay',
     'ayuda.impLista': 'Pega un enlace de lista de otra plataforma. Se te dirá cuántas canciones entrarían antes de añadir nada.',
     'importar.phDatos': 'https://link.deezer.com/s/…',
+    'buscar.verMas': 'Ver más',
   ca: {
+    "buscar.verMas": "Veure més",
     "config.misListas": "Les meves llistes",
     "ayuda.misListas": "Tria amb qui comparteixes cada llista teva. Qui estigui marcat la veu; si marques també «pot canviar-la», podrà afegir i treure cançons.",
     "impLista.leer": "Llegir quantes cançons hi ha",

@@ -1103,7 +1103,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 resultados.extend(fuentes.buscar(texto))
             except Exception as e:
                 print("[SoundDS] búsqueda en fuentes fallida: %s" % e)
-            self._json({"resultados": resultados[:25],
+            # Se devuelve todo (hasta 40): el frontal pagina de 20 en 20 con
+            # «Ver más», para que se vean TODOS los resultados y no 25.
+            resultados = resultados[:40]
+            self._json({"resultados": resultados,
+                        "total": len(resultados),
                         "umbral": fuentes.UMBRAL_CONFIANZA,
                         "enlace": enlace or None})
             return
