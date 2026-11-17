@@ -1,6 +1,11 @@
 # SoundDS — despliegue en OuiHeberg (instancia `a721612f`, compartida con SkateDS)
 
-**Estado (16/11/2026): ✅ SOUNDDS 0.22.0 DESPLEGADO Y VERIFICADO EN PRODUCCIÓN.**
+**Estado (17/11/2026): ✅ SOUNDDS 0.22.6 DESPLEGADO Y VERIFICADO EN PRODUCCIÓN.**
+
+Comprobado tras el despliegue: `/api/salud` → `0.22.6`, búsqueda solo con
+canciones completas, `/api/usuarios` y `/api/importar-a-lista` operativos, y
+SkateDS en HTTP 200. El comando de arranque extrae el paquete en **cada**
+reinicio, así que las siguientes versiones se aplican al reiniciar.
 
 - `https://soundds.duckdns.org` → HTTP 200, `{"ok":true,"version":"0.22.0","bd":"ok"}`
 - Administrador creado y comprobado: entra con rol `admin` y permisos reales.
