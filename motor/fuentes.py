@@ -368,7 +368,8 @@ NO_MUSICA_TITULO = (
     "explicación", "explicacion", "making of", "detrás", "detras",
     "unboxing", "gameplay", "full album", "álbum completo",
     "album completo", "greatest hits", "compilación", "compilacion",
-    "top 10", "top 20", "top 50",
+    "top 10", "top 20", "top 50", "paso a paso", "cómo tocar",
+    "como tocar", "aprende a", "aprender a",
 )
 
 
