@@ -13,6 +13,7 @@ reales de casa.
 """
 
 import hashlib
+import io
 import http.client
 import json
 import os
@@ -1451,6 +1452,46 @@ class PruebasImportarLista(unittest.TestCase):
         self.assertNotIn("Tema entero", titulos)         # Deezer: solo 30 s
         self.assertNotIn("Otra previa", titulos)         # iTunes: solo 30 s
         self.assertNotIn("Trozo corto", titulos)         # 42 s: no es canción
+
+
+class PruebasTraducciones(unittest.TestCase):
+    """Ninguna clave que use la interfaz puede quedar sin traducir: si falta,
+    el usuario ve el nombre de la clave en pantalla («impLista.titulo»)."""
+
+    def _claves_usadas(self):
+        import re
+        with io.open(os.path.join(BASE, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        with io.open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            app = f.read()
+        usadas = set(re.findall(r'data-i18n(?:-ph|-title)?="([\w.]+)"', html))
+        usadas |= set(re.findall(r"""\bt\(\s*['"]([\w.]+)['"]""", app))
+        # las claves compuestas en vivo (t('novedades.' + tipo)) se comprueban
+        # por su prefijo: basta que existan las tres concretas.
+        return {c for c in usadas if not c.endswith(".")}
+
+    def _claves_de(self, idioma):
+        with io.open(os.path.join(BASE, "js", "i18n.js"), encoding="utf-8") as f:
+            t = f.read()
+        i = t.index("  %s: {" % idioma)
+        j = t.index("  es: {") if idioma == "ca" else t.index("  ca: {")
+        if i > j:
+            i, j = j, i
+        return set(re.findall(r"""['"]([a-zA-Z][\w.]*)['"]\s*:""", t[i:j]))
+
+    def test_no_falta_ninguna_clave(self):
+        usadas = self._claves_usadas()
+        es, ca = self._claves_de("es"), self._claves_de("ca")
+        self.assertEqual(usadas - es, set(),
+                         "claves sin traducir al español: %s" % sorted(usadas - es))
+        self.assertEqual(usadas - ca, set(),
+                         "claves sin traducir al catalán: %s" % sorted(usadas - ca))
+
+    def test_las_claves_dinamicas_de_novedades_existen(self):
+        es, ca = self._claves_de("es"), self._claves_de("ca")
+        for k in ("mejoras", "funciones", "correcciones"):
+            self.assertIn("novedades." + k, es)
+            self.assertIn("novedades." + k, ca)
 
 
 if __name__ == "__main__":
