@@ -1668,7 +1668,7 @@ $('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
  * en el móvil no estorba. */
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista']) {
+  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista', 'imp-lista']) {
     const el = $(id);
     if (el && !el.hidden) { el.hidden = true; return; }
   }
