@@ -1589,6 +1589,95 @@ $('imp-lista-si').onclick = async () => {
   pintarListas();
 };
 
+/* ============ CORREO A LOS USUARIOS (desde Admin) ============
+ * Plantillas listas para Novedades, caídas y reinicios, editables antes de
+ * enviar. Siempre en CCO. */
+const PLANTILLAS_CORREO = {
+  novedades: {
+    asunto: "Tenemos novedades en SoundDS",
+    texto: "Hola:\n\nTenemos muy buenas noticias. Acabamos de lanzar una nueva actualización en SoundDS diseñada para que la experiencia sea aún mejor.\n\n¿Qué hay de nuevo?\n\n• [Nombre de la función]: [explicación breve en una línea de qué hace y cómo ayuda].\n\n• [Mejora adicional]: [detalle corto. Ej. Hemos rediseñado la pantalla de inicio para que sea más rápida].\n\n¿Cómo probarlo?\n\nSolo abre: https://soundds.duckdns.org en tu dispositivo. Si no ves la actualización aún, espérate un rato y vuelve a probarlo.\n\nPruébalo y cuéntanos qué te parece respondiendo a este correo.\n\nUn saludo,\nEl equipo de SoundDS"
+  },
+  errores: {
+    asunto: "SoundDS: problemas técnicos (ya estamos en ello)",
+    texto: "Hola [Nombre del usuario]:\n\nTe escribimos para informarte de que en estos momentos SoundDS está experimentando problemas técnicos que afectan al funcionamiento de la app.\n\n¿Qué estamos haciendo?\n\nNuestro equipo técnico ya ha identificado el origen del fallo y está trabajando con máxima prioridad para restablecer el servicio lo antes posible.\n\n• Estado actual: en proceso de reparación.\n\n• Tus datos: tu cuenta y toda tu información están completamente a salvo.\n\nTe volveremos a escribir en cuanto todo vuelva a funcionar con normalidad. Pedimos disculpas por las molestias ocasionadas.\n\nGracias por tu paciencia,\nEl equipo de SoundDS"
+  },
+  reinicios: {
+    asunto: "Reinicio programado de SoundDS",
+    texto: "Hola [Nombre del usuario]:\n\nTe informamos de que hoy realizaremos un reinicio rutinario en nuestros servidores para aplicar mejoras de rendimiento y estabilidad en SoundDS.\n\n¿Cómo te afectará?\n\n• Horario previsto: hoy, de [Hora inicio] a [Hora fin] ([zona horaria, ej. hora peninsular]).\n\n• Duración estimada: unos 10-15 minutos.\n\n• Impacto: es posible que experimentes una breve desconexión o que la app tarde unos segundos más en cargar durante ese intervalo.\n\nTe recomendamos guardar cualquier cambio que estés realizando unos minutos antes de la hora indicada. Pasado ese tiempo, todo volverá a funcionar con normalidad de forma automática.\n\nGracias por tu comprensión,\nEl equipo técnico de SoundDS"
+  },
+  libre: { asunto: "", texto: "" }
+};
+
+let cmUsuarios = [];
+
+function abrirCorreoMasivo() {
+  $('cm-a').value = 'todos';
+  $('cm-plantilla').value = 'novedades';
+  $('cm-asunto').value = PLANTILLAS_CORREO.novedades.asunto;
+  $('cm-cuerpo').value = PLANTILLAS_CORREO.novedades.texto;
+  $('cm-elegir').hidden = true;
+  $('cm-estado').hidden = true;
+  $('correo-masivo').hidden = false;
+  cargarUsuariosCorreo();
+}
+
+async function cargarUsuariosCorreo() {
+  let r;
+  try { r = await api('/api/usuarios'); } catch (e) { return; }
+  cmUsuarios = (r.usuarios || []).map(u => ({ id: u.id, usuario: u.usuario }));
+  $('cm-lista-usuarios').innerHTML = cmUsuarios.map(u =>
+    `<label class="config-compartir-fila"><input type="checkbox" data-cm-usuario="${u.id}"><span>${esc(u.usuario)}</span></label>`
+  ).join('') || `<p class="ayuda">${t('config.sinUsuarios')}</p>`;
+}
+
+$('cm-cerrar').onclick = () => { $('correo-masivo').hidden = true; };
+$('btn-abrir-correo-masivo').onclick = abrirCorreoMasivo;
+
+$('cm-a').onchange = () => {
+  $('cm-elegir').hidden = $('cm-a').value !== 'seleccionados';
+};
+
+$('cm-plantilla').onchange = () => {
+  const p = PLANTILLAS_CORREO[$('cm-plantilla').value] || PLANTILLAS_CORREO.libre;
+  $('cm-asunto').value = p.asunto;
+  $('cm-cuerpo').value = p.texto;
+};
+
+$('cm-enviar').onclick = async () => {
+  const a = $('cm-a').value;
+  let cuerpo = { a: a, asunto: $('cm-asunto').value.trim(),
+                 cuerpo: $('cm-cuerpo').value,
+                 remitente: $('cm-remitente').value.trim() || 'SoundDS' };
+  if (a === 'uno') {
+    const marcados = Array.from(
+      document.querySelectorAll('#cm-lista-usuarios input[type=checkbox]'));
+    const uno = marcados.find(x => x.checked);
+    if (!uno) { aviso(t('cm.eligeUno'), true); return; }
+    cuerpo.usuario = cmUsuarios.find(u => u.id === uno.dataset.cmUsuario);
+    cuerpo.usuario = cuerpo.usuario ? cuerpo.usuario.usuario : '';
+  } else if (a === 'seleccionados') {
+    const marcados = Array.from(
+      document.querySelectorAll('#cm-lista-usuarios input[type=checkbox]'))
+      .filter(x => x.checked).map(x => x.dataset.cmUsuario);
+    if (!marcados.length) { aviso(t('cm.eligeAlguien'), true); return; }
+    cuerpo.usuarios = marcados;
+  }
+  const estado = $('cm-estado');
+  estado.hidden = false;
+  estado.textContent = t('buscar.buscando');
+  let r;
+  try { r = await api('/api/admin/correo-masivo', cuerpo); }
+  catch (e) { estado.textContent = t('err.red'); return; }
+  if (r.ok) {
+    estado.textContent = t('cm.enviadoA') + ' ' + r.enviados
+      + (r.sinCorreo && r.sinCorreo.length
+         ? ' · ' + t('cm.sinCorreo') + ' ' + r.sinCorreo.join(', ') : '');
+    aviso(t('cm.enviadoA') + ' ' + r.enviados);
+  } else {
+    estado.textContent = r.error || t('err.red');
+  }
+};
+
 /* ============ COMPARTIR MIS LISTAS, USUARIO POR USUARIO ============
  * Se hace desde la Configuración de cada uno, no desde Admin: cualquier
  * persona decide con quién comparte cada lista suya. */
@@ -1693,7 +1782,7 @@ $('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
  * en el móvil no estorba. */
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista', 'imp-lista']) {
+  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista', 'imp-lista', 'correo-masivo']) {
     const el = $(id);
     if (el && !el.hidden) { el.hidden = true; return; }
   }

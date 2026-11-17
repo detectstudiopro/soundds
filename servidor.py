@@ -175,6 +175,73 @@ def usuarios():
     return _leer_json(RUTA_USUARIOS, {"usuarios": []})
 
 
+def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS"):
+    """Envía UN correo a muchos destinatarios en CCO (copia oculta): ninguno ve
+    los correos de los demás. El «Para» es la propia cuenta configurada, que
+    es la que envía.
+
+    Devuelve (enviados, error)."""
+    cfg = smtp_cfg()
+    if not cfg.get("host"):
+        return 0, "smtp sin configurar"
+    destinos = [d for d in destinos if d]
+    if not destinos:
+        return 0, "sin destinatarios"
+    try:
+        import smtplib
+        m = EmailMessage()
+        # Remitente con nombre: «SoundDS <correo>» en vez de la dirección sola.
+        de = cfg.get("from") or cfg.get("user") or ""
+        m["From"] = "%s <%s>" % (nombre_remitente, de) if de else nombre_remitente
+        m["To"] = de                 # a uno mismo; los demás van en CCO
+        m["Subject"] = asunto
+        m.set_content(texto or "")
+        # La marca en la cabecera de todos los mensajes.
+        try:
+            m.add_alternative(_html_con_marca(texto, nombre_remitente), subtype="html")
+        except Exception:
+            pass                        # sin HTML: se envía el texto tal cual
+        puerto = int(cfg.get("puerto", 587))
+        if puerto == 465:
+            s = smtplib.SMTP_SSL(cfg["host"], puerto, timeout=30)
+        else:
+            s = smtplib.SMTP(cfg["host"], puerto, timeout=30)
+            if cfg.get("tls", True):
+                s.starttls()
+        try:
+            if cfg.get("user"):
+                s.login(cfg["user"], cfg.get("password", ""))
+            # en tandas de 30: algunos servidores cortan con muchos CCO
+            enviados = 0
+            for i in range(0, len(destinos), 30):
+                tanda = destinos[i:i + 30]
+                m.replace_header("Bcc", ", ".join(tanda))
+                s.send_message(m)
+                enviados += len(tanda)
+        finally:
+            s.quit()
+        return enviados, None
+    except Exception as e:
+        print("[SoundDS] error en el envío masivo: %s" % e)
+        return 0, str(e)[:150]
+
+
+def _html_con_marca(texto, marca="SoundDS"):
+    """Envoltorio HTML con el logo y el nombre, para todos los correos."""
+    lineas = "".join("<p>%s</p>" % l.replace("\n", "<br>")
+                     for l in (texto or "").split("\r\n\r\n") or [texto or ""])
+    return """<!doctype html><html><body style="margin:0;padding:24px;
+      background:#0f0f17;font-family:system-ui,Segoe UI,Roboto,sans-serif">
+      <div style="max-width:520px;margin:0 auto">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <img src="https://soundds.duckdns.org/img/icono-192.png"
+               alt="" width="34" height="34" style="border-radius:8px">
+          <strong style="color:#fff;font-size:18px">%s</strong>
+        </div>
+        <div style="color:#e7e7ee;font-size:14px;line-height:1.6">%s</div>
+      </div></body></html>""" % (marca, lineas)
+
+
 def _identificar_y_guardar(titulo, artista, usuario_id=None):
     """Busca la canción en nuestras fuentes y, si encaja de verdad, deja su
     ficha guardada (referencias, nunca audio). Devuelve la ficha o None.
@@ -2015,6 +2082,47 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             nuevas = detectar_musica_nueva()
             self._json({"ok": True, "nuevas": nuevas})
+            return
+
+        if ruta == "/api/admin/correo-masivo":
+            """Envía un correo a un usuario, a varios concretos o a todos.
+
+            Siempre en CCO: nadie ve los correos de los demás. Lo hace el
+            administrador, y los usuarios que no tengan correo simplemente se
+            descuentan (se dice cuántos se han quedado fuera)."""
+            if self._solo_admin(u, ruta):
+                return
+            d = usuarios()
+            por_id = {x["id"]: x for x in d["usuarios"]}
+            a_quien = cuerpo.get("a") or "todos"
+            if a_quien == "uno":
+                elegidos = [cuerpo.get("usuario") or ""]
+            elif a_quien == "seleccionados":
+                elegidos = cuerpo.get("usuarios") or []
+            else:
+                elegidos = list(por_id.keys())
+            # solo los que tienen correo: los demás se cuentan aparte
+            destinos, sin_correo = [], []
+            for uid in elegidos:
+                x = por_id.get(uid)
+                if not x:
+                    continue
+                if (x.get("email") or "").strip():
+                    destinos.append(x["email"].strip())
+                else:
+                    sin_correo.append(x["usuario"])
+            asunto = (cuerpo.get("asunto") or "").strip() or "SoundDS"
+            texto = cuerpo.get("cuerpo") or ""
+            if not destinos:
+                self._json({"ok": False,
+                            "error": "ninguno de los elegidos tiene correo"},
+                            400)
+                return
+            n, error = enviar_correo_bcc(destinos, asunto, texto,
+                                         cuerpo.get("remitente") or "SoundDS")
+            self._json({"ok": error is None, "enviados": n,
+                        "sinCorreo": sin_correo,
+                        "error": error})
             return
 
         if ruta == "/api/admin/probar-correo":

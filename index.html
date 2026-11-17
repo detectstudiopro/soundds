@@ -280,7 +280,49 @@
     </div>
   </div>
 
-  <!-- ============ PANEL DE ADMINISTRACIÓN ============ -->
+  <!-- ==== enviar un correo a los usuarios (desde Admin) ==== -->
+      <div id="correo-masivo" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="cm.titulo">Enviar un correo</h2>
+              <p class="ayuda" data-i18n="ayuda.cm">Sale en CCO: nadie ve el correo de los demás. Los usuarios sin correo se descuentan solos.</p>
+            </div>
+            <button class="cerrar" id="cm-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+          </header>
+          <div class="admin-form">
+            <label data-i18n="cm.remitente">Nombre del remitente</label>
+            <input type="text" id="cm-remitente" value="SoundDS" maxlength="40">
+            <p class="ayuda" data-i18n="ayuda.cmRemitente">El correo de salida es el configurado en la pestaña Correo. Aquí solo se elige el nombre que verán.</p>
+            <label data-i18n="cm.aQuien">A quién</label>
+            <select id="cm-a">
+              <option value="todos" data-i18n="cm.aTodos">A todos (con correo)</option>
+              <option value="uno" data-i18n="cm.aUno">A uno</option>
+              <option value="seleccionados" data-i18n="cm.aSeleccionados">A varios concretos</option>
+            </select>
+            <div id="cm-elegir" hidden>
+              <p class="ayuda" data-i18n="cm.marcaCasillas">Marca a quien quieras escribirle:</p>
+              <div id="cm-lista-usuarios" class="config-compartir"></div>
+            </div>
+            <label data-i18n="cm.asunto">Asunto</label>
+            <select id="cm-plantilla">
+              <option value="novedades" data-i18n="cm.plNovedades">Novedades</option>
+              <option value="errores" data-i18n="cm.plErrores">Errores o caídas de la app</option>
+              <option value="reinicios" data-i18n="cm.plReinicios">Reinicios programados</option>
+              <option value="libre" data-i18n="cm.plLibre">Lo que yo escriba</option>
+            </select>
+            <input type="text" id="cm-asunto" data-i18n-ph="cm.phAsunto" placeholder="Asunto del correo">
+            <label data-i18n="cm.cuerpo">Cuerpo del mensaje</label>
+            <textarea id="cm-cuerpo" rows="14" spellcheck="false"
+              data-i18n-ph="cm.phCuerpo" placeholder="Escribe el mensaje"></textarea>
+            <p class="ayuda" data-i18n="ayuda.cmCuerpo">La plantilla se puede editar entera antes de enviar. El logo y el nombre de SoundDS se añaden arriba en todos los envíos.</p>
+            <button class="primario" id="cm-enviar" data-i18n="cm.enviar">Enviar</button>
+            <p class="ayuda" id="cm-estado" hidden></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL DE ADMINISTRACIÓN ============ -->
   <div id="admin" class="capa" hidden>
     <div class="caja-admin">
       <header class="caja-cab">
@@ -389,6 +431,9 @@
           <button class="primario" data-i18n="admin.guardar">Guardar</button>
         </form>
         <p class="suave" id="smtp-estado"></p>
+        <hr>
+        <button class="ancho" id="btn-abrir-correo-masivo" data-i18n="cm.abrir">Escribir a los usuarios</button>
+        <p class="ayuda" data-i18n="ayuda.cmAbrir">Avisos de novedades, caídas o reinicios, con plantillas listas para editar.</p>
       </section>
 
       <section class="admin-pan" data-pan="visual">

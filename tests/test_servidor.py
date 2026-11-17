@@ -1530,6 +1530,79 @@ class PruebasSembradoUnaVez(unittest.TestCase):
             srv2.parar()
 
 
+class PruebasCorreoMasivo(unittest.TestCase):
+    """El envío de correos a los usuarios: solo admin, en CCO, y los que no
+    tienen correo se descuentan en vez de dar error."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.puerto = cls.srv.puerto
+        cls.admin = Cliente(cls.puerto)
+        estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
+        assert estado == 200, "no se pudo entrar como admin"
+        cls.n = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def nombre(self):
+        PruebasCorreoMasivo.n += 1
+        return "cm%d" % PruebasCorreoMasivo.n
+
+    def test_solo_admin_puede_enviar(self):
+        nom = self.nombre()
+        c = Cliente(self.puerto)
+        c.post("/api/registrar", {"usuario": nom, "clave": "clave-inicial-1",
+                                  "email": nom + "@ejemplo.com"})
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.post("/api/admin/correo-masivo",
+                            {"a": "todos", "asunto": "Hola", "cuerpo": "Prueba"})
+        self.assertEqual(estado, 403, js)
+
+    def test_sin_smtp_lo_dice_claro(self):
+        # con alguien que SÍ tiene correo pero sin SMTP configurado, no se
+        # finge un envío que no ha ocurrido
+        nom = self.nombre()
+        self.admin.post("/api/registrar", {"usuario": nom, "clave": "clave-inicial-1",
+                                           "email": nom + "@ejemplo.com"})
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "todos", "asunto": "Hola",
+                                      "cuerpo": "Prueba"})
+        self.assertFalse(js.get("ok"), js)
+        self.assertEqual(js.get("enviados"), 0, js)
+        self.assertIn("smtp", (js.get("error") or "").lower(), js)
+
+    def test_nadie_con_correo_lo_dice(self):
+        # si nadie de los elegidos tiene correo, se dice antes de abrir el
+        # cliente de correo (es más útil que «smtp sin configurar»)
+        nom = self.nombre()
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": nom, "rol": "familiar"})
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "uno", "usuario": nom,
+                                      "asunto": "Hola", "cuerpo": "Prueba"})
+        self.assertEqual(estado, 400, js)
+        self.assertIn("correo", (js.get("error") or "").lower(), js)
+
+    def test_descuenta_a_quien_no_tiene_correo(self):
+        # los que se quedan fuera vienen en la respuesta
+        withm = self.nombre()
+        sinm = self.nombre()
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": withm, "rol": "familiar",
+                         "email": withm + "@ejemplo.com"})
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": sinm, "rol": "familiar"})
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "todos", "asunto": "Hola",
+                                      "cuerpo": "Prueba"})
+        self.assertIn("sinCorreo", js)
+        self.assertIsInstance(js["sinCorreo"], list)
+        self.assertIn(sinm, js["sinCorreo"])
+
+
 if __name__ == "__main__":
     try:
         unittest.main(verbosity=2, exit=False)

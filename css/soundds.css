@@ -479,3 +479,7 @@ a:focus-visible, [tabindex]:focus-visible {
   grid-column: 1 / -1; margin: 6px 0 4px; min-height: 44px;
   font-size: 13px; color: var(--texto-suave);
 }
+
+/* El cuadro de usuarios del correo masivo: lista con casillas. */
+#cm-lista-usuarios { max-height: 190px; overflow: auto; margin: 6px 0 12px; }
+#cm-cuerpo { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
