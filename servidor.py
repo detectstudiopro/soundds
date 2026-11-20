@@ -4008,6 +4008,144 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": ok, "error": motivo or None})
             return
 
+        # ---- Estado general del sistema (administración amplia) ----
+        if ruta == "/api/admin/estado":
+            if self._solo_admin(u, ruta):
+                return
+            try:
+                from motor.memoria import MemoriaMusical
+                mem_ok = True
+                mem_err = None
+            except Exception as e:
+                mem_ok = False
+                mem_err = str(e)[:200]
+            d = usuarios()
+            usuarios_lista = d.get("usuarios", [])
+            admin_count = sum(1 for x in usuarios_lista if x.get("rol") == "admin")
+            familiar_count = sum(1 for x in usuarios_lista if x.get("rol") != "admin")
+            activos = sum(1 for x in usuarios_lista if x.get("estado") == "activo")
+            bloqueados = sum(1 for x in usuarios_lista if x.get("estado") != "activo")
+            self._json({
+                "ok": True,
+                "sistema": {
+                    "version": version(),
+                    "usuarios_total": len(usuarios_lista),
+                    "usuarios_admin": admin_count,
+                    "usuarios_familiar": familiar_count,
+                    "usuarios_activos": activos,
+                    "usuarios_bloqueados": bloqueados,
+                    "motor_memoria_ok": mem_ok,
+                    "motor_memoria_error": mem_err,
+                },
+                "apis": {
+                    "memoria": "/api/musica/memoria",
+                    "resumen_mensual": "/api/musica/resumen-mensual",
+                    "resumen_anual": "/api/musica/resumen-anual",
+                    "memoria_reiniciar": "/api/musica/memoria-reiniciar",
+                    "estadisticas_globales": "/api/estadisticas-globales",
+                }
+            })
+            return
+
+        # ---- Recopilación de datos y eventos (administración amplia) ----
+        if ruta == "/api/admin/datos":
+            if self._solo_admin(u, ruta):
+                return
+            try:
+                cur = _db("SELECT COUNT(*) as n FROM escucha_detalle")
+                total_detalle = cur[0]["n"] if cur else 0
+                cur = _db("SELECT COUNT(*) as n FROM escucha_eventos")
+                total_eventos = cur[0]["n"] if cur else 0
+                cur = _db("SELECT COUNT(*) as n FROM canciones")
+                total_canciones = cur[0]["n"] if cur else 0
+                cur = _db("SELECT COUNT(DISTINCT usuario_id) as n FROM escucha_detalle")
+                usuarios_con_escucha = cur[0]["n"] if cur else 0
+                cur = _db("SELECT tipo, COUNT(*) as n FROM escucha_detalle GROUP BY tipo")
+                por_tipo = {x["tipo"]: x["n"] for x in cur} if cur else {}
+                cur = _db("SELECT COUNT(*) as n FROM escucha_detalle WHERE cuando > datetime('now','-7 days')")
+                eventos_semana = cur[0]["n"] if cur else 0
+                self._json({
+                    "ok": True,
+                    "datos": {
+                        "eventos_detalle_total": total_detalle,
+                        "eventos_legado_total": total_eventos,
+                        "canciones_registradas": total_canciones,
+                        "usuarios_con_escucha": usuarios_con_escucha,
+                        "eventos_ultima_semana": eventos_semana,
+                        "eventos_por_tipo": por_tipo,
+                        "persistencia": "SQLite (datos/soundds.db)",
+                    }
+                })
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        # ---- Estado del motor de memoria musical (administración amplia) ----
+        if ruta == "/api/admin/memoria-estado":
+            if self._solo_admin(u, ruta):
+                return
+            try:
+                from motor.memoria import MemoriaMusical
+                d = usuarios()
+                estado_usuarios = []
+                for x in d.get("usuarios", []):
+                    try:
+                        mem = MemoriaMusical(_db).calcular(x["id"])
+                        res = mem.get("resumen", {})
+                        estado_usuarios.append({
+                            "usuario": x.get("usuario"),
+                            "rol": x.get("rol"),
+                            "total_eventos": res.get("total_eventos", 0),
+                            "total_minutos": res.get("total_minutos", 0),
+                            "canciones_distintas": res.get("canciones_distintas", 0),
+                            "descubrimientos": res.get("descubrimientos", 0),
+                        })
+                    except Exception as e:
+                        estado_usuarios.append({
+                            "usuario": x.get("usuario"),
+                            "rol": x.get("rol"),
+                            "error": str(e)[:100],
+                        })
+                self._json({
+                    "ok": True,
+                    "motor": "MemoriaMusical",
+                    "usuarios": estado_usuarios,
+                })
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        # ---- Estado de resúmenes y memoria (administración amplia) ----
+        if ruta == "/api/admin/resumen-estado":
+            if self._solo_admin(u, ruta):
+                return
+            try:
+                from motor.memoria import MemoriaMusical
+                d = usuarios()
+                sin_datos = []
+                con_datos = 0
+                for x in d.get("usuarios", []):
+                    try:
+                        mem = MemoriaMusical(_db).calcular(x["id"])
+                        res = mem.get("resumen", {})
+                        if res.get("total_eventos", 0) > 0:
+                            con_datos += 1
+                        else:
+                            sin_datos.append(x.get("usuario"))
+                    except Exception:
+                        sin_datos.append(x.get("usuario") + " (error de cálculo)")
+                self._json({
+                    "ok": True,
+                    "resumen": {
+                        "usuarios_con_datos": con_datos,
+                        "usuarios_sin_datos": sin_datos,
+                        "motor_memoria_disponible": True,
+                    }
+                })
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
         self._json({"ok": False, "error": "ruta desconocida"}, 404)
 
 

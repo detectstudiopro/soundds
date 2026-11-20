@@ -101,6 +101,7 @@ function entrar() {
   if (vistaGuardada === 'lista' || vistaGuardada === 'iconos') modoVista = vistaGuardada;
   viendoDescargas = false;
   $('btn-admin').hidden = usuario.rol !== 'admin';
+  $('nav-admin').hidden = usuario.rol !== 'admin';
   if ($('perfil-experiencia')) {
     $('perfil-experiencia').value =
       (usuario.pref && usuario.pref.experience_registro === false) ? '0' : '1';
@@ -2070,6 +2071,7 @@ function irA(v) {
   if (v === 'tumusica') { pintarTuMusica(); }
   if (v === 'experience') { experienceEstado(); }
   if (v === 'resumen-musical') { pintarResumenMusical(); }
+  if (v === 'admin') { cargarAdminEstado(); }
   if (v === 'listas') { listaAbierta = null; $('lista-detalle').hidden = true;
     $('listas-caja').hidden = false; }
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.dataset.vista === v));
@@ -2078,9 +2080,134 @@ function irA(v) {
     v === 'inicio' ? t('nav.inicio') : v === 'buscar' ? t('nav.buscar')
     : v === 'experience' ? t('nav.experience')
     : v === 'resumen-musical' ? t('nav.resumen')
+    : v === 'admin' ? t('admin.tituloAmplia')
     : v === 'biblioteca' ? t('nav.biblio') : v === 'favoritos' ? t('nav.fav')
     : v === 'listas' ? t('nav.listas') : v === 'tumusica' ? t('nav.tumusica') : 'SoundDS';
 }
+
+/* ================= ADMINISTRACIÓN AMPLIA ================= */
+async function cargarAdminEstado() {
+  $('admin-est-error').hidden = true;
+  try {
+    const r = await api('/api/admin/estado');
+    const s = r.sistema || {};
+    $('admin-est-version').textContent = s.version || '—';
+    $('admin-est-usuarios').textContent = s.usuarios_total ?? '—';
+    $('admin-est-admin').textContent = s.usuarios_admin ?? '—';
+    $('admin-est-activos').textContent = s.usuarios_activos ?? '—';
+    $('admin-est-bloqueados').textContent = s.usuarios_bloqueados ?? '—';
+    $('admin-est-memoria').textContent = s.motor_memoria_ok === true ? 'Disponible' : 'No';
+  } catch (e) {
+    $('admin-est-error').hidden = false;
+    $('admin-est-error').textContent = 'No se pudo cargar el estado.';
+    console.error('admin estado:', e);
+  }
+}
+
+async function cargarAdminDatos() {
+  $('admin-det-error').hidden = true;
+  try {
+    const r = await api('/api/admin/datos');
+    const d = r.datos || {};
+    $('admin-det-evt').textContent = d.eventos_detalle_total ?? '—';
+    $('admin-det-evtLegado').textContent = d.eventos_legado_total ?? '—';
+    $('admin-det-canciones').textContent = d.canciones_registradas ?? '—';
+    $('admin-det-usuariosEscucha').textContent = d.usuarios_con_escucha ?? '—';
+    $('admin-det-semana').textContent = d.eventos_ultima_semana ?? '—';
+    $('admin-det-persistencia').textContent = d.persistencia || 'SQLite';
+    const cont = $('admin-det-tipos');
+    cont.innerHTML = '';
+    for (const tipo in (d.eventos_por_tipo || {})) {
+      const x = document.createElement('div');
+      x.textContent = tipo + ': ' + d.eventos_por_tipo[tipo];
+      cont.appendChild(x);
+    }
+  } catch (e) {
+    $('admin-det-error').hidden = false;
+    $('admin-det-error').textContent = 'No se pudo cargar los datos.';
+    console.error('admin datos:', e);
+  }
+}
+
+async function cargarAdminMemoria() {
+  $('admin-mem-error').hidden = true;
+  $('admin-mem-disponible').textContent = 'Comprobando…';
+  try {
+    const r = await api('/api/admin/memoria-estado');
+    $('admin-mem-disponible').textContent = r.motor === 'MemoriaMusical' ? 'Sí' : 'No';
+    const body = $('admin-mem-body');
+    body.innerHTML = '';
+    (r.usuarios || []).forEach(u => {
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + (u.usuario || '—') + '</td>' +
+        '<td>' + (u.rol || '—') + '</td>' +
+        '<td>' + (u.total_eventos ?? 0) + '</td>' +
+        '<td>' + (u.total_minutos ?? 0) + '</td>' +
+        '<td>' + (u.canciones_distintas ?? 0) + '</td>' +
+        '<td>' + (u.descubrimientos ?? 0) + '</td>';
+      body.appendChild(tr);
+    });
+  } catch (e) {
+    $('admin-mem-error').hidden = false;
+    $('admin-mem-error').textContent = 'No se pudo cargar la memoria.';
+    console.error('admin memoria:', e);
+  }
+}
+
+async function cargarAdminResumen() {
+  $('admin-res-error').hidden = true;
+  try {
+    const r = await api('/api/admin/resumen-estado');
+    const d = r.resumen || {};
+    $('admin-res-con-datos').textContent = d.usuarios_con_datos ?? '—';
+    $('admin-res-sin-datos').textContent = d.usuarios_sin_datos ?? '—';
+    $('admin-res-motor').textContent = d.motor_memoria_disponible === true ? 'Sí' : 'No';
+  } catch (e) {
+    $('admin-res-error').hidden = false;
+    $('admin-res-error').textContent = 'No se pudo cargar el resumen.';
+    console.error('admin resumen:', e);
+  }
+}
+
+async function probarAPIsAdmin() {
+  const out = $('admin-diag-resultado');
+  out.textContent = 'Probando…';
+  const pruebas = [
+    ['/api/admin/memoria-estado', 'memoria'],
+    ['/api/resumen-mensual', 'mensual'],
+    ['/api/resumen-anual', 'anual'],
+    ['/api/admin/estado', 'globales'],
+    ['/api/memoria-reiniciar', 'reiniciar'],
+  ];
+  let ok = 0, mal = 0;
+  for (const [ruta, etiqueta] of pruebas) {
+    try {
+      await api(ruta);
+      ok++;
+    } catch (e) {
+      mal++;
+    }
+  }
+  out.textContent = 'OK: ' + ok + ' | Fallos: ' + mal;
+  out.style.color = mal === 0 ? 'var(--exito)' : 'var(--peligro-texto)';
+}
+
+document.querySelectorAll('.admin-tab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.admin-tab').forEach(x => x.classList.remove('activo'));
+    b.classList.add('activo');
+    document.querySelectorAll('.admin-pan').forEach(p => p.classList.remove('activo'));
+    const pan = $('admin-pan-' + b.dataset.pan) || document.querySelector('[data-pan="' + b.dataset.pan + '"]');
+    if (pan) pan.classList.add('activo');
+    if (b.dataset.pan === 'estado') { cargarAdminEstado(); }
+    if (b.dataset.pan === 'datos') { cargarAdminDatos(); }
+    if (b.dataset.pan === 'memoria') { cargarAdminMemoria(); }
+    if (b.dataset.pan === 'resumen') { cargarAdminResumen(); }
+    if (b.dataset.pan === 'diagnostico') { probarAPIsAdmin(); }
+  };
+});
+$('admin-diag-probar').onclick = probarAPIsAdmin;
 
 /* ================= PONER LA LETRA A MANO =================
  * La letra de una canción se puede corregir o escribir aqui: se guarda en el

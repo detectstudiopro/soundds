@@ -852,3 +852,85 @@ a:focus-visible, [tabindex]:focus-visible {
 /* Botón peligro del resumen */
 .resumen-periodo .peligro { background: var(--peligro-claro);
   color: var(--peligro-texto); border-color: var(--peligro-oscuro); }
+
+/* ============ ADMINISTRACIÓN AMPLIA ============ */
+.admin-vista { max-width: 1000px; margin: 0 auto; padding: 0 14px 26px; }
+.admin-vista .vista-cab { display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 18px; }
+.admin-vista-tabs { display: flex; gap: 8px; overflow-x: auto;
+  margin-bottom: 20px; padding-bottom: 4px; scrollbar-width: thin; }
+.admin-tab { flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--borde);
+  background: var(--fondo-secundario); color: var(--texto-suave);
+  border-radius: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.admin-tab:hover { background: var(--fondo-hover); color: var(--texto); }
+.admin-tab.activo { background: var(--primario); color: #fff; border-color: var(--primario); }
+
+.admin-pan { display: none; }
+.admin-pan.activo { display: block; }
+
+.admin-pan h2 { margin: 0 0 14px; font-size: 18px; color: var(--texto); }
+.admin-pan h3 { margin: 22px 0 10px; font-size: 14px; color: var(--texto-suave); }
+
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px; margin-bottom: 18px; }
+.admin-card { background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px; padding: 14px 12px; }
+.admin-card-valor { font-size: 22px; font-weight: 700; color: var(--texto);
+  line-height: 1; }
+.admin-card-etiqueta { font-size: 11px; color: var(--texto-suave); margin-top: 6px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.admin-lista { margin-top: 8px; color: var(--texto-suave); font-size: 13px;
+  line-height: 1.6; }
+.admin-lista > div { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+
+.admin-tabla-scroll { overflow-x: auto; margin-top: 10px; border: 1px solid var(--borde);
+  border-radius: 8px; background: var(--tarjeta); }
+.admin-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-tabla th, .admin-tabla td { padding: 9px 10px; text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.04); }
+.admin-tabla th { font-weight: 700; color: var(--texto-suave); font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.04em; }
+.admin-tabla td { color: var(--texto); }
+.admin-tabla tr:last-child td { border-bottom: none; }
+
+.admin-aviso { margin-top: 16px; padding: 12px 14px; border-radius: 8px;
+  background: var(--fondo-secundario); border: 1px solid var(--borde); }
+.admin-aviso.privacidad { border-left: 3px solid var(--advertencia); }
+.admin-aviso p { margin: 0; font-size: 13px; color: var(--texto-suave); line-height: 1.5; }
+.admin-aviso strong { color: var(--texto); }
+
+.admin-form { margin-top: 14px; }
+.admin-form label { display: block; font-size: 13px; margin-bottom: 8px;
+  color: var(--texto-suave); }
+
+.ayuda { font-size: 12px; margin-top: 8px; color: var(--texto-suave); }
+.ayuda[hidden] { display: none; }
+
+/* Móvil: tablas y pestañas */
+@media (max-width: 640px) {
+  .admin-vista { padding: 0 10px 20px; }
+  .admin-tab { padding: 7px 10px; font-size: 12px; }
+  .admin-card-valor { font-size: 18px; }
+  .admin-tabla th, .admin-tabla td { padding: 7px 8px; font-size: 12px; }
+}
+
+/* Reutilizar variables ya definidas en el tema */
+:root {
+  --primario: #6366f1;
+  --primario-oscuro: #4f46e5;
+  --fondo-secundario: #1f1f23;
+  --fondo-hover: #2a2a2f;
+  --borde: #333338;
+  --texto: #e5e7eb;
+  --texto-suave: #9ca3af;
+  --texto-muy-suave: #6b7280;
+  --tarjeta: #25252b;
+  --peligro: #ef4444;
+  --peligro-claro: rgba(239, 68, 68, 0.10);
+  --peligro-texto: #fca5a5;
+  --peligro-oscuro: #991b1b;
+  --advertencia: #f59e0b;
+  --exito: #10b981;
+  --exito-claro: rgba(16, 185, 129, 0.10);
+}

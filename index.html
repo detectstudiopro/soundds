@@ -300,6 +300,177 @@
       </section>
     </section>
 
+    <!-- ============ VISTA DE ADMINISTRACIÓN AMPLIA ============ -->
+    <section class="vista admin-vista" data-vista="admin">
+      <header class="vista-cab">
+        <button class="nav-btn secundario" data-ir="experience" data-i18n="nav.volver">← Volver a Experience</button>
+        <h1 data-i18n="admin.tituloAmplia">Administración de SoundDS</h1>
+      </header>
+
+      <nav class="admin-vista-tabs">
+        <button class="admin-tab activo" data-pan="estado" data-i18n="admin.tabEstado">Estado general</button>
+        <button class="admin-tab" data-pan="datos" data-i18n="admin.tabDatos">Recopilación de datos</button>
+        <button class="admin-tab" data-pan="memoria" data-i18n="admin.tabMemoria">Memoria musical</button>
+        <button class="admin-tab" data-pan="resumen" data-i18n="admin.tabResumen">Resúmenes y privacidad</button>
+        <button class="admin-tab" data-pan="diagnostico" data-i18n="admin.tabDiagnostico">Diagnóstico</button>
+      </nav>
+
+      <!-- Estado general -->
+      <section class="admin-pan activo" data-pan="estado">
+        <h2 data-i18n="admin.estadoTitulo">Estado general del sistema</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-version">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblVersion">Versión</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-usuarios">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblUsuarios">Usuarios registrados</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-admin">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblAdmin">Administradores</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-activos">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblActivos">Usuarios activos</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-bloqueados">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblBloqueados">Usuarios bloqueados</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-memoria">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotorMemoria">Motor de memoria</div>
+          </div>
+        </div>
+        <p class="ayuda" id="admin-est-error" hidden></p>
+      </section>
+
+      <!-- Recopilación de datos -->
+      <section class="admin-pan" data-pan="datos">
+        <h2 data-i18n="admin.datosTitulo">Recopilación de datos musicales</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-evt">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblEventosDetalle">Eventos detallados</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-evtLegado">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblEventosLegado">Eventos legado</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-canciones">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblCanciones">Canciones registradas</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-usuariosEscucha">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblUsuariosEscucha">Usuarios con escucha</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-semana">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblSemana">Eventos última semana</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-persistencia">SQLite</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblPersistencia">Persistencia</div>
+          </div>
+        </div>
+        <h3 data-i18n="admin.datosPorTipo">Eventos por tipo</h3>
+        <div class="admin-lista" id="admin-det-tipos"></div>
+        <p class="ayuda" id="admin-det-error" hidden></p>
+      </section>
+
+      <!-- Memoria musical -->
+      <section class="admin-pan" data-pan="memoria">
+        <h2 data-i18n="admin.memoriaTitulo">Motor de memoria musical</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-mem-motor">MemoriaMusical</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotor">Motor</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-mem-disponible">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblDisponible">Disponible</div>
+          </div>
+        </div>
+        <h3 data-i18n="admin.memoriaUsuarios">Estado por usuario (agregado, sin historiales privados)</h3>
+        <div class="admin-tabla-scroll">
+          <table class="admin-tabla">
+            <thead><tr>
+              <th data-i18n="admin.thUsuario">Usuario</th>
+              <th data-i18n="admin.thRol">Rol</th>
+              <th data-i18n="admin.thEventos">Eventos</th>
+              <th data-i18n="admin.thMinutos">Minutos</th>
+              <th data-i18n="admin.thCanciones">Canciones</th>
+              <th data-i18n="admin.thDescubrimientos">Descubrimientos</th>
+            </tr></thead>
+            <tbody id="admin-mem-body"></tbody>
+          </table>
+        </div>
+        <p class="ayuda" id="admin-mem-error" hidden></p>
+      </section>
+
+      <!-- Resúmenes y privacidad -->
+      <section class="admin-pan" data-pan="resumen">
+        <h2 data-i18n="admin.resumenTitulo">Resúmenes y privacidad</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-res-con-datos">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblConDatos">Usuarios con datos</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-res-sin-datos">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblSinDatos">Usuarios sin datos</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-res-motor">Sí</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotorDisponible">Motor disponible</div>
+          </div>
+        </div>
+        <div class="admin-aviso privacidad">
+          <p><strong data-i18n="admin.privTitulo">Privacidad:</strong> <span data-i18n="admin.privTexto">Las estadísticas globales son agregadas y seudonimizadas. No se muestran búsquedas privadas, canciones concretas de otros usuarios ni perfiles musicales individuales.</span></p>
+        </div>
+        <p class="ayuda" id="admin-res-error" hidden></p>
+      </section>
+
+      <!-- Diagnóstico -->
+      <section class="admin-pan" data-pan="diagnostico">
+        <h2 data-i18n="admin.diagTitulo">Diagnóstico del sistema</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-memoria">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotorEstado">Estado motor memoria</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-memoria">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiMemoria">API memoria</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-mensual">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiMensual">API resumen mensual</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-anual">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiAnual">API resumen anual</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-globales">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiGlobales">API estadísticas globales</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-reiniciar">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiReiniciar">API memoria-reiniciar</div>
+          </div>
+        </div>
+        <div class="admin-form">
+          <label data-i18n="admin.diagPrueba">Probar conexión con APIs</label>
+          <button class="primario" id="admin-diag-probar" data-i18n="admin.btnProbar">Probar todas las APIs</button>
+          <p class="ayuda" id="admin-diag-resultado"></p>
+        </div>
+        <p class="ayuda" id="admin-diag-error" hidden></p>
+      </section>
+    </section>
   </main>
 
   <!-- ============ REPRODUCTOR ============ -->
@@ -335,6 +506,7 @@
     <button class="nav-btn" data-ir="favoritos"><span class="nav-ico">♥</span><span data-i18n="nav.fav">Favoritos</span></button>
     <button class="nav-btn" data-ir="experience"><span class="nav-ico">✦</span><span data-i18n="nav.experience">Experience</span></button>
     <button class="nav-btn" data-ir="resumen-musical"><span class="nav-ico">📊</span><span data-i18n="nav.resumen">Resumen musical</span></button>
+    <button class="nav-btn" id="nav-admin" data-ir="admin" hidden><span class="nav-ico">⚙️</span><span data-i18n="nav.admin">Administración</span></button>
   </nav>
 
   <!-- ============ CONFIGURACIÓN (cuenta propia) ============ -->
