@@ -37,6 +37,9 @@
 - Sintaxis Python válida (`py_compile` en servidor.py, recomendador.py, ia_central.py).
 - `tests/test_resumen_musical.py`: 9 OK.
 - `tests/test_servidor.py`: suite ejecutada.
+- `tests/test_experience_ia.py` (nuevo): 15 pruebas funcionales de Experience + IA
+  (capa IA central, recomendador con intenciones, integración servidor con
+  fallback al motor convencional). Todas OK.
 
 ## 0.24.1 — Área de Administración amplia (separada del Resumen Musical personal)
 
