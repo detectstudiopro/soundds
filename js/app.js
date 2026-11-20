@@ -5,9 +5,14 @@
  * interfaz, el acceso de usuarios y el panel de administración.
  */
 
-import { SoundDSPlayer, SoundDSState } from '../lab/SoundDSPlayer.js';
-import { t, idioma, cambiarIdioma, aplicarTextos } from './i18n.js';
-import * as offline from './offline.js';
+/* Los imports llevan `?v=__VERSION__`: el servidor sustituye ese hueco por
+ * la versión que está corriendo al servir app.js. Así, al actualizarse, el
+ * navegador pide i18n.js (y el resto) con la URL NUEVA y no se queda con un
+ * módulo de una versión anterior guardado en caché: era la causa de los
+ * textos sin traducir en «Escribir a los usuarios» y en Configuración. */
+import { SoundDSPlayer, SoundDSState } from '../lab/SoundDSPlayer.js?v=__VERSION__';
+import { t, idioma, cambiarIdioma, aplicarTextos } from './i18n.js?v=__VERSION__';
+import * as offline from './offline.js?v=__VERSION__';
 
 const API = '';
 const audio = document.getElementById('audio');
@@ -96,6 +101,14 @@ function entrar() {
   if (vistaGuardada === 'lista' || vistaGuardada === 'iconos') modoVista = vistaGuardada;
   viendoDescargas = false;
   $('btn-admin').hidden = usuario.rol !== 'admin';
+  if ($('perfil-experiencia')) {
+    $('perfil-experiencia').value =
+      (usuario.pref && usuario.pref.experience_registro === false) ? '0' : '1';
+  }
+  if ($('perfil-captura')) {
+    $('perfil-captura').value =
+      (usuario.pref && usuario.pref.captura_musica === false) ? '0' : '1';
+  }
   $('perfil-nombre').textContent = usuario.usuario;
   $('perfil-rol').textContent = usuario.rol === 'admin' ? t('perfil.rolAdmin') : t('perfil.rolFamiliar');
   /* El número de versión viene del servidor (version.txt): así no pueden
@@ -106,7 +119,183 @@ function entrar() {
   if ($('cab-version')) $('cab-version').textContent = v ? 'v' + v : 'v—';
   pintarTodo();
   comprobarNovedades();
+  experienceEstado();
 }
+
+/* ================= EXPERIENCE (fase 1) =================
+ * Actividades y ambientes. Elegir una:
+ *   · se marca visualmente,
+ *   · se guarda en el servidor (cuándo empieza y cuándo acaba, por cuenta),
+ *   · las canciones que suenen mientras tanto quedan asociadas a ella
+ *     (eventos de escucha), que es lo que hará falta en la fase 2.
+ * Nada de esto se comparte: cada cuenta ve lo suyo.
+ */
+const ACTIVIDADES = [
+  { id: 'estudio',       foto: 'img/experience/estudio.jpg' },
+  { id: 'deporte',       foto: 'img/experience/deporte.jpg' },
+  { id: 'viaje',         foto: 'img/experience/viaje.jpg' },
+  { id: 'relax',         foto: 'img/experience/relax.jpg' },
+  { id: 'fiesta',        foto: 'img/experience/fiesta.jpg' },
+  { id: 'concentracion', foto: 'img/experience/concentracion.jpg' },
+];
+
+let actividadActiva = null;      // la que está elegida ahora
+let actividadDesde = null;       // cuándo empezó (texto del servidor)
+let experienciaRegistro = true;  // ¿guarda datos esta cuenta?
+let capturaMusica = true;        // ¿registra actividad musical general?
+let _ultimaCancion = null;       // para el evento de «repetición»
+let _ultimaCancionCuando = 0;
+
+function actNombre(id) { return t('experience.act.' + id); }
+function actTexto(id) { return t('experience.act.' + id + '.texto'); }
+
+async function experienceEstado() {
+  try {
+    const r = await api('/api/experience/estado');
+    experienciaRegistro = r.registro !== false;
+    actividadActiva = r.actividad || null;
+    actividadDesde = r.desde || null;
+  } catch (e) { /* sin red: se ve la rejilla igual */ }
+  // La captura general se lee de las preferencias del usuario (ya cargadas).
+  capturaMusica = !(usuario.pref && usuario.pref.captura_musica === false);
+  pintarExperience();
+}
+
+function pintarExperience() {
+  const rejilla = $('experience-rejilla');
+  rejilla.innerHTML = ACTIVIDADES.map(a => `
+    <button class="act-boton ${actividadActiva === a.id ? 'activa' : ''}"
+            data-act="${a.id}" aria-pressed="${actividadActiva === a.id}">
+      <img src="${a.foto}" alt="${esc(actNombre(a.id))}" loading="lazy">
+      <span class="act-nombre">${esc(actNombre(a.id))}</span>
+      <span class="act-texto">${esc(actTexto(a.id))}</span>
+    </button>`).join('');
+  rejilla.querySelectorAll('[data-act]').forEach(b => {
+    b.onclick = () => elegirActividad(b.dataset.act);
+  });
+  // la barra de «estás en…»
+  const caja = $('experience-activa');
+  if (actividadActiva) {
+    caja.hidden = false;
+    $('experience-activa-nombre').textContent = actNombre(actividadActiva);
+    $('experience-activa-tiempo').textContent = actividadDesde || '';
+  } else {
+    caja.hidden = true;
+  }
+  // y el reproductor lo dice también, para que se vea desde cualquier pestaña
+  const pintaPlayerAct = () => {
+    const et = document.getElementById('player-actividad');
+    if (!et) return;
+    et.textContent = actividadActiva ? actNombre(actividadActiva) : '';
+    et.hidden = !actividadActiva;
+  };
+  pintaPlayerAct();
+  pintarResumenExperience();
+}
+
+async function elegirActividad(id) {
+  if (actividadActiva === id) { await terminarActividad(); return; }
+  if (!experienciaRegistro) { aviso(t('experience.sinRegistro'), true); return; }
+  let r;
+  try { r = await api('/api/experience/actividad', { actividad: id }); }
+  catch (e) { aviso(t('err.red'), true); return; }
+  if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+  actividadActiva = id;
+  actividadDesde = r.cuando;
+  aviso(t('experience.elegida') + ' ' + actNombre(id));
+  pintarExperience();
+  // empieza a sonar ya, con lo tuyo: la actividad es para escuchar música
+  if (audio.paused) experienceEscuchar();
+}
+
+async function terminarActividad() {
+  try { await api('/api/experience/fin', {}); } catch (e) {}
+  actividadActiva = null; actividadDesde = null;
+  aviso(t('experience.terminada'));
+  pintarExperience();
+}
+
+/* «Escuchar ahora»: tu música, en orden al azar, sin salir del reproductor. */
+async function experienceEscuchar() {
+  let r;
+  try { r = await api('/api/azar', {}); } catch (e) { return; }
+  if (!r.ok || !r.canciones.length) { aviso(t('tumusica.vacioHistorial'), true); return; }
+  estado.cola = r.canciones;
+  estado.indice = 0;
+  sonarFicha(estado.cola[0]);
+  pintarSiguiente();
+}
+
+async function pintarResumenExperience() {
+  const caja = $('experience-resumen');
+  let r;
+  try { r = await api('/api/experience/estado'); } catch (e) { return; }
+  const mins = r.minutos_por_actividad || {};
+  const claves = Object.keys(mins).filter(k => mins[k] > 0);
+  if (!claves.length) {
+    caja.innerHTML = `<p class="ayuda">${t('experience.sinDatos')}</p>`;
+    return;
+  }
+  // Ordenado de más a menos. Se dice «minutos escuchados con X activado»:
+  // lo que se puede demostrar, no lo que suponemos.
+  claves.sort((a, b) => mins[b] - mins[a]);
+  caja.innerHTML = claves.map(k => {
+    const nombre = t('experience.act.' + k) || k;
+    const minsTxt = mins[k] < 1 ? '<1' : Math.round(mins[k]);
+    return `<div class="exp-fila">
+      <span class="exp-nombre">${esc(nombre)}</span>
+      <span class="exp-barra"><i style="width:${Math.min(100, mins[k] / (mins[claves[0]] || 1) * 100)}%"></i></span>
+      <span class="exp-min">${minsTxt} min</span>
+    </div>`;
+  }).join('');
+}
+
+/* ---- eventos del reproductor ----
+ * Se manda un evento cuando una canción empieza y otro cuando se cierra
+ * (acaba, se cambia o se repite). El tiempo escuchado se calcula de la
+ * diferencia entre las dos posiciones: nunca se inventa. */
+function experienceEvento(tipo, cancion, segundos) {
+  if (!experienciaRegistro || !cancion) return;
+  api('/api/experience/evento', { tipo: tipo, cancion: cancion,
+                                  segundos: Math.round(segundos || 0) }).catch(() => {});
+}
+
+/* Cierra el evento de la canción que está sonando: se llama JUSTO antes de
+   poner otra. Menos de 5 segundos no es escucha que se pueda contar, así que
+   no se manda nada (mejor faltar que inventar). */
+function experienceCerrar(tipo) {
+  if (!experienciaRegistro) return;
+  const c = cancionSonando();
+  if (!c || !c.id) return;
+  let seg = audio.currentTime;
+  if (audio.duration && Math.abs(seg - audio.duration) < 2) seg = audio.duration;
+  if (seg < 5) return;
+  experienceEvento(tipo, c.id, seg);
+}
+
+/* ---- captura musical general (fuera de Experience) ----
+ * Registra cada reproducción con su origen, con o sin actividad Experience
+ * activa. Siempre respeta capturaMusica (preferencia del usuario). */
+
+function musicaEvento(tipo, cancion, segundos, origen) {
+  if (!capturaMusica || !cancion) return;
+  api('/api/musica/captura', { tipo: tipo, cancion: cancion,
+                               segundos: Math.round(segundos || 0),
+                               origen: origen || 'desconocido' }).catch(() => {});
+}
+
+function musicaCerrar(tipo, origen) {
+  if (!capturaMusica) return;
+  const c = cancionSonando();
+  if (!c || !c.id) return;
+  let seg = audio.currentTime;
+  if (audio.duration && Math.abs(seg - audio.duration) < 2) seg = audio.duration;
+  if (seg < 5) return;
+  musicaEvento(tipo, c.id, seg, origen);
+}
+
+$('experience-escuchar').onclick = () => experienceEscuchar();
+$('experience-terminar').onclick = () => terminarActividad();
 
 /* ================= DESCARGAS OFFLINE =================
  * Voluntarias y separadas: escuchar online no descarga nada, guardar en la
@@ -125,14 +314,39 @@ async function refrescarDescargas() {
 }
 
 function tarjetaDescargaHTML(d) {
-  return `<div class="fila descarga-fila" data-id="${d.id}">
+  return `<div class="fila descarga-fila" data-id="${d.id}" data-oir-descarga="${d.id}" role="button" tabindex="0">
     <img src="${portada(d)}" alt="">
     <div class="fila-info">
       <div class="fila-tit">${esc(d.titulo)}</div>
       <div class="fila-sub">${esc(d.artista)} · ${offline.textoBytes(d.bytes)}</div>
     </div>
+    <span class="chip-baixada">${t('descargas.descargada')}</span>
     <button class="mini peligro" data-borrar-descarga="${d.id}">${t('descargas.quitar')}</button>
   </div>`;
+}
+
+/* Oír una canción que ya está en el aparato, sin tocar la red. */
+async function oirDescarga(d) {
+  if (!d) return;
+  const url = await offline.urlOffline(d.id);
+  if (!url) { aviso(t('descargas.fallo'), true); return; }
+  /* La cola pasa a ser las descargas: así «siguiente» y «anterior»
+     recorren lo que hay en el aparato (y suena sin conexión). */
+  estado.cola = descargas.slice();
+  estado.indice = Math.max(0, descargas.findIndex(x => x.id === d.id));
+  pararSonido();
+  pintarPlayerVacia();
+  player.selectTrack({
+    id: d.id, titulo: d.titulo, artista: d.artista, album: d.album,
+    audioUrl: url, portada: portada(d)
+  });
+  pintarPlayer(d);
+  if (!$('escucha').hidden) actualizarEscucha(d);
+  publicarMediaSession(d);
+  botonOffline(d, $('esc-descarga'));
+  if (d.id) api('/api/historial', { cancion: d.id, segundos: 0 }).catch(() => {});
+  programarGuardado();
+  pintarSiguiente();
 }
 
 async function pintarDescargas() {
@@ -147,17 +361,35 @@ async function pintarDescargas() {
     <p class="ayuda">${t('descargas.espacio')}: <b>${offline.textoBytes(usados)}</b></p>
     <div class="lista-descargas">${descargas.map(tarjetaDescargaHTML).join('')}</div>`;
   caja.querySelectorAll('[data-borrar-descarga]').forEach(b => {
-    b.onclick = async () => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
       await offline.borrarDescarga(b.dataset.borrarDescarga);
       aviso(t('descargas.borrada'));
       refrescarDescargas();
+    };
+  });
+  /* Tocar una canción la oye desde el aparato (antes la fila parecía
+     pinchable pero no hacía nada). */
+  caja.querySelectorAll('[data-oir-descarga]').forEach(el => {
+    const abrir = () => {
+      const d = descargas.find(x => x.id === el.dataset.oirDescarga);
+      oirDescarga(d);
+    };
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-borrar-descarga]')) return;
+      abrir();
+    };
+    el.onkeydown = (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); }
     };
   });
 }
 
 /* Botón «Usar en modo offline» de una canción concreta. */
 async function botonOffline(ficha, boton) {
-  const id = ficha && ficha.id;          // los resultados remotos aún no tienen ficha
+  /* Clave de descarga: vale para las de casa (id de base) y para los
+     resultados de internet (fuente + id externo). */
+  const id = offline.claveDescarga(ficha);
   if (!id) {
     boton.textContent = t('descargas.usar');
     boton.disabled = false;
@@ -446,12 +678,181 @@ async function pintarListas() {
         <div class="fila-tit">${esc(l.nombre)}</div>
         <div class="fila-sub">${l.compartida ? t('listas.fam') : t('listas.privada')}${mia ? ' · ' + t('listas.mia') : ''}</div>
       </div>
-      <span class="fila-play">›</span>
+      <div class="fila-acciones">
+        <button class="mini" id="lista-expandir-${l.id}" data-lista="${l.id}" aria-label="${t('listas.verContenido')}">▼</button>
+        <button class="mini" id="lista-reproducir-${l.id}" data-lista="${l.id}" data-i18n-title="ayuda.reproducirLista" title="${t('ayuda.reproducirLista')}">▶</button>
+      </div>
+    </div>
+    <div class="lista-contenido" id="lista-contenido-${l.id}" hidden>
+      <div class="lista-canciones-preview" id="lista-canciones-preview-${l.id}">
+        <div class="vacio">${t('listas.desplegarParaVer')}</div>
+      </div>
     </div>`;
   }).join('');
-  caja.querySelectorAll('[data-lista]').forEach(el => {
-    el.onclick = () => abrirLista(el.dataset.lista);
+  
+  // Eventos para expandir/contraer listas
+  caja.querySelectorAll('[id^="lista-expandir-"]').forEach(btn => {
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      const listaId = btn.dataset.lista;
+      const contenido = $('lista-contenido-' + listaId);
+      const preview = $('lista-canciones-preview-' + listaId);
+      
+      if (contenido.hidden) {
+        // Expandir: cargar canciones
+        try {
+          const r = await api(`/api/lista?id=${encodeURIComponent(listaId)}`);
+          const canciones = r.canciones || [];
+          
+          if (canciones.length === 0) {
+            preview.innerHTML = `<div class="vacio">${t('listas.sinCanciones')}</div>`;
+          } else {
+            // Mostrar solo las primeras 5 canciones
+            const previewCanciones = canciones.slice(0, 5);
+            preview.innerHTML = `
+              <div class="mini-canciones">
+                ${previewCanciones.map(c => `
+                  <div class="mini-cancion">
+                    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+                    <div class="mini-cancion-info">
+                      <div class="mini-cancion-tit">${esc(c.titulo)}</div>
+                      <div class="mini-cancion-sub">${esc(c.artista)}</div>
+                    </div>
+                    <button class="mini-cancion-play" data-cancion="${c.id}" data-lista="${listaId}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="mini-pie">
+                <button class="mini primario" data-poner-lista="${listaId}"
+                        data-i18n-title="ayuda.reproducirLista" title="${t('ayuda.reproducirLista')}">▶ ${t('listas.ponerLista')}</button>
+                <span class="ver-todas" data-ver-todas="${listaId}">${t('listas.verTodas')} ${canciones.length} ${t('listas.canciones')} ›</span>
+              </div>
+            `;
+          }
+
+          contenido.hidden = false;
+          btn.innerHTML = '▲';
+          btn.setAttribute('aria-label', t('listas.ocultarContenido'));
+
+          // Eventos para reproducir canciones individuales
+          preview.querySelectorAll('.mini-cancion-play').forEach(playBtn => {
+            playBtn.onclick = async (ev) => {
+              ev.stopPropagation();
+              const cancionId = playBtn.dataset.cancion;
+              const lid = playBtn.dataset.lista;
+              reproducirDesdeLista(lid, cancionId);
+            };
+          });
+
+          // Poner la lista entera: se abre la ventana del orden
+          const poner = preview.querySelector('[data-poner-lista]');
+          if (poner) {
+            poner.onclick = (ev) => { ev.stopPropagation(); abrirOrdenLista(poner.dataset.ponerLista); };
+          }
+
+          // Ver todas las canciones: abre el detalle completo de la lista
+          const verTodas = preview.querySelector('[data-ver-todas]');
+          if (verTodas) {
+            verTodas.onclick = (ev) => { ev.stopPropagation(); abrirLista(verTodas.dataset.verTodas); };
+          }
+          
+        } catch (e) {
+          aviso(t('est.error'), true);
+        }
+      } else {
+        // Contraer
+        contenido.hidden = true;
+        btn.innerHTML = '▼';
+        btn.setAttribute('aria-label', t('listas.verContenido'));
+      }
+    };
   });
+  
+  // Eventos para reproducir listas enteras
+  caja.querySelectorAll('[id^="lista-reproducir-"]').forEach(btn => {
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      const listaId = btn.dataset.lista;
+      reproducirLista(listaId);
+    };
+  });
+}
+
+// Función para reproducir una lista completa
+/* La lista que se va a reproducir, mientras se elige el orden. */
+let listaParaOrden = null;
+
+/* Ventana propia para elegir el orden. Antes era un prompt del navegador:
+ * en el móvil salía feo y gris, y en el ordenador lo descartan solo, así que
+ * no se podía elegir nada. */
+function abrirOrdenLista(listaId) {
+  listaParaOrden = listaId;
+  $('orden-lista').hidden = false;
+}
+
+/* Se monta la cola en el orden elegido y suena. La cola es ESTA selección, no
+ * la biblioteca entera: así «siguiente» recorre la lista en el orden que se ha
+ * pedido y no el orden de siempre. */
+async function ponerListaEnOrden(orden) {
+  const listaId = listaParaOrden;
+  $('orden-lista').hidden = true;
+  if (!listaId) return;
+  let r;
+  try {
+    r = await api(`/api/lista?id=${encodeURIComponent(listaId)}`);
+  } catch (e) { aviso(t('err.red'), true); return; }
+  const canciones = r.canciones || [];
+  if (!canciones.length) { aviso(t('listas.sinCanciones'), true); return; }
+  let cola = canciones;
+  if (orden === 'inverso') cola = [...canciones].reverse();
+  else if (orden === 'azar') cola = [...canciones].sort(() => Math.random() - 0.5);
+  estado.cola = cola;
+  estado.indice = 0;
+  await sonarFicha(cola[0]);
+  aviso(r.lista && r.lista.nombre
+    ? t('listas.reproduciendoLista') + ' · ' + r.lista.nombre
+    : t('listas.reproduciendoLista'));
+}
+
+/* Desde cada canción del desplegable se salta a la ventana del orden con la
+ * lista ya elegida: así se puede poner la lista entera sin desplegar antes. */
+async function reproducirLista(listaId) {
+  let canciones = [];
+  try {
+    const r = await api(`/api/lista?id=${encodeURIComponent(listaId)}`);
+    canciones = r.canciones || [];
+  } catch (e) { aviso(t('err.red'), true); return; }
+  if (!canciones.length) { aviso(t('listas.sinCanciones'), true); return; }
+  abrirOrdenLista(listaId);
+}
+
+/* La ventana del orden: cada opción pone la lista entera en ese orden. */
+$('orden-lista-cerrar').onclick = () => { $('orden-lista').hidden = true; };
+document.querySelectorAll('.orden-opcion').forEach(b => {
+  b.onclick = () => ponerListaEnOrden(b.dataset.orden);
+});
+
+// Función para reproducir una canción específica desde una lista
+async function reproducirDesdeLista(listaId, cancionId) {
+  try {
+    const r = await api(`/api/lista?id=${encodeURIComponent(listaId)}`);
+    const canciones = r.canciones || [];
+
+    // Encontrar el índice de la canción en la lista
+    const indiceEnLista = canciones.findIndex(c => c.id === cancionId);
+
+    if (indiceEnLista === -1) {
+      aviso(t('listas.cancionNoEncontrada'), true);
+      return;
+    }
+
+    // Crear cola de reproducción con el orden de la lista
+    estado.cola = canciones;
+    estado.indice = indiceEnLista;
+    sonarFicha(canciones[indiceEnLista]);
+  } catch (e) {
+    aviso(t('err.red'), true);
+  }
 }
 
 async function abrirLista(id) {
@@ -476,10 +877,24 @@ async function abrirLista(id) {
       <button class="mini" id="lista-renombrar">${t('listas.renombrar')}</button>
       <button class="mini peligro" id="lista-borrar">${t('listas.borrar')}</button>
     </div>
-    <div class="rejilla" id="lista-canciones">
-      ${canciones.length ? canciones.map(c => tarjetaListaHTML(c)).join('')
-                         : `<div class="vacio">${t('listas.sinCanciones')}</div>`}
+    <div class="lista-vista-toggle">
+      <button class="toggle ${modoVista === 'iconos' ? 'activo' : ''}" data-lista-vista="iconos">${t('bib.iconos')}</button>
+      <button class="toggle ${modoVista === 'lista' ? 'activo' : ''}" data-lista-vista="lista">${t('bib.lista')}</button>
+    </div>
+    <div id="lista-canciones" class="${modoVista === 'lista' ? 'lista' : 'rejilla'}">
+      ${canciones.length
+        ? canciones.map(c => modoVista === 'lista' ? filaListaHTML(c)
+                                                   : tarjetaListaHTML(c)).join('')
+        : `<div class="vacio">${t('listas.sinCanciones')}</div>`}
     </div>`;
+  // cambiar la vista aquí mismo (iconos ↔ lista) y volver a pintar
+  caja.querySelectorAll('[data-lista-vista]').forEach(b => {
+    b.onclick = () => {
+      modoVista = b.dataset.listaVista;
+      try { localStorage.setItem('soundds.vista', modoVista); } catch (e) {}
+      abrirLista(id);
+    };
+  });
   $('lista-volver').onclick = () => { listaAbierta = null; caja.hidden = true;
     $('listas-caja').hidden = false; pintarListas(); };
   $('lista-anadir').onclick = () => elegirCanciones(id);
@@ -516,6 +931,20 @@ function tarjetaListaHTML(c) {
     <div class="tarjeta-cuerpo">
       <div class="tarjeta-tit">${esc(c.titulo)}</div>
       <div class="tarjeta-sub">${esc(c.artista)}</div>
+    </div>
+    <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
+  </div>`;
+}
+
+/* La misma canción en vista de lista (filas), para que la ventana de una
+   lista respete la vista elegida en Biblioteca: iconos o lista. */
+function filaListaHTML(c) {
+  const i = biblioteca.findIndex(x => x.id === c.id);
+  return `<div class="fila" data-i="${i}">
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="fila-info">
+      <div class="fila-tit">${esc(c.titulo)}</div>
+      <div class="fila-sub">${esc(c.artista)}</div>
     </div>
     <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
   </div>`;
@@ -617,6 +1046,12 @@ function tarjetaSeguirHTML(c) {
  * desplazan con el dedo, una por sección, y un "ver todo" al final de cada
  * una. La rejilla de siempre se mantiene por debajo (para pantallas anchas y
  * para quien la prefiera). */
+/* La pantalla de inicio, ordenada como en el móvil manda el dueño:
+ * Seguir escuchando · Mi música · Mis listas · Favoritos · Biblioteca.
+ * Cada bloque lleva su «ver más», que lleva a la pestaña correspondiente: es
+ * el camino cómodo para llegar a «Tu música» y «Favoritos», que en el móvil
+ * ya no están en la barra de abajo (allí van Inicio, Buscar, Biblioteca,
+ * Listas y Experience). */
 async function pintarInicio() {
   const recientes = historial.filter(c => biblioteca.some(x => x.id === c.id));
   const vistos = new Set(recientes.map(c => c.id));
@@ -624,20 +1059,40 @@ async function pintarInicio() {
   const favoritosBib = biblioteca.filter(c => favoritos.has(c.id));
 
   const carruseles = [];
+  // 1. Seguir escuchando
   if (recientes.length) {
-    carruseles.push(carruselHTML(t('inicio.sub'), recientes, true, 'inicio'));
+    carruseles.push(carruselHTML(t('inicio.sub'), recientes, true, 'tumusica'));
   }
-  if (resto.length) {
-    carruseles.push(carruselHTML(t('inicio.biblioteca'), resto.slice(0, 24), false, 'biblioteca'));
+  // 2. Mi música (lo que más repites)
+  let est = null;
+  try { est = await api('/api/estadisticas'); } catch (e) {}
+  if (est && est.mas_escuchadas && est.mas_escuchadas.length) {
+    carruseles.push(carruselHTML(t('tumusica.mas'), est.mas_escuchadas.slice(0, 20),
+                                 false, 'tumusica'));
   }
+  // 3. Mis listas
+  let rl = null;
+  try { rl = await api('/api/listas'); } catch (e) {}
+  if (rl && rl.listas && rl.listas.length) {
+    carruseles.push(listasCarruselHTML(t('nav.listas'), rl.listas.slice(0, 20), 'listas'));
+  }
+  // 4. Favoritos
   if (favoritosBib.length) {
     carruseles.push(carruselHTML(t('nav.fav'), favoritosBib.slice(0, 24), false, 'favoritos'));
+  }
+  // 5. Biblioteca
+  if (resto.length) {
+    carruseles.push(carruselHTML(t('inicio.biblioteca'), resto.slice(0, 24), false, 'biblioteca'));
   }
   const cajaC = $('carruseles-inicio');
   cajaC.innerHTML = carruseles.join('') || `<div class="vacio">${t('listas.vacia')}</div>`;
   enlazar(cajaC);
   cajaC.querySelectorAll('[data-ver]').forEach(b => {
     b.onclick = () => irA(b.dataset.ver);
+  });
+  // Tocar una lista del carrusel la abre en su pestaña
+  cajaC.querySelectorAll('[data-lista-ir]').forEach(el => {
+    el.onclick = () => { const id = el.dataset.listaIr; irA('listas'); abrirLista(id); };
   });
 
   // La rejiga clásica se mantiene oculta por defecto (la usa "ver todo")
@@ -655,6 +1110,28 @@ function carruselHTML(titulo, canciones, esSeguir, ver) {
       ? Object.assign({}, biblioteca.find(x => x.id === c.id) || c, { seguir: c.seguir })
       : c;
     return esSeguir ? tarjetaSeguirHTML(datos) : tarjetaHTML(datos, biblioteca.indexOf(datos));
+  }).join('');
+  return `<div class="carrusel">
+    <div class="carrusel-tit"><span>${esc(titulo)}</span>
+      <a data-ver="${ver}">${t('inicio.verTodo')} ›</a></div>
+    <div class="carrusel-pista">${tarjetas}</div>
+  </div>`;
+}
+
+/* Carrusel de listas: cada tarjeta abre la lista en su pestaña. Sin foto
+   propia: una lista no tiene carátula, así que se muestra su nombre y si es
+   privada o familiar. */
+function listasCarruselHTML(titulo, listas, ver) {
+  const tarjetas = listas.map(l => {
+    const mia = l.usuario_id === (usuario && usuario.id);
+    const sub = (l.compartida ? t('listas.fam') : t('listas.privada'))
+              + (mia ? ' · ' + t('listas.mia') : '');
+    return `<button class="tarjeta lista-tarjeta" data-lista-ir="${l.id}">
+      <span class="tarjeta-cuerpo">
+        <span class="tarjeta-tit">${esc(l.nombre)}</span>
+        <span class="tarjeta-sub">${esc(sub)}</span>
+      </span>
+    </button>`;
   }).join('');
   return `<div class="carrusel">
     <div class="carrusel-tit"><span>${esc(titulo)}</span>
@@ -697,15 +1174,19 @@ function filaHTML(c, i) {
 
 function pintarBiblioteca() {
   const caja = $('biblioteca-lista');
+  /* La marca de la pestaña activa se pinta ANTES de nada: «Descargas» es
+     una vista temporera y, si se hiciera después de pintarla, el botón se
+     quedaba sin marcar y no se sabía dónde se estaba. */
+  const viendo = viendoDescargas ? 'descargas' : modoVista;
+  document.querySelectorAll('.vistas-toggle .toggle').forEach(b =>
+    b.classList.toggle('activo', b.dataset.modo === viendo));
+  const chipDescargas = document.querySelector('.vistas-toggle .toggle[data-modo=descargas]');
+  if (chipDescargas) chipDescargas.hidden = descargas.length === 0;
   if (viendoDescargas) { pintarDescargas(); return; }
   const fn = modoVista === 'lista' ? filaHTML : tarjetaHTML;
   caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
   caja.innerHTML = biblioteca.length ? biblioteca.map(fn).join('')
                                       : `<div class="vacio">${t('est.vacio')}</div>`;
-  document.querySelectorAll('.vistas-toggle .toggle').forEach(b =>
-    b.classList.toggle('activo', b.dataset.modo === modoVista));
-  const chipDescargas = document.querySelector('.vistas-toggle .toggle[data-modo=descargas]');
-  if (chipDescargas) chipDescargas.hidden = descargas.length === 0;
   enlazar(caja);
 }
 
@@ -867,6 +1348,15 @@ async function buscar(q) {
     caja.innerHTML = `<div class="vacio">${t('est.sinResultados')}</div>`;
     return;
   }
+  // Registrar la búsqueda y los resultados (captura general).
+  if (capturaMusica) {
+    const ids = r.resultados.map(c => c.id).filter(Boolean);
+    api('/api/musica/busqueda', {
+      consulta: txt,
+      resultados_ids: ids,
+      seleccionada: ''
+    }).catch(() => {});
+  }
   resultadosBusqueda = r.resultados;
   paginaBusqueda = 1;
   pintarPaginaBusqueda();
@@ -936,6 +1426,7 @@ function reproducir(i, opciones) {
   const c = biblioteca[i];
   estado.cola = biblioteca.slice();
   estado.indice = i;
+  pararSonido();                // nada de la pista anterior mientras carga
   pintarPlayerVacia();          // nada de la pista anterior mientras carga
   /* Las canciones de la biblioteca que son solo REFERENCIA (se guardó la
    * ficha, no el audio) se resuelven igual que un resultado de búsqueda. */
@@ -952,6 +1443,8 @@ function reproducir(i, opciones) {
   publicarMediaSession(c);
   const desde = (opciones && opciones.reanudar) || 0;
   api('/api/historial', { cancion: c.id, segundos: desde }).catch(() => {});
+  experienceEvento('inicio', c.id, desde);
+  musicaEvento('inicio', c.id, desde, 'directo');
   if (desde > 1) reanudarEn(desde);
   programarGuardado();
   pintarSiguiente();
@@ -962,17 +1455,89 @@ function reproducir(i, opciones) {
  * servidor de dónde sale el audio ahora mismo y se pone a sonar por el paso
  * de audio, que conserva los rangos (reproducción progresiva, avance y
  * retroceso). No se descarga nada al dispositivo. */
+
+/* Lo que hay ahora mismo en el reproductor. Se guarda para poder volver a
+ * enseñarlo cuando la canción nueva no se puede resolver: así el reproductor
+ * nunca se queda en blanco con la música de antes todavía sonando. */
+let sonando = null;
+
+/* Parar el sonido sin tocar el progreso. Se llama JUSTO antes de vaciar el
+ * reproductor al cambiar de canción; si no, una canción que falla (o una cola
+ * que se ha terminado) dejaba la interfaz vacía mientras la anterior seguía
+ * sonando por debajo. */
+function pararSonido() {
+  try { player.pause(); } catch (e) {}
+  try { audio.pause(); } catch (e) {}
+}
+
+/* Volver a mostrar la canción anterior cuando la nueva no ha podido sonar. */
+function volverAPrevia(previa) {
+  if (!previa) return;
+  sonando = previa;
+  pintarPlayer(previa);
+  actualizarBotonPlay();
+  pintarTiempos();
+}
+
 async function sonarFicha(ficha, opciones) {
+  const previa = sonando;
+  pararSonido();                // el sonido se para AL MISMO tiempo que la vista
   pintarPlayerVacia();          // la anterior desaparece ya, no al resolver
+  /* Si esta canción ya está descargada en el aparato, suena DESDE AHÍ: no
+     hace falta conexión y no se gasta ni un mega de datos. Es también lo
+     que hace funcionar «siguiente» y «anterior» dentro de las descargas
+     cuando no hay cobertura. */
+  const clave = offline.claveDescarga(ficha);
+  if (clave) {
+    const d = await offline.leerDescarga(clave);
+    if (d && d.audio) {
+      const url = URL.createObjectURL(d.audio);
+      player.selectTrack({
+        id: ficha.id || clave, titulo: ficha.titulo, artista: ficha.artista,
+        album: ficha.album, audioUrl: url, portada: portada(ficha)
+      }, opciones || {});
+      pintarPlayer(ficha);
+      if (!$('escucha').hidden) actualizarEscucha(ficha);
+      publicarMediaSession(ficha);
+      if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
+  experienceEvento('inicio', ficha.id, 0);
+  musicaEvento('inicio', ficha.id, 0, ficha.origen || 'directo');
+      botonOffline(ficha, $('esc-descarga'));
+      programarGuardado();
+      pintarSiguiente();
+      return;
+    }
+  }
   let r;
-  try {
-    r = await api('/api/resolver', { ficha: {
-      id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
-      referencia: ficha.referencia, previa: ficha.previa,
-      id_externo: ficha.id_externo } });
-  } catch (e) { aviso(t('err.red'), true); return; }
+  /* Resolver cuesta unos segundos y a veces la petición se corta (el móvil
+     cambia de wifi a datos, el servidor está resolviendo otra canción…). Se
+     reintenta una vez antes de decir que no se puede: es la diferencia entre
+     «no suena» y «inténtalo otra vez». */
+  let ultimoError = null;
+  for (let intento = 1; intento <= 2; intento++) {
+    try {
+      r = await api('/api/resolver', { ficha: {
+        id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
+        referencia: ficha.referencia, previa: ficha.previa,
+        id_externo: ficha.id_externo } });
+      ultimoError = null;
+      break;
+    } catch (e) {
+      ultimoError = e;
+      if (intento === 1) {
+        aviso(t('esc.reintentando'));
+        await new Promise(res => setTimeout(res, 900));
+      }
+    }
+  }
+  if (ultimoError) {
+    aviso(t('err.reproducir'), true);
+    volverAPrevia(previa);
+    return;
+  }
   if (!r || !r.ok) {
     aviso(r && r.error ? r.error : t('buscar.sinFuente'), true);
+    volverAPrevia(previa);
     return;
   }
   /* El paso de audio del servidor (y no la dirección de la fuente) es lo que
@@ -994,6 +1559,7 @@ async function sonarFicha(ficha, opciones) {
   /* El botón de «usar sin conexión» refleja si esta canción ya está en el
    * dispositivo (las fichas resueltas también pasan por aquí). */
   botonOffline(ficha, $('esc-descarga'));
+  musicaEvento('inicio', ficha.id, 0, ficha.origen || 'directo');
   programarGuardado();
   pintarSiguiente();
 }
@@ -1024,10 +1590,27 @@ function reanudarEn(segundos) {
  * segundos, al pausar y al salir se guarda por dónde va la canción. */
 let _guardadoT = null;
 
+/* La canción que está sonando, esté en la cola que esté: la cola puede ser la
+ * biblioteca entera o una selección (aleatorio de lo mío, una lista, los
+ * resultados de una búsqueda).
+ *
+ * Lo que hay en la COLA manda y se devuelve TAL CUAL, también cuando la
+ * canción no tiene id de base (los resultados de internet no lo tienen).
+ * Antes se descartaban esos y se caía en `biblioteca[indice]`, que con una
+ * cola puntual es OTRA canción: eso es lo que hacía que «usar sin conexión»
+ * bajara la canción equivocada. */
+function cancionSonando() {
+  const c = estado.cola && estado.cola[estado.indice];
+  if (c) return c;
+  return biblioteca[estado.indice] || null;
+}
+
 function guardarProgreso() {
   if (estado.indice < 0 || audio.paused) return;
-  const c = biblioteca[estado.indice];
-  if (!c) return;
+  const c = cancionSonando();
+  // El historial es de las canciones de la biblioteca: un resultado de
+  // internet aún no es de nadie, así que no tiene dónde guardarse.
+  if (!c || !c.id) return;
   api('/api/historial', {
     cancion: c.id, segundos: +audio.currentTime.toFixed(1)
   }).catch(() => {});
@@ -1038,17 +1621,28 @@ function programarGuardado() {
   _guardadoT = setInterval(guardarProgreso, 15000);
 }
 
-window.addEventListener('pagehide', guardarProgreso);
+window.addEventListener('pagehide', () => {
+  guardarProgreso();
+  // El intervalo de actividad se cierra al salir: cada visita es un tramo
+  // concreto, que es lo que la fase 2 necesita poder contar.
+  if (experienciaRegistro && actividadActiva) {
+    api('/api/experience/fin', {}).catch(() => {});
+  }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) guardarProgreso();
 });
 
 function siguienteAutomatico() {
   if (estado.repeticion === 'una') {
+    experienceCerrar('repeticion');       // la misma canción, otra vez
+    musicaCerrar('repeticion', 'directo');
     if (estado.cola === biblioteca) reproducir(estado.indice);
     else sonarFicha(estado.cola[estado.indice]);
     return;
   }
+  experienceCerrar('fin');                // llegó al final por sí sola
+  musicaCerrar('fin', 'directo');
   const ultimo = estado.indice >= estado.cola.length - 1;
   if (ultimo && estado.repeticion === 'no') { audio.pause(); return; }
   siguiente();
@@ -1056,16 +1650,29 @@ function siguienteAutomatico() {
 
 /* La cola puede ser la biblioteca o una lista puntual (resultados de una
  * búsqueda): siguiente y anterior valen para las dos. */
+/* La cola puede ser la biblioteca o una lista puntual (resultados de una
+ * búsqueda, un aleatorio, una lista): siguiente y anterior valen para las
+ * dos, y la cola puntual se respeta TAL CUAL. Antes, si la canción era de
+ * casa, se sustituía toda la cola por la biblioteca y el aleatorio se
+ * convertía en el orden de siempre; el audio de casa se resuelve por el
+ * mismo camino que una referencia. */
 function mover(n) {
   if (estado.indice < 0 || !estado.cola.length) return;
+  if (n < 0 || n >= estado.cola.length) return;
+  const antes = cancionSonando();
+  const despues = estado.cola[n];
+  if (antes && despues && antes.id !== despues.id) {
+    experienceCerrar('salto');
+    musicaCerrar('salto', 'directo');
+  }
+  else if (antes && despues && antes.id === despues.id) {
+    experienceCerrar('repeticion');
+    musicaCerrar('repeticion', 'directo');
+  }
   if (estado.cola === biblioteca) { reproducir(n); return; }
   const c = estado.cola[n];
   if (!c) return;
   estado.indice = n;
-  if (c.fuente === 'local') {
-    const i = biblioteca.findIndex(x => x.id === c.id);
-    if (i >= 0) { estado.cola = biblioteca.slice(); reproducir(i); return; }
-  }
   sonarFicha(c);
 }
 
@@ -1108,6 +1715,10 @@ function pintarPlayerVacia() {
 }
 
 function pintarPlayer(c) {
+  /* Se recuerda lo que se está enseñando: si la siguiente canción no se puede
+   * resolver, se vuelve a poner esta en pantalla en lugar de un hueco vacío. */
+  sonando = { id: c.id, titulo: c.titulo, artista: c.artista, album: c.album, portada: c.portada };
+  fichaActual = c;
   $('p-titulo').textContent = c.titulo;
   $('p-artista').textContent = c.artista;
   /* La caratula siempre visible en el reproductor: la de la canción y, si no
@@ -1134,33 +1745,87 @@ function actualizarBotonPlay() {
   if ($('esc-play')) $('esc-play').textContent = txt;
 }
 
+/* La portada para la sesión multimedia (pantalla de bloqueo, CarPlay).
+ *
+ * iOS no carga SVG en MediaMetadata: cuando la portada es un SVG —las de
+ * prueba y las canciones sin carátula propia lo son— hay iPhones que se
+ * quedan sin los controles de «anterior» y «siguiente», justo los que
+ * faltaban. Por eso se manda siempre una imagen de mapa de bits: la portada si
+ * ya lo es, y el icono de la app si no. */
+function obraMediaSession(c) {
+  const p = (portada(c) || '').split('?')[0];
+  if (/\.svg$/i.test(p) || !p) {
+    return [{ src: 'img/icono-512.png', sizes: '512x512', type: 'image/png' }];
+  }
+  const tipo = /\.png$/i.test(p) ? 'image/png' : 'image/jpeg';
+  return [{ src: p, sizes: '512x512', type: tipo }];
+}
+
 function publicarMediaSession(c) {
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: c.titulo, artist: c.artista, album: c.album,
-      artwork: [{ src: portada(c), sizes: '512x512', type: 'image/svg+xml' }]
+      artwork: obraMediaSession(c)
     });
     navigator.mediaSession.playbackState = 'playing';
     navigator.mediaSession.setActionHandler('play', () => player.resume());
     /* Al pausar desde la pantalla de bloqueo también se guarda el punto. */
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
-    navigator.mediaSession.setActionHandler('previoustrack', anterior);
-    navigator.mediaSession.setActionHandler('nexttrack', siguiente);
+    /* iOS solo muestra UN juego de botones en la pantalla de bloqueo: o los de
+       canción anterior/siguiente, o los de saltar 10 segundos. Si se registran
+       los dos, se queda solo con los de saltar (por eso desaparecieron
+       «anterior» y «siguiente» al añadir el ±10). Se registra el que la persona
+       haya elegido en su Configuración; por omisión, el de canción. */
+    const cuales = (usuario && usuario.pref && usuario.pref.bloqueo) || 'canciones';
+    if (cuales === 'saltos') {
+      try {
+        navigator.mediaSession.setActionHandler('seekbackward', () => saltar(-10));
+        navigator.mediaSession.setActionHandler('seekforward', () => saltar(10));
+      } catch (e) { /* navegadores viejos: no pasa nada */ }
+    }
+    if (cuales !== 'saltos') {
+      navigator.mediaSession.setActionHandler('previoustrack', anterior);
+      navigator.mediaSession.setActionHandler('nexttrack', siguiente);
+    }
+    /* La barra de progreso del coche necesita saber dónde estamos. */
+    if (navigator.mediaSession.setPositionState && audio.duration) {
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: audio.playbackRate || 1,
+          position: Math.min(audio.currentTime, audio.duration)
+        });
+      } catch (e) {}
+    }
   } catch (err) { console.warn('[SoundDS] MediaSession:', err); }
 }
 
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, m => ({'&':'&','<':'<','>':'>','"':'"'}[m])); }
+/* Escapar para meter texto en HTML.
+ *
+ * FALTABA la comilla simple, y eso rompía las canciones catalanas: los
+ * atributos van con comillas simples (data-res='…') y un título como
+ * «Ja t'ho diré» cortaba el atributo, con lo que el JSON de dentro quedaba
+ * inválido. El resultado: al darle a play salía «No se ha podido conectar con
+ * el servidor» y al darle a «Desar», «falta título o fuente». Los dos errores
+ * eran este. */
+function esc(s) {
+  var TABLA = { '&': '&', '<': '<', '>': '>', '"': '"', "'": '' + String.fromCharCode(38) + '#39;' };
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return TABLA[m]; });
+}
+
 
 /* ================= VISTAS ================= */
 function irA(v) {
   if (v === 'tumusica') { pintarTuMusica(); }
+  if (v === 'experience') { experienceEstado(); }
   if (v === 'listas') { listaAbierta = null; $('lista-detalle').hidden = true;
     $('listas-caja').hidden = false; }
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.dataset.vista === v));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('activo', b.dataset.ir === v));
   $('tit-vista').textContent =
     v === 'inicio' ? t('nav.inicio') : v === 'buscar' ? t('nav.buscar')
+    : v === 'experience' ? t('nav.experience')
     : v === 'biblioteca' ? t('nav.biblio') : v === 'favoritos' ? t('nav.fav')
     : v === 'listas' ? t('nav.listas') : v === 'tumusica' ? t('nav.tumusica') : 'SoundDS';
 }
@@ -1275,6 +1940,35 @@ async function abrirNovedades() {
 if ($('btn-novedades')) $('btn-novedades').onclick = () => abrirNovedades();
 
 /* Ventana para elegir a qué lista va la canción. */
+/* El bloque «crear lista nueva» del diálogo de elegir lista. Va SIEMPRE, tanto
+   si ya hay listas como si no: quien tiene listas también quiere poder crear
+   otra en el momento, sin cerrar la ventana. */
+function _crearListaBloque(idCancion, caja) {
+  const div = document.createElement('div');
+  div.className = 'elegir-crear';
+  div.innerHTML = `
+    <input type="text" id="el-nueva-lista" maxlength="60"
+           data-i18n-ph="listas.nuevaPh" placeholder="Nombre de la lista nueva">
+    <button class="primario" id="el-crear-lista">${t('listas.crearYAnadir')}</button>`;
+  caja.appendChild(div);
+  const nombre = div.querySelector('#el-nueva-lista');
+  const crear = async () => {
+    const n = (nombre.value || '').trim();
+    if (!n) { aviso(t('listas.pideNombre'), true); return; }
+    let r;
+    try { r = await api('/api/listas', { nombre: n }); }
+    catch (e) { aviso(t('err.red'), true); return; }
+    if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+    await api('/api/lista-anadir',
+      { lista: r.lista.id, cancion: idCancion }).catch(() => {});
+    aviso(t('listas.anadida'));
+    $('elegir-lista').hidden = true;
+    pintarListas(); pintarTodo();
+  };
+  div.querySelector('#el-crear-lista').onclick = crear;
+  nombre.onkeydown = (ev) => { if (ev.key === 'Enter') crear(); };
+}
+
 async function elegirListaPara(idCancion) {
   const caja = $('el-cuerpo');
   $('elegir-lista').hidden = false;
@@ -1282,31 +1976,9 @@ async function elegirListaPara(idCancion) {
   let listas;
   try { listas = (await api('/api/listas')).listas; } catch (e) { return; }
   if (!listas.length) {
-    /* No hay ninguna lista: se crea aquí mismo, sin salir de la pantalla,
-       y la canción entra en ella. Antes solo se decía «no hay listas». */
-    caja.innerHTML = `<div class="vacio">${t('listas.vacia')}</div>
-      <div class="elegir-crear">
-        <input type="text" id="el-nueva-lista" maxlength="60"
-               data-i18n-ph="listas.nuevaPh" placeholder="Nombre de la lista nueva">
-        <button class="primario" id="el-crear-lista">${t('listas.crearYAnadir')}</button>
-      </div>`;
-    const nombre = $('el-nueva-lista');
-    const crear = async () => {
-      const n = (nombre.value || '').trim();
-      if (!n) { aviso(t('listas.pideNombre'), true); return; }
-      let r;
-      try { r = await api('/api/listas', { nombre: n }); }
-      catch (e) { aviso(t('err.red'), true); return; }
-      if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
-      await api('/api/lista-anadir',
-        { lista: r.lista.id, cancion: idCancion }).catch(() => {});
-      aviso(t('listas.anadida'));
-      $('elegir-lista').hidden = true;
-      pintarListas(); pintarTodo();
-    };
-    $('el-crear-lista').onclick = crear;
-    nombre.onkeydown = (ev) => { if (ev.key === 'Enter') crear(); };
-    nombre.focus();
+    caja.innerHTML = `<div class="vacio">${t('listas.vacia')}</div>`;
+    _crearListaBloque(idCancion, caja);
+    caja.querySelector('#el-nueva-lista').focus();
     return;
   }
   caja.innerHTML = listas.map(l => `
@@ -1327,6 +1999,8 @@ async function elegirListaPara(idCancion) {
       pintarListas();
     };
   });
+  // y abajo, siempre, la de crear una lista nueva
+  _crearListaBloque(idCancion, caja);
 }
 $('el-cerrar').onclick = () => { $('elegir-lista').hidden = true; };
 
@@ -1400,11 +2074,24 @@ $('form-restablecer').onsubmit = async (ev) => {
 function pausarYGuardar() {
   const seg = audio.currentTime;
   player.pause();
-  const c = biblioteca[estado.indice];
-  if (c) api('/api/historial', {
+  const c = cancionSonando();
+  if (c && c.id) api('/api/historial', {
     cancion: c.id, segundos: +seg.toFixed(1)
   }).catch(() => {});
 }
+
+/* Saltar 10 segundos: desde el mini y desde la vista grande. Y también desde
+   la pantalla de bloqueo y CarPlay, que preguntan por seekbackward/seekforward. */
+function saltar(segundos) {
+  if (!audio.duration) return;
+  const destino = Math.max(0, Math.min(audio.currentTime + segundos, audio.duration - 0.4));
+  player.seekTo(destino);
+  pintarTiempos();
+}
+$('p-menos').onclick = () => saltar(-10);
+$('p-mas').onclick = () => saltar(10);
+$('esc-menos').onclick = () => saltar(-10);
+$('esc-mas').onclick = () => saltar(10);
 
 $('p-play').onclick = () => {
   if (player.state === SoundDSState.PLAYING) pausarYGuardar();
@@ -1418,6 +2105,17 @@ $('p-barra').onclick = (ev) => {
 };
 audio.addEventListener('timeupdate', () => {
   if (!audio.duration) return;
+  /* La posición en la sesión del sistema (pantalla de bloqueo, CarPlay). */
+  if ('mediaSession' in navigator && navigator.mediaSession.setPositionState
+      && audio.duration) {
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: audio.duration,
+        playbackRate: audio.playbackRate || 1,
+        position: Math.min(audio.currentTime, audio.duration)
+      });
+    } catch (e) {}
+  }
   const pct = (audio.currentTime / audio.duration * 100).toFixed(2) + '%';
   $('p-progreso').style.width = pct;
   if (!$('escucha').hidden) {
@@ -1469,6 +2167,32 @@ document.querySelectorAll('.vistas-toggle .toggle').forEach(b => {
   };
 });
 
+/* ¿Guarda esta cuenta su actividad musical? Se guarda en el servidor con el
+   resto de preferencias; si se dice que no, no se registra nada. */
+$('perfil-experiencia').onchange = async (ev) => {
+  const si = ev.target.value === '1';
+  await api('/api/preferencias', { pref: { experience_registro: si } }).catch(() => {});
+  experienciaRegistro = si;
+  if (!si) { actividadActiva = null; actividadDesde = null; }
+  aviso(si ? t('est.guardado') : t('experience.sinRegistro'));
+  if (viendo('experience')) pintarExperience();
+};
+
+/* ¿Registra esta cuenta su actividad musical general? Independiente de
+   Experience: se puede tener una sin la otra. */
+$('perfil-captura').onchange = async (ev) => {
+  const si = ev.target.value === '1';
+  await api('/api/preferencias', { pref: { captura_musica: si } }).catch(() => {});
+  capturaMusica = si;
+  aviso(si ? t('est.guardado') : t('experience.sinCaptura'));
+};
+
+/* ¿Se está viendo la vista de Experience? (para repintar al cambiar el ajuste) */
+function viendo(v) {
+  const s = document.querySelector('.vista.activa');
+  return s && s.dataset.vista === v;
+}
+
 $('perfil-clave').onclick = () => {
   /* Campo de usuario oculto: el navegador necesita verlo para guardar la
    * contraseña en el gestor, aunque solo se rellena el formulario. */
@@ -1480,6 +2204,30 @@ $('perfil-idioma').onclick = () => {
   $('sel-idioma').value = idioma() === 'es' ? 'ca' : 'es';
   $('sel-idioma').onchange({ target: $('sel-idioma') });
 };
+
+/* Botones de la pantalla de bloqueo: se guarda en la cuenta y se aplica la
+   próxima vez que suene una canción. */
+$('perfil-bloqueo').onchange = async (ev) => {
+  if (!usuario) return;
+  usuario.pref = Object.assign({}, usuario.pref, { bloqueo: ev.target.value });
+  await api('/api/preferencias', { pref: { bloqueo: ev.target.value } }).catch(() => {});
+  aviso(t('est.guardado'));
+  /* Se vuelve a publicar la sesión para que el cambio se note ya mismo. */
+  const c = biblioteca[estado.indice] || (estado.cola && estado.cola[estado.indice]);
+  if (c) publicarMediaSession(c);
+};
+
+/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */
+if ($('perfil-bloqueo')) {
+  const _abrirConfigOriginal = $('btn-perfil').onclick;
+  $('btn-perfil').onclick = async () => {
+    await _abrirConfigOriginal();
+    if (usuario && usuario.pref && usuario.pref.bloqueo) {
+      $('perfil-bloqueo').value = usuario.pref.bloqueo;
+    }
+    await pintarConfigListas();
+  };
+}
 
 $('form-cambiar-clave').onsubmit = async (ev) => {
   ev.preventDefault();
@@ -1592,33 +2340,151 @@ $('imp-lista-si').onclick = async () => {
 /* ============ CORREO A LOS USUARIOS (desde Admin) ============
  * Plantillas listas para Novedades, caídas y reinicios, editables antes de
  * enviar. Siempre en CCO. */
+/* Plantillas de correo, completas en los dos idiomas. Al cambiar el idioma se
+   recargan (con lo que hubieras escrito a mano se pierde: se avisa). El nombre
+   de la persona NO se escribe aquí: el servidor pone el verdadero en
+   [Nombre del usuario] al enviar, y por eso esos correos van de uno en uno. */
 const PLANTILLAS_CORREO = {
-  novedades: {
-    asunto: "Tenemos novedades en SoundDS",
-    texto: "Hola:\n\nTenemos muy buenas noticias. Acabamos de lanzar una nueva actualización en SoundDS diseñada para que la experiencia sea aún mejor.\n\n¿Qué hay de nuevo?\n\n• [Nombre de la función]: [explicación breve en una línea de qué hace y cómo ayuda].\n\n• [Mejora adicional]: [detalle corto. Ej. Hemos rediseñado la pantalla de inicio para que sea más rápida].\n\n¿Cómo probarlo?\n\nSolo abre: https://soundds.duckdns.org en tu dispositivo. Si no ves la actualización aún, espérate un rato y vuelve a probarlo.\n\nPruébalo y cuéntanos qué te parece respondiendo a este correo.\n\nUn saludo,\nEl equipo de SoundDS"
+  es: {
+    /* Novedades: la lista de viñetas NO se escribe aquí. La pone el servidor
+       con las novedades de la última versión; si esa versión no tiene ninguna,
+       se usa «semilla» (el texto de partida) y las escribe el administrador.
+       «antes» y «despues» son el resto del correo. */
+    novedades: {
+      asunto: "🚀 SoundDS se actualiza: esto es lo nuevo (y te va a flipar)",
+      antes: "¡Hola, [Nombre del usuario]! 👋\n\nTenemos noticias que te van a encantar 🎉. Acabamos de lanzar una nueva actualización en SoundDS, diseñada especialmente para que tu experiencia sea aún más épica. 🚀\n\n🆕 ¿Qué hay de nuevo?\nHemos estado trabajando duro para traerte lo mejor. Esto es lo que acaba de aterrizar:\n\n",
+      semilla: "• [Nombre de la función]: [explicación breve en una línea de qué hace y cómo ayuda al usuario].\n\n• [Mejora adicional]: [detalle corto. Ej. Hemos rediseñado la pantalla de inicio para que sea más rápida].",
+      despues: "\n\n🕹️ ¿Cómo probarlo?\n¡Es pan comido! Solo tienes que abrir este enlace en tu dispositivo:\n\n👉 https://soundds.duckdns.org\n\nSi aún no ves la actualización, no te agobies 😅. Dale un respiro de un rato, vuelve a entrar y ¡listo!\n\n💬 Queremos saber de ti\nPruébalo y cuéntanos qué te parece. ¿Te mola? ¿Echas algo en falta? ¿Tienes una idea loca? Responde a este mismo correo y nos lo cuentas. Leemos absolutamente todo. 👀\n\n¡Dale caña y disfruta de la nueva versión! 🎧\n\nUn saludo,\nEl equipo de SoundDS\nTu música, tus reglas. 🎵"
+    },
+    errores: {
+      asunto: "⚠️ Aviso importante: estamos arreglando un problema en SoundDS",
+      texto: "Hola, [Nombre del usuario]:\n\nTe escribimos para avisarte de que SoundDS está teniendo problemas técnicos en estos momentos y la App no está funcionando como debería. 😔\n\nSabemos que es un fastidio, así que no te vamos a marear con tecnicismos. Aquí tienes lo importante:\n\n🛠️ ¿Qué está pasando y qué estamos haciendo?\nNuestro equipo técnico ya ha localizado el origen del fallo y está trabajando a tope para solucionarlo lo antes posible.\n\nEstado actual: 🚧 En proceso de reparación. (Queda menos).\n\nTus datos: 🔒 Tu cuenta y toda tu información están completamente a salvo. No te preocupes por nada.\n\n⏳ ¿Y ahora qué?\nNo hace falta que hagas nada. Te volveremos a escribir en cuanto todo vuelva a funcionar con normalidad.\n\nPerdón por el lío y gracias por aguantar el tirón. 🙏\n\nGracias por tu paciencia,\nEl equipo de SoundDS\nTu música, tus reglas. 🎵"
+    },
+    /* Reinicios: las horas y la zona se rellenan con los campos de arriba
+       ([Hora inicio], [Hora fin], [Zona horaria]), no a mano en el texto. */
+    reinicios: {
+      asunto: "🛠️ Aviso: pequeño mantenimiento programado hoy (10-15 min)",
+      texto: "¡Hola, [Nombre del usuario]! 👋\n\nTe avisamos de que hoy toca un pequeño mantenimiento en nuestros servidores. Nada grave, es solo para aplicar mejoras de rendimiento y estabilidad en SoundDS. 🛠️✨\n\nPara que no te pille por sorpresa, aquí tienes los detalles:\n\n⏰ ¿Cómo te afectará?\nHorario previsto: Hoy, de [Hora inicio] a [Hora fin] ([Zona horaria, ej. hora peninsular]).\n\nDuración estimada: Unos 10-15 minutos (lo que dura un café ☕ o un par de canciones).\n\nImpacto: Es posible que notes una breve desconexión o que la app tarde unos segundos extra en cargar durante ese ratito. ¡Nada que no se arregle solo!\n\n💡 Un consejo rápido\nSi estás en medio de algo importante, guarda tus cambios unos minutos antes de la hora indicada. Pasado ese tiempo, todo volverá a funcionar con normalidad de forma automática. 🚀\n\nGracias por tu comprensión,\nEl equipo técnico de SoundDS\nTu música, tus reglas. 🎵"
+    },
+    libre: { asunto: "", texto: "" }
   },
-  errores: {
-    asunto: "SoundDS: problemas técnicos (ya estamos en ello)",
-    texto: "Hola [Nombre del usuario]:\n\nTe escribimos para informarte de que en estos momentos SoundDS está experimentando problemas técnicos que afectan al funcionamiento de la app.\n\n¿Qué estamos haciendo?\n\nNuestro equipo técnico ya ha identificado el origen del fallo y está trabajando con máxima prioridad para restablecer el servicio lo antes posible.\n\n• Estado actual: en proceso de reparación.\n\n• Tus datos: tu cuenta y toda tu información están completamente a salvo.\n\nTe volveremos a escribir en cuanto todo vuelva a funcionar con normalidad. Pedimos disculpas por las molestias ocasionadas.\n\nGracias por tu paciencia,\nEl equipo de SoundDS"
-  },
-  reinicios: {
-    asunto: "Reinicio programado de SoundDS",
-    texto: "Hola [Nombre del usuario]:\n\nTe informamos de que hoy realizaremos un reinicio rutinario en nuestros servidores para aplicar mejoras de rendimiento y estabilidad en SoundDS.\n\n¿Cómo te afectará?\n\n• Horario previsto: hoy, de [Hora inicio] a [Hora fin] ([zona horaria, ej. hora peninsular]).\n\n• Duración estimada: unos 10-15 minutos.\n\n• Impacto: es posible que experimentes una breve desconexión o que la app tarde unos segundos más en cargar durante ese intervalo.\n\nTe recomendamos guardar cualquier cambio que estés realizando unos minutos antes de la hora indicada. Pasado ese tiempo, todo volverá a funcionar con normalidad de forma automática.\n\nGracias por tu comprensión,\nEl equipo técnico de SoundDS"
-  },
-  libre: { asunto: "", texto: "" }
+  ca: {
+    novedades: {
+      asunto: "🚀 SoundDS s'actualitza: això és el nou (et fliparàs)",
+      antes: "Hola, [Nombre del usuario]! 👋\n\nTenim notícies que t'encantaran 🎉. Acabem de llançar una nova actualització de SoundDS, dissenyada especialment perquè la teva experiència sigui encara més èpica. 🚀\n\n🆕 Què hi ha de nou?\nHem estat treballant dur per portar-te el millor. Això és el que acaba d'arribar:\n\n",
+      semilla: "• [Nom de la funció]: [explicació breu en una línia de què fa i com ajuda l'usuari].\n\n• [Millora addicional]: [detall curt. Ex. Hem redissenyat la pantalla d'inici perquè sigui més ràpida].",
+      despues: "\n\n🕹️ Com provar-ho?\nÉs pa i nabius! Només has d'obrir aquest enllaç al teu dispositiu:\n\n👉 https://soundds.duckdns.org\n\nSi encara no veus l'actualització, no t'amoïnis 😅. Dóna-li un respir un rato, torna a entrar i ¡llest!\n\n💬 Volem saber de tu\nProva-ho i explica'ns què et sembla. Et mola? Trobes a faltar res? Tens una idea boja? Respon a aquest mateix correu i explica'ns-ho. Llegim absolutament tot. 👀\n\nDóna-li-hi caixa i gaudeix de la nova versió! 🎧\n\nUna salutació,\nL'equip de SoundDS\nLa teva música, les teves regles. 🎵"
+    },
+    errores: {
+      asunto: "⚠️ Avís important: estem arreglant un problema a SoundDS",
+      texto: "Hola, [Nombre del usuario]:\n\nT'escric per avisar-te que SoundDS està tenint problemes tècnics en aquests moments i l'App no està funcionant com hauria. 😔\n\nSabem que és un contratemps, així que no et marejarem amb tècnicismes. Aquí tens l'important:\n\n🛠️ Què està passant i què estem fent?\nEl nostre equip tècnic ja ha localitzat l'origen de la fallada i està treballant a tota màquina per solucionar-lo com més aviat millor.\n\nEstat actual: 🚧 En procés de reparació. (Queda menys).\n\nLes teves dades: 🔒 El teu compte i tota la teva informació estan completament fora de perill. No et preocupis per res.\n\n⏳ I ara què?\nNo cal que facis res. Et tornarem a escriure quan tot torni a funcionar amb normalitat.\n\nPerdó pel lío i gràcies per aguantar el tir. 🙏\n\nGràcies per la teva paciència,\nL'equip de SoundDS\nLa teva música, les teves regles. 🎵"
+    },
+    reinicios: {
+      asunto: "🛠️ Avís: petit manteniment programat avui (10-15 min)",
+      texto: "Hola, [Nombre del usuario]! 👋\n\nT'avisem que avui toca un petit manteniment als nostres servidors. Res greu, només és per aplicar millores de rendiment i estabilitat a SoundDS. 🛠️✨\n\nPerquè no t'agafi de sorpresa, aquí tens els detalls:\n\n⏰ Com t'afectarà?\nHorari previst: Avui, de [Hora inicio] a [Hora fin] ([Zona horaria, ej. hora peninsular]).\n\nDurada estimada: Uns 10-15 minuts (el que dura un cafè ☕ o un parell de cançons).\n\nImpacte: És possible que notis una breu desconnexió o que l'app trigui uns segons extra a carregar durant aquest rato. ¡Res que no s'arregli sol!\n\n💡 Un consell ràpid\nSi estàs enmig d'alguna cosa important, desa els tevis canvis uns minuts abans de l'hora indicada. Passat aquest temps, tot tornarà a funcionar amb normalitat de forma automàtica. 🚀\n\nGràcies per la teva comprensió,\nL'equip tècnic de SoundDS\nLa teva música, les teves regles. 🎵"
+    },
+    libre: { asunto: "", texto: "" }
+  }
 };
 
-let cmUsuarios = [];
+let cmIdioma = 'es';      // idioma en el que se está escribiendo el correo
 
-function abrirCorreoMasivo() {
+/* Rellena asunto y cuerpo con la plantilla elegida en el idioma elegido.
+
+   La de «Novedades» es la única que se rellena sola: la lista de viñetas sale
+   de las novedades de la última versión (lo mismo que ven al entrar en la
+   app). Si esa versión no tiene novedades, o no se pueden leer, se deja el
+   texto de partida para que el administrador las escriba a mano: el cuerpo
+   siempre queda editable. */
+async function cmCargarPlantilla() {
+  const tipo = $('cm-plantilla').value;
+  const p = (PLANTILLAS_CORREO[cmIdioma] || PLANTILLAS_CORREO.es)[tipo]
+           || {asunto: "", texto: ""};
+  let asunto = p.asunto, texto = p.texto || "";
+  // Los tres campos de las horas solo tienen sentido con «Reinicios
+  // programados»: con las demás plantillas estorban.
+  $('cm-horas').hidden = (tipo !== 'reinicios');
+  if (tipo === 'reinicios') {
+    texto = cmMeterHoras(texto);
+  }
+  if (tipo === 'novedades') {
+    const nov = await cmNovedadesUltimaVersion();
+    if (nov) {
+      // el asunto lleva la versión: se ve de qué actualización se habla
+      asunto += " " + nov.version;
+      texto = (p.antes || "") + nov.vinetas + (p.despues || "");
+    } else {
+      texto = (p.antes || "") + (p.semilla || "") + (p.despues || "");
+    }
+  }
+  $('cm-asunto').value = asunto;
+  $('cm-cuerpo').value = texto;
+  return {asunto: asunto, texto: texto};
+}
+
+/* Las horas del reinicio, puestas en su sitio del texto.
+
+   Los huecos ([Hora inicio], [Hora fin], [Zona horaria]) los rellena quien
+   envía en los tres campos de arriba: se escriben una vez y el texto queda
+   listo. Si alguno está vacío se deja el hueco a la vista y se avisa, para que
+   no salga un correo con «de [Hora inicio] a [Hora fin]» sin rellenar. Devuelve
+   también la lista de lo que falta, para avisar antes de enviar. */
+function cmMeterHoras(texto) {
+  const v = {
+    '[Hora inicio]': $('cm-hora-inicio').value.trim(),
+    '[Hora fin]': $('cm-hora-fin').value.trim(),
+    '[Zona horaria, ej. hora peninsular]': $('cm-zona').value.trim(),
+    '[Zona horaria]': $('cm-zona').value.trim(),
+  };
+  cmHorasQueFaltan = Object.keys(v).filter(k => !v[k]);
+  let fuera = texto;
+  for (const k in v) fuera = fuera.split(k).join(v[k] || k);
+  return fuera;
+}
+
+/* Avisa en la propia ventana de lo que falta antes de enviar. */
+function cmAvisarHorasQueFaltan() {
+  if (!cmHorasQueFaltan.length) return '';
+  return t('cm.horasFaltan') + ': ' + cmHorasQueFaltan
+    .map(x => x.replace(/[[\]]/g, '')).join(', ');
+}
+
+/* Las novedades de la última versión, en viñetas («• texto»), o null si no hay
+   ninguna. Devuelve también la versión, para el asunto. */
+async function cmNovedadesUltimaVersion() {
+  let r;
+  /* El contenido de las novedades se pide EN EL IDIOMA DEL CORREO: el
+     administrador puede tenerlas escritas en castellano y en catalán, y un
+     correo en catalán no puede llevar las viñetas en español. */
+  try { r = await api('/api/novedades', { idioma: cmIdioma || 'es' }); }
+  catch (e) { return null; }
+  if (!r || !r.version) return null;
+  const act = r.actual || {};
+  // primero lo nuevo, luego las mejoras y por último los arreglos
+  const listas = (Array.isArray(act.funciones) ? act.funciones : [])
+      .concat(Array.isArray(act.mejoras) ? act.mejoras : [])
+      .concat(Array.isArray(act.correcciones) ? act.correcciones : []);
+  const limpias = listas.map(x => String(x).trim()).filter(x => x);
+  if (!limpias.length) return null;
+  return {version: r.version, vinetas: limpias.map(x => "• " + x).join("\n\n")};
+}
+
+let cmUsuarios = [];
+let cmHorasQueFaltan = [];   // horas del reinicio sin rellenar
+
+async function abrirCorreoMasivo() {
   $('cm-a').value = 'todos';
   $('cm-plantilla').value = 'novedades';
-  $('cm-asunto').value = PLANTILLAS_CORREO.novedades.asunto;
-  $('cm-cuerpo').value = PLANTILLAS_CORREO.novedades.texto;
+  /* El idioma arranca en el de la interfaz: si la app está en catalán, el
+     correo se empieza a escribir en catalán. */
+  cmIdioma = (typeof idioma === 'function' && idioma() === 'ca') ? 'ca' : 'es';
+  $('cm-idioma').value = cmIdioma;
+  await cmCargarPlantilla();
   $('cm-elegir').hidden = true;
   $('cm-estado').hidden = true;
   $('correo-masivo').hidden = false;
   cargarUsuariosCorreo();
+  pintarBajasCorreo();
 }
 
 async function cargarUsuariosCorreo() {
@@ -1633,34 +2499,152 @@ async function cargarUsuariosCorreo() {
 $('cm-cerrar').onclick = () => { $('correo-masivo').hidden = true; };
 $('btn-abrir-correo-masivo').onclick = abrirCorreoMasivo;
 
+/* La lista de usuarios se muestra tanto para «a uno» como para «varios
+   concretos»: antes solo salía en «varios», así que al elegir «a uno» no había
+   a quien marcar y el envío se quedaba sin destinatario. */
 $('cm-a').onchange = () => {
-  $('cm-elegir').hidden = $('cm-a').value !== 'seleccionados';
-};
-
-$('cm-plantilla').onchange = () => {
-  const p = PLANTILLAS_CORREO[$('cm-plantilla').value] || PLANTILLAS_CORREO.libre;
-  $('cm-asunto').value = p.asunto;
-  $('cm-cuerpo').value = p.texto;
-};
-
-$('cm-enviar').onclick = async () => {
   const a = $('cm-a').value;
-  let cuerpo = { a: a, asunto: $('cm-asunto').value.trim(),
-                 cuerpo: $('cm-cuerpo').value,
-                 remitente: $('cm-remitente').value.trim() || 'SoundDS' };
+  $('cm-elegir').hidden = (a !== 'uno' && a !== 'seleccionados');
+  const pista = document.querySelector('#cm-elegir .ayuda[data-i18n]');
+  if (pista) {
+    pista.setAttribute('data-i18n', a === 'uno' ? 'cm.eligeUno' : 'cm.marcaCasillas');
+    pista.textContent = t(a === 'uno' ? 'cm.eligeUno' : 'cm.marcaCasillas');
+  }
+};
+
+/* En «a uno» las casillas se comportan como radios: marcar una desmarca las
+   demás. Se hace por DELEGACIÓN, sobre el contenedor: la lista se vuelve a
+   pintar cada vez que se abre la ventana, y si se enganchara casilla por
+   casilla las nuevas se quedarían sin el comportamiento. */
+$('cm-lista-usuarios').addEventListener('change', (ev) => {
+  const ch = ev.target;
+  if (!ch || !ch.matches || !ch.matches('input[type=checkbox]')) return;
+  if ($('cm-a').value !== 'uno' || !ch.checked) return;
+  $('cm-lista-usuarios').querySelectorAll('input[type=checkbox]').forEach(o => {
+    if (o !== ch) o.checked = false;
+  });
+});
+
+/* Quién se ha dado de baja de los correos, con su botón para reactivarlo. Se
+   carga al abrir la ventana de correo, que es cuando se va a enviar algo. */
+async function pintarBajasCorreo() {
+  const caja = $('cm-bajas-lista');
+  if (!caja) return;
+  caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+  let r;
+  try { r = await api('/api/admin/correo-bajas'); } catch (e) { caja.innerHTML = ''; return; }
+  if (!r.bajas.length) {
+    caja.innerHTML = `<div class="vacio">${t('cm.bajasNadie')}</div>`;
+    return;
+  }
+  caja.innerHTML = r.bajas.map(b => `
+    <div class="fila elegir-fila">
+      <div class="fila-info">
+        <div class="fila-tit">${esc(b.usuario)}</div>
+        <div class="fila-sub">${esc(b.email || '—')} · ${b.cuando ? esc(b.cuando.slice(0, 10)) : ''}${b.origen ? ' · ' + esc(b.origen) : ''}</div>
+      </div>
+      <button class="mini" data-reactivar="${esc(b.usuario)}">${t('cm.bajasReactivar')}</button>
+    </div>`).join('');
+  caja.querySelectorAll('[data-reactivar]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const res = await api('/api/admin/correo-reactivar', { usuario: b.dataset.reactivar })
+        .catch(() => ({ ok: false }));
+      aviso(res.ok ? t('cm.bajasReactivada') : t('err.red'), !res.ok);
+      await pintarBajasCorreo();
+    };
+  });
+}
+
+$('cm-plantilla').onchange = () => { cmCargarPlantilla(); };
+
+/* Cambiar el idioma del correo recarga la plantilla en ese idioma. Se avisa
+   antes si hay algo escrito a mano, porque se pierde. */
+$('cm-idioma').onchange = async () => {
+  const antesA = $('cm-asunto').value, antesC = $('cm-cuerpo').value;
+  const plantilla = await cmCargarPlantilla();
+  cmIdioma = $('cm-idioma').value;
+  await cmCargarPlantilla();
+  const cambio = (antesA !== plantilla.asunto || antesC !== plantilla.texto);
+  if (cambio && (antesA || antesC)) {
+    aviso(t('cm.idiomaCambiado'));
+  }
+};
+
+/* Al escribir las horas se refresca el cuerpo: así se ve cómo queda sin
+   tener que darle a ningún botón. */
+['cm-hora-inicio', 'cm-hora-fin', 'cm-zona'].forEach(id => {
+  $(id).oninput = () => {
+    if ($('cm-plantilla').value !== 'reinicios') return;
+    $('cm-cuerpo').value = cmMeterHoras(
+      (PLANTILLAS_CORREO[cmIdioma] || PLANTILLAS_CORREO.es).reinicios.texto);
+    const av = cmAvisarHorasQueFaltan();
+    const est = $('cm-estado');
+    est.hidden = !av;
+    est.textContent = av;
+    est.style.color = '';
+  };
+});
+
+/* Lo que hay ahora mismo en la ventana de correo. Lo recogen el envío y la
+   vista previa: si cada uno leyera los campos por su cuenta, la vista previa
+   podría enseñar una cosa y mandar otra. */
+function cmRecoger() {
+  const a = $('cm-a').value;
+  const datos = { a: a, asunto: $('cm-asunto').value.trim(),
+                  cuerpo: $('cm-cuerpo').value,
+                  remitente: $('cm-remitente').value.trim() || 'SoundDS',
+                  // El servidor solo la usa para el ESTILO del correo (color o
+                  // tranquilo, con botón o sin él). El texto es este de aquí.
+                  plantilla: $('cm-plantilla').value,
+                  idioma: $('cm-idioma').value };
   if (a === 'uno') {
     const marcados = Array.from(
       document.querySelectorAll('#cm-lista-usuarios input[type=checkbox]'));
     const uno = marcados.find(x => x.checked);
-    if (!uno) { aviso(t('cm.eligeUno'), true); return; }
-    cuerpo.usuario = cmUsuarios.find(u => u.id === uno.dataset.cmUsuario);
-    cuerpo.usuario = cuerpo.usuario ? cuerpo.usuario.usuario : '';
+    if (uno) {
+      const u = cmUsuarios.find(z => z.id === uno.dataset.cmUsuario);
+      if (u) datos.usuario = u.usuario;
+    }
   } else if (a === 'seleccionados') {
-    const marcados = Array.from(
+    datos.usuarios = Array.from(
       document.querySelectorAll('#cm-lista-usuarios input[type=checkbox]'))
       .filter(x => x.checked).map(x => x.dataset.cmUsuario);
-    if (!marcados.length) { aviso(t('cm.eligeAlguien'), true); return; }
-    cuerpo.usuarios = marcados;
+  }
+  return datos;
+}
+
+/* Vista previa: enseña el correo TAL CUAL saldría, sin enviar nada. El
+   servidor lo compone con el mismo código que el envío real. */
+$('cm-previa').onclick = async () => {
+  const faltan = ($('cm-plantilla').value === 'reinicios')
+      ? cmAvisarHorasQueFaltan() : '';
+  if (faltan) { aviso(faltan, true); return; }
+  const b = $('cm-previa');
+  b.disabled = true;
+  const r = await api('/api/admin/correo-previa', cmRecoger())
+    .catch(() => ({ ok: false }));
+  b.disabled = false;
+  if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+  $('cm-previa-asunto').textContent = r.asunto;
+  // «sandbox» vacío: el correo se ve, pero no puede tocar la app.
+  $('cm-previa-marco').srcdoc = r.html || '';
+  $('cm-previa-capa').hidden = false;
+};
+
+$('cm-previa-cerrar').onclick = () => { $('cm-previa-capa').hidden = true; };
+
+$('cm-enviar').onclick = async () => {
+  const a = $('cm-a').value;
+  const cuerpo = cmRecoger();
+  // Si es un aviso de reinicio con las horas sin poner, se dice ANTES de
+  // enviar: es de las pocas cosas que no se deben descubrir después.
+  const faltan = ($('cm-plantilla').value === 'reinicios')
+      ? cmAvisarHorasQueFaltan() : '';
+  if (faltan) { aviso(faltan, true); return; }
+  if (a === 'uno' && !cuerpo.usuario) { aviso(t('cm.eligeUno'), true); return; }
+  if (a === 'seleccionados' && !(cuerpo.usuarios || []).length) {
+    aviso(t('cm.eligeAlguien'), true); return;
   }
   const estado = $('cm-estado');
   estado.hidden = false;
@@ -1668,13 +2652,14 @@ $('cm-enviar').onclick = async () => {
   let r;
   try { r = await api('/api/admin/correo-masivo', cuerpo); }
   catch (e) { estado.textContent = t('err.red'); return; }
+  const resumen = (txt) => txt
+    + (r.sinCorreo && r.sinCorreo.length
+       ? ' · ' + t('cm.sinCorreo') + ' ' + r.sinCorreo.join(', ') : '');
   if (r.ok) {
-    estado.textContent = t('cm.enviadoA') + ' ' + r.enviados
-      + (r.sinCorreo && r.sinCorreo.length
-         ? ' · ' + t('cm.sinCorreo') + ' ' + r.sinCorreo.join(', ') : '');
+    estado.textContent = resumen(t('cm.enviadoA') + ' ' + r.enviados);
     aviso(t('cm.enviadoA') + ' ' + r.enviados);
   } else {
-    estado.textContent = r.error || t('err.red');
+    estado.textContent = resumen(r.error || t('err.red'));
   }
 };
 
@@ -1682,6 +2667,7 @@ $('cm-enviar').onclick = async () => {
  * Se hace desde la Configuración de cada uno, no desde Admin: cualquier
  * persona decide con quién comparte cada lista suya. */
 let configListasCargadas = null;     // {usuarios, porLista:{id:{compartido:[]}}}
+let cmPendientesLista = {};         // listas con cambios sin guardar
 
 async function pintarConfigListas() {
   const caja = $('config-listas');
@@ -1732,39 +2718,94 @@ async function pintarConfigListas() {
         <input type="checkbox" data-editar="${l.id}" ${compartidos.some(x => x.edita) ? 'checked' : ''}>
         <span>${t('config.editarTambien')}</span>
       </label>
+      <div class="config-lista-pie">
+        <button class="mini" data-guardar="${l.id}" disabled
+                data-i18n-title="ayuda.guardarCompartir">${t('config.guardarCompartir')}</button>
+        <span class="suave" data-guardar-estado="${l.id}" hidden></span>
+      </div>
     </div>`;
   }).join('');
 
-  // marcar o desmarcar un usuario: se manda la lista completa de ese momento
+  /* Marcar o desmarcar NO comparte: solo apunta el cambio. Se comparte cuando
+     le das a «Guardar», que además es quien manda el correo a los recién
+     llegados. Así se puede corregir sin haber avisado a nadie todavía. */
   caja.querySelectorAll('.config-compartir input[type=checkbox]').forEach(ch => {
-    ch.onchange = async () => {
-      const lid = ch.dataset.lista, uid = ch.dataset.usuario;
-      const cajaLista = caja.querySelector(`.config-lista[data-lista="${lid}"]`);
-      const marcados = Array.from(
-        cajaLista.querySelectorAll(`input[data-usuario]`)).filter(x => x.checked)
-        .map(x => x.dataset.usuario);
-      const edita = cajaLista.querySelector(`input[data-editar="${lid}"]`).checked;
-      const r = await api('/api/lista-compartir',
-        { lista: lid, usuarios: marcados, puedeEditar: edita }).catch(() => ({ ok: false }));
-      aviso(r.ok ? t('est.guardado') : t('err.red'), !r.ok);
-      await pintarConfigListas();
-    };
+    ch.onchange = () => cmListaCambiada(ch.dataset.lista);
   });
-  // el «pueden cambiarla» va aparte: no debe reescribir los usuarios marcados
   caja.querySelectorAll('input[data-editar]').forEach(ch => {
-    ch.onchange = async () => {
-      const lid = ch.dataset.editar;
-      const cajaLista = caja.querySelector(`.config-lista[data-lista="${lid}"]`);
-      const marcados = Array.from(
-        cajaLista.querySelectorAll('input[data-usuario]')).filter(x => x.checked)
-        .map(x => x.dataset.usuario);
-      const r = await api('/api/lista-compartir',
-        { lista: lid, usuarios: marcados, puedeEditar: ch.checked }).catch(() => ({ ok: false }));
-      aviso(r.ok ? t('est.guardado') : t('err.red'), !r.ok);
-    };
+    ch.onchange = () => cmListaCambiada(ch.dataset.editar);
+  });
+  caja.querySelectorAll('[data-guardar]').forEach(b => {
+    b.onclick = () => cmGuardarCompartidas(b.dataset.guardar);
   });
 }
-$('config-cerrar').onclick = () => { $('config').hidden = true; };
+
+/* Cómo está una lista en la pantalla ahora mismo. */
+function cmEstadoLista(lid) {
+  const cajaLista = document.querySelector(`.config-lista[data-lista="${lid}"]`);
+  if (!cajaLista) return null;
+  return {
+    usuarios: Array.from(cajaLista.querySelectorAll('input[data-usuario]'))
+      .filter(x => x.checked).map(x => x.dataset.usuario),
+    edita: !!cajaLista.querySelector(`input[data-editar="${lid}"]`).checked,
+  };
+}
+
+/* Una lista tiene cambios sin guardar. */
+function cmListaCambiada(lid) {
+  cmPendientesLista[lid] = true;
+  const b = document.querySelector(`[data-guardar="${lid}"]`);
+  if (b) { b.disabled = false; b.classList.add('pendiente'); }
+  const est = document.querySelector(`[data-guardar-estado="${lid}"]`);
+  if (est) { est.hidden = false; est.textContent = t('config.sinGuardar'); }
+}
+
+/* Guarda con quién está compartida una lista y avisa por correo a quien
+   acaba de recibirla. */
+async function cmGuardarCompartidas(lid) {
+  const estado = cmEstadoLista(lid);
+  if (!estado) return;
+  const b = document.querySelector(`[data-guardar="${lid}"]`);
+  const est = document.querySelector(`[data-guardar-estado="${lid}"]`);
+  if (b) b.disabled = true;
+  if (est) { est.hidden = false; est.textContent = t('comun.guardando'); }
+  let r;
+  try {
+    r = await api('/api/lista-compartir',
+      { lista: lid, usuarios: estado.usuarios, puedeEditar: estado.edita });
+  } catch (e) { r = { ok: false }; }
+  delete cmPendientesLista[lid];
+  if (!r.ok) {
+    if (b) b.classList.add('pendiente');
+    aviso(t('err.red'), true);
+    return;
+  }
+  if (b) b.classList.remove('pendiente');
+  // Se dice qué ha pasado con cada persona, no solo «guardado»
+  let msg = t('est.guardado');
+  if (r.avisados && r.avisados.length) {
+    msg += ' · ' + t('listas.avisados') + ' ' + r.avisados.join(', ');
+  }
+  if (r.sinCorreo && r.sinCorreo.length) {
+    msg += ' · ' + t('listas.sinCorreoLargo') + ' ' + r.sinCorreo.join(', ');
+  }
+  if (r.excluidos && r.excluidos.length) {
+    msg += ' · ' + t('cm.excluidosBaja') + ' ' + r.excluidos.join(', ');
+  }
+  if (r.fallos && r.fallos.length) {
+    msg += ' · ' + t('listas.fallosAviso') + ' ' + r.fallos.join('; ');
+  }
+  if (est) est.textContent = msg;
+  aviso(msg);
+  await pintarConfigListas();
+}
+
+$('config-cerrar').onclick = () => {
+  // Si hay cambios sin guardar, se avisa: cerrar los tira a la basura.
+  const pendientes = Object.keys(cmPendientesLista).length;
+  if (pendientes && !confirm(t('config.sinGuardarAviso'))) return;
+  $('config').hidden = true;
+};
 
 /* ================= PANEL DE ADMINISTRACIÓN ================= */
 $('btn-admin').onclick = async () => {
@@ -1782,7 +2823,7 @@ $('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
  * en el móvil no estorba. */
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista', 'imp-lista', 'correo-masivo']) {
+  for (const id of ['escucha', 'config', 'modal-clave', 'ayuda', 'admin', 'elegir', 'letra-editar', 'elegir-lista', 'imp-lista', 'correo-masivo', 'orden-lista']) {
     const el = $(id);
     if (el && !el.hidden) { el.hidden = true; return; }
   }
@@ -1791,7 +2832,7 @@ document.addEventListener('keydown', (ev) => {
 /* Tocar fuera de la caja también cierra, como en el resto de ventanas. */
 [['ayuda', 'ayuda-cerrar'], ['admin', 'admin-cerrar'],
  ['modal-clave', 'mc-cerrar'], ['config', 'config-cerrar'], ['elegir', 'elegir-cerrar'],
- ['letra-editar', 'letra-cerrar']]
+ ['letra-editar', 'letra-cerrar'], ['orden-lista', 'orden-lista']]
   .forEach(([capa]) => {
     const el = $(capa);
     el.addEventListener('click', (ev) => {
@@ -1888,13 +2929,34 @@ async function cargarAdmin() {
   }
   const cfg = await api('/api/admin/config').catch(() => ({}));
   if (cfg.cfg) $('admin-letras').checked = !!cfg.cfg.letras_internet;
-  // panel de novedades
+  /* El contenido de novedades de una versión, EN UN IDIOMA.
+
+   El administrador puede escribirlas por idioma ({"es": …, "ca": …}). Lo que
+   esté guardado todo junto —como se hacía antes— es el de castellero: así las
+   versiones antiguas siguen mostrándose. */
+function novContenidoDe(novedades, version, idioma) {
+  const bloque = (novedades || {})[version];
+  if (!bloque) return {};
+  if (bloque.es || bloque.ca) return bloque[idioma] || bloque.es || {};
+  return idioma === 'ca' ? {} : bloque;
+}
+
+/* El otro idioma: el que NO está elegido ahora en el panel. */
+function otroIdioma() {
+  return $('nov-idioma').value === 'ca' ? 'es' : 'ca';
+}
+
+/* Al cambiar de idioma en el panel se recarga el texto de ese idioma. */
+$('nov-idioma').onchange = async () => { await cargarAdmin(); };
+
+// panel de novedades
   try {
     const nov = await api('/api/admin/novedades', {});
     if (nov.cfg) {
       $('nov-activas').checked = !!nov.cfg.novedades_activas;
       $('nov-segundos').value = nov.cfg.novedades_segundos || 10;
-      const actual = (nov.cfg.novedades || {})[usuario.version || ''];
+      const actual = novContenidoDe(nov.cfg.novedades, usuario.version || '',
+                                    $('nov-idioma').value || 'es');
       if (actual) {
         const lineas = [];
         for (const [k, v] of Object.entries({ Mejoras: actual.mejoras, Funciones: actual.funciones, Correcciones: actual.correcciones })) {
@@ -1922,11 +2984,29 @@ $('nov-guardar').onclick = async () => {
     if (m) { clave = m[1]; contenido[clave].push(m[2]); }
     else if (clave) contenido[clave].push(l);
   }
+  // Se guarda EL IDIOMA ELEGIDO y se respeta el otro: si solo se
+  // sobreescribiera la versión entera, escribir las novedades en catalán
+  // borraría las de castellano.
+  const cfgNov = (await api('/api/admin/novedades', {})).cfg.novedades || {};
+  const version = usuario.version || '';
+  const bloque = Object.assign({}, novContenidoDe(cfgNov, version, otroIdioma()));
+  bloque.mejoras = contenido.Mejoras;
+  bloque.funciones = contenido.Funciones;
+  bloque.correcciones = contenido.Correcciones;
+  const porIdioma = Object.assign({}, cfgNov);
+  const viejoBloque = porIdioma[version];
+  if (viejoBloque && (viejoBloque.es || viejoBloque.ca)) {
+    porIdioma[version] = Object.assign({}, viejoBloque);
+    porIdioma[version][$('nov-idioma').value || 'es'] = bloque;
+  } else {
+    // lo que había estaba escrito todo junto: es el de castellano
+    porIdioma[version] = { es: ($('nov-idioma').value === 'ca' ? (viejoBloque || {}) : bloque),
+                           ca: ($('nov-idioma').value === 'ca' ? bloque : {}) };
+  }
   const r = await api('/api/admin/novedades', {
     novedades_activas: $('nov-activas').checked,
     novedades_segundos: +$('nov-segundos').value || 10,
-    novedades: Object.assign({}, (await api('/api/admin/novedades', {})).cfg.novedades || {},
-      { [usuario.version || '']: { mejoras: contenido.Mejoras, funciones: contenido.Funciones, correcciones: contenido.Correcciones } })
+    novedades: porIdioma
   }).catch(() => ({ ok: false }));
   $('nov-estado').textContent = r.ok ? t('est.guardado') : t('err.red');
   await cargarAdmin();
@@ -1959,12 +3039,22 @@ $('form-nuevo-usuario').onsubmit = async (ev) => {
 
 $('form-smtp').onsubmit = async (ev) => {
   ev.preventDefault();
-  await api('/api/admin/smtp', {
+  const conClave = !!$('smtp-clave').value;
+  const r = await api('/api/admin/smtp', {
     host: $('smtp-host').value, puerto: $('smtp-puerto').value,
     usuario: $('smtp-usuario').value, clave: $('smtp-clave').value
-  }).catch(() => {});
-  aviso(t('est.guardado'));
+  }).catch(() => ({ ok: false }));
+  if (!r.ok) {
+    aviso(t('err.red'), true);
+    return;
+  }
+  // El servidor dice si la contraseña de aplicación ha entrado en el disco:
+  // así se sabe de verdad si se ha guardado, y no solo que el formulario se
+  // ha enviado.
+  aviso(r.claveGuardada ? t('admin.smtpGuardada')
+                        : t('admin.smtpGuardadaSinClave'));
   $('smtp-clave').value = '';
+  $('smtp-estado').textContent = t('admin.smtpConfigurado');
 };
 
 $('admin-resembrar').onclick = async () => {
@@ -1975,7 +3065,11 @@ $('admin-resembrar').onclick = async () => {
 
 $('admin-probar-correo').onclick = async () => {
   const r = await api('/api/admin/probar-correo', {}).catch(() => ({ ok: false }));
-  aviso(r.ok ? t('admin.correoPruebaOk') : t('admin.correoPruebaMal'), !r.ok);
+  // Si falla, se enseña el MOTIVO (clave equivocada, red…): sin eso solo
+  // decía «no» y no había manera de arreglarlo.
+  aviso(r.ok ? t('admin.correoPruebaOk')
+             : t('admin.correoPruebaMal') + (r.error ? ' · ' + r.error : ''),
+        !r.ok);
 };
 
 /* ================= VISTA DE ESCUCHA ================= */
@@ -1988,10 +3082,17 @@ let letraLineas = null;    // [{t, texto}] cuando la letra trae tiempos
 let letraPlana = null;     // líneas sin tiempos
 let audioCtx = null, analizador = null, freq = null, rafEsc = 0;
 
+/* La canción que está sonando de verdad. La guarda pintarPlayer(), que es por
+   donde pasa todo lo que se pone en pantalla. Hace falta porque el índice de
+   la cola no siempre es el de la biblioteca: al reproducir un resultado de
+   búsqueda, estado.indice apunta a ESA cola, y leer biblioteca[indice] daba
+   otra canción (con su carátula y su letra) en la vista de escucha. */
+let fichaActual = null;
+
 function abrirEscucha() {
-  if (estado.indice < 0) { aviso(t('est.vacio'), true); return; }
+  if (estado.indice < 0 && !fichaActual) { aviso(t('est.vacio'), true); return; }
   $('escucha').hidden = false;
-  actualizarEscucha(biblioteca[estado.indice]);
+  actualizarEscucha(fichaActual || cancionSonando());
   if (escModo === 'ecualizador') arrancarEcualizador();
 }
 
@@ -2080,8 +3181,8 @@ function arrancarEcualizador() {
       const x = i * br + (br - bw) / 2;
       const y = h - 13 - bh;
       const g = ctx.createLinearGradient(0, y, 0, h - 13);
-      g.addColorStop(0, '#1fd6b0');
-      g.addColorStop(1, 'rgba(31,214,176,.22)');
+      g.addColorStop(0, '#8f74ff');
+      g.addColorStop(1, 'rgba(143,116,255,.24)');
       ctx.fillStyle = g;
       if (ctx.roundRect) {
         ctx.beginPath();
@@ -2183,7 +3284,10 @@ $('p-caratula').onclick = abrirEscucha;
 $('p-texto').onclick = abrirEscucha;
 $('esc-cerrar').onclick = cerrarEscucha;
 $('esc-descarga').onclick = () => {
-  const c = biblioteca[estado.indice] || (estado.cola && estado.cola[estado.indice]);
+  /* Se descarga la canción que SUENA, no la que esté en esa posición de la
+     biblioteca: la cola puede ser una búsqueda, un aleatorio o una lista, y
+     `biblioteca[indice]` era otra canción. */
+  const c = cancionSonando();
   if (c) descargarOffline(c, $('esc-descarga'));
 };
 $('esc-play').onclick = () => {

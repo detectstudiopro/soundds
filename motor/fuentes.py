@@ -30,9 +30,16 @@ fuente es tocar esa lista, nada más. Se pueden desactivar por nombre.
 """
 
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+# Caché de resoluciones: la dirección del audio de YouTube caduca, pero no en
+# seguida. Guardarla un rato evita resolver la misma canción una y otra vez
+# (resolver cuesta segundos y memoria) y hace que repetir sea inmediato.
+CACHE_RESOLUCION_SEGUNDOS = 1200        # 20 minutos
+_CACHE_RESOLUCION = {}
 
 UA = {"User-Agent": "SoundDS/0.6 (musica familiar, contacto: familia)"}
 TIMEOUT = 15
@@ -401,48 +408,153 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     """Busca en todas las fuentes y devuelve los candidatos ordenados por
     confianza. No reproduce nada y no guarda nada.
 
-    Se queda solo con lo que se puede OÍR entero y lo que de verdad parece una
-    canción: sin fragmentos de 30 s, sin durar menos de un minuto, sin pasarse
-    de 12 (eso ya es un álbum o un pódcast) y sin títulos que canten a manual,
-    pódcast o recopilación."""
+    Se queda con lo que de verdad parece una canción: sin durar menos de un
+    minuto, sin pasarse de 12 (eso ya es un álbum o un pódcast) y sin títulos
+    que canten a manual, pódcast o recopilación. Las fuentes que solo dejan
+    oír 30 segundos (Deezer, iTunes) se guardan aparte y SOLO se añaden si de
+    las que suenan enteras no sale nada: así una búsqueda que YouTube no
+    contesta (su API filtra algunas consultas) sigue encontrando la canción en
+    el catálogo de Deezer o Apple en vez de no dar ningún resultado.
+
+    Y si además el catálogo ha encontrado la canción, se REPITE la búsqueda en
+    YouTube con el «artista - título» de esa ficha: es una consulta más limpia
+    y esa sí la acepta la búsqueda de YouTube. Gracias a eso una canción que
+    YouTube no devuelve por su nombre suena ENTERA en vez de quedarse en el
+    fragmento de 30 s de Deezer."""
     texto = (busqueda or "").strip()
     if len(texto) < 2:
         return []
     encontrados = []
+    solo_fragmento = []          # candidatos de 30 s, por si no hay otra cosa
+    por_fuente = {}
     for nombre, funcion in PROVEEDORES:
         if nombre not in incluir:
             continue
         try:
-            for c in (funcion(texto, limite) or []):
-                if c.fuente in PREVIA_SOLO:
-                    continue                     # solo sonaría un fragmento
-                if not parece_cancion(c):
-                    continue                     # no es una canción
-                encontrados.append(c)
+            por_fuente[nombre] = funcion(texto, limite) or []
         except Exception:
-            continue
+            por_fuente[nombre] = []
+
+    def _encajar(lista):
+        for c in lista:
+            if not parece_cancion(c):
+                continue
+            if c.fuente in PREVIA_SOLO:
+                solo_fragmento.append(c)
+                continue
+            encontrados.append(c)
+
+    for nombre, _funcion in PROVEEDORES:
+        _encajar(por_fuente.get(nombre) or [])
+
+    # ¿De las fuentes que suenan ENTERAS no ha salido nada? Ojo: una ficha de
+    # MusicBrainz no suena, así que no cuenta como «hay algo».
+    habia_completas = any(c.fuente in COMPLETAS for c in encontrados)
+    if not habia_completas:
+        # La mejor ficha del catálogo sirve para construir una consulta limpia
+        # («Artista - Título») con la que volver a preguntar a YouTube y a
+        # archive.org. Sin esto, estas búsqueded se quedaban en 30 s.
+        catalogo = [c for c in (por_fuente.get("deezer", [])
+                                + por_fuente.get("itunes", [])
+                                + por_fuente.get("musicbrainz", []))
+                    if parece_cancion(c)]
+        if catalogo:
+            mejor = max(catalogo, key=lambda c: confianza(c, texto))
+            artista = (mejor.artista or "").strip()
+            titulo = (mejor.titulo or "").strip()
+            # Se prueba el TÍTULO primero y luego «artista - título»: el orden
+            # cambia lo que contesta la búsqueda de YouTube (con el artista
+            # delante algunas consultas se quedan a cero), así que se prueban
+            # las dos formas y se para en la primera que dé algo.
+            variantes = []
+            if titulo and artista and titulo.lower() != artista.lower():
+                variantes.append("%s %s" % (titulo, artista))
+                variantes.append(titulo)
+                variantes.append("%s - %s" % (artista, titulo))
+            elif titulo:
+                variantes.append(titulo)
+            elif artista:
+                variantes.append(artista)
+            funcion = dict(PROVEEDORES)
+            for consulta2 in variantes:
+                if not consulta2 or consulta2.lower() == texto.lower():
+                    continue
+                if any(c.fuente in COMPLETAS for c in encontrados):
+                    break                      # ya tenemos canción entera
+                for nombre in ("youtube", "archive.org"):
+                    if nombre not in incluir:
+                        continue
+                    try:
+                        nuevos = funcion[nombre](consulta2, limite) or []
+                        if nuevos:
+                            por_fuente[nombre] = nuevos
+                            _encajar(nuevos)
+                    except Exception:
+                        pass
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
     vistos = set()
     orden = []
     # Primero las fuentes que dan la canción ENTERA, luego las de fragmento de
     # 30 s. Dentro de cada grupo, por confianza. Así la primera opción siempre
     # suena completa en vez de un trozo, que era la confusión habitual.
-    for c in sorted(encontrados,
-                    key=lambda x: (x.fuente not in COMPLETAS, -confianza(x, texto))):
+    def _anadir(c):
         clave = (_normalizar(c.titulo), _normalizar(c.artista))
         if not c.titulo or clave in vistos:
-            continue
+            return
         vistos.add(clave)
         c_dic = c.a_diccionario()
         c_dic["confianza"] = round(confianza(c, texto), 2)
         c_dic["completa"] = c.fuente in COMPLETAS
+        c_dic["soloPrevia"] = c.fuente in PREVIA_SOLO
         orden.append(c_dic)
+
+    # Qué se puede hacer con cada resultado: sonar entero, sonar 30 s o solo
+    # servir de ficha. Manda esto por delante de la confianza.
+    def _orden_fuente(c):
+        if c.fuente in COMPLETAS:
+            return 0
+        if c.fuente in PREVIA_SOLO:
+            return 1
+        return 2
+
+    completas = [c for c in encontrados if c.fuente in COMPLETAS]
+    if completas:
+        # Hay canciones que suenen enteras: se quedan ellas y las de solo
+        # metadatos detrás. Los fragmentos de 30 s no se mezclan, para no
+        # liarla con la primera opción.
+        grupo = completas + [c for c in encontrados if c.fuente not in COMPLETAS]
+    else:
+        # No hay nada que suene entero (la API de YouTube filtra algunas
+        # consultas y contesta con cero resultados): primero lo que SÍ se
+        # puede oír, aunque sean 30 s, y al final lo que es solo información.
+        grupo = solo_fragmento + encontrados
+
+    for c in sorted(grupo, key=lambda x: (_orden_fuente(x), -confianza(x, texto))):
         if len(orden) >= limite:
             break
-    return orden
+        _anadir(c)
+    return orden[:limite]
 
 
 def resolver(ficha):
+    """Envoltorio con caché de _resolver_sin_cache()."""
+    clave = "|".join([str((ficha or {}).get(k) or "") for k in
+                      ("id", "referencia", "fuente")])
+    if "".join(clave.split("|")):
+        guadado = _CACHE_RESOLUCION.get(clave)
+        if guadado and time.time() - guadado[0] < CACHE_RESOLUCION_SEGUNDOS:
+            return guadado[1]
+        if guadado:
+            del _CACHE_RESOLUCION[clave]
+    resultado = _resolver_sin_cache(ficha)
+    if resultado.get("ok") and "".join(clave.split("|")):
+        if len(_CACHE_RESOLUCION) > 500:      # no crece sin límite
+            _CACHE_RESOLUCION.clear()
+        _CACHE_RESOLUCION[clave] = (time.time(), resultado)
+    return resultado
+
+
+def _resolver_sin_cache(ficha):
     """Devuelve de dónde sacar el audio para reproducir ESTA ficha.
 
     Devuelve ok=False si la fuente no permite obtener audio por sí sola: la
@@ -450,8 +562,19 @@ def resolver(ficha):
     se resuelve la dirección DIRECTA del audio en el momento de reproducir,
     que es reproducción progresiva de verdad (el servidor de la fuente
     acepta rangos); las referencias se guardan precisamente porque esas
-    direcciones caducan."""
+    direcciones caducan.
+
+    El resultado se guarda un rato en memoria (CACHE_RESOLUCION): resolver
+    cuesta segundos y memoria, y la misma canción se vuelve a poner muchas
+    veces. Con caché, repetir una canción es inmediato y el servidor no se
+    satura cuando varias personas escuchan a la vez."""
     fuente = (ficha or {}).get("fuente") or ""
+    # Las canciones de casa (subidas o copiadas en datos/musica) se guardaron
+    # en la base SIN «fuente»: su audio vive en el servidor. Si la ficha trae
+    # fichero, es de casa aunque no diga la fuente; sin esto, el aleatorio y
+    # las listas respondían «fuente desconocida» y no sonaba nada.
+    if not fuente and (ficha.get("archivo") or ""):
+        fuente = "local"
     if fuente == "youtube":
         yt_dlp = _cargar_ytdlp()
         if not yt_dlp:
@@ -630,10 +753,15 @@ def importar_lista(origen, datos):
                                "album": "", "duracion": 0, "portada": "",
                                "origen": "m3u", "id_externo": ""})
         return salida
+    import re as _re_num
     for l in lineas:
         l = l.strip()
         if not l or l.startswith("#"):
             continue
+        # «1. Radio Futura - Escuela de Calor»: el número de la lista sobra y,
+        # si se queda, el artista sale como «1. Radio Futura». Se quita solo
+        # el prefijo numérico («1. », «2) », «03 - »), el resto se respeta.
+        l = _re_num.sub(r"^\s*\d+\s*[.)\-]\s*", "", l)
         artista, titulo = _partir_artista_titulo(l)
         salida.append({"titulo": titulo or l, "artista": artista,
                        "album": "", "duracion": 0, "portada": "",

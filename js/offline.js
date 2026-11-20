@@ -47,12 +47,31 @@ function _tx(modo) {
 
 /* ---- guardar / consultar / borrar ---- */
 
+/* La CLAVE con la que se guarda una canción en el dispositivo.
+ *
+ * Las canciones de casa (y las guardadas en la biblioteca) tienen id de
+ * base («m_…»). Los resultados de internet NO: solo fuente e id externo.
+ * Sin clave, `put()` guardaba la descarga con clave `undefined` y después
+ * no se encontraba; con esto, una canción de internet se baja y se vuelve a
+ * encontrar con la misma clave con la que el reproductor la identifica.
+ */
+export function claveDescarga(ficha) {
+  if (!ficha) return '';
+  if (ficha.id) return String(ficha.id);
+  if (ficha.fuente && ficha.id_externo) {
+    return ficha.fuente + ':' + ficha.id_externo;
+  }
+  return '';
+}
+
 export async function guardarDescarga(ficha, blob) {
   const tx = await _tx('readwrite');
   return new Promise((ok, no) => {
     const p = tx.put({
-      id: ficha.id, titulo: ficha.titulo, artista: ficha.artista,
-      album: ficha.album, portada: ficha.portada || '', fuente: ficha.fuente || 'local',
+      id: claveDescarga(ficha), titulo: ficha.titulo, artista: ficha.artista,
+      album: ficha.album, portada: ficha.portada || '',
+      fuente: ficha.fuente || 'local',
+      id_externo: ficha.id_externo || '', referencia: ficha.referencia || '',
       duracion: ficha.duracion || 0, tipo: blob.type || 'audio/mp4',
       bytes: blob.size, cuando: Date.now(), audio: blob
     });
@@ -111,7 +130,9 @@ export async function pedirPersistencia() {
  * Avanza de verdad: se lee la respuesta con un lector y se informa del
  * porcentaje. Si la canción ya está descargada, no se repite. */
 export async function descargar(ficha, alProgreso) {
-  const existente = await leerDescarga(ficha.id);
+  const clave = claveDescarga(ficha);
+  if (!clave) throw new Error('esta canción no tiene clave');
+  const existente = await leerDescarga(clave);
   if (existente) return { yaEstaba: true, bytes: existente.bytes };
   await pedirPersistencia();
 

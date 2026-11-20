@@ -10,18 +10,26 @@
 #
 # No toca SkateDS: ni lo lee, ni lo mueve, ni lo para.
 #
-# La contraseña NUNCA se guarda en este fichero ni en ningún otro. Se pasa por
-# variable de entorno en el momento de ejecutar, o se deja vacía para usar
-# autenticación por clave (lo recomendable).
+# La contraseña NUNCA se guarda en este fichero ni en ningún otro. Si no se pasa
+# por variable de entorno, la pregunta el propio sftp en el terminal (ssh la lee
+# de /dev/tty, no de la entrada estándar), así que este script ni la ve ni la
+# imprime.
 #
-#   # con clave pública autorizada (recomendado, sin contraseña):
+#   # lo normal: la pregunta el terminal y se sube todo
 #   bash subir-por-sftp.sh
 #
-#   # con contraseña (se usa una vez, no se guarda en ningún sitio):
+#   # con la clave pública autorizada (no pregunta nada):
+#   SOUNDDS_SFTP_CON_CLAVE=1 bash subir-por-sftp.sh
+#
+#   # con la contraseña ya sabida (automatización o pruebas):
 #   SOUNDDS_SFTP_CLAVE='...' bash subir-por-sftp.sh
 #
 #   # ver qué haría sin subir nada:
 #   bash subir-por-sftp.sh --dry-run
+#
+# Las órdenes SFTP van por la entrada estándar, NUNCA con «sftp -b»: el modo
+# batch activa BatchMode, y en modo batch ssh no llega a preguntar la
+# contraseña (verificado con ssh -v), así que la sesión se rechaza sin más.
 
 set -u
 
@@ -35,7 +43,7 @@ REMOTO="${SOUNDDS_SFTP_DIR:-/home/container}"
 # siempre, y solo ella (IdentitiesOnly), para no ofrecer otras claves al
 # servidor. La huella esperada del servidor, para poder comprobarla:
 #   256 SHA256:rY1cbWF84Si1x/KZcfvMh84hVTrhNes9GhNDIS37QXE [gm08-dc04...]:2022
-HUELLA_ESPERADA="SHA256:rY1cbWF84Si1x/KZcfvMh84hVTrhNes9GhNDIS37QXE"
+HUELLA_ESPERADA="${SOUNDDS_SFTP_HUELLA:-SHA256:rY1cbWF84Si1x/KZcfvMh84hVTrhNes9GhNDIS37QXE}"
 IDENTIDAD="${SOUNDDS_SFTP_IDENTIDAD:-$HOME/.ssh/soundds_despliegue}"
 OPC_IDENT=""
 if [ -f "$IDENTIDAD" ]; then
@@ -71,7 +79,27 @@ av() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 # se entra por contraseña y se desactiva la autenticación por clave (si no,
 # IdentitiesOnly rechazaría el servidor antes de pedir la contraseña).
 OPC_CONEXION="$OPC_IDENT"
-if [ -n "$CLAVE" ]; then
+
+# ¿Se entra con la clave dedicada? Solo si se pide a propósito
+# (SOUNDDS_SFTP_CON_CLAVE=1): esa clave dejó de estar autorizada en el
+# servidor el 18/11/2026, así que la vía normal es la contraseña.
+CON_CLAVE="${SOUNDDS_SFTP_CON_CLAVE:-0}"
+if [ "$CON_CLAVE" != "1" ]; then
+  # Si no se ha pasado por variable de entorno, se pregunta aquí: no se
+  # muestra en pantalla ni se guarda en ningún fichero. Así basta con
+  # ejecutar el script y escribirla cuando la pida.
+  if [ -z "$CLAVE" ]; then
+    read -r -s -p "Contraseña del SFTP de SoundDS: " CLAVE
+    echo
+    if [ -z "$CLAVE" ]; then
+      no "hace falta la contraseña para entrar."
+      exit 1
+    fi
+  fi
+  # IMPRESCINDIBLE: expect lee la contraseña del ENTORNO, no de una variable
+  # del shell. Sin exportar, recibía una cadena vacía y el servidor rechazaba
+  # la conexión aunque la contraseña tecleada fuera la correcta.
+  export SOUNDDS_SFTP_CLAVE="$CLAVE"
   OPC_CONEXION="-o PubkeyAuthentication=no"
 fi
 
@@ -95,13 +123,14 @@ TAM_LOCAL=$(stat -f%z "$PAQUETE_LOCAL" 2>/dev/null || stat -c%s "$PAQUETE_LOCAL"
 ok "paquete local: $(echo "scale=1; $TAM_LOCAL/1048576" | bc) MB"
 
 # --- lote de órdenes SFTP ---
-# Antes de sobrescribir, si en el servidor ya hay algo, se deja UNA copia con
-# fecha (y se borra la anterior) para no acumular.
+# Antes de sobrescribir, si en el servidor ya hay algo, se deja UNA copia (y se
+# borra la anterior) para no acumular. El rename solo falla la primera vez, y
+# en este modo sftp continúa: lo que había queda a salvo en backups_soundds/.
 LOTE="$(mktemp -t soundds-sftp)"
 cat > "$LOTE" <<EOF
 mkdir $REMOTO/backups_soundds
--rename $REMOTO/soundds-paquete.tar.gz $REMOTO/backups_soundds/paquete-anterior.tar.gz
--rename $REMOTO/soundds-lanzar.sh $REMOTO/backups_soundds/lanzar-anterior.sh
+rename $REMOTO/soundds-paquete.tar.gz $REMOTO/backups_soundds/paquete-anterior.tar.gz
+rename $REMOTO/soundds-lanzar.sh $REMOTO/backups_soundds/lanzar-anterior.sh
 put -P "$PAQUETE_LOCAL" "$REMOTO/soundds-paquete.tar.gz"
 put "$LANZAR_LOCAL" "$REMOTO/soundds-lanzar.sh"
 ls -l $REMOTO/soundds-paquete.tar.gz
@@ -109,13 +138,34 @@ ls -l $REMOTO/soundds-lanzar.sh
 bye
 EOF
 
+# Dónde deja el servidor la versión instalada (para no degradarla sin querer).
+# Tiene que existir ANTES de escribir el lote: con «set -u», usarla dentro del
+# aquí-doc abortaba la escritura y el lote de lectura se quedaba vacío.
+VERSION_REMOTA="$(mktemp -t soundds-version-remota)"
+
+# Lote de SOLO LECTURA: sirve para autenticar y comprobar qué versión hay
+# instalada ANTES de tocar nada.
+LOTE_LECTURA="$(mktemp -t soundds-sftp-lectura)"
+cat > "$LOTE_LECTURA" <<EOF
+get $REMOTO/soundds/version.txt $VERSION_REMOTA
+ls -l $REMOTO/soundds/servidor.py
+bye
+EOF
+
+# expect lee la ruta del lote del entorno; se le pasa antes de conectar.
+# Qué lote toca ahora: primero la lectura, después la subida.
+
 if [ "$SECO" = "1" ]; then
   b "DRY-RUN: no se conecta a ningún sitio. Esto es lo que se ejecutaría:"
-  echo "  sftp -P $PUERTO $OPC_CONEXION -b $LOTE $USUARIO@$HOST"
+  echo "  autenticación: sftp -P $PUERTO $OPC_CONEXION $USUARIO@$HOST (SIN -b)"
+  echo "                 con las órdenes de $LOTE_LECTURA y luego las de $LOTE"
   echo
-  echo "  y el lote contiene:"
+  echo "  lote de lectura (primero, para no tocar nada sin estar dentro):"
+  sed 's/^/    /' "$LOTE_LECTURA"
+  echo
+  echo "  lote de subida (solo si la lectura va bien):"
   sed 's/^/    /' "$LOTE"
-  rm -f "$LOTE"
+  rm -f "$LOTE" "$LOTE_LECTURA" "$VERSION_REMOTA"
   echo
   av "Nada se ha subido ni modificado."
   exit 0
@@ -135,48 +185,102 @@ if [ "$HUELLA_REAL" != "$HUELLA_ESPERADA" ]; then
 fi
 ok "huella del servidor verificada: $HUELLA_REAL"
 
-b "Conectando y subiendo…"
+# --- una sesión SFTP completa: autentica y ejecuta las órdenes del lote ---
+# $1 = ruta del lote. La salida queda en $SALIDA. Devuelve el código del error
+# real de sftp/expect (no el de un grep intermedio).
 SALIDA="$(mktemp -t soundds-sftp-out)"
-if [ -n "$CLAVE" ]; then
-  # Contraseña por variable de entorno: se le pasa a expect por un tubo, no
-  # queda en ficheros ni en el historial del script.
-  expect - <<EOF > "$SALIDA" 2>&1
-    log_user 1
-    set timeout 300
-    spawn sftp -P $PUERTO $OPC_CONEXION -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 -b $LOTE $USUARIO@$HOST
-    expect {
-      -re "(?i)password:" { send -- "\$env(SOUNDDS_SFTP_CLAVE)\r"; exp_continue }
-      eof
-    }
+sftp_sesion() {
+  local lote="$1"
+  if [ -n "$CLAVE" ]; then
+    # Contraseña conocida (automatización o pruebas): expect lleva una sesión
+    # SFTP INTERACTIVA. Primero responde a «password:» y DESPUÉS manda las
+    # órdenes, esperando el indicador «sftp>» entre una y otra.
+    #
+    # OJO: nunca se usa «sftp -b». Eso activa BatchMode, y en modo batch ssh NO
+    # pregunta la contraseña (comprobado con ssh -v: no aparece «Next
+    # authentication method»), así que expect se queda sin prompt al que
+    # responder y la conexión se rechaza sin más.
+    SOUNDDS_LOTE="$lote" expect - > "$SALIDA" 2>&1 <<EOF
+      log_user 1
+      set timeout 300
+      spawn -noecho sftp -P $PUERTO $OPC_CONEXION \\
+           -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 \\
+           $USUARIO@$HOST
+      expect {
+        -re "(?i)password:" { send -- "\$env(SOUNDDS_SFTP_CLAVE)\r" }
+        timeout { puts "TIMEOUT-ESPERANDO-CLAVE"; exit 1 }
+        eof     { puts "SIN-PROMPT-DE-CLAVE"; exit 1 }
+      }
+      set fp [open "\$env(SOUNDDS_LOTE)" r]
+      foreach o [split [read \$fp] "\\n"] {
+        if {\$o eq ""} continue
+        expect {
+          -re "sftp> " { send -- "\$o\\r" }
+          timeout { puts "TIMEOUT-EN-ORDEN: \$o"; exit 1 }
+          eof     { puts "SESION-CORTADA-EN: \$o"; exit 1 }
+        }
+      }
+      close \$fp
+      expect eof
 EOF
-  RC=$?
-else
-  sftp -P "$PUERTO" $OPC_CONEXION -o StrictHostKeyChecking=accept-new -o NumberOfPasswordPrompts=1 \
-       -o BatchMode=yes -b "$LOTE" "$USUARIO@$HOST" > "$SALIDA" 2>&1
-  RC=$?
-fi
+    return $?
+  fi
+  # Sin contraseña: sftp la pregunta ÉL en el terminal (ssh la lee de
+  # /dev/tty, no de la entrada estándar) y las órdenes se leen del fichero por
+  # stdin. El script no ve la contraseña en ningún momento.
+  sftp -P "$PUERTO" $OPC_CONEXION -o StrictHostKeyChecking=accept-new \
+       "$USUARIO@$HOST" < "$lote" > "$SALIDA" 2>&1
+  return $?
+}
 
-if [ "$RC" != "0" ] && [ -z "$CLAVE" ]; then
-  echo
-  no "No se pudo conectar con la clave dedicada."
-  [ -f "$IDENTIDAD" ] || echo "     (no encuentro la clave: $IDENTIDAD)"
-  echo "     Prueba una de estas dos:"
-  echo "       a) comprobar que la clave pública está autorizada en el"
-  echo "          servidor (ssh-copy-id), o"
-  echo "       b) SOUNDDS_SFTP_CLAVE='...' bash subir-por-sftp.sh"
-  rm -f "$LOTE" "$SALIDA"
-  exit 1
-fi
+# 1) PRIMERO se lee qué hay dentro: si no se puede entrar, no se toca nada.
+b "Conectando y comprobando qué hay instalado…"
+sftp_sesion "$LOTE_LECTURA"
 
-# --- comprobación explícita de la autenticación ---
-if grep -qi "permission denied\|authentication fail\|no supported authentication" "$SALIDA"; then
+# --- errores de autenticación: nada se ha transferido todavía ---
+if grep -qi "permission denied\|authentication fail\|no supported authentication\|SIN-PROMPT-DE-CLAVE" "$SALIDA"; then
   echo
   no "El servidor rechazó la contraseña (Permission denied)."
-  echo "     Nada se ha subido. Comprueba que la contraseña es la de OuiPanel"
-  echo "     y que no ha caducado."
-  rm -f "$LOTE" "$SALIDA"
+  echo "     No se ha transferido NADA."
+  echo "     Comprueba la contraseña (la del SFTP en los ajustes del servidor)."
+  rm -f "$LOTE" "$LOTE_LECTURA" "$VERSION_REMOTA" "$SALIDA"
   exit 1
 fi
+if grep -qi "TIMEOUT-ESPERANDO-CLAVE\|TIMEOUT-EN-ORDEN\|SESION-CORTADA" "$SALIDA"; then
+  echo
+  no "La sesión se cortó o no respondió."
+  echo "     No se ha transferido NADA."
+  rm -f "$LOTE" "$LOTE_LECTURA" "$VERSION_REMOTA" "$SALIDA"
+  exit 1
+fi
+
+# --- qué versión hay en el servidor (para no degradarla sin querer) ---
+REMOTA_LEIDA="$(tr -d '[:space:]' < "$VERSION_REMOTA" 2>/dev/null || echo "")"
+LOCAL="$(tr -d '[:space:]' < "$(dirname "$PAQUETE_LOCAL")/../version.txt" 2>/dev/null || echo "")"
+if [ -n "$REMOTA_LEIDA" ]; then
+  ok "en el servidor hay la versión $REMOTA_LEIDA"
+  if [ -n "$LOCAL" ] && [ "$REMOTA_LEIDA" = "$LOCAL" ]; then
+    av "el paquete es la MISMA versión: no hay nada nuevo que subir."
+    rm -f "$LOTE" "$LOTE_LECTURA" "$VERSION_REMOTA" "$SALIDA"
+    exit 0
+  fi
+  if [ -n "$LOCAL" ] && [ "${SOUNDDS_SFTP_PERMITIR_BAJADA:-0}" != "1" ] \
+     && [ "$(printf '%s\n%s\n' "$REMOTA_LEIDA" "$LOCAL" | sort -V | head -1)" = "$LOCAL" ] \
+     && [ "$REMOTA_LEIDA" != "$LOCAL" ]; then
+    no "el paquete ($LOCAL) es MÁS ANTIGUO que el servidor ($REMOTA_LEIDA)."
+    echo "     No se sube: sería degradar producción."
+    echo "     Si es lo que quieres de verdad:"
+    echo "       SOUNDDS_SFTP_PERMITIR_BAJADA=1 bash despliegue/subir-por-sftp.sh"
+    rm -f "$LOTE" "$LOTE_LECTURA" "$VERSION_REMOTA" "$SALIDA"
+    exit 1
+  fi
+else
+  av "no he podido leer la versión del servidor (¿primer despliegue?)."
+fi
+
+# 2) Ya dentro y con la versión comprobada: se suben los dos ficheros.
+b "Subiendo el paquete y el lanzador…"
+sftp_sesion "$LOTE"
 
 # --- verificación: comparar el tamaño que dice el servidor con el local ---
 echo
@@ -216,7 +320,7 @@ else
   no "la transferencia NO está verificada: hay que repetirla"
 fi
 
-rm -f "$LOTE" "$SALIDA"
+rm -f "$LOTE" "$LOTE_LECTURA" "$VERSION_REMOTA" "$VERSION_REMOTA" "$SALIDA"
 [ "$falla" = "0" ] || exit 1
 echo
 b "Subida terminada. SkateDS no se ha tocado."

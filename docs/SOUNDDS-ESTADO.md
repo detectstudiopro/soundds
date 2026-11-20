@@ -1,6 +1,6 @@
 # SoundDS — documento principal de estado
 
-## MAPA DE ESTADO (16/11/2026) — versión **0.21.0**
+## MAPA DE ESTADO (20/11/2026) — versión **0.23.2**
 
 Estados usados: **Pendiente · En investigación · En desarrollo · Implementado ·
 Validado localmente · Validado físicamente · Validado en producción**
@@ -22,6 +22,8 @@ Validado localmente · Validado físicamente · Validado en producción**
 | Sistema de novedades | Validado localmente |
 | Carrusel de inicio | Validado localmente |
 | Servidor accesible por Wi-Fi + supervisor | Validado localmente |
+| Experience — ambientes, fotos IA y registro de actividad (fase 1) | Implementado en 0.23.0, validado localmente en 0.23.1 |
+| **Captura musical general, perfil y recomendación propia (fase 2)** | **Implementado en 0.23.2, validado localmente (6 pruebas nuevas)** |
 | **Despliegue en OuiHeberg** | **Preparado (Etapa 1). Falta autorización** |
 | Despliegue validado en producción | Pendiente |
 | Rediseño visual completo | Pendiente |
@@ -250,3 +252,326 @@ prueba verificable. Lo que esté solo simulado se dice.
 | 15/11 | Documentación de LibraryDS desactualizada (producción) | anotada, no modificada |
 | 15/11 | El servidor de desarrollo lo mata el sistema de tanto en tanto | se reinicia; sin pérdida de datos (SQLite). Para producción hace falta un supervisor (systemd / panel de OuiHeberg), anotado como pendiente |
 | — | Incidencias §6 (contexto de audio al bloquear la pantalla) y §7 (AirPlay) | **sin investigar** |
+---
+
+## 9. REGISTRO DE CONTINUIDAD — 18/11/2026, versión **0.22.14**
+
+### Versiones
+- **Repositorio local**: 0.22.14 (`soundds/version.txt`).
+- **Producción** (OuiHeberg, `https://soundds.duckdns.org`): **0.22.14**,
+  comprobado por `/api/estado` y `/api/salud` (`{"ok": true, "bd": "ok"}`).
+- **SkateDS**: HTTP 200 tras cada reinicio. **No se ha modificado** en ninguna
+  de estas versiones: ni su arranque, ni su puerto (8206), ni sus datos.
+
+### Publicación
+- Subida por SFTP a las dos rutas que mira el comando de arranque
+  (`/home/container/home/container/soundds-paquete.tar.gz` y
+  `/home/container/soundds-paquete.tar.gz`) y reinicio desde el panel.
+- **La subida NO se considera hecha hasta comprobar la versión que responde la
+  web.** Todas las versiones 0.22.10 → 0.22.14 quedaron así verificadas.
+- Copia del paquete anterior en
+  `soundds/despliegue/copias-de-seguridad/paquete-anterior-*.tar.gz` antes de
+  cada subida (una sola copia, se sustituye en cada despliegue).
+
+### Privacidad — probada EN PRODUCCIÓN con cuentas sintéticas
+14 comprobaciones, **14 superadas**: biblioteca, listas (ver y abrir por id),
+`lista-compartir`, `lista-anadir`, búsqueda, historial, estadísticas, aleatorio,
+letra, resolver, `cancion-quitar` y `biblioteca-ficha`. Las cuentas sintéticas
+se borraron al terminar: en producción quedan solo las cuentas reales
+(`admin`, `albert`, `didac`, `estela`, `gorka`, `alba`).
+
+Además, 92 pruebas automáticas en verde (`tests/test_servidor.py`) incluyendo
+una prueba de aislamiento completo entre varios usuarios sintéticos.
+
+### Buscador — batería de 55 consultas
+`tests/test_buscador_real.py` (necesita red, se lanza a mano). Cubre: signos de
+puntuación (`¿…?`, `AC/DC`, `+`), apóstrofos rectos y tipográficos, números,
+palabras cortas, títulos genéricos y larguísimos, homónimos, tildes, `ñ`, `ç`,
+`ø`, diéresis, **cirílico, árabe y chino**, versiones live/remix/acoustic,
+colaboraciones (`feat.`, `x`), palabras pegadas y separadas, acrónimos y siglas,
+espacios dobles y mayúsculas raras. **Todas devuelven canción completa**, y se
+comprueba aparte que el primer resultado **se puede resolver** (no solo
+encontrarlo).
+
+Cuando la búsqueda de YouTube no contesta, se usa la mejor ficha del catálogo
+(Deezer/Apple) para volver a preguntar con el título, «título artista» y
+«artista - título»; el orden cambia lo que contesta YouTube. Los fragmentos de
+30 s solo aparecen si no existe nada que suene entero.
+
+### Copias de seguridad
+- **SkateDS**: conexión con Google Drive recuperada por el usuario
+  (187 ficheros, 2 subidos a `drive:mds/skateds`, verificados, temporales
+  borrados, correo de confirmación). Copias automáticas reactivadas con cifrado
+  y retención de 7 copias. **Intacto: no se ha tocado nada de eso.**
+- **SoundDS**: las copias internas de OuiHeberg son del contenedor; SoundDS no
+  tiene aún copia externa propia. Pendiente (no bloquea).
+
+### Centro de comunicaciones (Administración)
+- Corregido el fallo que hacía inútil el botón «Escribir a los usuarios»: la
+  ventana se abría **detrás** del panel de Administración (mismo z-index, Admin
+  va después en el HTML).
+- Corregido «enviar a uno»: la lista de usuarios solo salía en «varios
+  concretos».
+- Selector de idioma del correo (castellano / catalán) con **las tres
+  plantillas completas en los dos idiomas**.
+- `[Nombre del usuario]` se rellena con el nombre real en el servidor, y esos
+  envíos van **de uno en uno** (los demás siguen en CCO). Probado con envíos
+  reales a direcciones de prueba: individual, colectivo y a uno.
+
+### Pendiente
+1. **Controles del iPhone con la pantalla bloqueada**: siguen sin aparecer
+   «anterior» y «siguiente» (los de ±10 s sí salen). Hipótesis principal: el
+   `artwork` de la sesión multimedia es un **SVG** e iOS no lo carga; la medida
+   sería mandar siempre una imagen PNG. **Sin validar en dispositivo físico.**
+2. **Carga inicial**: sin diagnosticar.
+3. **SoundDS Wrapped**: sin implementar.
+4. **Copia externa propia de SoundDS**: sin hacer.
+5. **Despliegue automático**: el mecanismo está documentado pero la subida sigue
+   haciéndola el usuario (la clave de SFTP no está autorizada para este equipo).
+
+### Bajas y reactivación de los avisos por correo (0.22.19)
+
+- **Token**: uno por cuenta, en la tabla `correo_tokens` (SQLite local, que
+  nunca se sirve por HTTP). Se genera con `secrets.token_urlsafe` y se
+  compara con `hmac.compare_digest`. No se escribe en los logs.
+- **Estado de la baja**: en la ficha del usuario, dentro de `datos/usuarios.json`
+  (`correo: {baja, cuando, origen, reactivado}`). Ese fichero no se sobrescribe
+  al desplegar, así que la baja sobrevive a todo.
+- **Auditoría**: tabla `correo_auditoria` (fecha, usuario, acción, origen,
+  administrador). Se guardan las últimas 500.
+- **Rutas públicas** (sin sesión):
+  - `GET /api/correo/baja?token=…&i=es|ca` → dice si el token vale y si la
+    cuenta ya está de baja. No cambia nada.
+  - `POST /api/correo/baja` + `confirmar: true` → da de baja.
+  - `POST /api/correo/reactivar` + `confirmar: true` → reactiva.
+  - Página: `/correo-baja.html` (textos en es/ca según `i`).
+- **Rutas de administración** (solo admin):
+  - `POST /api/admin/correo-bajas` → lista de excluidos.
+  - `POST /api/admin/correo-reactivar` {usuario} → reactiva y lo registra.
+- **En los envíos** (`/api/admin/correo-masivo`): se filtra antes del SMTP y
+  la respuesta trae `enviados`, `excluidos` (baja), `sinCorreo`, `fallos` y
+  `motivos`.
+
+### Despliegue de 0.22.19 verificado (19/11/2026)
+
+- `/api/estado` y `/api/salud` → 0.22.19, base de datos ok.
+- `sw.js` → `VERSION = '0.22.19'`; `index.html` sirve `js/app.js?v=0.22.19` (sin
+  caché vieja).
+- `/correo-baja.html` → 200 con textos en catalán; `/api/correo/baja` con token
+  falso responde `token_invalido` (pública y honesta); `/api/admin/*` sin sesión
+  rechaza.
+- SkateDS → HTTP 200 en skateds.duckdns.org: no se ha tocado.
+- Datos de la familia intactos: 5 cuentas, biblioteca OK, ninguna baja activa.
+- Subida hecha a mano por SFTP (19 133 337 bytes), reinicio desde el panel.
+
+### Correos y logo (0.22.20, listo para desplegar)
+
+- **Diseño**: dos temas en `_html_aviso(texto, tema)` — `vivo` (fondo oscuro,
+  GIF `img/onda-sonido.gif`, botón grande degradado rosa→naranja en
+  mayúsculas) y `sereno` (fondo claro, sin animación, sin botón). La plantilla
+  decide el tema en `enviar_correo_bcc(…, tema=…, etiqueta=…)`. El HTML se
+  genera SIEMPRE del texto plano que se envía y todo va con `html.escape`.
+- **Plantillas** (`js/app.js`, `PLANTILLAS_CORREO`, es/ca): novedades (viñetas
+  de las novedades de la última versión), errores, reinicios y libre. Los
+  `[Hora inicio]`, `[Hora fin]` y `[Zona horaria]` se rellenan desde tres
+  campos (`#cm-horas`, solo visibles con «Reinicios programados») y si falta
+  alguno se avisa ANTES de enviar.
+- **Lista compartida**: el POST de `/api/lista-compartir` calcula los
+  `nuevos` (elegidos − anteriores) y `_avisar_lista_compartida` escribe solo
+  a esos, en el idioma de cada uno (`pref.idioma`), con token y pie de baja,
+  excluyendo bajas y sin-correo. Devuelve `avisados/sinCorreo/excluidos/
+  fallos`. En la interfaz ya no se comparte al marcar: botón «Guardar y
+  avisar por correo» por lista + aviso al cerrar con cambios sin guardar.
+- **Logo nuevo**: fondo verde fuera. Iconos del sistema regenerados con la
+  onda de cinco colores sobre fondo oscuro (`img/favicon.png`,
+  `icono-192.png`, `icono-512.png`, `icono-maskable.png`); logo animado
+  `img/onda-logo.gif` junto al nombre en acceso, cabecera y `correo-baja.html`
+  (en caché del `sw.js`); `theme_color` del manifiesto → `#0b0b14`.
+  Copias del logo anterior: `despliegue/copias-de-seguridad/img-pre-onda-*`.
+- **Pruebas**: 115 en verde (22 en la clase de correos).
+
+### Despliegue de 0.22.20 verificado (19/11/2026)
+
+- Subida manual por SFTP (paquete 19 189 431 bytes + `lanzar.sh` 3 954 bytes;
+  copia de 0.22.19 en `backups_soundds/` en el servidor), reinicio del
+  contenedor desde el panel.
+- `/api/estado` y `/api/salud` → 0.22.20, base de datos ok.
+- `sw.js` → `VERSION = '0.22.20'`; `index.html` sirve `js/app.js?v=0.22.20`
+  (caché nueva, la vieja se purga sola).
+- Logo nuevo en producción: `img/onda-logo.gif` → 200 (38 142 bytes),
+  `img/icono-512.png` → 200 (45 599 bytes, el nuevo); se usa en las 3
+  referencias de `index.html` y en `correo-baja.html`.
+- `manifest.webmanifest` → `theme_color: #0b0b14` (ya sin verde).
+- `/correo-baja.html` → 200; `/api/admin/usuarios` sin sesión → 401.
+- Datos intactos: 6 cuentas, cero bajas activas. SkateDS → 200 (sin tocar).
+- Fallo corregido en `despliegue/subir-por-sftp.sh`: `VERSION_REMOTA` se usaba
+  en el lote de lectura antes de crearse y `set -u` abortaba su escritura
+  (lote vacío). Ahora se crea primero; la subida de esta vez fue manual.
+
+### Paleta violeta (0.22.21, listo para desplegar)
+
+- El verde se va de la marca: `--acento: #8f74ff` y toda su familia
+  (`-osc`, `-claro`, `-oscuro`, `--acento-texto: #17093a`, `--novedad-de`),
+  más los fondos de favoritos (`css/soundds.css:191,194`) y el visualizador
+  del reproductor (`js/app.js:2679,2680`).
+- Carátulas de reserva: `sin-caratula.svg` → violeta `#7c5cff→#1a1033`;
+  `caratula-t1.svg` → rosa `#ff5fa8→#331024`.
+- Verdes que se quedan (semánticos, no de marca): `lab/index.html` (success)
+  y `tests/test_mediasession.html` (`.ok`).
+- Contraste del botón comprobado: tinta `#17093a` sobre `#8f74ff` ≈5,4:1 (AA).
+
+**Cola de trabajo abierta**: `docs/COLA-TRABAJO.md` (2 mejoras pendientes:
+carátula deformada —falta la captura— y letra karaoke).
+
+### Los cinco avisos de la familia (0.22.22, listo para desplegar)
+
+Producción (0.22.20) reportó cinco cosas con capturas; las cinco están
+arregladas y probadas (125 pruebas en verde, 10 nuevas):
+
+1. **«No envía correos»** → la ventana manda el NOMBRE y el servidor solo
+   buscaba por id. Ahora se resuelve por nombre o id
+   (`/api/admin/correo-masivo`). La prueba `test_enviar_a_uno_por_nombre_termina_llegando`
+   lo cubre.
+2. **Textos sin idioma** → `app.js` importaba `./i18n.js` SIN versión. Ahora
+   los tres imports (`i18n.js`, `offline.js`, `SoundDSPlayer.js`) y el
+   precache del `sw.js` llevan `?v=__VERSION__`; `/js/app.js` y
+   `/manifest.webmanifest` se sirven por `_servir_con_version`, y `.css`
+   entró en la lista `no-cache` de `end_headers`.
+3. **Todos los avisos van a TODOS** → regla nueva del dueño: novedades,
+   errores, reinicios o un mensaje sin plantilla llegan a todo el mundo con
+   correo, sea cual sea su rol; solo quedan fuera quien no tiene correo y
+   quien se ha dado de baja (`_quitar_novedades_tecnicas` filtra el
+   contenido técnico solo en «Novedades»). Línea de ayuda nueva
+   `ayuda.cmFamiliares` bajo `#cm-plantilla`.
+4. **Fondo detrás del logo** → el GIF tenía una tarjeta oscura
+   (`#151529`/`#0d0c18`): regenerado a negro puro y `mix-blend-mode: screen`
+   en `.acceso-logo` y `.cab-logo`.
+5. **Icono del móvil** → `favicon`, `apple-touch-icon` y los tres del
+   manifiesto llevan `?v=__VERSION__`: URL nueva en cada versión, así el SO
+   renueva el icono.
+
+Además: mensajes de error del envío en el idioma del admin
+(`_TEXTOS_ENVIO` es/ca), y el botón «Enviar correo de prueba» que ahora
+enseña el MOTIVO del fallo (`enviar_correo_detallado`), que antes era
+`ok: false` sin más.
+
+**DIAGNÓSTICO REAL (0.22.22 en producción, 20/11)**: el correo de prueba
+devolvió `(530, 5.7.0 Authentication Required)`. No era la contraseña ni
+Gmail: **el enviador buscaba el usuario con la clave `user` y el formulario
+lo guarda como `usuario`**, así que no hacía login NUNCA. Comparado con
+`/Users/albertruiz/LibraryDS/backend/correo_envio.py` y con
+`/Users/albertruiz/MusicDetectStudio/servidor.py` (SkateDS), que sí envían, y
+arreglado en 0.22.23 leyendo las dos claves. También: la contraseña de
+aplicación de Google se guarda ya SIN espacios (pegada con espacios, Gmail la
+rechazaba). La prueba `test_el_envio_hace_login_con_el_usuario_guardado` lo
+cubre: el SMTP de mentira apunta el usuario con el que el cliente hizo LOGIN.
+
+**Nota sobre la regla de avisos** (decidida por el dueño): TODOS los avisos
+van a TODOS los usuarios —novedades, errores, reinicios, mensaje sin
+plantilla—; solo se aparta quien no tiene correo y quien está de baja. El
+único filtro es de contenido en «Novedades» (sin viñetas técnicas para los
+familiares), que se aplica en `_quitar_novedades_tecnicas`.
+
+### SoundDS Experience — fase 1 implementada (0.23.0)
+
+**Qué es**: la pestaña de ambientes (Estudio, Deporte, Viaje, Relax, Fiesta,
+Concentración) con fotografía realista, y la base de datos que la fase 2
+(memoria musical, recomendaciones y SoundDS Wrapped) va a consumir.
+
+**Dónde está cada cosa**
+- Interfaz: `index.html` (sección `data-vista="experience"`, botón del nav,
+  ajuste en Configuración), `js/app.js` (`ACTIVIDADES`, `pintarExperience`,
+  `elegirActividad`, `experienceEvento`, `experienceCerrar`),
+  `js/i18n.js` (nombres y textos es/ca), `css/experience.css`.
+- Fotos: `img/experience/*.jpg` (6 ficheros, 710 KB en total). Generadas con
+  IA (FLUX.2 [klein] 4B por Cloudflare Workers AI, coste 0) y optimizadas a
+  900 px / JPEG q80 con Pillow.
+- Servidor: `servidor.py` — `ACTIVIDADES`, `_intervalo_abierto`,
+  `_cerrar_intervalo`, `_abrir_intervalo`, `_evento_escucha`,
+  `_resumen_experience`, `_experience_activa` y las rutas
+  `/api/experience/actividad`, `/api/experience/fin`, `/api/experience/estado`
+  y `/api/experience/evento`.
+- Datos: dos tablas nuevas en la MISMA base de datos SQLite
+  (`actividad_intervalos`, `escucha_eventos`), siempre con `usuario_id`.
+
+**El modelo de eventos** (lo que podrá afirmar la fase 2 sin inventar nada)
+
+| Evento | Cuándo se manda | Qué significa |
+|---|---|---|
+| `inicio` | empieza una canción | la canción entra en el reproductor con un ambiente activo |
+| `fin` | la canción llega al final | escuchada (con los segundos alcanzados) |
+| `salto` | se cambia de canción a mano | escuchada solo hasta donde se llegó |
+| `repeticion` | la misma canción vuelve a empezar | repetición real |
+
+- El tiempo escuchado de una canción = los segundos del evento de cierre
+  menos los del de inicio. Menos de 5 segundos no se registra.
+- Un intervalo de actividad se abre al elegir el ambiente y se cierra al
+  cambiar de ambiente, al pulsar «Terminar» o al salir de la app.
+
+**Privacidad y aislamiento**
+- Ajuste «Guardar mi actividad musical» (`pref.experience_registro`, por
+  defecto sí). Si está en no, ni intervalos ni eventos se guardan.
+- Todas las consultas y escrituras van con el `usuario_id` de la sesión.
+- Pruebas: `tests/test_servidor.py.PruebasExperience` (11 pruebas: registro,
+  cierre de intervalo, eventos, salto, sin preferencia, **aislamiento entre
+  dos cuentas**, **persistencia tras reiniciar el servidor**, sesión
+  obligatoria y actividad desconocida).
+
+**Responsive** (`css/escritorio.css`, todo dentro de `@media`)
+- ≥1024 px: barra lateral fija (236 px, 264 px a partir de 1600), rejillas
+  `auto-fill minmax(180-210px)`, listas a dos columnas, reproductor en barra
+  ancha, vista de escucha como ventana centrada.
+- 768-1023 px: tres columnas, listas a dos, misma barra de abajo.
+- <1024 px: barra de abajo en seis sitios (Inicio · Buscar · Biblioteca ·
+  Listas · Tu música · Experience); «Favoritos» se alcanza desde el bloque de
+  la pantalla de inicio. Eliminado el atajo `bib-accesos` de la Biblioteca.
+- Verificado con capturas reales a 390×844 (móvil) y 1440×900 (escritorio)
+  con el navegador sin ventana de REA.
+
+## 10 · REGISTRO DE CONTINUIDAD — 20/11/2026, versión **0.23.2**
+
+**Repositorio local**: 0.23.2 (`soundds/version.txt`).
+**Producción** (OuiHeberg, `https://soundds.duckdns.org`): **0.23.0** —
+sin tocar, pendiente de autorización expresa del propietario.
+**Instancia de validación local**: 8951 (`SOUNDDS_DATOS=/tmp/_sds_validacion`,
+cuentas `val-admin`/`val-ana`/`val-beto`, clave `clave-val-1`, motor simulado),
+alcanzable por `http://192.168.0.17:8951` (Mac: `http://127.0.0.1:8951`,
+iPhone: `http://192.168.0.17:8951`).
+
+**Cambios de 0.23.1 → 0.23.2 (Experience fase 2)**
+- Captura musical general con consentimiento explícito (`pref.captura_musica`,
+  independiente de `pref.experience_registro`):
+  `POST /api/musica/captura` guarda eventos de escucha (inicio, fin, salto,
+  repetición) con origen; `POST /api/musica/busqueda` registra búsquedas.
+  No se guarda nada si `captura_musica` está desactivado.
+- `motor/recomendador.py`: `PerfilMusical` (afinidades artista/género/álbum a
+  partir de eventos reales) y `Recomendador` (scorer con contexto de actividad,
+  novedad, diversidad, fiabilidad de fuente; sin IA obligatoria).
+- Rutas `POST /api/musica/perfil` y `POST /api/musica/recomendar`.
+- Migraciones aditivas e idempotentes: `genero` en `canciones`, `origen` en
+  `escucha_eventos`, tablas `musica_busquedas` y `musica_perfil`.
+- No se duplican archivos de audio: solo eventos, identificadores y metadatos.
+- Frontend: `capturaMusica`, `musicaEvento`/`musicaCerrar`, integración en
+  `reproducir`, `sonarFicha`, `siguienteAutomatico` y `mover`, handler de
+  `perfil-captura`; selector `captura_musica` en el panel de perfil;
+  claves i18n es/ca (`perfil.captura`, `ayuda.capturaAyuda`,
+  `experience.sinCaptura`).
+- Pruebas nuevas: `PruebasCapturaGeneral` (4 pruebas) y
+  `PruebasPerfilYRecomendador` (2 pruebas). **Todas OK**.
+- **146 pruebas en total** en `tests/test_servidor.py` (~8 min, sin red).
+  Los 6 errores + 1 fallo restantes son de pruebas preexistentes del servidor
+  original (`RemoteDisconnected` en guardar/buscar/biblioteca/correo), no
+  relacionados con Experience ni con la captura.
+
+**Capturas de validación**: `/tmp/capturas/` — D1-D6 (escritorio), M1-M3 (móvil
+390×844).
+
+**Backups**: `~/albertai-manteniment/backups-soundds/`
+`soundds-pre-experience-20261120.tar.gz` y
+`soundds-experience-fase1-0.23.0.tar.gz` (conservar solo una copia cada).
+
+**Despliegue**: `despliegue/soundds-paquete.tar.gz` reconstruido con 0.23.2,
+smoke test pendiente. **No desplegar en producción sin autorización expresa.**
+
+**Pendiente abierto (cola #3)**: carátula deformada — esperando captura del
+usuario. **Pendiente abierto (cola #5)**: cargar listas desde el dispositivo.

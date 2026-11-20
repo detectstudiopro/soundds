@@ -4,22 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SoundDS — vuestra música</title>
-<link rel="icon" href="img/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="img/icono-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="img/favicon.png?v=__VERSION__" type="image/png">
+<link rel="apple-touch-icon" href="img/icono-192.png?v=__VERSION__">
+<link rel="manifest" href="manifest.webmanifest?v=__VERSION__">
+<meta name="theme-color" content="#121212">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SoundDS">
-<link rel="stylesheet" href="css/soundds.css">
-<link rel="stylesheet" href="css/acceso.css">
+<link rel="stylesheet" href="css/soundds.css?v=__VERSION__">
+<link rel="stylesheet" href="css/acceso.css?v=__VERSION__">
+<link rel="stylesheet" href="css/experience.css?v=__VERSION__">
+<link rel="stylesheet" href="css/escritorio.css?v=__VERSION__">
 </head>
 <body>
 
 <!-- ============ PANTALLA DE ACCESO ============ -->
 <div id="acceso" class="acceso">
   <div class="acceso-caja">
-    <img class="acceso-logo" src="img/icono-512.png" alt="SoundDS" width="76" height="76">
+    <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS" width="76" height="76">
     <h1 class="acceso-tit" data-i18n="acceso.titulo">SoundDS</h1>
 
     <form id="form-entrar" class="acceso-form">
@@ -44,7 +46,7 @@
 <!-- ============ REGISTRO ============ -->
 <div id="registro" class="acceso" hidden>
   <div class="acceso-caja">
-    <img class="acceso-logo" src="img/icono-512.png" alt="" width="60" height="60">
+    <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="" width="60" height="60">
     <h1 class="acceso-tit" data-i18n="registro.titulo">Crear cuenta</h1>
     <form id="form-registro" class="acceso-form">
       <label data-i18n="acceso.usuario">Usuario</label>
@@ -88,7 +90,7 @@
 
   <header id="cabecera">
     <div class="cab-marca">
-      <img class="cab-logo" src="img/icono-192.png" alt="">
+      <img class="cab-logo" src="img/onda-logo.gif?v=__VERSION__" alt="">
       <span class="cab-nombre">SoundDS</span>
       <span class="cab-version" id="cab-version" title="Versión">v—</span>
     </div>
@@ -225,6 +227,27 @@
       <div id="favoritos-lista"></div>
     </section>
 
+    <!-- ============ EXPERIENCE (fase 1) ============
+         Actividades y ambientes con fotografía. Elegir una actividad guarda
+         en el servidor (vinculado a tu cuenta) cuándo empieza y cuándo
+         acaba, y las canciones que suenen mientras tanto quedan asociadas a
+         ella. Nada de esto se comparte con nadie. -->
+    <section class="vista" data-vista="experience">
+      <p class="vista-sub" data-i18n="experience.sub">Elige tu ambiente</p>
+      <p class="ayuda" data-i18n="ayuda.experience">Elige lo que estás haciendo y SoundDS lo tendrá en cuenta con la música que suene. Puedes cambiarlo cuando quieras.</p>
+      <p class="ayuda" id="experience-privacidad" data-i18n="ayuda.experiencePrivacidad">Guardamos en tu cuenta qué actividad eliges y qué canciones suenan con ella, para poder recomendarte mejor más adelante. Solo tú lo ves. Puedes desactivarlo en Configuración.</p>
+      <div id="experience-activa" class="experience-activa" hidden>
+        <span class="experience-punto"></span>
+        <b id="experience-activa-nombre"></b>
+        <span id="experience-activa-tiempo" class="experience-tiempo"></span>
+        <button class="mini" id="experience-escuchar" data-i18n="experience.escuchar">Escuchar ahora</button>
+        <button class="mini peligro" id="experience-terminar" data-i18n="experience.terminar">Terminar</button>
+      </div>
+      <div id="experience-rejilla" class="experience-rejilla"></div>
+      <h3 class="tm-tit" data-i18n="experience.resumen">Tu música de esta semana</h3>
+      <div id="experience-resumen" class="experience-resumen"></div>
+    </section>
+
   </main>
 
   <!-- ============ REPRODUCTOR ============ -->
@@ -234,10 +257,17 @@
       <div class="player-texto abrir" id="p-texto" data-i18n-title="ayuda.abrirEscucha">
         <div class="player-titulo" id="p-titulo">—</div>
         <div class="player-artista" id="p-artista">—</div>
+        <!-- Ambiente de Experience que está activo, para que se vea desde
+             cualquier pestaña y se sepa con qué actividad suena la música. -->
+        <div class="player-actividad" id="player-actividad" hidden></div>
       </div>
-      <button class="player-btn" id="p-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior">⏮</button>
-      <button class="player-btn player-play" id="p-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
-      <button class="player-btn" id="p-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
+      <div class="player-controles">
+        <button class="player-btn" id="p-menos" data-i18n-title="ayuda.atras10" aria-label="10 segundos atras"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.2 3.6v3.6h3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+        <button class="player-btn" id="p-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.4v13.2a1 1 0 0 1-1.55.83l-9.1-6.6a1 1 0 0 1 0-1.66l9.1-6.6A1 1 0 0 1 19 5.4z"/></svg></button>
+        <button class="player-btn player-play" id="p-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
+        <button class="player-btn" id="p-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM5 5.4v13.2a1 1 0 0 0 1.55.83l9.1-6.6a1 1 0 0 0 0-1.66l-9.1-6.6A1 1 0 0 0 5 5.4z"/></svg></button>
+        <button class="player-btn" id="p-mas" data-i18n-title="ayuda.adelante10" aria-label="10 segundos adelante"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 3.6v3.6h-3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+      </div>
     </div>
     <div class="player-barra" id="p-barra" data-i18n-title="ayuda.barra" role="slider" aria-label="Progreso"><div class="player-progreso" id="p-progreso"></div></div>
       <p class="player-tiempo" id="p-tiempo">0:00 / 0:00</p>
@@ -249,8 +279,9 @@
     <button class="nav-btn" data-ir="buscar"><span class="nav-ico">⌕</span><span data-i18n="nav.buscar">Buscar</span></button>
     <button class="nav-btn" data-ir="biblioteca"><span class="nav-ico">♬</span><span data-i18n="nav.biblio">Biblioteca</span></button>
     <button class="nav-btn" data-ir="listas"><span class="nav-ico">≡</span><span data-i18n="nav.listas">Listas</span></button>
-    <button class="nav-btn" data-ir="tumusica"><span class="nav-ico">📊</span><span data-i18n="nav.tumusica">Tu música</span></button>
+    <button class="nav-btn" data-ir="tumusica"><span class="nav-ico nav-marca"><img src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS"></span><span data-i18n="nav.tumusica">Tu música</span></button>
     <button class="nav-btn" data-ir="favoritos"><span class="nav-ico">♥</span><span data-i18n="nav.fav">Favoritos</span></button>
+    <button class="nav-btn" data-ir="experience"><span class="nav-ico">✦</span><span data-i18n="nav.experience">Experience</span></button>
   </nav>
 
   <!-- ============ CONFIGURACIÓN (cuenta propia) ============ -->
@@ -270,6 +301,24 @@
           <p class="ayuda" data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
           <button class="ancho" id="perfil-clave" data-i18n-title="ayuda.cambiarClave" data-i18n="perfil.cambiarClave">Cambiar contraseña</button>
           <button class="ancho" id="perfil-idioma" data-i18n-title="ayuda.idiomaPanel" data-i18n="perfil.idioma">Idioma: Español</button>
+          <label class="ancho config-etiqueta" for="perfil-bloqueo" data-i18n="perfil.bloqueo">Botones con la pantalla bloqueada</label>
+          <select class="ancho" id="perfil-bloqueo" data-i18n-title="ayuda.bloqueo">
+            <option value="canciones" data-i18n="perfil.bloqueoCanciones">Canción anterior y siguiente</option>
+            <option value="saltos" data-i18n="perfil.bloqueoSaltos">Saltar 10 segundos</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.bloqueoAyuda">El móvil solo puede mostrar un juego de botones. Si eliges la canción, por dentro de la app siguen estando los de ±10 s.</p>
+          <label class="ancho config-etiqueta" for="perfil-experiencia" data-i18n="perfil.experiencia">Guardar mi actividad musical</label>
+          <select class="ancho" id="perfil-experiencia" data-i18n-title="ayuda.experienciaAyuda">
+            <option value="1" data-i18n="comun.si">Sí</option>
+            <option value="0" data-i18n="comun.no">No</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.experienciaAyuda">Con Experience, SoundDS guarda en tu cuenta qué actividad eliges y qué canciones suenan con ella. Sirve para recomendarte mejor más adelante. Si dices que no, no se guarda nada y Experience sigue funcionando igual.</p>
+          <label class="ancho config-etiqueta" for="perfil-captura" data-i18n="perfil.captura">Registrar mi actividad musical general</label>
+          <select class="ancho" id="perfil-captura" data-i18n-title="ayuda.capturaAyuda">
+            <option value="1" data-i18n="comun.si">Sí</option>
+            <option value="0" data-i18n="comun.no">No</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.capturaAyuda">Si lo activas, SoundDS guarda qué canciones suenan, cuánto tiempo, de dónde vinieron (búsqueda, lista, aleatoria, recomendación…) y qué buscas. Es independiente de Experience y sirve para construir tu perfil musical. Si dices que no, no se registra nada de tu actividad general.</p>
         </div>
         <div class="panel">
           <h2 data-i18n="config.misListas">Mis listas</h2>
@@ -294,6 +343,12 @@
             <label data-i18n="cm.remitente">Nombre del remitente</label>
             <input type="text" id="cm-remitente" value="SoundDS" maxlength="40">
             <p class="ayuda" data-i18n="ayuda.cmRemitente">El correo de salida es el configurado en la pestaña Correo. Aquí solo se elige el nombre que verán.</p>
+            <label data-i18n="cm.idiomaCorreo">Idioma del correo</label>
+            <select id="cm-idioma">
+              <option value="es" data-i18n="cm.idiomaEs">Castellano</option>
+              <option value="ca" data-i18n="cm.idiomaCa">Català</option>
+            </select>
+            <p class="ayuda" data-i18n="ayuda.cmIdioma">El asunto y el texto se cargan en ese idioma. Puedes editarlos antes de enviar.</p>
             <label data-i18n="cm.aQuien">A quién</label>
             <select id="cm-a">
               <option value="todos" data-i18n="cm.aTodos">A todos (con correo)</option>
@@ -311,14 +366,61 @@
               <option value="reinicios" data-i18n="cm.plReinicios">Reinicios programados</option>
               <option value="libre" data-i18n="cm.plLibre">Lo que yo escriba</option>
             </select>
+            <!-- REGLA DE LA CASA: todos los avisos van a TODOS los usuarios
+                 (novedades, errores, reinicios o lo que se escriba a mano).
+                 Lo único que se aparta en «Novedades» son las viñetas de
+                 arreglos internos. -->
+            <p class="ayuda" data-i18n="ayuda.cmFamiliares">Todos los avisos van a todos los usuarios: novedades, errores, reinicios o lo que escribas a mano. En «Novedades» se omiten las viñetas de arreglos internos.</p>
+            <!-- Las horas del reinicio: se rellenan aquí y van al texto, no a
+                 mano dentro del cuerpo. Solo se ven con esa plantilla. -->
+            <div id="cm-horas" hidden>
+              <div class="admin-form-fila">
+                <div>
+                  <label for="cm-hora-inicio" data-i18n="cm.horaInicio">Hora de inicio</label>
+                  <input type="text" id="cm-hora-inicio" placeholder="22:00" maxlength="5" inputmode="numeric">
+                </div>
+                <div>
+                  <label for="cm-hora-fin" data-i18n="cm.horaFin">Hora de fin</label>
+                  <input type="text" id="cm-hora-fin" placeholder="22:20" maxlength="5" inputmode="numeric">
+                </div>
+              </div>
+              <label for="cm-zona" data-i18n="cm.zona">Zona horaria</label>
+              <input type="text" id="cm-zona" placeholder="hora peninsular" maxlength="30">
+              <p class="ayuda" data-i18n="ayuda.cmHoras">Estos tres valores se meten solos en el texto. Si los dejas vacíos, se avisa antes de enviar.</p>
+            </div>
             <input type="text" id="cm-asunto" data-i18n-ph="cm.phAsunto" placeholder="Asunto del correo">
             <label data-i18n="cm.cuerpo">Cuerpo del mensaje</label>
             <textarea id="cm-cuerpo" rows="14" spellcheck="false"
               data-i18n-ph="cm.phCuerpo" placeholder="Escribe el mensaje"></textarea>
             <p class="ayuda" data-i18n="ayuda.cmCuerpo">La plantilla se puede editar entera antes de enviar. El logo y el nombre de SoundDS se añaden arriba en todos los envíos.</p>
-            <button class="primario" id="cm-enviar" data-i18n="cm.enviar">Enviar</button>
+            <div class="admin-form-fila">
+              <button class="ancho" id="cm-previa" data-i18n-title="ayuda.cmPrevia" data-i18n="cm.previa">Vista previa</button>
+              <button class="primario" id="cm-enviar" data-i18n="cm.enviar">Enviar</button>
+            </div>
+            <p class="ayuda" data-i18n="ayuda.cmPrevia"> Abre el correo tal cual quedaría, con el pie de baja incluido, sin enviar nada a nadie.</p>
             <p class="ayuda" id="cm-estado" hidden></p>
+            <hr>
+            <h3 data-i18n="cm.bajasTitulo">Usuarios que no quieren recibir correos</h3>
+            <p class="ayuda" data-i18n="ayuda.cmBajas">Estas personas se dieron de baja con el enlace que lleva cada correo. Se excluyen solas de los envíos. Desde aquí puedes volver a activarles los avisos.</p>
+            <div id="cm-bajas-lista"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- VISTA PREVIA DEL CORREO: se ve igual que lo recibirá la persona.
+           Se abre con el botón «Vista previa» de la ventana de correo. -->
+      <div id="cm-previa-capa" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="cm.previaTitulo">Vista previa del correo</h2>
+              <p class="ayuda" data-i18n="ayuda.cmPreviaCapa">Así lo verá quien lo reciba. No se envía nada al abrir esta vista.</p>
+            </div>
+            <button class="cerrar" id="cm-previa-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+          </header>
+          <p class="ayuda"><b data-i18n="cm.asunto">Asunto</b>: <span id="cm-previa-asunto"></span></p>
+          <iframe id="cm-previa-marco" title="Vista previa del correo" sandbox=""
+            style="width:100%;height:62vh;border:1px solid var(--borde);border-radius:12px;background:#fff"></iframe>
         </div>
       </div>
 
@@ -384,6 +486,11 @@
           <input type="number" id="nov-segundos" min="0" max="300" value="10">
           <p class="ayuda" data-i18n="ayuda.novDuracion">Cambiar la duración NO vuelve a mostrar avisos que alguien ya haya visto.</p>
           <label data-i18n="novedades.contenido">Contenido de la versión actual</label>
+          <p class="ayuda" data-i18n="ayuda.novIdioma">Escribe las novedades en los dos idiomas: quien reciba el correo en catalán verá estas, y quien lo reciba en castellano verá las otras.</p>
+          <select id="nov-idioma">
+            <option value="es" data-i18n="novedades.idiomaEs">Castellano</option>
+            <option value="ca" data-i18n="novedades.idiomaCa">Català</option>
+          </select>
           <textarea id="nov-contenido" rows="7" spellcheck="false"
             data-i18n-ph="admin.novContenidoPh" placeholder="Mejoras: una por línea&#10;Funciones: una por línea&#10;Correcciones: una por línea"></textarea>
           <p class="ayuda" data-i18n="ayuda.novContenido">Escribe en lenguaje cotidiano. Empieza cada bloque con «Mejoras:», «Funciones:» o «Correcciones:».</p>
@@ -425,9 +532,9 @@
           <label data-i18n="admin.smtpUsuario">Usuario</label>
           <input type="text" id="smtp-usuario" data-i18n-title="ayuda.smtpUsuario" autocomplete="username">
           <p class="ayuda" data-i18n="ayuda.smtpUsuarioAyuda">Cuenta de correo con la que se envían los mensajes.</p>
-          <label data-i18n="admin.smtpClave">Contraseña</label>
+          <label data-i18n="admin.smtpClave">Contraseña de aplicación</label>
           <input type="password" id="smtp-clave" data-i18n-title="ayuda.smtpClave" autocomplete="off">
-          <p class="ayuda" data-i18n="ayuda.smtpClaveAyuda">Se guarda solo en el servidor: nunca se muestra ni viaja al navegador.</p>
+          <p class="ayuda" data-i18n="ayuda.smtpClaveAyuda">Con Gmail no vale la contraseña de la cuenta: usa una contraseña de aplicación (Google → Cuenta → Seguridad → Contraseñas de aplicación). Se guarda solo en el servidor: nunca se muestra ni viaja al navegador.</p>
           <button class="primario" data-i18n="admin.guardar">Guardar</button>
         </form>
         <p class="suave" id="smtp-estado"></p>
@@ -570,6 +677,42 @@
     </div>
   </div>
 
+  <!-- ============ ELEGIR EL ORDEN DE UNA LISTA ============ -->
+  <div id="orden-lista" class="capa" hidden>
+    <div class="caja-admin caja-orden">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="listas.opcionesReproduccion">¿Cómo quieres reproducir la lista?</h2>
+          <p class="ayuda" data-i18n="listas.eligeOrden">Elige el orden de reproducción:</p>
+        </div>
+        <button class="cerrar" id="orden-lista-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="orden-cuerpo" id="orden-cuerpo">
+        <button class="orden-opcion" data-orden="normal">
+          <span class="orden-ico" aria-hidden="true">↑</span>
+          <span class="orden-txt">
+            <b data-i18n="listas.ordenNormal">Orden normal</b>
+            <i data-i18n="listas.ordenNormalAyuda">Como está guardada: de la primera a la última</i>
+          </span>
+        </button>
+        <button class="orden-opcion" data-orden="inverso">
+          <span class="orden-ico" aria-hidden="true">↓</span>
+          <span class="orden-txt">
+            <b data-i18n="listas.ordenInverso">Orden inverso</b>
+            <i data-i18n="listas.ordenInversoAyuda">De la última a la primera</i>
+          </span>
+        </button>
+        <button class="orden-opcion" data-orden="azar">
+          <span class="orden-ico" aria-hidden="true">🔀</span>
+          <span class="orden-txt">
+            <b data-i18n="listas.azar">Aleatorio</b>
+            <i data-i18n="listas.azarAyuda">Mezcladas, para que no suene siempre igual</i>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ ELEGIR CANCIONES PARA UNA LISTA ============ -->
   <div id="elegir" class="capa" hidden>
     <div class="caja-admin caja-elegir">
@@ -622,9 +765,13 @@
         <button class="mini esc-descarga" id="esc-descarga" data-i18n-title="ayuda.offline" data-i18n="descargas.usar">Usar sin conexión</button>
       </div>
       <div class="esc-controles esc-controles-principales">
-        <button class="player-btn" id="esc-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior">⏮</button>
+        <div class="player-controles">
+        <button class="player-btn" id="esc-menos" data-i18n-title="ayuda.atras10" aria-label="10 segundos atras"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.2 3.6v3.6h3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+        <button class="player-btn" id="esc-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.4v13.2a1 1 0 0 1-1.55.83l-9.1-6.6a1 1 0 0 1 0-1.66l9.1-6.6A1 1 0 0 1 19 5.4z"/></svg></button>
         <button class="player-btn player-play" id="esc-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
-        <button class="player-btn" id="esc-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente">⏭</button>
+        <button class="player-btn" id="esc-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM5 5.4v13.2a1 1 0 0 0 1.55.83l9.1-6.6a1 1 0 0 0 0-1.66l-9.1-6.6A1 1 0 0 0 5 5.4z"/></svg></button>
+        <button class="player-btn" id="esc-mas" data-i18n-title="ayuda.adelante10" aria-label="10 segundos adelante"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 3.6v3.6h-3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+      </div>
       </div>
       <div class="player-barra" id="esc-barra" data-i18n-title="ayuda.barra"><div class="player-progreso" id="esc-progreso"></div></div>
       <p class="player-tiempo" id="esc-tiempo">0:00 / 0:00</p>
@@ -642,6 +789,6 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=__VERSION__"></script>
 </body>
 </html>

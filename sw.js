@@ -13,26 +13,51 @@
  *     el usuario y cuánto espacio ocupan. Cachear música a ciegas llenaría
  *     el disco del móvil sin que el usuario lo pida. */
 
-const VERSION = 'soundds-0.22.9';
+/* El número de versión lo escribe el servidor al servir este fichero (sustituye
+   __VERSION__). Así, cada vez que cambia la versión cambia este fichero, el
+   navegador reinstala el service worker y Renueva la caché. Si el fichero no
+   cambiara nunca, los navegadores seguirían sirviendo el JavaScript antiguo
+   aunque el servidor ya tenga el nuevo: que es exactamente lo que pasaba. */
+const VERSION = '__VERSION__';
+/* Las URLs llevan el MISMO ?v=__VERSION__ que usan index.html y los imports
+   de app.js: la caché guarda lo que la página pide. Sin el parámetro, en
+   modo offline el navegador pediría «i18n.js?v=0.22.xx», no encontraría
+   nada y la app arrancaría con los textos sin traducir (o no arrancaría). */
 const ESQUELETO = [
   './',
   './index.html',
-  './css/soundds.css',
-  './css/acceso.css',
-  './js/app.js',
-  './js/i18n.js',
-  './lab/SoundDSPlayer.js',
-  './manifest.webmanifest',
-  './img/favicon.png',
-  './img/icono-192.png',
-  './img/icono-512.png',
-  './img/sin-caratula.svg'
+  './css/soundds.css?v=__VERSION__',
+  './css/acceso.css?v=__VERSION__',
+  './css/experience.css?v=__VERSION__',
+  './css/escritorio.css?v=__VERSION__',
+  './js/app.js?v=__VERSION__',
+  './js/i18n.js?v=__VERSION__',
+  './js/offline.js?v=__VERSION__',
+  './lab/SoundDSPlayer.js?v=__VERSION__',
+  './manifest.webmanifest?v=__VERSION__',
+  './img/favicon.png?v=__VERSION__',
+  './img/icono-192.png?v=__VERSION__',
+  './img/icono-512.png?v=__VERSION__',
+  './img/icono-maskable.png?v=__VERSION__',
+  './img/sin-caratula.svg',
+  './img/onda-logo.gif?v=__VERSION__',
+  './img/experience/estudio.jpg',
+  './img/experience/deporte.jpg',
+  './img/experience/viaje.jpg',
+  './img/experience/relax.jpg',
+  './img/experience/fiesta.jpg',
+  './img/experience/concentracion.jpg'
 ];
 
 const NO_CACHear = (pathname) =>
   pathname.startsWith('/api/') ||
   pathname.startsWith('/datos/') ||
   pathname.startsWith('/musica/') ||
+  /* sw.js tiene que salir SIEMPRE de la red: si se guarda en la caché, el
+     navegador pide la versión nueva y este mismo service worker le responde
+     con la vieja, así que nunca se entera de que hay una versión nueva y
+     sigue sirviendo el JavaScript antiguo. */
+  pathname === '/sw.js' ||
   /\.(mp3|m4a|ogg|wav|flac)$/i.test(pathname);
 
 self.addEventListener('install', (e) => {

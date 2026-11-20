@@ -25,9 +25,19 @@ import string
 import sys
 import threading
 import time
+from email import policy as _policy_email
 from email.message import EmailMessage
+
+# Política de los correos. `max_line_length=None` es la clave: sin él, una
+# dirección larga (el enlace de baja, de unos 90 caracteres) se parte en dos
+# líneas y el cliente la muestra partida; con None llega entera y sin codificar,
+# que es lo que hace falta para que la baja en un clic funcione. El cuerpo se
+# sigue enviando en quoted-printable (`cte_type="7bit"`), como siempre.
+_POLITICA_CORREO = _policy_email.EmailPolicy(max_line_length=None,
+                                             cte_type="7bit")
 from functools import partial
-from urllib.parse import unquote, urlparse, parse_qs
+from html import escape
+from urllib.parse import unquote, urlparse, parse_qs, quote
 
 # # # En pruebas automáticas se puede sustituir el motor por uno simulado, para
 # que la suite no dependa de internet: SOUNDDS_MOTOR_SIMULADO apunta a una
@@ -137,15 +147,21 @@ def smtp_cfg():
     return _leer_json(RUTA_SMTP, {})
 
 
-def enviar_correo(destino, asunto, texto):
+def enviar_correo_detallado(destino, asunto, texto):
+    """Igual que `enviar_correo` pero devuelve (ok, motivo).
+
+    El motivo es necesario para el botón «Enviar correo de prueba»: sin él,
+    si el envío falla, la pantalla solo decía «no» y no había manera de
+    saber si era la contraseña, la red o el servidor de correo."""
     cfg = smtp_cfg()
     if not cfg.get("host"):
         # Sin SMTP configurado no se finge un envío que no ocurre: se avisa.
         print("[SoundDS] SMTP sin configurar; correo a %s NO enviado" % destino)
-        return False
+        return False, "smtp sin configurar"
     try:
-        m = EmailMessage()
-        m["From"] = cfg.get("from", cfg.get("user", ""))
+        m = EmailMessage(policy=_POLITICA_CORREO)
+        cuenta = cfg.get("usuario") or cfg.get("user") or ""
+        m["From"] = cfg.get("from") or cuenta
         m["To"] = destino
         m["Subject"] = asunto
         m.set_content(texto)
@@ -159,15 +175,24 @@ def enviar_correo(destino, asunto, texto):
             if cfg.get("tls", True):
                 s.starttls()
         try:
-            if cfg.get("user"):
-                s.login(cfg["user"], cfg.get("password", ""))
+            if cuenta and cfg.get("password"):
+                s.login(cuenta, cfg["password"])
             s.send_message(m)
         finally:
             s.quit()
-        return True
+        return True, ""
     except Exception as e:
         print("[SoundDS] error enviando correo: %s" % e)
-        return False
+        # El texto del fallo de smtplib es suficientemente claro para el
+        # panel («Authentication failed», «Connection refused»…). Si acaso,
+        # se queda con la primera línea para no llenar la ventana.
+        motivo = str(e).strip().splitlines()[0] if str(e).strip() else \
+            e.__class__.__name__
+        return False, motivo[:300]
+
+
+def enviar_correo(destino, asunto, texto):
+    return enviar_correo_detallado(destino, asunto, texto)[0]
 
 
 # ------------------------------------------------------------------ usuarios
@@ -175,10 +200,20 @@ def usuarios():
     return _leer_json(RUTA_USUARIOS, {"usuarios": []})
 
 
-def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS"):
+def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS",
+                      html=None, tema="sereno", etiqueta="", baja_url=""):
     """Envía UN correo a muchos destinatarios en CCO (copia oculta): ninguno ve
     los correos de los demás. El «Para» es la propia cuenta configurada, que
     es la que envía.
+
+    «html» es el mensaje que se ve en los programas de correo, si ya viene
+    hecho; si no, se pinta con `_html_aviso` a partir del texto (eso garantiza
+    que el HTML diga lo mismo que el texto). «tema» elige el estilo (vivo para
+    las buenas noticias, sereno para los avisos) y «etiqueta» es el texto del
+    botón grande, si el correo lleva uno.
+
+    El texto plano se envía SIEMPRE: es lo que se lee cuando el programa no
+    muestra HTML.
 
     Devuelve (enviados, error)."""
     cfg = smtp_cfg()
@@ -189,16 +224,28 @@ def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS"):
         return 0, "sin destinatarios"
     try:
         import smtplib
-        m = EmailMessage()
+        m = EmailMessage(policy=_POLITICA_CORREO)
         # Remitente con nombre: «SoundDS <correo>» en vez de la dirección sola.
-        de = cfg.get("from") or cfg.get("user") or ""
+        cuenta = cfg.get("usuario") or cfg.get("user") or ""
+        de = cfg.get("from") or cuenta
         m["From"] = "%s <%s>" % (nombre_remitente, de) if de else nombre_remitente
-        m["To"] = de                 # a uno mismo; los demás van en CCO
+        m["To"] = de                 # se sustituye por el destinatario abajo
         m["Subject"] = asunto
+        # Responder va a la propia cuenta: si alguien contesta, contesta a
+        # SoundDS, no a un remitente anónimo.
+        m["Reply-To"] = de
+        # Cabecera de baja EN UN CLIC. Los correos que no la llevan tienen más
+        # papeletas de acabar en spam: Gmail y Outlook la usan como señal de
+        # correo deseado. El enlace es el personal de cada cuenta.
+        if baja_url:
+            m["List-Unsubscribe"] = "<%s>" % baja_url
+            m["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
         m.set_content(texto or "")
         # La marca en la cabecera de todos los mensajes.
         try:
-            m.add_alternative(_html_con_marca(texto, nombre_remitente), subtype="html")
+            m.add_alternative(
+                html or _html_aviso(texto, tema, nombre_remitente, "", etiqueta),
+                subtype="html")
         except Exception:
             pass                        # sin HTML: se envía el texto tal cual
         puerto = int(cfg.get("puerto", 587))
@@ -209,14 +256,32 @@ def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS"):
             if cfg.get("tls", True):
                 s.starttls()
         try:
-            if cfg.get("user"):
-                s.login(cfg["user"], cfg.get("password", ""))
+            if cuenta and cfg.get("password"):
+                s.login(cuenta, cfg["password"])
             # en tandas de 30: algunos servidores cortan con muchos CCO
             enviados = 0
             for i in range(0, len(destinos), 30):
                 tanda = destinos[i:i + 30]
-                m.replace_header("Bcc", ", ".join(tanda))
-                s.send_message(m)
+                # La cabecera se PONE, no se sustituye: el mensaje sale sin
+                # ella y replace_header revienta con KeyError. Ese era el
+                # error: con la copia oculta puesta, NINGÚN correo salía.
+                # El «Para» que se VE es el propio destinatario: cada correo
+                # sale de uno en uno, así que no hay nada que ocultar y quien
+                # lo recibe ve su dirección en lugar de la cuenta que envía.
+                if "To" in m:
+                    del m["To"]
+                m["To"] = tanda[0]
+                if len(tanda) > 1:
+                    if "Bcc" in m:
+                        del m["Bcc"]
+                    m["Bcc"] = ", ".join(tanda[1:])
+                # El SOBRE lleva SOLO a la gente de la copia oculta. La
+                # cabecera «Para» sigue siendo la propia cuenta (para que el
+                # mensaje se reconozca), pero si no se le pasa `to_addrs`,
+                # el servidor de correo entrega también una copia a quien
+                # envía: el administrador recibía un correo por cada
+                # destinatario. SkateDS envía igual y así no pasa.
+                s.send_message(m, to_addrs=tanda)
                 enviados += len(tanda)
         finally:
             s.quit()
@@ -226,20 +291,167 @@ def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS"):
         return 0, str(e)[:150]
 
 
+# ------------------------------------------------------- correos con la marca
+# Dos temas, porque no es lo mismo dar una buena noticia que avisar de un
+# problema: «vivo» es fondo oscuro, botón grande de color y el GIF de la onda
+# de sonido; «sereno» es fondo claro, colores tranquilos y ninguna animación.
+# Los dos comparten la misma estructura (logo arriba, texto aireado, pie de
+# baja) para que todos los correos se reconozcan como de SoundDS.
+_TEMAS_CORREO = {
+    "vivo": {
+        "fondo": "#0b0b14", "tarjeta": "#17172a", "texto": "#ececf6",
+        "suave": "#a6a6c0", "marca_color": "#ffffff", "air": "20px",
+        "dato_fondo": "rgba(255,255,255,.06)", "dato_borde": "#ff2e88",
+        "gif": True,
+        "fuente": "'Poppins','Montserrat','Inter','Helvetica Neue',Arial,sans-serif",
+        "boton_fondo": "linear-gradient(90deg,#ff2e88 0%,#ff8a3d 100%)",
+        "boton_texto": "#14060f",
+    },
+    "sereno": {
+        "fondo": "#f3f5f9", "tarjeta": "#ffffff", "texto": "#2b3040",
+        "suave": "#6b7385", "marca_color": "#1d2333", "air": "18px",
+        "dato_fondo": "#eef2f8", "dato_borde": "#3b6ea5",
+        "gif": False,
+        "fuente": "'Inter','Montserrat','Helvetica Neue',Arial,sans-serif",
+        "boton_fondo": "linear-gradient(90deg,#3b6ea5 0%,#5f9ea0 100%)",
+        "boton_texto": "#ffffff",
+    },
+}
+
+
+def _es_enlace_solo(parrafo):
+    """La dirección de un párrafo que es SOLO un enlace («👉 https://…»).
+
+    Un enlace escrito en texto plano se pierde en el correo: se convierte en el
+    botón grande."""
+    m = re.match(r"^[>\s]*[^\w\s]*\s*(https?://[^\s<>]+)\s*$",
+                 (parrafo or "").strip())
+    return m.group(1) if m else None
+
+
+def _es_subtitulo(linea):
+    """Una línea con emoji delante y corta: «🆕 ¿Qué hay de nuevo?».
+
+    Se pinta como título de apartado, no como párrafo suelto."""
+    l = (linea or "").strip()
+    if not l or len(l) > 90:
+        return False
+    if l[0].isalnum() or l[0] in "«\"'([{<-•#":
+        return False
+    if l.count(" ") > 11:
+        return False
+    return l.rstrip()[-1:] in "?:!" or "." not in l
+
+
+def _html_aviso(texto, tema="sereno", marca="SoundDS", base="", etiqueta=""):
+    """Convierte el texto del correo en el HTML que se ve en el correo.
+
+    No es un traductor de texto a HTML: pinta el MISMO texto que se envía, con
+    las reglas de siempre (una línea que es solo un enlace es el botón, las
+    líneas con «•» son una lista, el párrafo del enlace de baja es el pie). Así
+    el HTML y el texto nunca se contradicen, aunque el administrador haya
+    editado el cuerpo antes de enviarlo."""
+    t = _TEMAS_CORREO.get(tema) or _TEMAS_CORREO["sereno"]
+    base = base or "https://soundds.duckdns.org"
+    parrafos = [p.strip() for p in re.split(r"\n\s*\n", texto or "") if p.strip()]
+    fuera = []
+    for i, p in enumerate(parrafos):
+        enlace = _es_enlace_solo(p)
+        if enlace:
+            if etiqueta:
+                # botón grande: esquinas muy redondeadas, color llamativo y
+                # texto en mayúsculas y negrita
+                fuera.append(
+                    '<a href="%s" style="display:block;margin:22px 0;padding:16px 18px;'
+                    'border-radius:999px;background:%s;color:%s;font-size:15px;'
+                    'font-weight:800;letter-spacing:.6px;text-transform:uppercase;'
+                    'text-align:center;text-decoration:none">%s</a>'
+                    % (escape(enlace), t["boton_fondo"], t["boton_texto"],
+                       escape(etiqueta)))
+            else:
+                fuera.append('<p style="margin:18px 0"><a href="%s" '
+                             'style="color:%s;font-weight:600">%s</a></p>'
+                             % (escape(enlace), t["dato_borde"], escape(enlace)))
+            continue
+        if "correo-baja.html" in p:
+            # el pie de baja: pequeño y discreto, nadie lo lee dos veces
+            linea = escape(p.replace("\n", " · "))
+            linea = re.sub(r"(https?://[^\s<>]+)",
+                           r'<a href="\1" style="color:%s">\1</a>' % t["suave"],
+                           linea)
+            fuera.append('<p style="margin:26px 0 0;font-size:11px;color:%s;'
+                         'line-height:1.5">%s</p>' % (t["suave"], linea))
+            continue
+        if all(l.strip().startswith("•") for l in p.split("\n") if l.strip()):
+            items = "".join("<li style='margin:6px 0'>%s</li>"
+                            % escape(l.strip().lstrip("•").strip())
+                            for l in p.split("\n") if l.strip())
+            fuera.append('<ul style="margin:14px 0;padding-left:20px">%s</ul>' % items)
+            continue
+        lineas = p.split("\n")
+        if _es_subtitulo(lineas[0]) and len(lineas) > 1:
+            # «🆕 ¿Qué hay de nuevo?» va como título; lo que viene detrás en el
+            # mismo párrafo es texto normal, no título también
+            fuera.append('<h3 style="margin:22px 0 8px;font-size:16px;color:%s">'
+                         '%s</h3>' % (t["marca_color"], escape(lineas[0])))
+            p = "\n".join(lineas[1:]).strip()
+            if not p:
+                continue
+        if p.split("\n")[0].lstrip().startswith(
+                ("Estado actual", "Tus datos", "Dades", "Horario previsto",
+                 "Duración estimada", "Durada estimada", "Impacto", "Impacte")):
+            fuera.append('<p style="margin:14px 0;padding:12px 14px;background:%s;'
+                         'border-left:3px solid %s;border-radius:0 10px 10px 0">%s</p>'
+                         % (t["dato_fondo"], t["dato_borde"],
+                            escape(p.replace("\n", "<br>"))))
+            continue
+        grande = 'font-size:17px;' if i == 0 else ''
+        fuera.append('<p style="margin:14px 0;%s">%s</p>'
+                     % (grande, escape(p).replace("\n", "<br>")))
+    # viñetas seguidas: una sola lista, no una por cada punto
+    fusion = []
+    for b in fuera:
+        if fusion and fusion[-1].startswith("<ul") and b.startswith("<ul"):
+            fusion[-1] = fusion[-1][:-len("</ul>")] + b[b.index(">") + 1:]
+        else:
+            fusion.append(b)
+    fuera = fusion
+    # El logo ANIMADO de la casa, por su URL pública y completa: los programas
+    # de correo no resuelven rutas relativas ni dibujan imágenes incrustadas a
+    # ciegas. Lleva ?v= para que se renueve con la versión.
+    logo = ('<img src="%s/img/onda-logo.gif?v=%s" alt="SoundDS" '
+            'width="44" height="44" style="display:block">'
+            % (base, VERSION_ACTUAL))
+    # El GIF pequeño de debajo del logo se quita: con la onda animada de la
+    # cabecera, el logo se veía DOS veces en el mismo correo.
+    gif = ""
+    return """<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800\
+&family=Inter:wght@400;600&display=swap" rel="stylesheet"></head>
+<body style="margin:0;padding:26px 14px;background:%s;font-family:%s">
+<div style="max-width:560px;margin:0 auto">
+  <!-- La marca va en una TABLA, no en un flex: Gmail (y casi todos los
+       clientes) no entienden flexbox en el correo y dejaba el logo apoyado en
+       la línea base del texto, es decir, más bajo que el nombre. Con tabla y
+       vertical-align:middle queda centrado en todos. -->
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:18px">
+    <tr>
+      <td style="vertical-align:middle;padding-right:10px">%s</td>
+      <td style="vertical-align:middle">%s
+        <strong style="color:%s;font-size:18px;letter-spacing:.2px">%s</strong></td>
+    </tr>
+  </table>
+  <div style="background:%s;border-radius:20px;padding:%s;color:%s;font-size:15px;line-height:1.75">%s</div>
+  <p style="margin:18px 0 0;font-size:11px;color:%s;text-align:center">%s</p>
+</div></body></html>""" % (
+        t["fondo"], t["fuente"], logo, gif, t["marca_color"], escape(marca),
+        t["tarjeta"], t["air"], t["texto"], "".join(fuera), t["suave"],
+        escape(marca + " · " + base))
+
+
 def _html_con_marca(texto, marca="SoundDS"):
     """Envoltorio HTML con el logo y el nombre, para todos los correos."""
-    lineas = "".join("<p>%s</p>" % l.replace("\n", "<br>")
-                     for l in (texto or "").split("\r\n\r\n") or [texto or ""])
-    return """<!doctype html><html><body style="margin:0;padding:24px;
-      background:#0f0f17;font-family:system-ui,Segoe UI,Roboto,sans-serif">
-      <div style="max-width:520px;margin:0 auto">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-          <img src="https://soundds.duckdns.org/img/icono-192.png"
-               alt="" width="34" height="34" style="border-radius:8px">
-          <strong style="color:#fff;font-size:18px">%s</strong>
-        </div>
-        <div style="color:#e7e7ee;font-size:14px;line-height:1.6">%s</div>
-      </div></body></html>""" % (marca, lineas)
+    return _html_aviso(texto, "sereno", marca)
 
 
 def _identificar_y_guardar(titulo, artista, usuario_id=None):
@@ -282,14 +494,481 @@ def _identificar_y_guardar(titulo, artista, usuario_id=None):
     return filas[0] if filas else None
 
 
+def _cancion_visible(u, cid):
+    """¿Esta canción la puede ver esta cuenta?
+
+    La suya y la de la casa (la que sube el administrador o vino sembrada, que
+    no tiene dueño). Lo que otro usuario guarda en su biblioteca es privado y
+    no debe colarse en la de nadie más: ni al listar, ni al añadir a una
+    lista, ni al pedir su letra o su audio."""
+    if not cid:
+        return False
+    filas = _db("SELECT usuario_id FROM canciones WHERE id=?", (cid,))
+    if not filas:
+        return False
+    dueno = filas[0]["usuario_id"]
+    if not dueno:
+        return True                     # es de la casa: la ve todo el mundo
+    return bool(u) and (dueno == u["id"] or u.get("rol") == "admin")
+
+
+# Palabras que delatan el idioma. No pretenden ser exhaustivas: bastan para
+# ordenar resultados, que es para lo que se usan.
+_PISTAS_CA = ("aixi", "aixo", "ahi", "be", "ben", "catala", "catalans",
+              "dona", "fill", "gaudir", "escoltar", "som", "soc", "estic",
+              "tinc", "vull", "volem", "nit", "petit", "gran", "mar", "cel",
+              "veu", "bressol", "estimar", "sempre", "encara", "dire",
+              "tho", "ja", "anirem", "farem", "direm", "nens", "nena", "avis",
+              "amat", "estimada", "estimo", "luna", "platja", "blau")
+_PISTAS_ES = ("amor", "anos", "ano", "cancion", "corazon", "cuando",
+              "espanol", "espanola", "estoy", "gracias", "hermano", "mujer",
+              "noche", "aunque", "porque", "siempre", "todavia", "verde",
+              "viento", "quiero", "contigo", "solo", "beso", "labios", "ojos",
+              "manos", "sueno", "volver", "olvidar", "recuerdo", "adios",
+              "corazon", "princesa", "bonita", "fea", "carino")
+
+
+def _idioma_resultado(c):
+    """Idioma APARENTE de un resultado, para ordenar por el gusto de cada cuenta.
+
+    Aproximación por escritura y palabras típicas (no es un detector de
+    idioma): sirve para poner por delante lo que está en el idioma que la
+    persona prefiere. Devuelve 'ca', 'es', 'en' u 'altres'.
+
+    Se clasifica sobre el texto TAL CUAL para los caracteres (normalizar se
+    lleva los acentos, que son la pista) y sobre el texto normalizado para las
+    palabras."""
+    crudo = "%s %s %s" % (c.get("titulo") or "", c.get("artista") or "",
+                          c.get("album") or "")
+    if not crudo.strip():
+        return "altres"
+    bajo = crudo.lower()
+    plano = " %s " % _normalizar(crudo)
+    # 1) escrituras no latinas → otras lenguas
+    for inicio, fin_rango in ((0x0400, 0x04FF), (0x0600, 0x06FF),
+                              (0x0590, 0x05FF), (0x0900, 0x097F),
+                              (0x0E00, 0x0E7F)):
+        if any(inicio <= ord(ch) <= fin_rango for ch in bajo):
+            return "altres"
+    if any(0x4E00 <= ord(ch) <= 0x9FFF for ch in bajo):
+        return "altres"
+    if any(0x3040 <= ord(ch) <= 0x30FF for ch in bajo):
+        return "altres"
+    if any(0xAC00 <= ord(ch) <= 0xD7AF for ch in bajo):
+        return "altres"
+    # 2) se cuentan las pistas de cada idioma
+    if "l·l" in bajo:
+        return "ca"
+    ca = sum(1 for p in _PISTAS_CA if (" %s " % p) in plano)
+    es = sum(1 for p in _PISTAS_ES if (" %s " % p) in plano)
+    if any(ch in bajo for ch in "ñ¿¡"):
+        es += 2
+    if ca and ca >= es:
+        return "ca"
+    if es:
+        return "es"
+    # 3) sin pistas: inglés, el idioma por descarte de los catálogos
+    return "en"
+
+
+# --------------------------------------------------- bajas de avisos por correo
+# El estado de la baja se guarda en la ficha del usuario (usuarios.json), que
+# vive en el directorio de datos y NO se sobrescribe al desplegar: así la baja
+# sobrevive a reinicios, actualizaciones y despliegues. El token va en la base
+# de datos local, que tampoco se sirve por HTTP; nunca se escribe en los logs.
+def _correo_pref(u):
+    """Preferencias de correo de una cuenta (con valores por omisión)."""
+    c = (u or {}).get("correo") or {}
+    return {"baja": bool(c.get("baja")), "cuando": c.get("cuando") or "",
+            "origen": c.get("origen") or "", "reactivado": c.get("reactivado") or ""}
+
+
+def _token_correo(usuario_id):
+    """El token personal de una cuenta: se crea la primera vez y se reutiliza
+    siempre, para que el enlace de un correo antiguo siga funcionando."""
+    existente = _db("SELECT token FROM correo_tokens WHERE usuario_id=?",
+                    (usuario_id,))
+    if existente:
+        return existente[0]["token"]
+    token = secrets.token_urlsafe(24)
+    _db("INSERT OR REPLACE INTO correo_tokens VALUES (?,?,?)",
+        (usuario_id, token, time.strftime("%Y-%m-%d %H:%M:%S")))
+    return token
+
+
+def _cuenta_por_token(token):
+    """Cuenta a la que pertenece un token, o None si no vale.
+
+    La comparación se hace con compare_digest, que tarda lo mismo acerte o no:
+    así no se puede adivinar un token a base de medir cuánto tarda la
+    respuesta."""
+    if not token or len(token) > 200:
+        return None
+    filas = _db("SELECT usuario_id, token FROM correo_tokens")
+    for f in filas:
+        try:
+            if hmac.compare_digest(f["token"], token):
+                return usuario_por_id(f["usuario_id"])
+        except Exception:
+            continue
+    return None
+
+
+def _auditar_correo(usuario_id, accion, origen, admin=""):
+    """Registro de auditoría de las bajas y reactivaciones."""
+    _db("INSERT INTO correo_auditoria (cuando, usuario_id, accion, origen, "
+        "admin) VALUES (?,?,?,?,?)",
+        (time.strftime("%Y-%m-%d %H:%M:%S"), usuario_id, accion, origen,
+         admin or ""))
+    _db("DELETE FROM correo_auditoria WHERE id NOT IN "
+        "(SELECT id FROM correo_auditoria ORDER BY id DESC LIMIT 500)")
+
+
+def _poner_correo_baja(u, baja, origen, admin=""):
+    """Cambia el estado de los avisos de una cuenta y lo deja registrado."""
+    datos = _leer_json(RUTA_USUARIOS, {"usuarios": []})
+    for x in datos["usuarios"]:
+        if x["id"] == u["id"]:
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+            c = x.get("correo") or {}
+            if baja:
+                x["correo"] = {"baja": True, "cuando": ahora,
+                               "origen": origen, "reactivado": ""}
+                accion = "baja"
+            else:
+                x["correo"] = {"baja": False, "cuando": c.get("cuando") or ahora,
+                               "origen": c.get("origen") or "",
+                               "reactivado": ahora}
+                accion = "reactivacion"
+            _escribir_json(RUTA_USUARIOS, datos)
+            _auditar_correo(u["id"], accion, origen, admin)
+            u["correo"] = x["correo"]
+            return True
+    return False
+
+
+_TEXTOS_BAJA = {
+    "es": {
+        "asunto": "Avisos de SoundDS",
+        "linea": "Has recibido este correo porque eres parte de SoundDS.",
+        "enlace": "Darme de baja de los avisos",
+        "pie": "Si no quieres recibir más correos de SoundDS, usa este enlace:",
+    },
+    "ca": {
+        "asunto": "Avisisos de SoundDS",
+        "linea": "Has rebut aquest correu perquè formes part de SoundDS.",
+        "enlace": "Donar-me de baixa dels avisos",
+        "pie": "Si no vols rebre més correus de SoundDS, fes servir aquest enllaç:",
+    },
+}
+
+
+# Texto del botón grande, por tipo de correo y por idioma.
+# Actividades de Experience. El nombre y la descripción los pone la interfaz
+# (js/i18n.js); aquí solo vive la lista para validar lo que manda el cliente.
+ACTIVIDADES = ("estudio", "deporte", "viaje", "relax", "fiesta",
+               "concentracion")
+
+_BOTON_CORREO = {
+    "novedades": {"es": "🚀 Probar ahora", "ca": "🚀 Provar ara"},
+    "lista": {"es": "▶️ Escuchar la lista ahora", "ca": "▶️ Escolta la llista ara"},
+}
+
+# Mensajes que el servidor devuelve al enviar correos, en los dos idiomas: se
+# escriben en el idioma del administrador que lo está mandando, no siempre en
+# castellano (si no, con la app en catalán salía todo en español).
+_TEXTOS_ENVIO = {
+    "es": {
+        "sinDestinos": "ninguno de los elegidos tiene correo o todos se han "
+                       "dado de baja",
+        "smtp": "smtp sin configurar",
+        "sinDestinatarios": "sin destinatarios",
+    },
+    "ca": {
+        "sinDestinos": "ningú dels escollits té correu o tots s'han donat de "
+                       "baixa",
+        "smtp": "smtp sense configurar",
+        "sinDestinatarios": "sense destinataris",
+    },
+}
+
+
+def _novedades_de(novedades, version, idioma="es"):
+    """El contenido de novedades de una versión, EN UN IDIOMA.
+
+    El administrador puede escribirlo por idioma ({"es": {...}, "ca": {...}})
+    o todo junto, que es como estaba antes: en ese caso es el de castellero.
+    Si el idioma pedido no está escrito, se devuelve el de castellero en lugar
+    de nada: mejor un correo en español que un correo vacío."""
+    bloque = (novedades or {}).get(version) or {}
+    if isinstance(bloque, dict) and ("es" in bloque or "ca" in bloque):
+        return bloque.get(idioma) or bloque.get("es") or {}
+    return bloque if isinstance(bloque, dict) else {}
+
+
+def _quitar_novedades_tecnicas(texto, idioma="es"):
+    """Quita del cuerpo las viñetas de «correcciones» (arreglos, código
+    interno, cambios de programación).
+
+    TODOS los usuarios reciben TODOS los avisos (novedades, errores,
+    reinicios o un mensaje a mano): si hay un problema o un reinicio, todos
+    tienen que enterarse. Lo único que se aparta aquí es el CONTENIDO
+    técnico de las novedades, que a los familiares no les aporta nada: se
+    compara cada viñeta con la lista de correcciones de la versión actual en
+    la configuración. Devuelve (texto, cuántas se han quitado)."""
+    cfg = config_leer()
+    nov = _novedades_de(cfg.get("novedades"), VERSION_ACTUAL, idioma)
+    tecnicas = [t.strip() for t in (nov.get("correcciones") or []) if t.strip()]
+    if not tecnicas:
+        return texto, 0
+    fuera, quitadas = [], 0
+    for linea in (texto or "").split("\n"):
+        l = linea.strip()
+        base = l.lstrip("•").strip()
+        es_vineta = l.startswith("•")
+        if es_vineta and base and any(
+                base == t or (len(t) > 20 and t in base) for t in tecnicas):
+            quitadas += 1
+            continue
+        fuera.append(linea)
+    return "\n".join(fuera), quitadas
+
+
+def _anadir_pie_baja(texto, token, idioma, base):
+    """Añade al final del correo el enlace PERSONAL de baja.
+
+    El enlace es de quien recibe el correo, así que este pie no puede
+    compartirse entre destinatarios: de ahí que cada correo se envíe de uno en
+    uno. La dirección se escribe también en claro, para que se vea y se pueda
+    copiar aunque el programa de correo no muestre el HTML."""
+    if not token:
+        return texto
+    tx = _TEXTOS_BAJA.get(idioma) or _TEXTOS_BAJA["es"]
+    enlace = "%s/correo-baja.html?token=%s&i=%s" % (
+        base, quote(token), idioma)
+    pie = ("\n\n%s\n\n%s:\n%s\n" % (tx["linea"], tx["enlace"], enlace))
+    return (texto or "") + pie
+
+
+def _experience_activa(u):
+    """Preferencia de registro de Experience. Si alguien no quiere guardar su
+    actividad musical, no se guarda: ni intervalos ni eventos."""
+    return bool((u.get("pref") or {}).get("experience_registro", True))
+
+
+def _intervalo_abierto(usuario_id):
+    """El intervalo de actividad que sigue abierto (fin vacío), si hay uno."""
+    filas = _db("SELECT * FROM actividad_intervalos WHERE usuario_id=? "
+                "AND (fin IS NULL OR fin='') ORDER BY id DESC LIMIT 1",
+                (usuario_id,))
+    return filas[0] if filas else None
+
+
+def _cerrar_intervalo(usuario_id, cuando):
+    """Cierra el intervalo abierto. Devuelve la actividad que se cerró."""
+    abierto = _intervalo_abierto(usuario_id)
+    if not abierto:
+        return None
+    _db("UPDATE actividad_intervalos SET fin=? WHERE id=?",
+        (cuando, abierto["id"]))
+    return abierto["actividad"]
+
+
+def _abrir_intervalo(usuario_id, actividad, cuando):
+    filas = _db("INSERT INTO actividad_intervalos "
+                "(usuario_id, actividad, inicio, fin) VALUES (?,?,?,?)",
+                (usuario_id, actividad, cuando, ""))
+    return filas
+
+
+def _evento_escucha(usuario_id, cancion_id, actividad, tipo, segundos):
+    """Un evento de escucha. `segundos` es la posición alcanzada: con los
+    eventos de inicio y de cierre, la fase 2 calcula el tiempo real sin que
+    nadie tenga que suponerlo."""
+    if not cancion_id:
+        return
+    _db("INSERT INTO escucha_eventos "
+        "(usuario_id, cancion_id, actividad, cuando, segundos, tipo) "
+        "VALUES (?,?,?,?,?,?)",
+        (usuario_id, cancion_id, actividad or "",
+         time.strftime("%Y-%m-%d %H:%M:%S"), float(segundos or 0), tipo[:20]))
+
+
+def _resumen_experience(usuario_id):
+    """Resumen honesto: minutos escuchados por actividad y canciones, tal cual
+    salen de los eventos. Sin estimaciones."""
+    filas = _db("SELECT cancion_id, actividad, segundos, tipo "
+                "FROM escucha_eventos WHERE usuario_id=? ORDER BY id",
+                (usuario_id,))
+    minutos, canciones = {}, {}
+    anterior = None
+    for f in filas:
+        if f["tipo"] == "inicio":
+            anterior = f
+            continue
+        if anterior and anterior["cancion_id"] == f["cancion_id"]:
+            delta = max(0.0, f["segundos"] - anterior["segundos"])
+            act = anterior.get("actividad") or ""
+            if act:
+                minutos[act] = minutos.get(act, 0) + delta
+            canciones[f["cancion_id"]] = canciones.get(f["cancion_id"],
+                                                       0) + delta
+        anterior = None
+    return {"minutos_por_actividad": {k: round(v / 60, 1)
+                                      for k, v in minutos.items()},
+            "minutos_por_cancion": {k: round(v / 60, 1)
+                                     for k, v in canciones.items()},
+            # El total es TODO lo escuchado, con actividad o sin ella: no se
+            # esconde el tiempo porque alguien escuchara sin ambiente elegido.
+            "total_minutos": round(sum(canciones.values()) / 60, 1)}
+
+
+def _captura_activa(u):
+    """Consentimiento general de captura de actividad musical.
+
+    Es DISTINTO de experience_registro: un usuario puede querer guardar su
+    actividad de Experience pero no toda su música, o viceversa. Se lee de
+    pref.captura_musica; si no existe, se asume False (no se registra nada
+    sin autorización explícita).
+    """
+    return bool((u.get("pref") or {}).get("captura_musica", False))
+
+
+def _evento_escucha_general(usuario_id, cancion_id, origen, tipo, segundos):
+    """Un evento de escucha de captura general. Siempre se guarda con su origen
+    (búsqueda, lista, aleatoria, experiencia, recomendación, directo…), con o
+    sin actividad Experience activa. Es la columna vertebral de la memoria
+    musical individual."""
+    if not cancion_id:
+        return
+    _db("INSERT INTO escucha_eventos "
+        "(usuario_id, cancion_id, actividad, cuando, segundos, tipo, origen) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (usuario_id, cancion_id, "",   # actividad vacía: captura general
+         time.strftime("%Y-%m-%d %H:%M:%S"), float(segundos or 0), tipo[:20],
+         origen[:20]))
+
+
+def _componer_correo(x, asunto_tpl, texto_tpl, texto_uso, plantilla,
+                     idioma_correo, base, token=None):
+    """El correo TAL CUAL le saldría a una persona concreta.
+
+    Devuelve (asunto, texto) con su nombre puesto, el enlace de baja que es
+    el suyo y, si es familiar y la plantilla es «novedades», el texto sin las
+    viñetas técnicas.
+
+    Lo usan el envío real Y la vista previa: si la vista previa compusiera el
+    mensaje por su cuenta, podría enseñar una cosa y mandar otra."""
+    nom = x.get("usuario") or ""
+    if token is None:
+        token = _token_correo(x["id"])
+    asunto = _sustituir_plantilla(asunto_tpl, nom)
+    base_txt = (texto_uso if plantilla == "novedades"
+                and x.get("rol") == "familiar" else texto_tpl)
+    texto = _sustituir_plantilla(base_txt, nom)
+    texto = _anadir_pie_baja(texto, token, idioma_correo, base)
+    return asunto, texto
+
+
+# Textos del correo que avisa de que alguien te ha compartido una lista. Van
+# en el servidor, no en la app, porque los escribe quien conoce los datos: el
+# nombre de la lista y de quien la comparte salen de la base de datos.
+_TEXTOS_COMPARTIR = {
+    "es": {
+        "asunto": "🎁 %s te ha dejado un regalo musical (ábrelo ya)",
+        "texto": ("¡Hola, %(quien)s! 👋\n\n"
+                  "¡Tienes música nueva esperándote! 🎧\n\n"
+                  "%(comparte)s ha compartido contigo su lista «%(lista)s».\n\n"
+                  "🔥 ¿Y ahora qué?\n"
+                  "Aquí empieza lo bueno. Dale al play y descubre los temazos "
+                  "que te ha preparado. Pero no te quedes solo escuchando... "
+                  "¡hazla tuya!\n\n"
+                  "Dale like ❤️ a tus canciones favoritas para que no se "
+                  "pierdan.\n\n"
+                  "Añade tus propios hits ➕ y conviértela en la playlist "
+                  "definitiva.\n\n"
+                  "Compártela con otro amigo 📲 y montad la fiesta.\n\n"
+                  "¿A qué esperas para darle al play? 🚀\n\n"
+                  "Un saludo,\nEl equipo de SoundDS\nTu música, tus reglas. 🎵\n"),
+        "enlace": "👉 %(url)s",
+    },
+    "ca": {
+        "asunto": "🎁 %s t'ha deixat un regal musical (obre'l ja)",
+        "texto": ("Hola, %(quien)s! 👋\n\n"
+                  "Tens música nova esperant-te! 🎧\n\n"
+                  "%(comparte)s ha compartit amb tu la seva llista «%(lista)s».\n\n"
+                  "🔥 I ara què?\n"
+                  "Aquí comença el bo. Dóna-li al play i descobreix els temazos "
+                  "que t'ha preparat. Però no et quedis només escoltant... "
+                  "¡fes-te-la teva!\n\n"
+                  "Dóna-li like ❤️ a les teves cançons preferides perquè no es "
+                  "perdin.\n\n"
+                  "Afegeix els teus propis hits ➕ i converteix-la en la "
+                  "playlist definitiva.\n\n"
+                  "Comparteix-la amb un altre amic 📲 i munteu la festa.\n\n"
+                  "A què esperes per donar-li al play? 🚀\n\n"
+                  "Una salutació,\nL'equip de SoundDS\nLa teva música, les "
+                  "teves regles. 🎵\n"),
+        "enlace": "👉 %(url)s",
+    },
+}
+
+
+def _avisar_lista_compartida(lid, comparte, nuevos):
+    """Avisa por correo de que les has compartido una lista.
+
+    Solo a los NUEVOS: a quien ya la tenía no se le vuelve a mandar lo mismo.
+    Cada correo es personal (lleva su propio enlace de baja) y se envía de uno
+    en uno, así que nadie ve a quién más se la has compartido.
+
+    Devuelve (avisados, sin_correo, de_baja, fallos). No inventa envíos: si el
+    SMTP falla, esa persona queda en «fallos», no en «avisados»."""
+    if not nuevos:
+        return [], [], [], []
+    d = usuarios()
+    por_id = {x["id"]: x for x in d["usuarios"]}
+    filas = _db("SELECT nombre FROM listas WHERE id=?", (lid,))
+    if not filas:
+        return [], [], [], []
+    lista = filas[0]["nombre"]
+    avisados, sin_correo, de_baja, fallos = [], [], [], []
+    base = "https://soundds.duckdns.org"
+    for uid in nuevos:
+        x = por_id.get(uid)
+        if not x:
+            continue
+        if not (x.get("email") or "").strip():
+            sin_correo.append(x["usuario"])
+            continue
+        if _correo_pref(x)["baja"]:
+            de_baja.append(x["usuario"])       # lo pidió: no se le avisa
+            continue
+        idioma = (x.get("pref") or {}).get("idioma") or "es"
+        tx = _TEXTOS_COMPARTIR.get(idioma) or _TEXTOS_COMPARTIR["es"]
+        asunto = tx["asunto"] % comparte["usuario"]
+        texto = tx["texto"] % {"quien": x["usuario"],
+                               "comparte": comparte["usuario"],
+                               "lista": lista}
+        texto += "\n" + (tx["enlace"] % {"url": base}) + "\n"
+        texto = _anadir_pie_baja(texto, _token_correo(x["id"]), idioma, base)
+        _auditar_correo(x["id"], "aviso_lista", "usuario", "")
+        n, error = enviar_correo_bcc(
+            [x["email"].strip()], asunto, texto, "SoundDS", tema="vivo",
+            etiqueta=_BOTON_CORREO["lista"].get(idioma))
+        if error is None:
+            avisados.append(x["usuario"])
+        else:
+            fallos.append("%s: %s" % (x["usuario"], error))
+    return avisados, sin_correo, de_baja, fallos
+
+
 def _permiso_lista(u, lid):
     """¿Qué puede hacer este usuario con esta lista? Devuelve (ve, edita).
 
     El dueño ve y edita siempre. Los demás, si están en la tabla de
-    compartidas: ven siempre y editan solo quien tenga puede_editar. Las
+    compartidas: ven siempre y editan solo quien tenga pueda_editar. Las
     listas antiguas marcadas «familiares» (compartida=1, antes de existir la
-    tabla de compartidas) las ve todo el mundo pero no las edita.
-    """
+    tabla de compartidas) las ve todo el mundo pero no las edita."""
     filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
     if not filas:
         return False, False
@@ -301,6 +980,82 @@ def _permiso_lista(u, lid):
     if filas:
         return True, bool(filas[0]["puede_editar"])
     return False, False
+
+
+
+
+# Cuántos resultados se devuelven como máximo en una búsqueda. El frontal
+# pagina de 20 en 20 con «Ver más», así que este número decide cuántas páginas
+# se pueden hojear. Antes era 40 y los demás se perdían.
+MAX_BUSQUEDA = 120
+
+
+def _normalizar(texto):
+    """Minúsculas y sin signos, para comparar sin que «S'ACABI» y «s'acabi»
+    parezcan cosas distintas. Vive aquí (no en el motor) porque comparar es
+    cosa del servidor: el motor ni sabe ni tiene por qué saberlo."""
+    import re as _re
+    import unicodedata as _ud
+    t = _ud.normalize("NFD", texto or "")
+    t = "".join(c for c in t if _ud.category(c) != "Mn")
+    return _re.sub(r"[^a-z0-9 ]+", " ", t.lower()).strip()
+
+
+def _relevancia(c, palabras, frase):
+    """Puntuación de un resultado para ordenar la búsqueda.
+
+    Lo que importa es cuánto de lo que se ha pedido aparece de verdad y
+    DÓNDE: una canción que se llama como la frase entera va por delante de
+    otra que solo comparte alguna palabra suelta.
+
+    Antes las canciones de casa se colocaban SIEMPRE las primeras y se
+    ordenaban por número de palabras coincidentes, así que cualquier canción
+    ya guardada que compartiera una palabra («la», «vida», «es»…) salía antes
+    que el acierto bueno de internet. Ahora todo se ordena junto por lo bien
+    que encaja, y «lo de casa» solo sirve para desempatar."""
+    if not palabras:
+        return 0.0
+    titulo = _normalizar(c.get("titulo") or "")
+    artista = _normalizar(c.get("artista") or "")
+    album = _normalizar(c.get("album") or "")
+    if not (titulo or artista or album):
+        return 0.0
+    todo = "%s %s %s" % (titulo, artista, album)
+    aciertos = 0
+    for p in palabras:
+        if p and p in todo:
+            aciertos += 1
+    if not aciertos:
+        return 0.0
+    cobertura = aciertos / len(palabras)
+    puntos = cobertura * 10.0
+    if frase:
+        if frase in titulo:
+            puntos += 6.0          # la frase tal cual está en el título
+        elif frase in todo:
+            puntos += 3.0          # o en el artista o el álbum
+    if cobertura == 1.0:
+        puntos += 2.0              # están todas las palabras
+    if c.get("fuente") == "local":
+        puntos += 0.4              # empate: gana lo de casa, pero por poco
+    if c.get("completa"):
+        puntos += 1.0              # suena entera, no un fragmento de 30 s
+    return puntos
+
+
+def _sustituir_plantilla(texto, nombre):
+    """Pone el nombre real de la persona en los huecos de la plantilla.
+
+    Los huecos que rellena el administrador a mano (función nueva, horario del
+    reinicio…) se quedan como están: para eso se editan antes de enviar. Estos
+    dos se rellenan solos porque el servidor sí los sabe."""
+    if not texto:
+        return texto
+    return (texto.replace("[Nombre del usuario]", nombre or "")
+                .replace("[Nombre del usuario/a]", nombre or "")
+                .replace("[Nombre del usuario/a de SoundDS]", nombre or "")
+                .replace("[Nombre de la App]", "SoundDS"))
+
 
 
 def _lista_de(u, lid):
@@ -412,9 +1167,32 @@ def _db_init():
     CREATE TABLE IF NOT EXISTS sesiones (
       token_hash TEXT PRIMARY KEY, usuario_id TEXT, expira_en REAL
     );
+    /* --- Experience (fase 1): intervalos de actividad y eventos de escucha.
+       Todo lleva el usuario: un usuario no puede ver lo de otro. El tiempo
+       de escucha se guarda como EVENTOS (inicio / fin / salto / repetición),
+       no como un total inventado: la fase 2 los suma y ya está. */
+    CREATE TABLE IF NOT EXISTS actividad_intervalos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id TEXT, actividad TEXT, inicio TEXT, fin TEXT
+    );
+    CREATE TABLE IF NOT EXISTS escucha_eventos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id TEXT, cancion_id TEXT, actividad TEXT, cuando TEXT,
+      segundos REAL, tipo TEXT
+    );
     CREATE TABLE IF NOT EXISTS novedades_vistas (
       usuario_id TEXT, version TEXT, cuando TEXT,
       PRIMARY KEY (usuario_id, version)
+    );
+    /* Bajas de avisos por correo. El estado vive en la ficha del usuario
+       (usuarios.json, que no se sobrescribe al actualizar); aquí solo quedan
+       los tokens y la auditoría, que son datos del servidor. */
+    CREATE TABLE IF NOT EXISTS correo_tokens (
+      usuario_id TEXT PRIMARY KEY, token TEXT, creado TEXT
+    );
+    CREATE TABLE IF NOT EXISTS correo_auditoria (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, cuando TEXT, usuario_id TEXT,
+      accion TEXT, origen TEXT, admin TEXT
     );
     """)
     # Columnas de la biblioteca de REFERENCIAS: la canción se guarda con sus
@@ -428,6 +1206,16 @@ def _db_init():
             _conn.c.execute("ALTER TABLE canciones ADD COLUMN %s %s" % (col, tipo))
         except Exception:
             pass            # la columna ya está: nada que hacer
+    # Migración única: las canciones de casa (subidas o copiadas a mano en
+    # datos/musica) se guardaron sin «fuente». Se les pone «local» para que el
+    # resolvedor sepa de dónde sale su audio y el cliente pueda distinguirlas
+    # de las que son solo referencia. Idempotente: solo toca las que faltan.
+    try:
+        _conn.c.execute("UPDATE canciones SET fuente='local' "
+                        "WHERE (fuente IS NULL OR fuente='') "
+                        "AND archivo IS NOT NULL AND archivo<>''")
+    except Exception:
+        pass
     # Migración única: las listas que eran «familiares» (compartida=1, un sí/no
     # global) pasan a la tabla de compartidas con TODOS los usuarios, para que
     # nadie pierda el acceso que tenía. La condición (tabla vacía y todavía
@@ -438,7 +1226,8 @@ def _db_init():
             and _conn.c.execute("SELECT COUNT(*) FROM listas WHERE compartida=1").fetchone()[0]):
         antiguas = _conn.c.execute(
             "SELECT id, usuario_id FROM listas WHERE compartida=1").fetchall()
-        todos = [r["id"] for r in _conn.c.execute("SELECT id FROM usuarios").fetchall()]
+        # Los usuarios viven en su JSON, no en una tabla: se leen de ahí.
+        todos = [x["id"] for x in usuarios()["usuarios"]]
         for lid, dueno in antiguas:
             for uid in todos:
                 if uid == dueno:
@@ -451,6 +1240,42 @@ def _db_init():
         # vuelva a significar «visible para todos» nunca más.
         _conn.c.execute("UPDATE listas SET compartida=0 WHERE compartida=1")
         _conn.c.commit()
+    # ------------------------------------------------------------- migración
+    # musical (fase 2): columnas y tablas aditivas. Todo es idempotente: se
+    # ejecuta una y solo toca lo que falta.
+    # Género de la canción, proporcionado por las fuentes cuando lo hay.
+    try:
+        _conn.c.execute("ALTER TABLE canciones ADD COLUMN genero TEXT")
+    except Exception:
+        pass
+    # Origen de cada reproducción (búsqueda, lista, aleatoria, experiencia,
+    # recomendación, directo). Sin este dato no se sabe de dónde viene la música.
+    try:
+        _conn.c.execute("ALTER TABLE escucha_eventos ADD COLUMN origen TEXT")
+    except Exception:
+        pass
+    # Registro de búsquedas y de qué canción se seleccionó de los resultados.
+    _conn.c.execute("""
+    CREATE TABLE IF NOT EXISTS musica_busquedas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id TEXT, consulta TEXT, cuando TEXT,
+      resultados_ids TEXT, seleccionada_id TEXT
+    );
+    """)
+    # Perfil musical individual: afinidades calculadas a partir de los datos
+    # reales. Se recalcula a demanda o tras cada escucha relevante.
+    _conn.c.execute("""
+    CREATE TABLE IF NOT EXISTS musica_perfil (
+      usuario_id TEXT PRIMARY KEY,
+      total_canciones_distintas INTEGER DEFAULT 0,
+      total_segundos_escucha REAL DEFAULT 0,
+      afinidades_artista TEXT DEFAULT '{}',
+      afinidades_genero TEXT DEFAULT '{}',
+      afinidades_album TEXT DEFAULT '{}',
+      descubrimientos INTEGER DEFAULT 0,
+      ultimo_calculo TEXT
+    );
+    """)
     _conn.c.commit()
 
 
@@ -496,12 +1321,28 @@ CONFIG_POR_DEFECTO = {
     # desde el panel; aquí queda el de la versión actual como semilla.
     "novedades": {
         VERSION_ACTUAL: {
-            "mejoras": ["El inicio se ve en carruseles que se desplazan con el dedo"],
-            "funciones": ["Importar listas de Deezer, M3U o texto pegado",
-                          "Las 10 canciones de hoy en Deezer",
-                          "Ver y ordenar la cola de reproducción"],
-            "correcciones": ["La música ya se para al cerrar sesión",
-                             "El karaoke salta al tocar una línea y cambia de vista al tocar el fondo"]
+            "es": {
+                "mejoras": ["Escribir a los usuarios ya funciona: la ventana se ve y se puede elegir a una persona",
+                           "Las búsquedas ordenan mejor: primero lo que de verdad buscas",
+                           "La carátula y la letra son siempre de la canción que está sonando"],
+                "funciones": ["Los correos se pueden escribir en castellano o en catalán",
+                              "El nombre de cada persona se pone solo en el correo",
+                              "Ahora casi todas las búsquedas devuelven la canción COMPLETA, no el fragmento de 30 segundos"],
+                "correcciones": ["Más privacidad: cada uno ve solo su música, sus listas y lo que ha escuchado",
+                                 "Las listas ahora se pueden desplegar para ver sus canciones",
+                                 "«Mis listas» ya aparece con tus listas de verdad"]
+            },
+            "ca": {
+                "mejoras": ["Escriure als usuaris ja funciona: la finestra es veu i es pot triar una persona",
+                           "Les cerques ordenen millor: primer el que de veres busques",
+                           "La caràtula i la lletra són sempre de la cançó que està sonant"],
+                "funciones": ["Els correus es poden escriure en castellà o en català",
+                              "El nom de cada persona es posa sol al correu",
+                              "Ara gairebé totes les cerques tornen la cançó COMPLETA, no el fragment de 30 segons"],
+                "correcciones": ["Més privacitat: cada un veu només la seva música, les seves llistes i el que ha escoltat",
+                                 "Les llistes ara es poden desplegar per veure les seves cançons",
+                                 "«Les meves llistes» ja apareix amb les teves llistes de veritat"]
+            }
         }
     },
 }
@@ -812,7 +1653,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         navegador decide revalidar, y parecía que el cambio no se había
         aplicado. Las imágenes y el audio sí se cachean. """
         ruta = urlparse(self.path).path
-        if ruta.endswith((".js", ".html", ".webmanifest")) or ruta in ("/", "/sw.js"):
+        # Las hojas de estilos entran aquí también: con .css cacheado «por
+        # ahora sí, por ahora no», un cambio de color se ve a veces y a veces
+        # no según la caché que tenga cada navegador.
+        if (ruta.endswith((".js", ".html", ".css", ".webmanifest"))
+                or ruta in ("/", "/sw.js")):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
@@ -932,6 +1777,28 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return None
 
     # ------------------------------------------------------------- HTTP
+    def _servir_con_version(self, nombre, tipo):
+        """Sirve un fichero estático sustituyendo __VERSION__ por la versión
+        que está corriendo. Se usa para index.html y sw.js: que el contenido
+        dependa de la versión es lo que obliga al navegador a bajarlos de
+        nuevo cuando hay una versión nueva (si no, serviría su copia vieja)."""
+        try:
+            with open(os.path.join(BASE, nombre), "rb") as f:
+                datos = f.read()
+        except Exception:
+            self.send_error(404, "no encontrado")
+            return
+        datos = datos.replace(b"__VERSION__", VERSION_ACTUAL.encode("utf-8"))
+        # Sin caché: que el navegador compruebe siempre cuál es la última.
+        # El `Cache-Control` lo pone `end_headers` (estos ficheros son .html,
+        # .js o .webmanifest, todos en su lista): ponerlo aquí dos veces
+        # salía la cabecera duplicada.
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        self.wfile.write(datos)
+
     def do_GET(self):
         ruta = urlparse(self.path).path
         self._ruta = ruta
@@ -940,6 +1807,40 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._audio_remoto()
                 return
             self._api(ruta, {})
+            return
+
+        # El índice y el service worker llevan el número de versión escrito
+        # dentro. Gracias a eso cambian en cada versión y el navegador se
+        # descarga el JavaScript nuevo en lugar de seguir sirviendo el que
+        # tiene guardado en caché.
+        if ruta in ("/", "/index.html"):
+            self._servir_con_version("index.html", "text/html; charset=utf-8")
+            return
+        if ruta == "/sw.js":
+            self._servir_con_version("sw.js", "text/javascript; charset=utf-8")
+            return
+        # app.js lleva dentro los imports de i18n.js y compañía escritos con
+        # ?v=__VERSION__: sustituirlo aquí hace que en cada versión esos
+        # imports pidan los módulos NUEVOS. Si app.js saliera de la caché con
+        # los imports viejos, el navegador seguiría usando un i18n.js antiguo
+        # aunque el servidor ya tenga las traducciones nuevas: los textos
+        # «sin traducir» que veía la familia venían de ahí.
+        if ruta == "/js/app.js":
+            self._servir_con_version("js/app.js", "text/javascript; charset=utf-8")
+            return
+        # El manifiesto lleva dentro los iconos con ?v=__VERSION__: sin
+        # sustituirlo, el sistema operativo vería siempre la misma URL de
+        # icono y no lo renovaría al actualizar la app.
+        if ruta == "/manifest.webmanifest":
+            self._servir_con_version("manifest.webmanifest",
+                                     "application/manifest+json; charset=utf-8")
+            return
+        # La página de baja lleva el logotipo animado con ?v=__VERSION__: se
+        # sirve por aquí (y no como fichero suelto) para que la versión se
+        # sustituya y el GIF se renueve al actualizar la app.
+        if ruta == "/correo-baja.html":
+            self._servir_con_version("correo-baja.html",
+                                     "text/html; charset=utf-8")
             return
         if ruta_protegida(ruta):
             self._json({"error": "no disponible"}, 403)
@@ -1022,10 +1923,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
         if ruta == "/api/biblioteca":
             sembrar_biblioteca()
-            filas = _db("SELECT * FROM canciones ORDER BY titulo")
+            # Cada uno ve SU música y la de la casa (lo que sube el
+            # administrador y las pistas sembradas, que no tienen dueño). Lo
+            # que otro usuario guarda en su biblioteca es privado: antes se
+            # mezclaba todo y la gente veía las canciones de los demás.
+            if u:
+                filas = _db("SELECT * FROM canciones WHERE usuario_id=? OR "
+                            "usuario_id IS NULL ORDER BY titulo", (u["id"],))
+            else:
+                filas = _db("SELECT * FROM canciones WHERE usuario_id IS NULL "
+                            "ORDER BY titulo")
             # De cada canción se dice si quien pregunta puede quitarla: la suya
-            # sí; la de otro (o las sembradas) solo si administra. Sin sesión
-            # (la biblioteca también se ve sin entrar) no se puede quitar nada.
+            # sí; la de la casa solo si administra.
             self._json({"canciones": [
                 dict(f, puedoQuitar=bool(u) and (
                     f["usuario_id"] == u["id"] or u.get("rol") == "admin"))
@@ -1057,6 +1966,48 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True})
             return
 
+        if ruta == "/api/correo/baja" or ruta == "/api/correo/reactivar":
+            """Baja y reactivación de los avisos por correo, desde el enlace
+            que lleva cada correo. Son rutas PÚBLICAS: la persona llega desde
+            su correo sin haber entrado en SoundDS, y el token es lo único que
+            demuestra que la cuenta es suya.
+
+            La baja NO se hace con un GET: los escáneres de los proveedores de
+            correo abren los enlaces solos. Hay que confirmar expresamente."""
+            token = (cuerpo.get("token") or
+                     (parse_qs(urlparse(self.path).query).get("token") or [""])[0])
+            idioma_pedido = (cuerpo.get("i") or
+                             (parse_qs(urlparse(self.path).query).get("i") or [""])[0])
+            if idioma_pedido not in ("es", "ca"):
+                idioma_pedido = "es"
+            cuenta = _cuenta_por_token(token)
+            if self.command == "GET":
+                if not cuenta:
+                    self._json({"ok": False, "motivo": "token_invalido",
+                                "i": idioma_pedido})
+                    return
+                self._json({"ok": True, "usuario": cuenta["usuario"],
+                            "baja": _correo_pref(cuenta)["baja"],
+                            "i": idioma_pedido})
+                return
+            if not cuenta:
+                self._json({"ok": False, "motivo": "token_invalido",
+                            "i": idioma_pedido})
+                return
+            if not cuerpo.get("confirmar"):
+                self._json({"ok": False, "motivo": "falta_confirmar",
+                            "i": idioma_pedido})
+                return
+            if ruta.endswith("/reactivar"):
+                _poner_correo_baja(cuenta, False, "usuario")
+                self._json({"ok": True, "reactivado": True,
+                            "usuario": cuenta["usuario"], "i": idioma_pedido})
+                return
+            _poner_correo_baja(cuenta, True, "usuario")
+            self._json({"ok": True, "baja": True,
+                        "usuario": cuenta["usuario"], "i": idioma_pedido})
+            return
+
         if ruta == "/api/entrar":
             cand = usuario_por_nombre(cuerpo.get("usuario"))
             if (not cand or cand.get("estado") != "activo"
@@ -1068,7 +2019,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # httpOnly: el JavaScript no puede leerla, solo el navegador la envía.
             self._cookie = ("soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
                             "Max-Age=%d" % (token, TTL_SESION))
-            self._json({"ok": True, "usuario": cand["usuario"],
+            self._json({"ok": True, "usuario": cand["usuario"], "id": cand["id"],
                         "rol": cand.get("rol"), "pref": cand.get("pref", {}),
                         "version": version()})
             return
@@ -1155,34 +2106,56 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # Cualquier palabra vale, pero las que aciertan más palabras
                 # suben arriba: "tema 1 viva la vida" encuentra "Tema 1" y lo
                 # pone el primero, que es lo que se espera de un buscador.
-                condicion = " OR ".join(
-                    ["(lower(titulo) LIKE ? OR lower(artista) LIKE ? "
-                     "OR lower(album) LIKE ?)"] * len(palabras))
+                # OJO con los paréntesis: el grupo de palabras va ENCERRADO,
+                # porque si no la consulta queda (dueño Y palabra1) OR palabra2
+                # y el filtro de dueño deja de aplicarle a todo lo demás.
+                grupo = ("(lower(titulo) LIKE ? OR lower(artista) LIKE ? "
+                         "OR lower(album) LIKE ?)")
+                condicion = "(" + " OR ".join([grupo] * len(palabras)) + ")"
                 params = []
                 for p in palabras:
                     params += ["%" + p + "%"] * 3
-                locales = _db("SELECT * FROM canciones WHERE " + condicion
-                              + " LIMIT 40", params)
+                # Solo lo tuyo y la música de la casa: lo que haya guardado
+                # otro usuario no aparece en tu buscador.
+                if u:
+                    donde = "(usuario_id=? OR usuario_id IS NULL) AND "
+                    params = [u["id"]] + params
+                else:
+                    donde = "usuario_id IS NULL AND "
+                locales = _db("SELECT * FROM canciones WHERE " + donde + condicion
+                              + " LIMIT %d" % MAX_BUSQUEDA, params)
                 def aciertos(c):
                     plano = ((c.get("titulo") or "") + " " + (c.get("artista") or "")
                              + " " + (c.get("album") or "")).lower()
                     return sum(1 for p in palabras if p in plano)
                 for c in sorted(locales, key=aciertos, reverse=True):
                     if aciertos(c) > 0:
-                        resultados.append(dict(c, fuente="local",
-                                               confianza=round(aciertos(c) / len(palabras), 2)))
+                        fila = dict(c, fuente="local",
+                                    confianza=round(aciertos(c) / len(palabras), 2),
+                                    completa=True)
+                        resultados.append(fila)
             # 2) un enlace de plataforma: se identifica y se busca por él
             enlace = fuentes.identificar_enlace(texto)
             if enlace:
                 texto = enlace["texto"]
             # 3) el resto de fuentes
             try:
-                resultados.extend(fuentes.buscar(texto))
+                # Se piden muchos a propósito: el frontal pagina de 20 en 20
+                # con «Ver más», así que cuantos más vengan, más se puede
+                # hojear. Antes se cortaba en 40 y los que quedaban detrás no
+                # se perdían: desaparecían.
+                resultados.extend(fuentes.buscar(texto, limite=MAX_BUSQUEDA))
             except Exception as e:
                 print("[SoundDS] búsqueda en fuentes fallida: %s" % e)
-            # Se devuelve todo (hasta 40): el frontal pagina de 20 en 20 con
-            # «Ver más», para que se vean TODOS los resultados y no 25.
-            resultados = resultados[:40]
+            # TODO junto, ordenado por lo bien que encaja con lo que se ha
+            # pedido: lo de casa ya no va automáticamente delante (esa era la
+            # razón por la que salían antes canciones ya guardadas que la
+            # canción que de verdad se estaba buscando).
+            frase = _normalizar(texto)
+            pals = [_normalizar(p) for p in palabras if p.strip()]
+            resultados.sort(key=lambda c: -_relevancia(c, pals, frase))
+            # Sin recortar: que pagine el frontal, no el servidor.
+            resultados = resultados[:MAX_BUSQUEDA]
             self._json({"resultados": resultados,
                         "total": len(resultados),
                         "umbral": fuentes.UMBRAL_CONFIANZA,
@@ -1197,6 +2170,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if not isinstance(ficha, dict):
                 self._json({"ok": False, "error": "falta la canción"}, 400)
                 return
+            # Una ficha que YA está en la base solo se resuelve si la puede ver
+            # esta cuenta: la música y las referencias de otro usuario son
+            # privadas. Las que no están en la base (resultados de una
+            # búsqueda) se resuelven igual: todavía no son de nadie.
+            ficha_id = str(ficha.get("id") or "").strip()
+            if ficha_id and _db("SELECT id FROM canciones WHERE id=?", (ficha_id,)):
+                if not _cancion_visible(u, ficha_id):
+                    self._json({"ok": False,
+                                "error": "esa canción no está en tu biblioteca"}, 403)
+                    return
             try:
                 self._json(fuentes.resolver(ficha))
             except Exception as e:
@@ -1213,12 +2196,17 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "falta título o fuente"}, 400)
                 return
             id_externo = str(ficha.get("id_externo") or "")
-            # misma canción encontrada por dos miembros = la misma ficha
+            # Una ficha que YA puedo ver (la mía o la de la casa) se reutiliza
+            # tal cual. Si la que existe es de OTRO usuario, me guardo mi
+            # propia copia: así cada uno ve lo suyo, y el día que la quite no
+            # se la lleva de la biblioteca de los demás.
             previa = None
             if id_externo:
-                filas = _db("SELECT * FROM canciones WHERE fuente=? AND id_externo=?",
-                            (fuente, id_externo))
-                previa = filas[0] if filas else None
+                for f in _db("SELECT * FROM canciones WHERE fuente=? AND id_externo=?",
+                             (fuente, id_externo)):
+                    if not f["usuario_id"] or f["usuario_id"] == u["id"]:
+                        previa = f
+                        break
             if previa:
                 self._json({"ok": True, "cancion": previa, "reutilizada": True})
                 return
@@ -1300,8 +2288,14 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False,
                             "error": "solo escuchas esta lista: no puedes cambiarla"}, 403)
                 return
+            # La canción tiene que existir Y ser de esta cuenta o de la casa:
+            # si no, se podría sacar la ficha privada de otro usuario poco a
+            # poco añadiéndola a una lista propia y leyéndola después.
             if not _db("SELECT id FROM canciones WHERE id=?", (cid,)):
                 self._json({"ok": False, "error": "canción desconocida"}, 404)
+                return
+            if not _cancion_visible(u, cid):
+                self._json({"ok": False, "error": "esa canción no está en tu biblioteca"}, 403)
                 return
             if _db("SELECT 1 FROM lista_canciones WHERE lista_id=? AND cancion_id=?",
                    (lid, cid)):
@@ -1378,16 +2372,27 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             lid = cuerpo.get("lista") if self.command == "POST" else \
                 (parse_qs(urlparse(self.path).query).get("lista") or [""])[0]
             if self.command == "GET":
-                # Con quién está compartida y qué puede hacer cada uno.
+                # Con quién está compartida y qué puede hacer cada uno. Solo
+                # lo ve el dueño: la lista ajena no dice con quién la comparte.
+                ve, _edita = _permiso_lista(u, lid)
+                if not ve:
+                    self._json({"ok": False,
+                                "error": "lista desconocida"}, 404)
+                    return
                 filas = _db("SELECT usuario_id, puede_editar FROM lista_compartida "
                             "WHERE lista_id=?", (lid,))
                 demas = [x for x in usuarios()["usuarios"] if x["id"] != u["id"]]
+                # «compartido» son SOLO los que están en la tabla de
+                # compartidas, no todos los demás usuarios: si se listara a
+                # todo el mundo, la configuración diría «1 compartida con» y
+                # marcaría casillas de quien nunca la ha recibido.
+                nombres = {x["id"]: x["usuario"] for x in demas}
                 self._json({
                     "compartido": [
-                        {"usuario": x["usuario"], "id": x["id"],
-                         "edita": bool(next((f["puede_editar"] for f in filas
-                                             if f["usuario_id"] == x["id"]), 0))}
-                        for x in demas],
+                        {"usuario": nombres.get(f["usuario_id"], ""),
+                         "id": f["usuario_id"],
+                         "edita": bool(f["puede_editar"])}
+                        for f in filas if f["usuario_id"] in nombres],
                     "mias": bool(_db("SELECT 1 FROM listas WHERE id=? AND usuario_id=?",
                                      (lid, u["id"])))
                 })
@@ -1404,13 +2409,23 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # Solo se permiten usuarios que existen de verdad.
             validos = {x["id"] for x in usuarios()["usuarios"]}
             elegidos = [x for x in elegidos if x in validos and x != u["id"]][:100]
+            antes = {f["usuario_id"] for f in
+                     _db("SELECT usuario_id FROM lista_compartida WHERE lista_id=?",
+                         (lid,))}
             _db("DELETE FROM lista_compartida WHERE lista_id=?", (lid,))
             ahora = time.strftime("%Y-%m-%d %H:%M:%S")
             for uid in elegidos:
                 _db("INSERT OR REPLACE INTO lista_compartida "
                     "(lista_id, usuario_id, puede_editar, cuando) VALUES (?,?,?,?)",
                     (lid, uid, 1 if edita else 0, ahora))
-            self._json({"ok": True, "compartidos": len(elegidos)})
+            # A los recién llegados se les avisa por correo, en su idioma y con
+            # su enlace de baja. A los que ya la tenían no se les repite.
+            nuevos = [x for x in elegidos if x not in antes]
+            avisados, sin_correo, de_baja, fallos = _avisar_lista_compartida(
+                lid, u, nuevos)
+            self._json({"ok": True, "compartidos": len(elegidos),
+                        "avisados": avisados, "sinCorreo": sin_correo,
+                        "excluidos": de_baja, "fallos": fallos})
             return
 
         if ruta == "/api/letra-guardar":
@@ -1435,6 +2450,248 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         # ---- historial y estadísticas por usuario (Fase 6) ----
+        if ruta == "/api/wrapped":
+            """Resumen personal de ESTA cuenta (SoundDS Wrapped).
+
+            Se calcula siempre en el servidor y filtrado por el usuario de la
+            sesión: nunca se pide un resumen de otro.
+
+            Sobre los datos: el historial guarda la POSICIÓN de la canción cada
+            poco tiempo, no una marca de «canción terminada». Contar cuántas
+            veces se ha escuchado es fiel (se cuentan las veces que la posición
+            volvió a empezar). Sumar segundos NO lo es, así que aquí no se
+            muestra ningún «tiempo de escucha»: se dice que no está disponible
+            en vez de inventarlo."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            periodo = (cuerpo.get("periodo") or "todo").strip().lower()
+            desde = None
+            if periodo == "semana":
+                desde = time.strftime("%Y-%m-%d", time.localtime(_ahora() - 7 * 86400))
+            elif periodo == "mes":
+                desde = time.strftime("%Y-%m-%d", time.localtime(_ahora() - 30 * 86400))
+            elif periodo == "anio":
+                desde = time.strftime("%Y-%m-%d", time.localtime(_ahora() - 365 * 86400))
+            sql = ("SELECT h.cancion_id AS cid, h.segundos AS seg, h.cuando AS cuando "
+                   "FROM historial h WHERE h.usuario_id=?")
+            params = [u["id"]]
+            if desde:
+                sql += " AND h.cuando >= ?"
+                params.append(desde)
+            sql += " ORDER BY h.rowid"
+            filas = _db(sql, params)
+            # Una escucha empieza cuando la posición vuelve a empezar: dentro de
+            # una misma escucha la posición solo sube.
+            por_cancion = {}
+            anterior = {}
+            for f in filas:
+                cid, seg, cuando = f["cid"], f["seg"] or 0, f["cuando"] or ""
+                prev = anterior.get(cid)
+                nueva = prev is None or seg < prev - 2
+                if cid not in por_cancion:
+                    por_cancion[cid] = {"escuchas": 0, "ultima": cuando,
+                                        "primera": cuando}
+                if nueva:
+                    por_cancion[cid]["escuchas"] += 1
+                if cuando > por_cancion[cid]["ultima"]:
+                    por_cancion[cid]["ultima"] = cuando
+                if cuando and (not por_cancion[cid]["primera"]
+                               or cuando < por_cancion[cid]["primera"]):
+                    por_cancion[cid]["primera"] = cuando
+                anterior[cid] = seg
+            # Los títulos, de la biblioteca (LEFT JOIN: si la canción ya no
+            # está, la escucha sigue contando).
+            fichas = {c["id"]: c for c in _db("SELECT * FROM canciones")}
+            canciones = []
+            for cid, d in por_cancion.items():
+                c = fichas.get(cid)
+                canciones.append({
+                    "id": cid,
+                    "titulo": (c or {}).get("titulo") or "—",
+                    "artista": (c or {}).get("artista") or "—",
+                    "album": (c or {}).get("album") or "",
+                    "escuchas": d["escuchas"],
+                    "ultima": d["ultima"], "primera": d["primera"]})
+            canciones.sort(key=lambda x: -x["escuchas"])
+            # Artistas y álbumes favoritos, agrupados
+            def agrupar(clave):
+                tot = {}
+                for c in canciones:
+                    if not c.get(clave):
+                        continue
+                    k = c[clave]
+                    tot[k] = tot.get(k, 0) + c["escuchas"]
+                return sorted(({"nombre": k, "escuchas": v} for k, v in tot.items()),
+                              key=lambda x: -x["escuchas"])
+            # Días con actividad
+            dias = {}
+            for f in filas:
+                dia = (f["cuando"] or "")[:10]
+                if dia:
+                    dias[dia] = dias.get(dia, 0) + 1
+            self._json({
+                "ok": True,
+                "usuario": u["usuario"],
+                "periodo": periodo,
+                "desde": desde,
+                "canciones": canciones[:10],
+                "artistas": agrupar("artista")[:5],
+                "albumes": agrupar("album")[:5],
+                "dias": sorted(({"fecha": k, "escuchas": v} for k, v in dias.items()),
+                               key=lambda x: -x["escuchas"])[:5],
+                "descubrimientos": [c for c in canciones if c["primera"]][-3:],
+                "total_escuchas": sum(c["escuchas"] for c in canciones),
+                "no_disponible": ["tiempo de escucha"],
+            })
+            return
+
+        # ---- Experience (fase 1): actividad y eventos de escucha ----
+        # Todo va con el usuario de la sesión: nadie puede tocar el de otro.
+        if ruta == "/api/experience/actividad":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            actividad = str(cuerpo.get("actividad") or "")[:20]
+            if actividad not in ACTIVIDADES:
+                self._json({"ok": False, "error": "actividad desconocida"}, 400)
+                return
+            if not _experience_activa(u):
+                # Quien no quiere guardar su actividad musical, no la guarda.
+                self._json({"ok": False,
+                            "error": "registro de Experience desactivado"}, 403)
+                return
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+            cerrada = _cerrar_intervalo(u["id"], ahora)
+            if actividad != "ninguna":
+                _abrir_intervalo(u["id"], actividad, ahora)
+            self._json({"ok": True, "actividad": actividad,
+                        "cerrada": cerrada, "cuando": ahora})
+            return
+
+        if ruta == "/api/experience/fin":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if not _experience_activa(u):
+                self._json({"ok": True, "cerrada": None})
+                return
+            cerrada = _cerrar_intervalo(u["id"],
+                                        time.strftime("%Y-%m-%d %H:%M:%S"))
+            self._json({"ok": True, "cerrada": cerrada})
+            return
+
+        if ruta == "/api/experience/estado":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            abierto = _intervalo_abierto(u["id"]) if _experience_activa(u) else None
+            resumen = _resumen_experience(u["id"])
+            self._json({"ok": True, "registro": _experience_activa(u),
+                        "actividad": abierto["actividad"] if abierto else None,
+                        "desde": abierto["inicio"] if abierto else None,
+                        **resumen})
+            return
+
+        if ruta == "/api/experience/evento":
+            """Un evento del reproductor: inicio, fin, salto o repetición.
+
+            Lleva la actividad que estuviera activa en ese momento: así la
+            fase 2 puede saber qué música se escuchó con cada actividad sin
+            tener que suponer nada."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if not _experience_activa(u):
+                self._json({"ok": True, "guardado": False})
+                return
+            tipo = str(cuerpo.get("tipo") or "")[:20]
+            if tipo not in ("inicio", "fin", "salto", "repeticion"):
+                self._json({"ok": False, "error": "tipo desconocido"}, 400)
+                return
+            abierto = _intervalo_abierto(u["id"])
+            _evento_escucha(u["id"], str(cuerpo.get("cancion") or "")[:40],
+                            abierto["actividad"] if abierto else "",
+                            tipo, cuerpo.get("segundos") or 0)
+            self._json({"ok": True, "guardado": True,
+                        "actividad": abierto["actividad"] if abierto else None})
+            return
+
+        # ---- Captura musical general (fuera de Experience) ----
+        # Registra reproducciones, búsquedas y selecciones con el consentimiento
+        # del usuario. Independiente de si hay una actividad Experience activa.
+        if ruta == "/api/musica/captura":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if not _captura_activa(u):
+                self._json({"ok": True, "guardado": False,
+                            "razon": "captura desactivada"})
+                return
+            tipo = str(cuerpo.get("tipo") or "")[:20]
+            if tipo not in ("inicio", "fin", "salto", "repeticion"):
+                self._json({"ok": False, "error": "tipo desconocido"}, 400)
+                return
+            cancion = str(cuerpo.get("cancion") or "")[:40]
+            segundos = float(cuerpo.get("segundos") or 0)
+            origen = str(cuerpo.get("origen") or "desconocido")[:20]
+            _evento_escucha_general(u["id"], cancion, origen, tipo, segundos)
+            self._json({"ok": True, "guardado": True})
+            return
+
+        if ruta == "/api/musica/busqueda":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if not _captura_activa(u):
+                self._json({"ok": True, "guardado": False,
+                            "razon": "captura desactivada"})
+                return
+            consulta = str(cuerpo.get("consulta") or "")[:200]
+            resultados_ids = cuerpo.get("resultados_ids") or []
+            seleccionada = str(cuerpo.get("seleccionada") or "")[:40]
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+            _db("INSERT INTO musica_busquedas "
+                "(usuario_id, consulta, cuando, resultados_ids, seleccionada_id) "
+                "VALUES (?,?,?,?,?)",
+                (u["id"], consulta, ahora,
+                 json.dumps(resultados_ids), seleccionada))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/musica/perfil":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor.recomendador import PerfilMusical
+                perfil = PerfilMusical(_db).calcular(u["id"])
+                self._json({"ok": True, "perfil": perfil})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta == "/api/musica/recomendar":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            actividad = str(cuerpo.get("actividad") or "ninguna")[:20]
+            limite = int(cuerpo.get("limite") or 20)
+            excluir_conocidas = bool(cuerpo.get("excluir_conocidas", False))
+            try:
+                from motor.recomendador import Recomendador
+                rec = Recomendador(_db)
+                lista = rec.recomendar(u["id"], actividad=actividad,
+                                       limite=limite,
+                                       excluir_conocidas=excluir_conocidas)
+                # Validar disponibilidad antes de devolver
+                lista = rec.validar_disponible(lista)
+                self._json({"ok": True, "recomendaciones": lista,
+                            "actividad": actividad})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
         if ruta == "/api/estadisticas":
             # CRITERIO DE "reproducción contada": una canción cuenta como
             # escuchada cuando se han oído 60 segundos O el 60% de su duración
@@ -1505,12 +2762,25 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                       _db("SELECT version FROM novedades_vistas WHERE usuario_id=?",
                           (u["id"],))]
             todas = cfg.get("novedades", {})
+            # El contenido se da EN EL IDIOMA QUE SE PIDE (el del correo que
+            # se está escribiendo o el de la pantalla). Si ese idioma no está
+            # escrito, se cae al castellano: mejor entenderlo que no ver nada.
+            idioma = (cuerpo.get("idioma")
+                      or parse_qs(urlparse(self.path).query).get("idioma",
+                                                                 ["es"])[0]
+                      or "es")[:2]
+            if idioma not in ("es", "ca"):
+                idioma = "es"
             self._json({"activas": bool(cfg.get("novedades_activas", True)),
                         "segundos": int(cfg.get("novedades_segundos", 10)),
                         "version": VERSION_ACTUAL,
-                        "actual": todas.get(VERSION_ACTUAL, {}),
-                        "historial": [{"version": v, **c} for v, c in
-                                      sorted(todas.items(), reverse=True)[:12]],
+                        "actual": _novedades_de(todas, VERSION_ACTUAL, idioma),
+                        "historial": [{"version": v,
+                                       **_novedades_de(todas, v, idioma)}
+                                      for v, c in
+                                      sorted(todas.items(), reverse=True)[:12]
+                                      if _novedades_de(todas, v, idioma)],
+                        "idioma": idioma,
                         "vistas": vistas})
             return
 
@@ -1595,12 +2865,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             mejor = candidatos[0]
             guardar = cuerpo.get("guardar", True)
             if guardar and mejor.get("confianza", 0) >= fuentes.UMBRAL_CONFIANZA:
-                # misma canción encontrada dos veces = la misma ficha
+                # misma canción encontrada dos veces = la misma ficha, pero
+                # solo se reutiliza si es de la casa o es mía: la ficha
+                # PRIVADA de otro usuario no se puede reciclar aquí, o acabaría
+                # en la biblioteca de los demás sin que nadie la haya puesto.
                 filas = _db("SELECT * FROM canciones WHERE fuente=? AND id_externo=?",
                             (mejor.get("fuente"), str(mejor.get("id_externo") or "")))
-                if filas:
-                    ficha = filas[0]
-                else:
+                ficha = None
+                for f in filas:
+                    if not f["usuario_id"] or f["usuario_id"] == u["id"]:
+                        ficha = f
+                        break
+                if not ficha:
                     cid = "m_" + secrets.token_hex(6)
                     ahora = time.strftime("%Y-%m-%d %H:%M:%S")
                     _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
@@ -1702,9 +2978,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         if ruta == "/api/biblioteca-ficha":
-            # La biblioteca central: fichas compartidas. Los datos personales
-            # (favoritos, historial, listas) NO viajan aquí.
-            filas = _db("SELECT * FROM canciones ORDER BY anadido DESC")
+            # La biblioteca de cada uno: SU música y la de la casa. Los datos
+            # personales (favoritos, historial, listas) NO viajan aquí, y lo
+            # que otro usuario ha guardado tampoco: cada uno ve lo suyo.
+            if u:
+                filas = _db("SELECT * FROM canciones WHERE usuario_id=? OR "
+                            "usuario_id IS NULL ORDER BY anadido DESC", (u["id"],))
+            else:
+                filas = _db("SELECT * FROM canciones WHERE usuario_id IS NULL "
+                            "ORDER BY anadido DESC")
             self._json({"canciones": filas})
             return
 
@@ -1718,6 +3000,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # -------- letra (para el karaoke) --------
         if ruta == "/api/letra":
             cid = (parse_qs(urlparse(self.path).query).get("cancion") or [""])[0]
+            # La letra de una canción privada de otro usuario no se sirve.
+            if not _cancion_visible(u, cid):
+                self._json({"ok": False, "error": "canción no encontrada"}, 404)
+                return
             filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
             if not filas:
                 self._json({"ok": False, "error": "canción no encontrada"}, 404)
@@ -1882,18 +3168,30 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if ruta == "/api/admin/smtp":
             if self._solo_admin(u, ruta):
                 return
+            guardo_clave = False
             if cuerpo.get("host") is not None:
                 actual = smtp_cfg()
                 for k in ("host", "puerto", "usuario", "tls", "from"):
                     if k in cuerpo:
                         actual[k] = cuerpo[k]
                 if cuerpo.get("clave"):
-                    actual["password"] = cuerpo["clave"]
+                    # Las contraseñas de aplicación de Google se muestran con
+                    # espacios («abcd efgh ijkl mnop»). Si se pegan tal cual,
+                    # Gmail responde «530 Authentication Required» y no hay
+                    # manera de adivinar por qué. Se quitan los espacios al
+                    # guardar: sirve la copies como la copies.
+                    actual["password"] = cuerpo["clave"].replace(" ", "")
+                    guardo_clave = True
                 _escribir_json(RUTA_SMTP, actual)
             cfg = smtp_cfg()
+            # «claveGuardada» dice si la contraseña de aplicación se ha
+            # escrito de verdad en el disco: sin eso, la pantalla decía
+            # «Guardado» aunque el envío fallara por contraseña vieja y no
+            # había forma de saber si la nueva había entrado.
             self._json({"ok": True, "host": cfg.get("host", ""),
                         "puerto": cfg.get("puerto", 587),
-                        "usuario": cfg.get("usuario", "")})
+                        "usuario": cfg.get("usuario", ""),
+                        "claveGuardada": guardo_clave})
             return
 
         if ruta == "/api/admin/config":
@@ -2087,42 +3385,193 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         if ruta == "/api/admin/correo-masivo":
             """Envía un correo a un usuario, a varios concretos o a todos.
 
-            Siempre en CCO: nadie ve los correos de los demás. Lo hace el
-            administrador, y los usuarios que no tengan correo simplemente se
-            descuentan (se dice cuántos se han quedado fuera)."""
+            Siempre de uno en uno: cada correo lleva al final el enlace
+            PERSONAL de baja de quien lo recibe, así que no puede ir en una
+            copia común sin repartir un enlace que no es el suyo.
+
+            Antes de tocar el SMTP se descarta a quien se ha dado de baja, y se
+            le aparte al administrador en el resumen: excluido por baja, sin
+            correo, o envío fallido son cosas distintas."""
             if self._solo_admin(u, ruta):
                 return
             d = usuarios()
             por_id = {x["id"]: x for x in d["usuarios"]}
+            # El idioma del administrador que lo manda: los mensajes de error
+            # de este mismo envío salen en ese idioma.
+            idioma_admin = (u.get("pref") or {}).get("idioma") or "es"
+            if idioma_admin not in ("es", "ca"):
+                idioma_admin = "es"
+            tx = _TEXTOS_ENVIO[idioma_admin]
             a_quien = cuerpo.get("a") or "todos"
             if a_quien == "uno":
-                elegidos = [cuerpo.get("usuario") or ""]
+                # La ventana manda el NOMBRE de la persona; por si acaso, el
+                # identificador también vale. Antes solo se buscaba por id y
+                # el envío se quedaba en «ninguno tiene correo» aunque la
+                # persona tuviera correo (el fallo que vio la familia).
+                objetivo = (cuerpo.get("usuario") or "").strip()
+                x = por_id.get(objetivo)
+                if not x:
+                    x = next((p for p in d["usuarios"]
+                              if p["usuario"] == objetivo), None)
+                elegidos = [x["id"]] if x else []
             elif a_quien == "seleccionados":
                 elegidos = cuerpo.get("usuarios") or []
             else:
                 elegidos = list(por_id.keys())
-            # solo los que tienen correo: los demás se cuentan aparte
-            destinos, sin_correo = [], []
+            asunto_tpl = (cuerpo.get("asunto") or "").strip() or "SoundDS"
+            texto_tpl = cuerpo.get("cuerpo") or ""
+            remitente = cuerpo.get("remitente") or "SoundDS"
+            # La plantilla solo decide el ESTILO del correo (color o tranquilo,
+            # con botón o sin él): el texto es siempre el que ha escrito el
+            # administrador, que puede haberlo cambiado.
+            plantilla = str(cuerpo.get("plantilla") or "")[:20]
+            idioma_correo = (cuerpo.get("idioma") or "es")
+            if idioma_correo not in ("es", "ca"):
+                idioma_correo = "es"
+            # --- REGLA DE LA CASA: TODOS los avisos van a TODOS ---
+            # Novedades, errores, reinicios o un mensaje a mano: si hay un
+            # problema del servidor o un reinicio programado, todos tienen
+            # que enterarse, sea cual sea su rol. Lo único que se aparta es
+            # lo de siempre: quien no tiene correo y quien se ha dado de baja.
+            #
+            # Lo técnico sí se filtra POR CONTENIDO en «Novedades»: los
+            # familiares reciben el cuerpo sin las viñetas de correcciones
+            # (arreglos, código interno), que es lo que nunca les interesa.
+            texto_uso = _quitar_novedades_tecnicas(texto_tpl,
+                                                     idioma_correo)[0]
+            # Quién se queda fuera y por qué
+            bajas, sin_correo = [], []
+            con_correo = []
             for uid in elegidos:
                 x = por_id.get(uid)
                 if not x:
                     continue
-                if (x.get("email") or "").strip():
-                    destinos.append(x["email"].strip())
-                else:
+                if not (x.get("email") or "").strip():
                     sin_correo.append(x["usuario"])
-            asunto = (cuerpo.get("asunto") or "").strip() or "SoundDS"
-            texto = cuerpo.get("cuerpo") or ""
-            if not destinos:
+                    continue
+                if _correo_pref(x)["baja"]:
+                    bajas.append(x["usuario"])
+                    continue
+                con_correo.append(x)
+            if not con_correo:
                 self._json({"ok": False,
-                            "error": "ninguno de los elegidos tiene correo"},
-                            400)
+                            "error": tx["sinDestinos"],
+                            "enviados": 0, "excluidos": bajas,
+                            "sinCorreo": sin_correo}, 400)
                 return
-            n, error = enviar_correo_bcc(destinos, asunto, texto,
-                                         cuerpo.get("remitente") or "SoundDS")
-            self._json({"ok": error is None, "enviados": n,
-                        "sinCorreo": sin_correo,
-                        "error": error})
+            enviados, fallos, motivos = 0, [], []
+            base = "https://soundds.duckdns.org"
+            # El estilo del correo depende de la plantilla: las buenas
+            # noticias (novedades) van coloradas y con botón; los avisos
+            # (problemas, mantenimiento) van tranquilos y sin botón que no
+            # lleve a ningún sitio.
+            tema = "vivo" if plantilla == "novedades" else "sereno"
+            etiqueta = (_BOTON_CORREO.get(plantilla) or {}).get(
+                idioma_correo, "")
+            for x in con_correo:
+                nom = x.get("usuario") or ""
+                # El mensaje se compone con el mismo ayudante que usa la
+                # vista previa: lo que se ve es lo que se manda.
+                asunto, texto = _componer_correo(
+                    x, asunto_tpl, texto_tpl, texto_uso, plantilla,
+                    idioma_correo, base)
+                enlace_baja = "%s/correo-baja.html?token=%s&i=%s" % (
+                    base, quote(_token_correo(x["id"])), idioma_correo)
+                n, error = enviar_correo_bcc([x["email"].strip()], asunto,
+                                             texto, remitente, tema=tema,
+                                             etiqueta=etiqueta,
+                                             baja_url=enlace_baja)
+                if error is None:
+                    enviados += 1
+                else:
+                    fallos.append(nom)
+                    motivos.append("%s: %s" % (nom, tx.get(error, error)))
+            self._json({"ok": not fallos, "enviados": enviados,
+                        "excluidos": bajas, "sinCorreo": sin_correo,
+                        "individual": True, "fallos": fallos,
+                        "motivos": motivos,
+                        "error": motivos and "; ".join(motivos[:4]) or None})
+            return
+
+        if ruta == "/api/admin/correo-previa":
+            """Enseña el correo TAL CUAL quedaría, sin enviar nada a nadie.
+
+            Compone el mensaje con el MISMO ayudante que el envío real (mismo
+            nombre puesto, mismo pie con su enlace de baja, mismo estilo de
+            plantilla) y devuelve el HTML que vería la persona en su programa
+            de correo. Así se puede revisar antes de darle a «Enviar»."""
+            if self._solo_admin(u, ruta):
+                return
+            a_quien = cuerpo.get("a") or "todos"
+            # A quién se enseña: si se ha elegido a alguien concreto, a ese;
+            # si es a todos, al propio administrador (su enlace de baja es el
+            # que se ve, que es el que de verdad se usaría para él).
+            destino = u
+            if a_quien == "uno":
+                objetivo = (cuerpo.get("usuario") or "").strip()
+                d = usuarios()
+                x = next((p for p in d["usuarios"]
+                          if p["usuario"] == objetivo
+                          or p["id"] == objetivo), None)
+                if x:
+                    destino = x
+            elif a_quien == "seleccionados":
+                ids = cuerpo.get("usuarios") or []
+                if ids:
+                    d = usuarios()
+                    x = next((p for p in d["usuarios"] if p["id"] == ids[0]),
+                             None)
+                    if x:
+                        destino = x
+            asunto_tpl = (cuerpo.get("asunto") or "").strip() or "SoundDS"
+            texto_tpl = cuerpo.get("cuerpo") or ""
+            plantilla = str(cuerpo.get("plantilla") or "")[:20]
+            idioma_correo = (cuerpo.get("idioma") or "es")
+            if idioma_correo not in ("es", "ca"):
+                idioma_correo = "es"
+            texto_uso = _quitar_novedades_tecnicas(texto_tpl,
+                                                     idioma_correo)[0]
+            asunto, texto = _componer_correo(
+                destino, asunto_tpl, texto_tpl, texto_uso, plantilla,
+                idioma_correo, "https://soundds.duckdns.org")
+            tema = "vivo" if plantilla == "novedades" else "sereno"
+            etiqueta = (_BOTON_CORREO.get(plantilla) or {}).get(
+                idioma_correo, "")
+            html = _html_aviso(texto, tema, etiqueta=etiqueta)
+            self._json({"ok": True, "asunto": asunto, "texto": texto,
+                        "html": html, "para": destino.get("usuario")})
+            return
+
+        if ruta == "/api/admin/correo-bajas":
+            """Quién no quiere recibir correos, para que el administrador sepa
+            a quién se va a excluir y pueda reactivarlo."""
+            if self._solo_admin(u, ruta):
+                return
+            d = usuarios()
+            lista = []
+            for x in d["usuarios"]:
+                c = _correo_pref(x)
+                if not c["baja"]:
+                    continue
+                lista.append({"usuario": x["usuario"],
+                              "email": (x.get("email") or "").strip(),
+                              "cuando": c["cuando"], "origen": c["origen"],
+                              "reactivado": c["reactivado"]})
+            self._json({"ok": True, "bajas": lista})
+            return
+
+        if ruta == "/api/admin/correo-reactivar":
+            """Reactivar los avisos desde Administración."""
+            if self._solo_admin(u, ruta):
+                return
+            objetivo = (cuerpo.get("usuario") or "").strip()
+            d = usuarios()
+            cand = next((x for x in d["usuarios"] if x["usuario"] == objetivo), None)
+            if not cand:
+                self._json({"ok": False, "error": "usuario no encontrado"}, 404)
+                return
+            _poner_correo_baja(cand, False, "admin", u.get("usuario") or "")
+            self._json({"ok": True, "usuario": objetivo})
             return
 
         if ruta == "/api/admin/probar-correo":
@@ -2132,8 +3581,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False,
                             "error": "el administrador no tiene correo"}, 400)
                 return
-            self._json({"ok": enviar_correo(u["email"], "Prueba de SoundDS",
-                                            "Correo de prueba desde SoundDS.\n")})
+            ok, motivo = enviar_correo_detallado(
+                u["email"], "Prueba de SoundDS",
+                "Correo de prueba desde SoundDS.\n")
+            self._json({"ok": ok, "error": motivo or None})
             return
 
         self._json({"ok": False, "error": "ruta desconocida"}, 404)

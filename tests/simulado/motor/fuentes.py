@@ -29,6 +29,10 @@ def buscar(busqueda, limite=20, incluir=None):
 
 def resolver(ficha):
     fuente = (ficha or {}).get("fuente") or ""
+    # Igual que el motor de verdad: una ficha con fichero y sin «fuente» es de
+    # casa. Sin esto, el aleatorio y las listas daban «fuente desconocida».
+    if not fuente and (ficha.get("archivo") or ""):
+        fuente = "local"
     if fuente == "local":
         archivo = (ficha.get("archivo") or "")
         if not archivo:
@@ -84,11 +88,13 @@ def importar_lista(origen, datos):
         return [{"titulo": "Viva La Vida", "artista": "Coldplay",
                  "album": "Album", "duracion": 242.0, "portada": "",
                  "origen": "deezer", "id_externo": "7"}]
+    import re as _re_num
     salida = []
     for l in (datos or "").replace("\r", "").split("\n"):
         l = l.strip()
         if not l or l.startswith("#"):
             continue
+        l = _re_num.sub(r"^\s*\d+\s*[.)\-]\s*", "", l)
         if " - " in l:
             artista, titulo = l.split(" - ", 1)
         else:

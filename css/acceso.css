@@ -8,12 +8,17 @@
   position: fixed; inset: 0; z-index: 100;
   display: flex; align-items: center; justify-content: center;
   overflow-y: auto; -webkit-overflow-scrolling: touch;
-  background: radial-gradient(circle at 50% 0%, #16305a 0%, var(--fondo) 62%);
+  background: radial-gradient(circle at 50% 0%, var(--novedad-de) 0%, var(--fondo) 62%);
   padding: calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
 }
 .acceso[hidden] { display: none; }
 .acceso-caja { width: 100%; max-width: 380px; margin: auto; }
-.acceso-logo { display: block; margin: 0 auto 14px; border-radius: 20px; }
+/* El logo es una onda de colores sobre FONDO NEGRO: con `screen` el negro
+   no se pinta (screen con negro = el fondo de debajo, tal cual) y solo se
+   mezclan los colores de la onda. Así desaparece el recuadro oscuro que se
+   veía detrás del logo en la pantalla de acceso. */
+.acceso-logo { display: block; margin: 0 auto 14px; border-radius: 20px;
+               mix-blend-mode: screen; }
 .acceso-tit { text-align: center; font-size: 25px; font-weight: 800; margin: 0 0 24px; letter-spacing: -.4px; }
 
 .acceso-form { display: flex; flex-direction: column; gap: 7px; }
@@ -35,14 +40,14 @@
   touch-action: manipulation;
 }
 .acceso-error {
-  background: rgba(255,77,106,.12); border: 1px solid rgba(255,77,106,.4);
-  color: #ff8fa3; border-radius: 9px; padding: 9px 12px;
+  background: var(--peligro-claro); border: 1px solid var(--peligro-oscuro);
+  color: var(--peligro-texto); border-radius: 9px; padding: 9px 12px;
   font-size: 13px; margin: 6px 0 0;
 }
 .acceso-error[hidden] { display: none; }
 
 .acceso-form button.primario {
-  margin-top: 14px; background: var(--acento); color: #04241d;
+  margin-top: 14px; background: var(--acento); color: var(--acento-texto);
   border: 0; border-radius: 11px; padding: 13px;
   font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
 }
@@ -65,7 +70,7 @@
   position: sticky; top: 0; z-index: 15;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(10px + env(safe-area-inset-top)) 18px 10px; gap: 8px;
-  background: rgba(11,11,18,.9);
+  background: var(--panel-solido);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--borde);
 }
@@ -86,13 +91,15 @@
 
 /* ============ TOGGLE ICONOS / LISTA ============ */
 .vistas-toggle { display: flex; gap: 6px; margin: 6px 0 14px; }
+/* El selector iconos/lista dentro de la ventana de una lista. */
+.lista-vista-toggle { display: flex; gap: 6px; justify-content: flex-end; margin: 0 0 12px; }
 .toggle {
   background: var(--tarjeta); color: var(--texto-suave); border: 1px solid var(--borde);
   border-radius: 999px; padding: 11px 16px; font-size: 13px; font-weight: 650;
   font-family: inherit; cursor: pointer; min-height: var(--tactil);
   display: inline-flex; align-items: center; touch-action: manipulation;
 }
-.toggle.activo { background: var(--acento); color: #04241d; border-color: var(--acento); }
+.toggle.activo { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
 .toggle:active { border-color: var(--acento); }
 .lista .tarjeta { display: none; }
 .rejilla.lista .tarjeta { display: block; }
@@ -100,7 +107,7 @@
 /* ============ CAPAS MODALES ============ */
 .capa {
   position: fixed; inset: 0; z-index: 90;
-  background: rgba(4,4,10,.72); backdrop-filter: blur(3px);
+  background: rgba(0,0,0,.72); backdrop-filter: blur(3px);
   display: grid; place-items: center;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -140,6 +147,11 @@
 .admin-pan.activo { display: block; }
 
 .admin-form { display: flex; flex-direction: column; gap: 7px; }
+/* Dos campos en la misma fila (las horas del reinicio). En pantalla estrecha
+   se apilan: dos relojes uno al lado del otro son incómodos de rellenar. */
+.admin-form-fila { display: flex; gap: 10px; }
+.admin-form-fila > div { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+@media (max-width: 420px) { .admin-form-fila { flex-direction: column; } }
 .admin-form label { font-size: 12.5px; color: var(--texto-suave); font-weight: 600; }
 .admin-form input, .admin-form select {
   background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
@@ -147,7 +159,7 @@
   min-height: var(--tactil); touch-action: manipulation;
 }
 .admin-form button.primario, .admin-form button.ancho {
-  margin-top: 10px; background: var(--acento); color: #04241d; border: 0;
+  margin-top: 10px; background: var(--acento); color: var(--acento-texto); border: 0;
   border-radius: 10px; padding: 13px 12px; font-size: 15px; font-weight: 700;
   font-family: inherit; cursor: pointer; min-height: var(--tactil);
   touch-action: manipulation;
@@ -163,7 +175,7 @@
   touch-action: manipulation;
 }
 .admin-fila-form button {
-  background: var(--acento); color: #04241d; border: 0; border-radius: 9px;
+  background: var(--acento); color: var(--acento-texto); border: 0; border-radius: 9px;
   padding: 11px 18px; font-weight: 700; font-family: inherit; cursor: pointer;
   min-height: var(--tactil); flex: 1; touch-action: manipulation;
 }
@@ -173,8 +185,8 @@
 .admin-tabla td { padding: 9px 6px; border-bottom: 1px solid var(--borde); }
 .admin-tabla tr:last-child td { border-bottom: 0; }
 .etiqueta { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-.etiqueta.activo { background: rgba(31,214,176,.16); color: var(--acento); }
-.etiqueta.bloqueado { background: rgba(255,77,106,.16); color: #ff8fa3; }
+.etiqueta.activo { background: var(--acento-oscuro); color: var(--acento); }
+.etiqueta.bloqueado { background: var(--peligro-claro); color: var(--peligro-texto); }
 .mini {
   background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto-suave);
   border-radius: 8px; padding: 10px 12px; font-size: 12.5px; font-weight: 650;
@@ -202,7 +214,7 @@
   width: 24px; height: 24px; border-radius: 50%;
   background: var(--texto-suave); transition: transform .18s, background .18s;
 }
-.interruptor input:checked + .interruptor-caja { background: rgba(31,214,176,.22); border-color: var(--acento); }
+.interruptor input:checked + .interruptor-caja { background: var(--acento-oscuro); border-color: var(--acento); }
 .interruptor input:checked + .interruptor-caja::after { transform: translateX(20px); background: var(--acento); }
 .interruptor input:focus-visible + .interruptor-caja { outline: 2px solid var(--acento); outline-offset: 2px; }
 
@@ -255,7 +267,7 @@
   font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
   min-height: var(--tactil); touch-action: manipulation;
 }
-.cerrar:active { background: var(--acento); color: #04241d; border-color: var(--acento); }
+.cerrar:active { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
 .cerrar { font-size: 15px; }
 
 .caja-cab-tit { min-width: 0; }
@@ -331,7 +343,7 @@
 }
 .esc-modos button:active { border-color: var(--acento); color: var(--texto); }
 .esc-modos button.activo {
-  background: var(--acento); color: #04241d; border-color: var(--acento);
+  background: var(--acento); color: var(--acento-texto); border-color: var(--acento);
 }
 
 .esc-cuerpo { flex: 1; min-height: 0; display: grid; }
@@ -345,8 +357,13 @@
 }
 .esc-panel[data-modo="karaoke"].activo { display: block; }
 
+/* La carátula se ve ENTERA y con su proporción de verdad: las portadas de
+   internet son 16:9 o 4:3, y recortarlas a cuadrado (aspect-ratio: 1 +
+   object-fit: cover) corta cabezas y laterales. Aquí manda el alto de la
+   imagen, con un tope para que quepa en la pantalla. */
 #esc-caratula {
-  width: min(74vw, 320px); aspect-ratio: 1; border-radius: 24px;
+  width: min(74vw, 320px); height: auto; max-height: 42dvh;
+  object-fit: contain; border-radius: 24px;
   box-shadow: 0 18px 50px rgba(0,0,0,.5);
   cursor: pointer;
 }
@@ -403,28 +420,40 @@
 
 /* Solo donde hay ratón: los efectos de puntero no tienen sentido en móvil. */
 @media (hover: hover) {
-  .tarjeta:hover { background: #22223a; }
+  .tarjeta:hover { background: var(--tarjeta-hover); }
   .fila:hover { background: var(--fondo-alto); }
   .icono:hover { background: var(--tarjeta); opacity: 1; }
   .toggle:hover { border-color: var(--acento); color: var(--texto); }
 }
 /* ---- descarga offline en la vista de escucha ---- */
 .esc-descarga { margin: 0 auto 2px; min-height: 36px; font-weight: 700; }
-.esc-descarga.hecha { color: var(--acento); border-color: rgba(31,214,176,.5); }
+.esc-descarga.hecha { color: var(--acento); border-color: var(--acento-oscuro); }
 .esc-controles-principales { margin-top: 2px; }
 .cuenta {
   display: inline-block; margin-left: 5px; padding: 1px 7px;
-  background: rgba(31,214,176,.18); color: var(--acento);
+  background: var(--acento-oscuro); color: var(--acento);
   border-radius: 999px; font-size: 11px; font-weight: 750;
 }
 .cuenta:empty { display: none; }
 .lista-descargas { display: flex; flex-direction: column; gap: 8px; }
 .descarga-fila { border: 1px solid var(--borde); border-radius: 12px; padding: 8px; }
+/* Marca de «ya está en el aparato»: cada fila lo dice, en el color de acento,
+   para que no haya que abrir la canción para saberlo. */
+.chip-baixada {
+  flex: none; font-size: 11px; font-weight: 750; letter-spacing: .2px;
+  color: var(--acento); border: 1px solid var(--acento-oscuro);
+  border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+}
 
 /* ---- acciones por usuario en el panel de administración ---- */
 .admin-acciones { white-space: nowrap; }
 .admin-acciones .mini { margin: 2px 3px 2px 0; min-height: 36px; padding: 8px 10px; }
-.admin-acciones .mini.peligro { color: var(--peligro); border-color: rgba(255,77,106,.4); }
+/* El botón de guardar de cada lista compartida. «pendiente» = hay cambios sin
+   guardar: se nota para que no se quede ninguno olvidado. */
+.config-lista-pie { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.config-lista-pie .mini[disabled] { opacity: .45; }
+.config-lista-pie .mini.pendiente { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+.admin-acciones .mini.peligro { color: var(--peligro); border-color: var(--peligro-oscuro); }
 
 /* ---- editor de letra ---- */
 #letra-texto {

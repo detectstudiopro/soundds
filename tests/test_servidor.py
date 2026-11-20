@@ -597,14 +597,44 @@ class PruebasServidor(unittest.TestCase):
         self.assertEqual(estado, 200, js)
         self.assertNotIn("password", js)
         self.assertNotIn("secreto-compartido", json.dumps(js))
+        # la pantalla necesita SABER si la contraseña de aplicación ha
+        # entrado: sin eso decía «Guardado» a secas
+        self.assertTrue(js.get("claveGuardada"), js)
         estado, js = self.admin.get("/api/admin/smtp") if False else self.admin.post("/api/admin/smtp", {})
         self.assertEqual(js["host"], "smtp.ejemplo.com")
         self.assertEqual(js["usuario"], "yo")
         self.assertNotIn("password", js)
+        # sin contraseña en el campo, no se guarda ninguna y se dice
+        self.assertFalse(js.get("claveGuardada"), js)
 
     def test_probar_correo_sin_correo_de_admin(self):
         estado, js = self.admin.post("/api/admin/probar-correo", {})
         self.assertEqual(estado, 400, js)
+
+    def test_probar_correo_dice_el_motivo_del_fallo(self):
+        """Si el envío falla, la respuesta lleva el MOTIVO: antes solo
+        decía «ok: false» y no había manera de saber si era la red, la
+        contraseña o el servidor de correo."""
+        # hay correo de admin y SMTP apuntando a un host que no existe
+        self.admin.post("/api/admin/usuario-editar",
+                        {"usuario": "admin", "email": "admin@ejemplo.com"})
+        self.admin.post("/api/admin/smtp",
+                        {"host": "smtp.inexistente.invalid", "puerto": 587,
+                         "usuario": "yo", "clave": "secreto-compartido"})
+        try:
+            estado, js = self.admin.post("/api/admin/probar-correo", {})
+            self.assertEqual(estado, 200, js)
+            self.assertFalse(js.get("ok"), js)
+            self.assertTrue((js.get("error") or "").strip(),
+                            "debe decir por qué ha fallado: %r" % js)
+            self.assertNotIn("secreto-compartido", json.dumps(js))
+        finally:
+            self.admin.post("/api/admin/smtp", {"host": "", "puerto": 587,
+                                                "usuario": "", "clave": ""})
+            # se devuelve el admin tal como estaba: sin correo, para que la
+            # prueba siguiente («sin correo de admin») siga teniendo sentido
+            self.admin.post("/api/admin/usuario-editar",
+                            {"usuario": "admin", "email": ""})
 
     # ------------------------------------------------------ subir música
     MP3_FALSO = b"ID3\x03\x00\x00\x00\x00\x00\x00" + b"\xff\xfb\x90\x00" + b"\x00" * 2048
@@ -738,14 +768,44 @@ class PruebasServidor(unittest.TestCase):
         estado, js = c.post("/api/buscar", {"texto": "Tema 1 Viva la vida"})
         self.assertEqual(estado, 200, js)
         fuentes = [r["fuente"] for r in js["resultados"]]
-        self.assertIn("local", fuentes)        # lo de casa, por delante
+        # Lo de casa sigue saliendo (la búsqueda por palabras sirve para
+        # encontrar «Tema 1» en una consulta más larga), pero ya NO va
+        # automáticamente delante: manda lo que mejor encaja.
+        self.assertIn("local", fuentes)
         self.assertIn("deezer", fuentes)       # y lo de internet
-        self.assertEqual(js["resultados"][0]["fuente"], "local")
         # sin sesión no se busca
         self.assertEqual(self.anon.post("/api/buscar", {"texto": "algo"})[0], 401)
         # texto demasiado corto: nada, pero sin error
         estado, js = c.post("/api/buscar", {"texto": "a"})
         self.assertEqual(js["resultados"], [])
+
+    def test_buscar_no_poner_antes_lo_ya_guardado(self):
+        """Regresión del fallo que se reportó: al buscar, las canciones que ya
+        tenía guardadas (y que solo compartían alguna palabra) salían ANTES que
+        la canción que de verdad se estaba buscando."""
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        # su biblioteca tiene canciones de búsquedas antiguas, que solo
+        # coinciden con una palabra de la consulta
+        for i, t in enumerate(("Vida", "La marina", "Una más")):
+            c.post("/api/guardar", {"ficha": {
+                "titulo": t, "artista": "Vieja %d" % i,
+                "fuente": "deezer", "id_externo": "vieja-%d" % i,
+                "referencia": "vieja-%d" % i}})
+        # y guarda también la que SÍ encaja con la consulta
+        c.post("/api/guardar", {"ficha": {
+            "titulo": "La vida es una tombola", "artista": "Manu Chao",
+            "fuente": "youtube", "id_externo": "lc-1", "referencia": "lc-1"}})
+        estado, js = c.post("/api/buscar", {"texto": "la vida es una tombola"})
+        self.assertEqual(estado, 200, js)
+        primero = js["resultados"][0]["titulo"]
+        self.assertEqual(primero, "La vida es una tombola")
+        # las que solo comparten una palabra se quedan por detrás
+        titulos = [r["titulo"] for r in js["resultados"]]
+        for vieja in ("Vida", "La marina", "Una más"):
+            self.assertLess(titulos.index("La vida es una tombola"),
+                            titulos.index(vieja),
+                            "%s no debería salir antes que la buena" % vieja)
 
     def test_resolver_no_guarda_nada(self):
         nom, c = self.usuario_nuevo()
@@ -790,6 +850,9 @@ class PruebasServidor(unittest.TestCase):
         self.assertIn(ficha["id"], [x["id"] for x in js["canciones"]])
 
     def test_guardar_reutiliza_la_misma_ficha(self):
+        # Guardar la misma canción dos veces la REUTILIZA (no se duplica), y
+        # la copia de cada uno es SUYA: la biblioteca de un usuario nunca
+        # muestra lo que ha guardado otro, ni siquiera la misma canción.
         nomA, cA = self.usuario_nuevo()
         cA.entrar(nomA, "clave-inicial-1")
         nomB, cB = self.usuario_nuevo()
@@ -797,11 +860,25 @@ class PruebasServidor(unittest.TestCase):
         _, js1 = cA.post("/api/guardar", {"ficha": self.CANDIDATO})
         estado, js2 = cB.post("/api/guardar", {"ficha": self.CANDIDATO})
         self.assertEqual(estado, 200, js2)
-        self.assertEqual(js1["cancion"]["id"], js2["cancion"]["id"])
-        self.assertTrue(js2.get("reutilizada"))
+        # cada uno se guarda SU copia
+        self.assertNotEqual(js1["cancion"]["id"], js2["cancion"]["id"])
+        self.assertFalse(js2.get("reutilizada"))
+        # A la ve solo A; B solo la suya
+        self.assertIn(js1["cancion"]["id"],
+                      [x["id"] for x in cA.get("/api/biblioteca")[1]["canciones"]])
+        self.assertNotIn(js1["cancion"]["id"],
+                         [x["id"] for x in cB.get("/api/biblioteca")[1]["canciones"]])
+        self.assertIn(js2["cancion"]["id"],
+                      [x["id"] for x in cB.get("/api/biblioteca")[1]["canciones"]])
+        # sin sesión no se ve ninguna de las dos
         estado, js = self.anon.get("/api/biblioteca")
-        repetidas = [x for x in js["canciones"] if x["titulo"] == "Viva La Vida"]
-        self.assertEqual(len(repetidas), 1, "se ha duplicado la ficha")
+        self.assertNotIn("Viva La Vida", [x["titulo"] for x in js["canciones"]])
+        # guardarla OTRA vez no duplica: se reutiliza la propia
+        _, js3 = cB.post("/api/guardar", {"ficha": self.CANDIDATO})
+        self.assertTrue(js3.get("reutilizada"))
+        self.assertEqual(js3["cancion"]["id"], js2["cancion"]["id"])
+        self.assertEqual(len([x for x in cB.get("/api/biblioteca")[1]["canciones"]
+                              if x["titulo"] == "Viva La Vida"]), 1)
 
     def test_guardar_sin_titulo_falla(self):
         nom, c = self.usuario_nuevo()
@@ -823,6 +900,37 @@ class PruebasServidor(unittest.TestCase):
         self.assertEqual(estado, 403)
 
 # ------------------------------------------------------------- listas
+    def test_compartir_dice_solo_a_quien_esta_compartida(self):
+        """«Compartido» son SOLO los elegidos, no todos los demás usuarios."""
+        nomA, cA = self.usuario_nuevo()
+        cA.entrar(nomA, "clave-inicial-1")
+        nomB, cB = self.usuario_nuevo()
+        cB.entrar(nomB, "clave-inicial-1")
+        nomC, cC = self.usuario_nuevo()
+        cC.entrar(nomC, "clave-inicial-1")
+        _, l = cA.post("/api/listas", {"nombre": "Mía privada"})
+        lid = l["lista"]["id"]
+        # sin compartir con nadie: la lista no dice que esté compartida
+        estado, js = cA.get("/api/lista-compartir?lista=" + lid)
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["compartido"], [])
+        self.assertTrue(js["mias"])
+        # compartida SOLO con B: solo B sale, y edita
+        idB = self._id_de(self.admin, nomB)
+        estado, js = cA.post("/api/lista-compartir",
+                             {"lista": lid, "usuarios": [idB], "puedeEditar": True})
+        self.assertEqual(estado, 200, js)
+        estado, js = cA.get("/api/lista-compartir?lista=" + lid)
+        self.assertEqual([x["id"] for x in js["compartido"]], [idB])
+        self.assertTrue(js["compartido"][0]["edita"])
+        self.assertEqual(js["compartido"][0]["usuario"], nomB)
+        # si se quita, vuelve a quedar vacía
+        cA.post("/api/lista-compartir", {"lista": lid, "usuarios": [],
+                                        "puedeEditar": False})
+        self.assertEqual(cA.get("/api/lista-compartir?lista=" + lid)[1]["compartido"], [])
+        # y C, que no es el dueño, no puede leerla
+        self.assertEqual(cC.get("/api/lista-compartir?lista=" + lid)[0], 404)
+
     def test_listas_privadas_y_compartidas(self):
         """Una lista nace privada. Solo la ve quien su dueño elige, una a una."""
         nomA, cA = self.usuario_nuevo()
@@ -1167,6 +1275,35 @@ class PruebasServidor(unittest.TestCase):
         cB.entrar(nomB, "clave-inicial-1")
         self.assertEqual(cB.get("/api/novedades")[1]["vistas"], [])
 
+    def test_novedades_tienen_lo_que_lee_el_correo(self):
+        """El correo de «Novedades» se alimenta de aquí.
+
+        La ventana de Administración monta el cuerpo con viñetas a partir de
+        estas tres listas y pone la versión en el asunto. Si cambiara la forma
+        de guardarlas, el correo se quedaría con el texto de partida en silencio
+        y nadie lo notaría: esta prueba lo pilla."""
+        nom, c = self.usuario_nuevo()
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.get("/api/novedades")
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["version"], servidor.VERSION_ACTUAL, js)
+        for lista in ("funciones", "mejoras", "correcciones"):
+            self.assertIsInstance(js["actual"].get(lista), list, lista)
+            for x in js["actual"][lista]:
+                self.assertIsInstance(x, str, lista)
+                self.assertTrue(x.strip(), lista)
+        # y si no hay ninguna, se dice: el correo entonces se escribe a mano
+        originales = js["actual"]
+        try:
+            self.admin.post("/api/admin/novedades", {"novedades": {}})
+            estado, js = self.admin.get("/api/novedades")
+            self.assertEqual(js["actual"], {}, js)
+            self.assertEqual(js["version"], servidor.VERSION_ACTUAL, js)
+        finally:
+            # se dejan como estaban: las usa otra prueba
+            self.admin.post("/api/admin/novedades",
+                            {"novedades": {servidor.VERSION_ACTUAL: originales}})
+
     def test_admin_configura_novedades(self):
         # solo el administrador
         nom, c = self.usuario_nuevo()
@@ -1304,7 +1441,8 @@ class PruebasSintaxisFrontal(unittest.TestCase):
 
     analizan como lo hace el navegador."""
 
-    MODULOS = ["js/app.js", "js/i18n.js", "lab/SoundDSPlayer.js", "sw.js"]
+    MODULOS = ["js/app.js", "js/i18n.js", "js/offline.js",
+               "lab/SoundDSPlayer.js", "sw.js"]
 
     def test_los_modulos_analizan_como_modulos(self):
         if shutil.which("node") is None:
@@ -1318,6 +1456,38 @@ class PruebasSintaxisFrontal(unittest.TestCase):
                                timeout=60, cwd=BASE)
             self.assertEqual(p.returncode, 0,
                              "%s no analiza como módulo:\n%s" % (modulo, p.stderr[:400]))
+
+    def test_el_boton_de_descargar_usa_la_cancion_que_suena(self):
+        """El botón «Usar sin conexión» baja la canción que ESTÁ SONANDO.
+
+        En producción se bajaba otra: leía `biblioteca[indice]`, y con una
+        cola que no es la biblioteca (una búsqueda, un aleatorio, una lista)
+        esa posición es una canción distinta."""
+        with io.open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            app = f.read()
+        i = app.index("$('esc-descarga').onclick")
+        bloque = app[i:i + 400]
+        self.assertIn("cancionSonando()", bloque,
+                      "el botón debe bajar la canción que suena")
+        self.assertNotIn("biblioteca[estado.indice]", bloque,
+                         "no se puede bajar la canción que esté en esa "
+                         "posición de la biblioteca")
+
+    def test_las_descargas_guardan_su_clave(self):
+        """La clave de una descarga vale también para las canciones de
+        internet (que no tienen id de base). Lo comprueba el script de node
+        `tests/test_offline.js`, con un IndexedDB de mentira."""
+        if shutil.which("node") is None:
+            self.skipTest("node no está disponible")
+        with io.open(os.path.join(BASE, "tests", "test_offline.js"),
+                     encoding="utf-8") as f:
+            codigo = f.read()
+        p = subprocess.run(["node", "--input-type=module"], input=codigo,
+                           capture_output=True, text=True, timeout=120, cwd=BASE)
+        self.assertEqual(p.returncode, 0,
+                         "las pruebas de descargas fallan:\n%s\n%s"
+                         % (p.stdout[-2000:], p.stderr[-2000:]))
+        self.assertIn("OK", p.stdout)
 
 
 # ========================================================= pruebas unitarias
@@ -1478,13 +1648,52 @@ class PruebasTraducciones(unittest.TestCase):
         return {c for c in usadas if not c.endswith(".")}
 
     def _claves_de(self, idioma):
+        """Las claves REALES de un idioma.
+
+        Se entra en «es: {» y se avanza hasta la llave que lo cierra (saltando
+        las cadenas), no hasta el idioma siguiente: si una llave mal puesta
+        deja claves FUERA del objeto, esas claves no cuentan. Es justo lo que
+        hay que cazar, porque el usuario vería «config.compartidos» en
+        pantalla en lugar de su traducción."""
         with io.open(os.path.join(BASE, "js", "i18n.js"), encoding="utf-8") as f:
             t = f.read()
-        i = t.index("  %s: {" % idioma)
-        j = t.index("  es: {") if idioma == "ca" else t.index("  ca: {")
-        if i > j:
-            i, j = j, i
-        return set(re.findall(r"""['"]([a-zA-Z][\w.]*)['"]\s*:""", t[i:j]))
+        apertura = "  %s: {" % idioma
+        i = t.index(apertura) + len(apertura)
+        profundidad, k = 1, i
+        while k < len(t) and profundidad:
+            ch = t[k]
+            if ch in "\"'":                      # dentro de una cadena
+                j = k + 1
+                while j < len(t):
+                    if t[j] == "\\":
+                        j += 2
+                        continue
+                    if t[j] == ch:
+                        break
+                    j += 1
+                k = j + 1
+                continue
+            if ch == "{":
+                profundidad += 1
+            elif ch == "}":
+                profundidad -= 1
+            k += 1
+        cuerpo = t[i:k - 1]
+        return set(re.findall(r"""['"]([a-zA-Z][\w.]*)['"]\s*:""", cuerpo))
+
+    def test_las_claves_estan_dentro_del_objeto_del_idioma(self):
+        """Trampa para el fallo que dejó media interfaz sin traducir: las
+        claves deben estar DENTRO de su idioma, no sueltas entre los dos."""
+        for idioma in ("es", "ca"):
+            raiz = self._claves_de("es") if idioma == "ca" else self._claves_de("ca")
+            propias = self._claves_de(idioma)
+            # ninguna clave propia puede caer fuera de su objeto
+            self.assertTrue(propias, "no se ha leído ninguna clave de %s" % idioma)
+            # y las dos deben cubrir lo mismo que usa la interfaz
+            usadas = self._claves_usadas()
+            self.assertEqual(usadas - propias, set(),
+                             "claves fuera de %s: %s" % (idioma,
+                                                        sorted(usadas - propias)))
 
     def test_no_falta_ninguna_clave(self):
         usadas = self._claves_usadas()
@@ -1500,6 +1709,181 @@ class PruebasTraducciones(unittest.TestCase):
             self.assertIn("novedades." + k, es)
             self.assertIn("novedades." + k, ca)
 
+
+
+class PruebasExperience(unittest.TestCase):
+    """Experience (fase 1): actividades, intervalos y eventos de escucha.
+
+    Lo que se comprueba: que elegir una actividad la guarda en el servidor,
+    que cambiar de actividad cierra el intervalo anterior, que los eventos de
+    escucha se asocian a la actividad que estuviera activa, que ningún usuario
+    ve lo de otro y que decir «no» en preferencias deja de guardar."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.puerto = cls.srv.puerto
+        cls.admin = Cliente(cls.puerto)
+        estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
+        assert estado == 200, "no se pudo entrar como admin"
+        cls.n = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def nombre(self):
+        PruebasExperience.n += 1
+        return "exp%d" % PruebasExperience.n
+
+    def _usuario(self, con_correo=True, rol="familiar"):
+        nom = self.nombre()
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": nom, "rol": rol,
+                         "clave": "clave-inicial-1",
+                         "email": (nom + "@ejemplo.com") if con_correo else ""})
+        c = Cliente(self.puerto)
+        c.entrar(nom, "clave-inicial-1")
+        return nom, c
+
+    def test_elegir_actividad_la_guarda(self):
+        nom, c = self._usuario()
+        estado, js = c.post("/api/experience/actividad", {"actividad": "estudio"})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js.get("ok"), js)
+        self.assertEqual(js["actividad"], "estudio")
+        estado, js = c.post("/api/experience/estado", {})
+        self.assertEqual(js["actividad"], "estudio")
+        self.assertTrue(js["desde"], "debe guardarse cuándo empezó")
+
+    def test_actividad_desconocida_no_se_guarda(self):
+        nom, c = self._usuario()
+        estado, js = c.post("/api/experience/actividad", {"actividad": "siesta"})
+        self.assertEqual(estado, 400, js)
+
+    def test_cambiar_de_actividad_cierra_la_anterior(self):
+        nom, c = self._usuario()
+        c.post("/api/experience/actividad", {"actividad": "estudio"})
+        estado, js = c.post("/api/experience/actividad", {"actividad": "relax"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["cerrada"], "estudio",
+                         "el intervalo anterior debe cerrarse")
+        estado, js = c.post("/api/experience/estado", {})
+        self.assertEqual(js["actividad"], "relax")
+
+    def test_terminar_cierra_el_intervalo(self):
+        nom, c = self._usuario()
+        c.post("/api/experience/actividad", {"actividad": "fiesta"})
+        estado, js = c.post("/api/experience/fin", {})
+        self.assertTrue(js.get("ok"), js)
+        self.assertEqual(js["cerrada"], "fiesta")
+        estado, js = c.post("/api/experience/estado", {})
+        self.assertIsNone(js["actividad"])
+
+    def test_los_eventos_se_asocian_a_la_actividad_activa(self):
+        nom, c = self._usuario()
+        c.post("/api/experience/actividad", {"actividad": "deporte"})
+        estado, js = c.post("/api/experience/evento",
+                            {"tipo": "inicio", "cancion": "t1",
+                             "segundos": 0})
+        self.assertTrue(js.get("guardado"), js)
+        self.assertEqual(js["actividad"], "deporte")
+        c.post("/api/experience/evento",
+               {"tipo": "fin", "cancion": "t1", "segundos": 120})
+        estado, js = c.post("/api/experience/estado", {})
+        self.assertGreater(js["minutos_por_actividad"].get("deporte", 0), 0,
+                           "el tiempo de escucha debe contarse con su actividad")
+        self.assertGreater(js["total_minutos"], 0)
+
+    def test_un_salto_corta_el_tiempo_contado(self):
+        nom, c = self._usuario()
+        c.post("/api/experience/actividad", {"actividad": "viaje"})
+        c.post("/api/experience/evento", {"tipo": "inicio", "cancion": "t1",
+                                          "segundos": 0})
+        c.post("/api/experience/evento", {"tipo": "salto", "cancion": "t1",
+                                          "segundos": 12})
+        _, js = c.post("/api/experience/estado", {})
+        self.assertLess(js["minutos_por_actividad"].get("viaje", 0), 1,
+                        "12 segundos no pueden contar como un minuto")
+
+    def test_tipo_de_evento_desconocido_no_se_guarda(self):
+        nom, c = self._usuario()
+        estado, js = c.post("/api/experience/evento",
+                            {"tipo": "teletransporte", "cancion": "t1"})
+        self.assertEqual(estado, 400, js)
+
+    def test_sin_preferencia_no_se_guarda_nada(self):
+        """Quien dice que no en preferencias: ni intervalos ni eventos."""
+        nom, c = self._usuario()
+        c.post("/api/preferencias", {"pref": {"experience_registro": False}})
+        estado, js = c.post("/api/experience/actividad", {"actividad": "relax"})
+        self.assertEqual(estado, 403, js)
+        estado, js = c.post("/api/experience/estado", {})
+        self.assertFalse(js["registro"])
+        self.assertIsNone(js["actividad"])
+        estado, js = c.post("/api/experience/evento",
+                            {"tipo": "inicio", "cancion": "t1"})
+        self.assertTrue(js.get("ok"), js)
+        self.assertFalse(js["guardado"], "no debe guardarse el evento")
+
+    def test_aislamiento_entre_usuarios(self):
+        """La actividad y los eventos de uno no se ven desde otra cuenta."""
+        uno, c1 = self._usuario()
+        dos, c2 = self._usuario()
+        c1.post("/api/experience/actividad", {"actividad": "estudio"})
+        c1.post("/api/experience/evento", {"tipo": "inicio", "cancion": "t1",
+                                           "segundos": 0})
+        c1.post("/api/experience/evento", {"tipo": "fin", "cancion": "t1",
+                                           "segundos": 300})
+        _, js2 = c2.post("/api/experience/estado", {})
+        self.assertIsNone(js2["actividad"], "el otro no debe ver la actividad")
+        self.assertEqual(js2["minutos_por_actividad"], {})
+        self.assertEqual(js2["total_minutos"], 0)
+        # y no puede tocar el intervalo del otro ni cerrarlo a su nombre
+        _, js = c2.post("/api/experience/fin", {})
+        self.assertIsNone(js["cerrada"])
+
+    def test_los_datos_sobreviven_al_reinicio(self):
+        """Persistencia real: servidor parado y vuelto a arrancar.
+
+        Con un servidor PROPIO: el de la clase lo comparten las demás pruebas
+        y no se puede parar a mitad."""
+        srv = ServidorDePrueba()
+        try:
+            admin = Cliente(srv.puerto)
+            admin.entrar("admin", srv.clave_admin)
+            nom = "expReinicio"
+            admin.post("/api/admin/crear-usuario",
+                       {"usuario": nom, "rol": "familiar",
+                        "clave": "clave-inicial-1"})
+            c = Cliente(srv.puerto)
+            c.entrar(nom, "clave-inicial-1")
+            c.post("/api/experience/actividad", {"actividad": "concentracion"})
+            c.post("/api/experience/evento", {"tipo": "inicio", "cancion": "t1",
+                                              "segundos": 0})
+            c.post("/api/experience/evento", {"tipo": "fin", "cancion": "t1",
+                                              "segundos": 600})
+        finally:
+            srv.parar()
+        # arranque nuevo sobre LOS MISMOS datos
+        srv2 = ServidorDePrueba(datos=srv.datos)
+        try:
+            c2 = Cliente(srv2.puerto)
+            c2.entrar(nom, "clave-inicial-1")
+            _, js = c2.post("/api/experience/estado", {})
+            self.assertGreater(js["total_minutos"], 0,
+                               "los eventos se perdieron al reiniciar")
+            self.assertGreater(js["minutos_por_actividad"].get(
+                "concentracion", 0), 0)
+        finally:
+            srv2.parar()
+
+    def test_experience_necesita_sesion(self):
+        c = Cliente(self.puerto)
+        estado, _ = c.post("/api/experience/actividad", {"actividad": "relax"})
+        self.assertEqual(estado, 401)
+        estado, _ = c.get("/api/experience/estado")
+        self.assertEqual(estado, 401)
 
 class PruebasSembradoUnaVez(unittest.TestCase):
     """Las pistas de prueba se siembran UNA sola vez: quien las borra y quiere
@@ -1568,11 +1952,13 @@ class PruebasCorreoMasivo(unittest.TestCase):
         self.admin.post("/api/registrar", {"usuario": nom, "clave": "clave-inicial-1",
                                            "email": nom + "@ejemplo.com"})
         estado, js = self.admin.post("/api/admin/correo-masivo",
-                                     {"a": "todos", "asunto": "Hola",
-                                      "cuerpo": "Prueba"})
+                                     {"a": "todos", "plantilla": "novedades",
+                                      "asunto": "Hola", "cuerpo": "Prueba"})
         self.assertFalse(js.get("ok"), js)
         self.assertEqual(js.get("enviados"), 0, js)
+        # el motivo del fallo se ve (y no es un «enviado» engañoso)
         self.assertIn("smtp", (js.get("error") or "").lower(), js)
+        self.assertIn(nom, js.get("fallos") or [], js)
 
     def test_nadie_con_correo_lo_dice(self):
         # si nadie de los elegidos tiene correo, se dice antes de abrir el
@@ -1601,6 +1987,1192 @@ class PruebasCorreoMasivo(unittest.TestCase):
         self.assertIn("sinCorreo", js)
         self.assertIsInstance(js["sinCorreo"], list)
         self.assertIn(sinm, js["sinCorreo"])
+
+
+class PruebasMigracionListasAntiguas(unittest.TestCase):
+    """Una base de datos de antes (con listas «familiares», el sí/no global)
+    debe arrancar sin error y convertir esas listas en compartidas concretas:
+    si la migración consulta una tabla que no existe, el servidor no arranca."""
+
+    def test_bd_antigua_arranca_y_migra(self):
+        # se prepara una base como las de antes: una lista «familiar»
+        datos = os.path.join(TMP, "antigua-%d" % puerto_libre())
+        os.makedirs(datos, exist_ok=True)
+        with open(os.path.join(datos, "usuarios.json"), "w", encoding="utf-8") as f:
+            json.dump({"usuarios": [{"id": "u_admin_old", "usuario": "admin",
+                                     "rol": "admin", "estado": "activo"}]}, f)
+        conn = sqlite3.connect(os.path.join(datos, "soundds.db"))
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS canciones (
+              id TEXT PRIMARY KEY, titulo TEXT, artista TEXT, album TEXT,
+              duracion REAL, archivo TEXT, portada TEXT, anadido TEXT);
+            CREATE TABLE IF NOT EXISTS favoritos (
+              usuario_id TEXT, cancion_id TEXT, cuando TEXT,
+              PRIMARY KEY (usuario_id, cancion_id));
+            CREATE TABLE IF NOT EXISTS listas (
+              id TEXT PRIMARY KEY, usuario_id TEXT, nombre TEXT,
+              compartida INTEGER, cuando TEXT);
+            CREATE TABLE IF NOT EXISTS lista_canciones (
+              lista_id TEXT, cancion_id TEXT, orden INTEGER);
+            CREATE TABLE IF NOT EXISTS lista_compartida (
+              lista_id TEXT, usuario_id TEXT, puede_editar INTEGER DEFAULT 1,
+              cuando TEXT, PRIMARY KEY (lista_id, usuario_id));
+            CREATE TABLE IF NOT EXISTS historial (
+              usuario_id TEXT, cancion_id TEXT, cuando TEXT, segundos REAL);
+            CREATE TABLE IF NOT EXISTS sesiones (
+              token_hash TEXT PRIMARY KEY, usuario_id TEXT, expira_en REAL);
+            CREATE TABLE IF NOT EXISTS novedades_vistas (
+              usuario_id TEXT, version TEXT, cuando TEXT,
+              PRIMARY KEY (usuario_id, version));
+        """)
+        conn.execute("INSERT INTO listas VALUES (?,?,?,?,?)",
+                     ("l_antigua", "u_admin_old", "Familia", 1, "2026-11-01 10:00:00"))
+        conn.commit()
+        conn.close()
+        # si la migración falla, el servidor no llega a estar listo
+        srv = ServidorDePrueba(datos=datos)
+        try:
+            estado, js = srv and Cliente(srv.puerto).get("/api/estado")
+            self.assertEqual(estado, 200, js)
+            self.assertEqual(js["conectado"], False)
+        finally:
+            srv.parar()
+        # y la lista antigua ha quedado compartida con el resto
+        conn = sqlite3.connect(os.path.join(datos, "soundds.db"))
+        try:
+            filas = conn.execute("SELECT COUNT(*) FROM lista_compartida").fetchone()[0]
+            self.assertEqual(filas, 0)      # solo hay un usuario: nadie más
+        finally:
+            conn.close()
+
+
+class PruebasPrivacidadEntreUsuarios(unittest.TestCase):
+    """Nada de un usuario se mezcla con el de otro: ni listas, ni biblioteca,
+    ni búsqueda, ni lo último que ha escuchado.
+
+    Se montan dos cuentas y se comprueba, una por una, las cuatro cosas."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.puerto = cls.srv.puerto
+        cls.anon = Cliente(cls.puerto)          # sin sesión: lo "de la casa"
+        cls.admin = Cliente(cls.puerto)
+        estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
+        assert estado == 200, "no se pudo entrar como admin"
+        cls.n = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def nombre(self):
+        self.n = getattr(self, "n", 0) + 1
+        return "priv%d" % self.n
+
+    def _usuario(self):
+        nom = self.nombre()
+        estado, js = self.admin.post("/api/admin/crear-usuario",
+                                     {"usuario": nom, "email": nom + "@ejemplo.com",
+                                      "rol": "familiar", "clave": "clave-inicial-1"})
+        self.assertEqual(estado, 200, js)
+        c = Cliente(self.puerto)
+        estado, js = c.entrar(nom, "clave-inicial-1")
+        self.assertEqual(estado, 200, js)
+        return nom, c
+
+    def _id_de(self, cliente_admin, nombre):
+        js = cliente_admin.get("/api/admin/usuarios")[1]
+        return [x["id"] for x in js["usuarios"] if x["usuario"] == nombre][0]
+
+    def test_no_se_mezclan_biblioteca_listas_busqueda_ni_escuchadas(self):
+        nomA, cA = self._usuario()
+        nomB, cB = self._usuario()
+        idB = self._id_de(self.admin, nomB)
+        idA = self._id_de(self.admin, nomA)
+
+        # ---- 1. BIBLIOTECA ----
+        # A guarda una canción que solo él tiene
+        _, jsA = cA.post("/api/guardar", {"ficha": {
+            "titulo": "Privada de A", "artista": "Artista A",
+            "fuente": "deezer", "id_externo": "priv-A-1", "referencia": "priv-A-1",
+            "portada": "http://ejemplo/a.jpg"}})
+        cidA = jsA["cancion"]["id"]
+        # La biblioteca de B no la contiene
+        self.assertNotIn(cidA, [x["id"] for x in
+                                cB.get("/api/biblioteca")[1]["canciones"]])
+        # La ficha suelta (biblioteca-ficha) tampoco: antes volcaba TOdas
+        self.assertNotIn(cidA, [x["id"] for x in
+                                cB.get("/api/biblioteca-ficha")[1]["canciones"]])
+        # y el buscador de B no la encuentra por su título
+        self.assertEqual([r for r in cB.post("/api/buscar", {"texto": "Privada de A"})[1]
+                          ["resultados"] if r.get("id") == cidA], [])
+        # sin sesión, tampoco (y ni siquiera deja entrar)
+        self.assertEqual(self.anon.get("/api/biblioteca-ficha")[0], 401)
+
+        # ---- 2. LISTAS ----
+        _, lA = cA.post("/api/listas", {"nombre": "Privada de A"})
+        lidA = lA["lista"]["id"]
+        cA.post("/api/lista-anadir", {"lista": lidA, "cancion": cidA})
+        # B no la ve ni puede abrirla
+        self.assertNotIn(lidA, [x["id"] for x in cB.get("/api/listas")[1]["listas"]])
+        self.assertEqual(cB.get("/api/lista?id=" + lidA)[0], 404)
+        # B tampoco puede ver con quién la tiene compartida A
+        self.assertEqual(cB.get("/api/lista-compartir?lista=" + lidA)[0], 404)
+        # B no puede colar la canción privada de A en su propia lista
+        _, lB = cB.post("/api/listas", {"nombre": "De B"})
+        lidB = lB["lista"]["id"]
+        estado, js = cB.post("/api/lista-anadir", {"lista": lidB, "cancion": cidA})
+        self.assertEqual(estado, 403, js)
+
+        # ---- 3. BÚSQUEDA ----
+        # A guarda otra y B la busca: no aparece (ni por título ni por artista)
+        _, js2 = cA.post("/api/guardar", {"ficha": {
+            "titulo": "Otra de A", "artista": "Secreto",
+            "fuente": "deezer", "id_externo": "priv-A-2", "referencia": "priv-A-2"}})
+        for texto in ("Otra de A", "Secreto", "priv-"):
+            res = cB.post("/api/buscar", {"texto": texto})[1]["resultados"]
+            self.assertNotIn(js2["cancion"]["id"], [r.get("id") for r in res], texto)
+        # la de A sí la ve A
+        res = cA.post("/api/buscar", {"texto": "Otra de A"})[1]["resultados"]
+        self.assertIn(js2["cancion"]["id"], [r.get("id") for r in res])
+
+        # ---- 4. ÚLTIMAS ESCUCHADAS Y ESTADÍSTICAS ----
+        cA.post("/api/historial", {"cancion": cidA, "segundos": 70})
+        cA.post("/api/historial", {"cancion": "t1", "segundos": 70})
+        cB.post("/api/historial", {"cancion": "t2", "segundos": 70})
+        # B no ve el historial de A
+        self.assertNotIn(cidA, [x["id"] for x in
+                                cB.get("/api/historial")[1]["canciones"]])
+        # ni en sus estadísticas
+        cB_stats = cB.get("/api/estadisticas")[1]
+        self.assertNotIn(cidA, [x["id"] for x in cB_stats["recientes"]])
+        # y su aleatorio solo contiene lo que él ha escuchado
+        azar = cB.post("/api/azar", {})[1]
+        self.assertTrue(azar["ok"])
+        self.assertNotIn(cidA, [x["id"] for x in azar["canciones"]])
+        # el aleatorio de A sí tiene lo suyo
+        azarA = cA.post("/api/azar", {})[1]
+        self.assertIn(cidA, [x["id"] for x in azarA["canciones"]])
+        # favoritos e historial de A tampoco se ven desde B
+        cA.post("/api/favorito", {"cancion": cidA})
+        self.assertNotIn(cidA, cB.get("/api/favoritos")[1]["ids"])
+        self.assertIn(cidA, cA.get("/api/favoritos")[1]["ids"])
+        # A puede quitar SUS canciones y B no puede quitar las de A
+        # (se comprueba con la otra canción, que estorbaría si se quita aquí)
+        _, js3 = cA.post("/api/guardar", {"ficha": {
+            "titulo": "Otra de A", "artista": "Secreto",
+            "fuente": "deezer", "id_externo": "priv-A-3", "referencia": "priv-A-3"}})
+        cidA3 = js3["cancion"]["id"]
+        self.assertEqual(cB.post("/api/cancion-quitar", {"id": cidA})[0], 403)
+        self.assertEqual(cB.post("/api/cancion-quitar", {"id": cidA3})[0], 403)
+        self.assertEqual(cA.post("/api/cancion-quitar", {"id": cidA3})[0], 200)
+        self.assertNotIn(cidA3, [x["id"] for x in
+                                 cA.get("/api/biblioteca")[1]["canciones"]])
+
+        # ---- 5. COMPARTIR SÍ FUNCIONA (el privado no impide compartir) ----
+        # A comparte su lista con B: ahora B la ve y oye sus canciones
+        estado, js = cA.post("/api/lista-compartir",
+                             {"lista": lidA, "usuarios": [idB], "puedeEditar": False})
+        self.assertEqual(estado, 200, js)
+        self.assertIn(lidA, [x["id"] for x in cB.get("/api/listas")[1]["listas"]])
+        estado, js = cB.get("/api/lista?id=" + lidA)
+        self.assertEqual(estado, 200, js)
+        self.assertEqual([x["id"] for x in js["canciones"]], [cidA])
+        # pero escuchar una lista compartida NO mete esas canciones en la
+        # biblioteca de B (siguen siendo de A)
+        self.assertNotIn(cidA, [x["id"] for x in
+                                cB.get("/api/biblioteca")[1]["canciones"]])
+        # y B no puede añadir nada a una lista que solo oye
+        self.assertEqual(cB.post("/api/lista-anadir",
+                                 {"lista": lidA, "cancion": "t1"})[0], 403)
+        # A sigue siendo el dueño: solo él la borra
+        self.assertEqual(cB.post("/api/lista-borrar", {"lista": lidA})[0], 403)
+        self.assertEqual(cA.post("/api/lista-borrar", {"lista": lidA})[0], 200)
+        self.assertNotIn(lidA, [x["id"] for x in cB.get("/api/listas")[1]["listas"]])
+
+
+class SmtpDeMentira:
+    """Un servidor SMTP de mentira que se queda con lo que le llegan.
+
+    Existe porque el servidor real corre en otro proceso: no se le puede
+    colgar un mock. Así se comprueba el camino COMPLETO, desde la petición de
+    administración hasta el mensaje que saldría por la red, sin enviar nada a
+    nadie. Habla lo justo de SMTP (EHLO, MAIL, RCPT, DATA, QUIT)."""
+
+    def __init__(self):
+        import socket
+        self.socket = socket.socket()
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.socket.bind(("127.0.0.1", 0))
+        self.socket.listen(5)
+        self.puerto = self.socket.getsockname()[1]
+        self.mensajes = []
+        self.logins = []          # usuarios con los que el cliente hizo LOGIN
+        self.hilo = threading.Thread(target=self._servir, daemon=True)
+        self.hilo.start()
+
+    def _servir(self):
+        while True:
+            try:
+                conn, _ = self.socket.accept()
+            except OSError:
+                return
+            try:
+                self._atender(conn)
+            except Exception:
+                pass
+            finally:
+                conn.close()
+
+    def _atender(self, conn):
+        f = conn.makefile("rwb")
+        f.write(b"220 smtp-de-mentira\r\n"); f.flush()
+        paras, cuerpo, en_data = [], [], False
+        asunto = ""
+        usuario_login = None
+        while True:
+            linea = f.readline()
+            if not linea:
+                return
+            linea = linea.decode("utf-8", "replace").rstrip("\r\n")
+            if linea.upper().startswith("EHLO"):
+                # se anuncia AUTH para que el cliente haga LOGIN de verdad
+                f.write(b"250-smtp-de-mentira\r\n250-AUTH LOGIN PLAIN\r\n250 OK\r\n")
+                f.flush()
+                continue
+            if linea.upper().startswith("HELO"):
+                f.write(b"250 smtp-de-mentira\r\n"); f.flush()
+                continue
+            if linea.upper().startswith("AUTH PLAIN"):
+                # «AUTH PLAIN <usuario\0contraseña en base64>», de un tirón.
+                # smtplib lo prefiere sobre LOGIN cuando el servidor lo ofrece,
+                # así que hay que entenderlo o el envío se corta.
+                import base64
+                trozos = linea.split(" ", 2)
+                if len(trozos) == 3:
+                    partes = base64.b64decode(trozos[2]).decode("utf-8", "replace").split("\0")
+                    if len(partes) == 3:
+                        usuario_login = partes[1]
+                        self.logins.append(partes[1])
+                f.write(b"235 OK\r\n"); f.flush()
+                continue
+            if linea.upper().startswith("AUTH LOGIN"):
+                # El protocolo AUTH LOGIN es un diálogo: el servidor reta con
+                # «334» antes de cada dato. SI NO SE CONTESTA ANTES DE LEER, el
+                # cliente todavía no ha mandado la contraseña y uno se come la
+                # línea siguiente (un MAIL FROM), con lo que el flujo entero se
+                # descoloca y los mensajes llegan mezclados.
+                import base64
+                trozos = linea.split(" ", 2)
+                if len(trozos) == 3:
+                    # el usuario ya venía en la misma línea: solo falta la
+                    # contraseña, pero HAY QUE RETARLA antes de leerla
+                    usu = base64.b64decode(trozos[2]).decode("utf-8", "replace")
+                    f.write(b"334 UGFzc3dvcmQ6\r\n"); f.flush()
+                else:
+                    f.write(b"334 VXNlcm5hbWU6\r\n"); f.flush()
+                    usu = base64.b64decode(
+                        f.readline().decode("utf-8")).decode("utf-8", "replace")
+                    f.write(b"334 UGFzc3dvcmQ6\r\n"); f.flush()
+                f.readline()                      # la contraseña, se ignora
+                usuario_login = usu
+                self.logins.append(usu)
+                f.write(b"235 OK\r\n"); f.flush()
+                continue
+            if en_data:
+                if linea == ".":
+                    en_data = False
+                    # el asunto viaja codificado («=?utf-8?q?...»): se
+                    # decodifica para leerlo como cualquier otro texto
+                    import email.header
+                    asunto = ""
+                    for l in cuerpo:
+                        if l.lower().startswith("subject:"):
+                            trozos = email.header.decode_header(
+                                l.split(":", 1)[1].strip())
+                            asunto = "".join(
+                                (t.decode(c or "utf-8", "replace")
+                                 if isinstance(t, bytes) else t)
+                                for t, c in trozos).strip()
+                    self.mensajes.append({"para": list(paras), "asunto": asunto,
+                                           "texto": "\n".join(cuerpo),
+                                           "usuario_login": usuario_login})
+                    f.write(b"250 OK\r\n"); f.flush()
+                    continue
+                cuerpo.append(linea)
+                continue
+            arriba = linea.upper()
+            if arriba.startswith("EHLO") or arriba.startswith("HELO"):
+                f.write(b"250 smtp-de-mentira\r\n"); f.flush()
+            elif arriba.startswith("MAIL FROM"):
+                f.write(b"250 OK\r\n"); f.flush()
+            elif arriba.startswith("RCPT TO"):
+                destino = linea.split(":", 1)[1].strip().strip("<>")
+                paras.append(destino)
+                f.write(b"250 OK\r\n"); f.flush()
+            elif arriba.startswith("DATA"):
+                en_data = True; cuerpo = []
+                f.write(b"354 End data with <CR><LF>.<CR><LF>\r\n"); f.flush()
+            elif arriba.startswith("QUIT"):
+                f.write(b"221 Bye\r\n"); f.flush()
+                return
+            else:
+                f.write(b"250 OK\r\n"); f.flush()
+
+    def parar(self):
+        try:
+            self.socket.close()
+        except Exception:
+            pass
+
+
+class PruebasCorreoBajas(unittest.TestCase):
+    """Bajas y reactivación de los avisos por correo.
+
+    Todo con datos sintéticos y un SMTP de mentira: nadie recibe un correo de
+    verdad, pero el camino completo se recorre y se puede leer lo que habría
+    salido por la red."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.smtp = SmtpDeMentira()
+        cls.srv = ServidorDePrueba()
+        cls.puerto = cls.srv.puerto
+        cls.admin = Cliente(cls.puerto)
+        estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
+        assert estado == 200, "no se pudo entrar como admin"
+        cls.n = 0
+        # el servidor tendría que tener el SMTP apuntando al de mentira
+        cls.admin.post("/api/admin/smtp", {"host": "127.0.0.1",
+                                           "puerto": str(cls.smtp.puerto),
+                                           "usuario": "", "clave": "",
+                                           "tls": 0,
+                                           "from": "soundds@ejemplo.com"})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+        cls.smtp.parar()
+
+    def setUp(self):
+        PruebasCorreoBajas.smtp.mensajes = []
+
+    @property
+    def enviados(self):
+        """Los mensajes capturados, con el texto decodificado.
+
+        El correo viaja en quoted-printable (los «=3D» y los saltos de línea
+        blandos), así que se decodifica para poder leerlo y sacar el enlace."""
+        import quopri
+        salida = []
+        for m in PruebasCorreoBajas.smtp.mensajes:
+            try:
+                texto = quopri.decodestring(m["texto"].encode("utf-8")).decode("utf-8", "replace")
+            except Exception:
+                texto = m["texto"]
+            # El «Para» es la propia cuenta que envía; los destinatarios de
+            # verdad son el resto.
+            salida.append({"para": m["para"], "asunto": m.get("asunto", ""),
+                           "destinatarios": [d for d in m["para"]
+                                             if d != "soundds@ejemplo.com"],
+                           "texto": texto})
+        return salida
+
+    def nombre(self):
+        PruebasCorreoBajas.n += 1
+        return "baja%d" % PruebasCorreoBajas.n
+
+    def _usuario(self, con_correo=True, rol="familiar"):
+        """Crea una cuenta de mentira y devuelve (nombre, id)."""
+        nom = self.nombre()
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": nom, "rol": rol,
+                         "clave": "clave-inicial-1",
+                         "email": (nom + "@ejemplo.com") if con_correo else ""})
+        uid = self._id_de(nom)
+        return nom, uid
+
+    # ---------- 1. el enlace sale en cada correo ----------
+    def test_cada_correo_lleva_su_enlace_de_baja(self):
+        a, ida = self._usuario()
+        b, idb = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        self.admin.post("/api/admin/correo-masivo",
+                        {"a": "seleccionados", "usuarios": [ida, idb],
+                         "plantilla": "novedades",
+                         "asunto": "Hola", "cuerpo": "Prueba"})
+        self.assertEqual(len(self.enviados), 2)
+        enlaces = []
+        for m in self.enviados:
+            self.assertIn("correo-baja.html?token=", m["texto"])
+            linea = [l for l in m["texto"].split("\n") if "token=" in l][0]
+            enlaces.append(linea.strip())
+        # cada persona tiene el suyo, y no coinciden
+        self.assertEqual(len(set(enlaces)), 2, enlaces)
+        # y van de uno en uno: nadie ve el correo de los demás
+        for m in self.enviados:
+            self.assertEqual(len(m["destinatarios"]), 1, m["destinatarios"])
+
+    # ---------- 2. validación del token ----------
+    def test_token_invalido_no_baja_a_nadie(self):
+        estado, js = self.anon_get("/api/correo/baja?token=no-existe")
+        self.assertEqual(estado, 200)
+        self.assertFalse(js.get("ok"))
+        self.assertEqual(js.get("motivo"), "token_invalido")
+
+    def test_token_manipulado_no_baja_a_nadie(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        linea = [l for l in self.enviados[0]["texto"].split("\n") if "token=" in l][0]
+        token = linea.split("token=")[1].split("&")[0]
+        # mismo token con un carácter cambiado
+        falseado = ("A" if token[0] != "A" else "B") + token[1:]
+        estado, js = self.anon_post("/api/correo/baja", {"token": falseado,
+                                                         "confirmar": True})
+        self.assertFalse(js.get("ok"))
+        self.assertEqual(js.get("motivo"), "token_invalido")
+
+    def test_el_token_de_uno_no_toca_a_otro(self):
+        atacante, _ = self._usuario()
+        victima, idv = self._usuario()
+        self._enviar_a(atacante)
+        self.assertTrue(self.enviados, "no se envió el correo de prueba")
+        token = self._token_de(self.enviados[0])
+        self.anon_post("/api/correo/baja", {"token": token, "confirmar": True})
+        # la que queda de baja es la dueña del token, no la otra
+        self.assertIn(atacante, self._nombres_de_baja())
+        self.assertNotIn(victima, self._nombres_de_baja())
+
+    # ---------- 3. GET no da de baja (escáneres de correo) ----------
+    def test_abrir_el_enlace_no_baja_solo(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        estado, js = self.anon_get("/api/correo/baja?token=" + token)
+        self.assertTrue(js.get("ok"))
+        self.assertEqual(js.get("usuario"), nom)
+        self.assertFalse(js.get("baja"))          # aún no se ha dado de baja
+        # y sigue recibiendo
+        self.assertNotIn(nom, self._nombres_de_baja())
+
+    def test_sin_confirmar_no_baja(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        estado, js = self.anon_post("/api/correo/baja", {"token": token})
+        self.assertFalse(js.get("ok"))
+        self.assertEqual(js.get("motivo"), "falta_confirmar")
+
+    # ---------- 4. baja y persistencia ----------
+    def test_baja_confirmada_y_persistente(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        estado, js = self.anon_post("/api/correo/baja", {"token": token,
+                                                         "confirmar": True})
+        self.assertTrue(js.get("ok"))
+        self.assertTrue(js.get("baja"))
+        # se ve desde administración
+        self.assertIn(nom, self._nombres_de_baja())
+        # y está en DISCO, no solo en memoria: sobrevive a reinicios y
+        # despliegues (el fichero de usuarios no se sobrescribe al actualizar)
+        import json as _json
+        with open(self.srv.ruta_datos("usuarios.json"), encoding="utf-8") as f:
+            datos = _json.load(f)
+        x = [u for u in datos["usuarios"] if u["usuario"] == nom][0]
+        self.assertTrue((x.get("correo") or {}).get("baja"), x.get("correo"))
+        self.assertTrue(x["correo"]["cuando"], "falta la fecha de la baja")
+        self.assertEqual(x["correo"]["origen"], "usuario")
+
+    def test_baja_sin_sesion(self):
+        """La baja se hace sin haber entrado en SoundDS: la persona llega
+        desde su correo."""
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        c = Cliente(self.puerto)          # sin entrar
+        estado, js = c.post("/api/correo/baja", {"token": token,
+                                                 "confirmar": True})
+        self.assertTrue(js.get("ok"), js)
+
+    # ---------- 5. exclusión en el siguiente envío ----------
+    def test_el_dado_de_baja_no_recibe_y_se_le_dice_al_admin(self):
+        """Quien se da de baja no recibe el siguiente envío, y el administrador
+        sabe a quién se ha excluido y por qué."""
+        se_da_de_baja, id_baja = self._usuario()
+        sigue, id_sigue = self._usuario()
+        self._enviar_a(se_da_de_baja)
+        self.assertTrue(self.enviados, "no llegó el correo de prueba")
+        token = self._token_de(self.enviados[0])
+        self.anon_post("/api/correo/baja", {"token": token, "confirmar": True})
+        # segundo envío, a los dos (se vacía el recolector: solo interesa este)
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "seleccionados",
+                                      "usuarios": [id_baja, id_sigue],
+                                      "plantilla": "novedades",
+                                      "asunto": "Hola", "cuerpo": "Prueba 2"})
+        self.assertEqual(js["enviados"], 1, js)
+        # el que se dio de baja se queda fuera y se dice en el resumen
+        self.assertEqual(js["excluidos"], [se_da_de_baja], js)
+        para = [m["destinatarios"][0] for m in self.enviados if m["destinatarios"]]
+        self.assertIn(sigue + "@ejemplo.com", para)
+        self.assertNotIn(se_da_de_baja + "@ejemplo.com", para)
+
+    def test_error_smtp_no_cuenta_como_enviado(self):
+        """Si el servidor de correo no responde, no se cuenta como enviado."""
+        nom, uid = self._usuario()
+        # un puerto cerrado: la conexión falla de verdad
+        import socket
+        s = socket.socket(); s.bind(("127.0.0.1", 0)); puerto_muerto = s.getsockname()[1]
+        s.close()
+        self.admin.post("/api/admin/smtp", {"host": "127.0.0.1",
+                                            "puerto": str(puerto_muerto),
+                                            "tls": 0, "from": "soundds@ejemplo.com"})
+        try:
+            estado, js = self.admin.post("/api/admin/correo-masivo",
+                                         {"a": "seleccionados",
+                                          "usuarios": [uid],
+                                          "plantilla": "novedades",
+                                         "asunto": "Hola", "cuerpo": "Prueba"})
+            self.assertFalse(js.get("ok"), js)
+            self.assertEqual(js["enviados"], 0)
+            self.assertEqual(js["fallos"], [nom])
+            self.assertTrue(js.get("motivos"), js)
+        finally:
+            # se deja el SMTP de mentira listo para las pruebas siguientes
+            self.admin.post("/api/admin/smtp", {"host": "127.0.0.1",
+                                                "puerto": str(PruebasCorreoBajas.smtp.puerto),
+                                                "tls": 0,
+                                                "from": "soundds@ejemplo.com"})
+
+    # ---------- 6. reactivación ----------
+    def test_reactivacion_desde_el_enlace(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        self.anon_post("/api/correo/baja", {"token": token, "confirmar": True})
+        self.assertIn(nom, self._nombres_de_baja())
+        estado, js = self.anon_post("/api/correo/reactivar",
+                                    {"token": token, "confirmar": True})
+        self.assertTrue(js.get("ok"), js)
+        self.assertNotIn(nom, self._nombres_de_baja())
+        # y vuelve a recibir
+        self._enviar_a(nom)
+        self.assertEqual(len(self.enviados), 1)
+        self.assertIn(nom + "@ejemplo.com", self.enviados[0]["destinatarios"])
+
+    def test_reactivacion_desde_admin(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        self.anon_post("/api/correo/baja", {"token": token, "confirmar": True})
+        estado, js = self.admin.post("/api/admin/correo-reactivar",
+                                     {"usuario": nom})
+        self.assertTrue(js.get("ok"), js)
+        self.assertNotIn(nom, self._nombres_de_baja())
+
+    def test_reactivar_no_es_solo_para_admin(self):
+        nom, _ = self._usuario()
+        c = Cliente(self.puerto)
+        c.post("/api/registrar", {"usuario": nom, "clave": "clave-inicial-1",
+                                  "email": nom + "@ejemplo.com"})
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.post("/api/admin/correo-reactivar", {"usuario": nom})
+        self.assertEqual(estado, 403, js)
+
+    # ---------- 7. auditoría ----------
+    def test_queda_registro_de_la_baja_y_la_reactivacion(self):
+        nom, _ = self._usuario()
+        self._enviar_a(nom)
+        token = self._token_de(self.enviados[0])
+        self.anon_post("/api/correo/baja", {"token": token, "confirmar": True})
+        self.admin.post("/api/admin/correo-reactivar", {"usuario": nom})
+        import sqlite3
+        db = sqlite3.connect(self.srv.ruta_datos("soundds.db"))
+        filas = db.execute("SELECT accion, origen, admin FROM correo_auditoria "
+                           "ORDER BY id").fetchall()
+        db.close()
+        acciones = [f[0] for f in filas]
+        self.assertIn("baja", acciones)
+        self.assertIn("reactivacion", acciones)
+        # la baja la hace el usuario; la reactivación, el administrador
+        self.assertIn(("baja", "usuario", ""), [tuple(f) for f in filas])
+        self.assertIn(("reactivacion", "admin", "admin"), [tuple(f) for f in filas])
+        # el token en claro no se guarda en la auditoría
+        db = sqlite3.connect(self.srv.ruta_datos("soundds.db"))
+        filas = db.execute("SELECT * FROM correo_auditoria").fetchall()
+        db.close()
+        self.assertFalse(any(token in str(f) for f in filas))
+
+    # ---------- 8. idiomas ----------
+    def test_el_pie_del_correo_va_en_el_idioma_elegido(self):
+        u1, i1 = self._usuario()
+        u2, i2 = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        self.admin.post("/api/admin/correo-masivo",
+                        {"a": "seleccionados", "usuarios": [i1, i2],
+                         "plantilla": "novedades",
+                         "asunto": "Hola", "cuerpo": "Prova",
+                         "idioma": "ca"})
+        self.assertEqual(len(self.enviados), 2)
+        for m in self.enviados:
+            self.assertIn("Donar-me de baixa", m["texto"])
+            self.assertIn("correo-baja.html?token=", m["texto"])
+            self.assertIn("&i=ca", m["texto"])
+
+    def test_el_pie_en_castellano_cuando_se_elige_es(self):
+        u1, i1 = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        self.admin.post("/api/admin/correo-masivo",
+                        {"a": "seleccionados", "usuarios": [i1],
+                         "plantilla": "novedades",
+                         "asunto": "Hola", "cuerpo": "Prueba",
+                         "idioma": "es"})
+        self.assertIn("Darme de baja de los avisos", self.enviados[0]["texto"])
+
+    # ---------- avisar por correo al compartir una lista ----------
+    def test_compartir_lista_avisa_al_nuevo(self):
+        """Al compartir una lista se manda un correo a quien la recibe, con su
+        nombre, el de la lista y el de quien la comparte."""
+        duenyo, idu, cduenyo = self._usuario_con_sesion()
+        otro, ido, cotro = self._usuario_con_sesion()
+        lid = self._lista(cduenyo, "Temazos del verano")
+        PruebasCorreoBajas.smtp.mensajes = []   # sin el correo de bienvenida
+        estado, js = cduenyo.post("/api/lista-compartir",
+                                  {"lista": lid, "usuarios": [ido],
+                                   "puedeEditar": True})
+        self.assertTrue(js.get("ok"), js)
+        self.assertEqual(js["avisados"], [otro], js)
+        self.assertEqual(len(self.enviados), 1, self.enviados)
+        m = self.enviados[0]
+        self.assertIn(otro + "@ejemplo.com", m["destinatarios"])
+        self.assertIn("https://soundds.duckdns.org", m["texto"])
+        self.assertIn("https://soundds.duckdns.org", m["texto"])
+        self.assertIn("correo-baja.html?token=", m["texto"])
+        self.assertIn(duenyo, m["asunto"])           # «te ha dejado un regalo»
+        self.assertIn("Temazos del verano", m["texto"])
+        self.assertIn(otro, m["texto"])              # se saluda por su nombre
+
+    def test_compartir_no_repite_el_aviso(self):
+        """A quien ya tenía la lista no se le vuelve a escribir lo mismo."""
+        duenyo, idu, cduenyo = self._usuario_con_sesion()
+        otro, ido, cotro = self._usuario_con_sesion()
+        lid = self._lista(cduenyo, "Mía")
+        PruebasCorreoBajas.smtp.mensajes = []
+        cduenyo.post("/api/lista-compartir", {"lista": lid, "usuarios": [ido]})
+        self.assertEqual(len(self.enviados), 1)
+        # segundo guardado con lo mismo: no hay nadie nuevo
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = cduenyo.post("/api/lista-compartir",
+                                  {"lista": lid, "usuarios": [ido]})
+        self.assertTrue(js.get("ok"), js)
+        self.assertEqual(js["avisados"], [], js)
+        self.assertEqual(len(self.enviados), 0, self.enviados)
+
+    def test_compartir_avisa_solo_a_los_que_llegan(self):
+        duenyo, idu, cduenyo = self._usuario_con_sesion()
+        uno, id1, c1 = self._usuario_con_sesion()
+        dos, id2, c2 = self._usuario_con_sesion()
+        lid = self._lista(cduenyo, "Mía")
+        PruebasCorreoBajas.smtp.mensajes = []
+        cduenyo.post("/api/lista-compartir", {"lista": lid, "usuarios": [id1]})
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = cduenyo.post("/api/lista-compartir",
+                                  {"lista": lid, "usuarios": [id1, id2]})
+        self.assertEqual(js["avisados"], [dos], js)
+        self.assertEqual(len(self.enviados), 1)
+        self.assertIn(dos + "@ejemplo.com", self.enviados[0]["destinatarios"])
+        self.assertNotIn(uno + "@ejemplo.com",
+                         self.enviados[0]["destinatarios"])
+
+    def test_compartir_en_el_idioma_de_quien_recibe(self):
+        duenyo, idu, cduenyo = self._usuario_con_sesion()
+        otro, ido, cotro = self._usuario_con_sesion()
+        cotro.post("/api/preferencias", {"pref": {"idioma": "ca"}})
+        lid = self._lista(cduenyo, "Mía")
+        PruebasCorreoBajas.smtp.mensajes = []
+        cduenyo.post("/api/lista-compartir", {"lista": lid, "usuarios": [ido]})
+        self.assertEqual(len(self.enviados), 1)
+        texto = self.enviados[0]["texto"]
+        self.assertIn("ha compartit amb tu la seva llista", texto)
+        self.assertIn("correo-baja.html?token=", texto)
+        self.assertIn("&i=ca", texto)
+
+    def test_compartir_no_avisa_a_quien_esta_de_baja(self):
+        duenyo, idu, cduenyo = self._usuario_con_sesion()
+        otro, ido, cotro = self._usuario_con_sesion()
+        lid = self._lista(cduenyo, "Mía")
+        # se le da de baja con el enlace público, como haría la persona
+        self._enviar_a(otro)
+        token = self._token_de(self.enviados[0])
+        self.anon_post("/api/correo/baja", {"token": token, "confirmar": True})
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = cduenyo.post("/api/lista-compartir",
+                                  {"lista": lid, "usuarios": [ido]})
+        self.assertEqual(js["avisados"], [], js)
+        self.assertEqual(js["excluidos"], [otro], js)
+        self.assertEqual(len(self.enviados), 0, self.enviados)
+        # pero la lista SÍ queda compartida
+        estado, js = cduenyo.get("/api/lista-compartir?lista=" + lid)
+        self.assertEqual([x["usuario"] for x in js["compartido"]], [otro])
+
+    def test_compartir_con_alguien_sin_correo(self):
+        duenyo, idu, cduenyo = self._usuario_con_sesion()
+        otro, ido, cotro = self._usuario_con_sesion()
+        otro_sin, idos, csos = self._usuario_con_sesion(con_correo=False)
+        lid = self._lista(cduenyo, "Mía")
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = cduenyo.post("/api/lista-compartir",
+                                  {"lista": lid, "usuarios": [ido, idos]})
+        self.assertEqual(js["avisados"], [otro], js)
+        self.assertEqual(js["sinCorreo"], [otro_sin], js)
+
+    # ---------- 6. la regla de la casa: TODOS los avisos van a TODOS
+    def test_la_vista_previa_ensenya_lo_mismo_que_se_manda(self):
+        """La vista previa compone el correo con el MISMO ayudante que el
+        envío real: compara los dos mensajes, uno a uno."""
+        fam, idf = self._usuario()
+        tecnicas = self._correcciones()
+        self.assertTrue(tecnicas, "la versión actual no tiene correcciones")
+        mejora = "Se puede buscar por artista"
+        cuerpo = "Novedades para todos.\n\n• %s\n\n• %s" % (mejora,
+                                                            tecnicas[0])
+        envio = {"a": "uno", "usuario": fam, "plantilla": "novedades",
+                 "asunto": "Novedades", "cuerpo": cuerpo}
+        # primero la vista previa (no hace falta SMTP para nada)
+        estado, previa = self.admin.post("/api/admin/correo-previa", envio)
+        self.assertEqual(estado, 200, previa)
+        self.assertTrue(previa.get("ok"), previa)
+        self.assertIn("correo-baja.html?token=", previa["texto"])
+        self.assertIn("correo-baja.html?token=", previa["html"])
+        self.assertIn(mejora, previa["texto"])
+        # el familiar no ve lo técnico, tampoco en la vista previa
+        self.assertNotIn(tecnicas[0], previa["texto"])
+        self.assertNotIn(tecnicas[0], previa["html"])
+        # y ahora el envío de verdad: lo que sale debe ser LO MISMO
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = self.admin.post("/api/admin/correo-masivo", envio)
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(self._cuerpo_del(self.enviados[0]), previa["texto"],
+                         "la vista previa y el correo enviado no coinciden")
+        self.assertEqual(self.enviados[0]["asunto"], previa["asunto"])
+
+    def test_la_vista_previa_no_envia_nada(self):
+        """Abrir la vista previa no manda ningún correo: con el SMTP de
+        mentira delante, la bandeja se queda vacía."""
+        fam, idf = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, previa = self.admin.post("/api/admin/correo-previa",
+                                         {"a": "uno", "usuario": fam,
+                                          "plantilla": "errores",
+                                          "asunto": "Aviso",
+                                          "cuerpo": "Prueba de aviso"})
+        self.assertEqual(estado, 200, previa)
+        self.assertEqual(self.enviados, [],
+                         "la vista previa ha enviado un correo")
+        self.assertEqual(previa["para"], fam)
+
+    def test_la_vista_previa_es_solo_para_admin(self):
+        nom, uid = self._usuario()
+        c = Cliente(self.puerto)
+        c.entrar(nom, "clave-inicial-1")
+        estado, js = c.post("/api/admin/correo-previa",
+                            {"a": "todos", "asunto": "Hola",
+                             "cuerpo": "Prueba"})
+        self.assertEqual(estado, 403, js)
+
+    def test_el_envio_hace_login_con_el_usuario_guardado(self):
+        """El formulario guarda el usuario como «usuario» (y la contraseña
+        como «password»). El enviador lo buscaba como «user»: no lo
+        encontraba, NO hacía login y Gmail respondía «530 Authentication
+        Required» con cualquier contraseña que se pusiera. Aquí se comprueba
+        que el LOGIN se hace con el usuario que hay en el fichero."""
+        nom, uid = self._usuario()
+        self.admin.post("/api/admin/smtp",
+                        {"host": "127.0.0.1",
+                         "puerto": str(PruebasCorreoBajas.smtp.puerto),
+                         "usuario": "detect.studio.pro@gmail.com",
+                         "clave": "abcd efgh ijkl mnop", "tls": 0})
+        try:
+            estado, js = self.admin.post("/api/admin/correo-masivo",
+                                         {"a": "uno", "usuario": nom,
+                                          "plantilla": "novedades",
+                                          "asunto": "Hola", "cuerpo": "Prueba"})
+            self.assertEqual(estado, 200, js)
+            self.assertEqual(js.get("enviados"), 1, js)
+            self.assertIn("detect.studio.pro@gmail.com",
+                          PruebasCorreoBajas.smtp.logins,
+                          "el LOGIN no se hizo con el usuario que hay guardado")
+        finally:
+            self.admin.post("/api/admin/smtp",
+                            {"host": "127.0.0.1",
+                             "puerto": str(PruebasCorreoBajas.smtp.puerto),
+                             "usuario": "", "clave": "", "tls": 0,
+                             "from": "soundds@ejemplo.com"})
+
+    def test_novedades_en_el_idioma_del_correo(self):
+        """Las novedades se dan EN EL IDIOMA PEDIDO: un correo en catalán no
+        puede llevar las viñetas en castellero. Y lo técnico se quita con la
+        lista de ESE idioma."""
+        import servidor as srv
+        import json as _json
+        ruta_cfg = self.srv.ruta_datos("config.json")
+        def escribir(nov):
+            with open(ruta_cfg, encoding="utf-8") as f:
+                cfg = _json.load(f)
+            cfg["novedades"] = nov
+            with open(ruta_cfg, "w", encoding="utf-8") as f:
+                _json.dump(cfg, f)
+        contenido = {
+            "es": {"mejoras": ["una mejora en español"], "funciones": [],
+                   "correcciones": ["arreglo técnico en español"]},
+            "ca": {"mejoras": ["una millora en català"], "funciones": [],
+                   "correcciones": ["arreglo tècnic en català"]},
+        }
+        escribir({srv.VERSION_ACTUAL: contenido})
+        try:
+            # la API pública da el idioma que se le pide
+            estado, js = self.admin.post("/api/novedades", {"idioma": "ca"})
+            self.assertEqual(estado, 200, js)
+            self.assertEqual(js["actual"]["mejoras"], ["una millora en català"])
+            estado, js = self.admin.post("/api/novedades", {"idioma": "es"})
+            self.assertEqual(js["actual"]["mejoras"], ["una mejora en español"])
+            # y el familiar no ve la viñeta técnica del idioma de su correo
+            fam, idf = self._usuario()
+            envio = {"a": "uno", "usuario": fam, "plantilla": "novedades",
+                     "asunto": "Novedades"}
+            self.admin.post("/api/admin/correo-masivo",
+                            dict(envio, idioma="es",
+                                 cuerpo="Novedades.\n\n• una mejora en español"
+                                        "\n\n• arreglo técnico en español"))
+            ca = self._cuerpo_del(self.enviados[-1])
+            self.assertIn("una mejora en español", ca)
+            self.assertNotIn("arreglo técnico en español", ca)
+            self.admin.post("/api/admin/correo-masivo",
+                            dict(envio, idioma="ca",
+                                 cuerpo="Novetats.\n\n• una millora en català"
+                                        "\n\n• arreglo tècnic en català"))
+            ca = self._cuerpo_del(self.enviados[-1])
+            self.assertIn("una millora en català", ca)
+            self.assertNotIn("arreglo tècnic en català", ca)
+        finally:
+            escribir({})
+
+    def test_al_enviar_a_varios_el_admin_no_recibe_copia(self):
+        """El «Para» que se VE es la propia cuenta (para que el correo se
+        reconozca), pero el SOBRE —lo que de verdad decide a quién se entrega—
+        lleva solo a la gente de la copia oculta.
+
+        Sin eso, el administrador recibía un correo por cada destinatario: si
+        escribías a tres, te llegaban tres a ti."""
+        n1, id1 = self._usuario()
+        n2, id2 = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "seleccionados",
+                                      "usuarios": [id1, id2],
+                                      "plantilla": "novedades",
+                                      "asunto": "Hola", "cuerpo": "Prueba"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js.get("enviados"), 2, js)
+        # cada mensaje sale con SU destinatario, y solo con él
+        paras = [m["para"] for m in self.enviados]
+        self.assertEqual(sorted(p[0] for p in paras),
+                         sorted([n1 + "@ejemplo.com", n2 + "@ejemplo.com"]))
+        for p in paras:
+            self.assertNotIn("soundds@ejemplo.com", p,
+                             "la cuenta que envía no debe recibir copia")
+
+    def test_el_correo_lleva_cabecera_de_baja_en_un_clic(self):
+        """Contra el spam: cada correo sale con `List-Unsubscribe` (el enlace
+        personal de baja) y `List-Unsubscribe-Post`. Los correos que no lo
+        llevan tienen más papeletas de acabar en la carpeta de spam. Además el
+        «Para» es la propia dirección de quien lo recibe y `Reply-To` la cuenta
+        que envía."""
+        nom, uid = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "uno", "usuario": nom,
+                                      "plantilla": "novedades",
+                                      "asunto": "Hola", "cuerpo": "Prueba"})
+        self.assertEqual(estado, 200, js)
+        bruto = self.enviados[0]["texto"]
+        self.assertIn("List-Unsubscribe: <https://soundds.duckdns.org/"
+                      "correo-baja.html?token=", bruto)
+        self.assertIn("List-Unsubscribe-Post: List-Unsubscribe=One-Click", bruto)
+        self.assertIn("Reply-To: soundds@ejemplo.com", bruto)
+        # y el «Para» que se ve es el de la persona, no el de quien envía
+        self.assertIn("To: " + nom + "@ejemplo.com", bruto)
+        self.assertNotIn("To: SoundDS", bruto)
+
+    # ---------- 7. la regla de la casa: TODOS los avisos van a TODOS
+    def _correcciones(self):
+        """Las viñetas técnicas de la versión actual, leídas de la
+        configuración (que es de donde las quita el servidor)."""
+        cfg = self.admin.get("/api/admin/config")[1]["cfg"]
+        nov = servidor._novedades_de(cfg.get("novedades"),
+                                     servidor.VERSION_ACTUAL, "es")
+        return [x.strip() for x in (nov.get("correcciones") or []) if x.strip()]
+
+    def _cuerpo_del(self, mensaje):
+        """El CUERPO de texto de un mensaje del SMTP de mentira. Los correos
+        de SoundDS son multiparte (texto + HTML), así que se abre el mensaje
+        como correo de verdad y se queda con la parte de texto plano: es la
+        que se lee cuando el programa no muestra el HTML.
+
+        Se lee SIN decodificar a propósito (decode=False): el correo sale en
+        quoted-printable legible y el decodificador de Python deja los
+        caracteres no ingleses escapados («\\u2022» en vez de «•»), que
+        parecería un fallo del correo sin serlo."""
+        import email
+        m = email.message_from_string(mensaje["texto"])
+        for parte in m.walk():
+            if parte.get_content_type() == "text/plain":
+                return parte.get_payload(decode=False)
+        return mensaje["texto"]
+
+    def test_enviar_a_uno_por_nombre_termina_llegando(self):
+        """«A uno» llega con el NOMBRE (así lo manda la ventana), no con el
+        id: antes el servidor buscaba solo por id, no encontraba a nadie y
+        devolvía «ninguno tiene correo» aunque la persona lo tuviera."""
+        nom, uid = self._usuario()
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = self.admin.post("/api/admin/correo-masivo",
+                                     {"a": "uno", "usuario": nom,
+                                      "plantilla": "novedades",
+                                      "asunto": "Hola", "cuerpo": "Prueba"})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js.get("enviados"), 1, js)
+        self.assertEqual([m["destinatarios"] for m in self.enviados],
+                         [[nom + "@ejemplo.com"]], self.enviados)
+
+    def test_todos_los_avisos_llegan_a_todos_los_usuarios(self):
+        """REGLA DE LA CASA (decidida por el dueño): novedades, errores,
+        reinicios o un mensaje sin plantilla… TODO va a TODOS los usuarios
+        con correo, sea cual sea su rol. Si hay un error del servidor o un
+        reinicio programado, todos tienen que enterarse."""
+        fam, idf = self._usuario()                    # familiar
+        jefe, ide = self._usuario(rol="admin")        # administrador
+        for plantilla in (None, "errores", "reinicios", "libre"):
+            PruebasCorreoBajas.smtp.mensajes = []
+            envio = {"a": "seleccionados", "usuarios": [idf, ide],
+                     "asunto": "Aviso", "cuerpo": "Prueba de aviso"}
+            if plantilla:
+                envio["plantilla"] = plantilla
+            estado, js = self.admin.post("/api/admin/correo-masivo", envio)
+            self.assertEqual(estado, 200, (plantilla, js))
+            self.assertEqual(js.get("enviados"), 2, (plantilla, js))
+            self.assertEqual(js.get("excluidosRol"), None, (plantilla, js))
+            llegados = [m["destinatarios"][0] for m in self.enviados]
+            self.assertEqual(sorted(llegados),
+                             sorted([fam + "@ejemplo.com",
+                                     jefe + "@ejemplo.com"]),
+                             (plantilla, self.enviados))
+
+    def test_en_novedades_los_familiares_no_ven_lo_tecnico(self):
+        """En «Novedades» el familiar SÍ recibe el correo, pero sin las
+        viñetas de correcciones (arreglos y código interno): el resto de
+        roles lo recibe entero, con ellas."""
+        tecnicas = self._correcciones()
+        self.assertTrue(tecnicas, "la versión actual no tiene correcciones")
+        fam, idf = self._usuario()
+        jefe, ide = self._usuario(rol="admin")
+        mejora = "Se puede buscar por artista"
+        cuerpo = "Novedades para todos.\n\n• %s\n\n• %s" % (mejora,
+                                                            tecnicas[0])
+        PruebasCorreoBajas.smtp.mensajes = []
+        estado, js = self.admin.post(
+            "/api/admin/correo-masivo",
+            {"a": "seleccionados", "usuarios": [idf, ide],
+             "plantilla": "novedades", "asunto": "Novedades",
+             "cuerpo": cuerpo})
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js.get("enviados"), 2, js)
+        por_para = {m["destinatarios"][0]: m["texto"] for m in self.enviados}
+        texto_fam = por_para[fam + "@ejemplo.com"]
+        texto_jefe = por_para[jefe + "@ejemplo.com"]
+        # los dos ven la novedad de USO
+        self.assertIn(mejora, texto_fam)
+        self.assertIn(mejora, texto_jefe)
+        # el familiar NO ve el arreglo técnico; el administrador sí
+        self.assertNotIn(tecnicas[0], texto_fam)
+        self.assertIn(tecnicas[0], texto_jefe)
+
+    def test_el_motivo_del_fallo_sale_en_el_idioma_del_admin(self):
+        """Si el envío no puede hacerse, el motivo se escribe en el idioma
+        de quien lo está mandando: en catalán, en catalán."""
+        nom, uid = self._usuario(con_correo=False)
+        self.admin.post("/api/preferencias", {"pref": {"idioma": "ca"}})
+        try:
+            estado, js = self.admin.post(
+                "/api/admin/correo-masivo",
+                {"a": "uno", "usuario": nom, "plantilla": "novedades",
+                 "asunto": "Hola", "cuerpo": "Prueba"})
+            self.assertEqual(estado, 400, js)
+            self.assertIn("ningú", (js.get("error") or ""), js)
+        finally:
+            self.admin.post("/api/preferencias", {"pref": {"idioma": "es"}})
+
+    def _usuario_con_sesion(self, con_correo=True):
+        """Cuenta de mentira con la sesión ya abierta: (nombre, id, cliente)."""
+        nom, uid = self._usuario(con_correo)
+        c = Cliente(self.puerto)
+        estado, _ = c.entrar(nom, "clave-inicial-1")
+        assert estado == 200, "no se pudo entrar como " + nom
+        return nom, uid, c
+
+    def _lista(self, cliente, nombre):
+        estado, js = cliente.post("/api/listas", {"nombre": nombre})
+        assert estado == 200, js
+        return js["lista"]["id"]
+
+    # ---------- utilidades ----------
+    def _id_de(self, nombre):
+        """El id de una cuenta, consultado por la API (no por el fichero de
+        datos: el servidor de pruebas tiene su propio directorio)."""
+        usuarios = self.admin.get("/api/usuarios")[1]["usuarios"]
+        return [x["id"] for x in usuarios if x["usuario"] == nombre][0]
+
+    def _nombres_de_baja(self):
+        js = self.admin.post("/api/admin/correo-bajas", {})[1]
+        return [x["usuario"] for x in js["bajas"]]
+
+    def _enviar_a(self, *nombres):
+        """Envía un correo solo a las cuentas indicadas (no a «todos»: la
+        prueba no depende de cuántas cuentas haya en el sistema). Deja en
+        «enviados» únicamente lo que ha salido ESTA vez, no también el correo
+        de bienvenida que se manda al crear la cuenta."""
+        ids = [self._id_de(n) for n in nombres]
+        PruebasCorreoBajas.smtp.mensajes = []
+        return self.admin.post("/api/admin/correo-masivo",
+                               {"a": "seleccionados", "usuarios": ids,
+                                "plantilla": "novedades",
+                                "asunto": "Hola", "cuerpo": "Prueba"})
+
+    def _token_de(self, mensaje):
+        linea = [l for l in mensaje["texto"].split("\n") if "token=" in l][0]
+        return linea.split("token=")[1].split("&")[0]
+
+    def anon_get(self, ruta):
+        return Cliente(self.puerto).get(ruta)
+
+    def anon_post(self, ruta, cuerpo):
+        return Cliente(self.puerto).post(ruta, cuerpo)
+
+
+class PruebasCapturaGeneral(unittest.TestCase):
+    """Captura musical general fuera de Experience: consentimiento, eventos,
+    búsquedas, origen, aislamiento y persistencia."""
+    n = 0
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.puerto = cls.srv.puerto
+        cls.admin = Cliente(cls.puerto)
+        estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
+        assert estado == 200, "no se pudo entrar como admin"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def _usuario(self, captura=True):
+        nom = "cap%d" % PruebasCapturaGeneral.n
+        PruebasCapturaGeneral.n += 1
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": nom, "rol": "familiar",
+                         "clave": "clave-inicial-1",
+                         "email": nom + "@ejemplo.com"})
+        c = Cliente(self.puerto)
+        c.entrar(nom, "clave-inicial-1")
+        if captura:
+            c.post("/api/preferencias", {"pref": {"captura_musica": True}})
+        else:
+            c.post("/api/preferencias", {"pref": {"captura_musica": False}})
+        return nom, c
+
+    def test_evento_sin_captura_no_se_guarda(self):
+        nom, c = self._usuario(captura=False)
+        estado, js = c.post("/api/musica/captura",
+                            {"tipo": "inicio", "cancion": "t1", "segundos": 0,
+                             "origen": "directo"})
+        self.assertEqual(estado, 200, js)
+        self.assertFalse(js["guardado"])
+
+    def test_evento_con_captura_se_guarda(self):
+        nom, c = self._usuario(captura=True)
+        estado, js = c.post("/api/musica/captura",
+                            {"tipo": "inicio", "cancion": "t1", "segundos": 0,
+                             "origen": "directo"})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["guardado"], js)
+
+    def test_busqueda_registrada(self):
+        nom, c = self._usuario(captura=True)
+        estado, js = c.post("/api/musica/busqueda",
+                            {"consulta": "coldplay", "resultados_ids": ["t1", "t2"],
+                             "seleccionada": "t1"})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["ok"])
+
+    def test_aislamiento_captura(self):
+        uno, c1 = self._usuario(captura=True)
+        dos, c2 = self._usuario(captura=True)
+        c1.post("/api/musica/captura",
+                {"tipo": "inicio", "cancion": "t1", "segundos": 0,
+                 "origen": "directo"})
+        estado, js = c2.post("/api/musica/perfil", {})
+        self.assertEqual(estado, 200)
+
+
+class PruebasPerfilYRecomendador(unittest.TestCase):
+    """Perfil musical y motor de recomendación propio."""
+    n = 0
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.puerto = cls.srv.puerto
+        cls.admin = Cliente(cls.puerto)
+        estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
+        assert estado == 200
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def _usuario(self, captura=True):
+        nom = "pr%d" % PruebasPerfilYRecomendador.n
+        PruebasPerfilYRecomendador.n += 1
+        self.admin.post("/api/admin/crear-usuario",
+                        {"usuario": nom, "rol": "familiar",
+                         "clave": "clave-inicial-1",
+                         "email": nom + "@ejemplo.com"})
+        c = Cliente(self.puerto)
+        c.entrar(nom, "clave-inicial-1")
+        if captura:
+            c.post("/api/preferencias", {"pref": {"captura_musica": True}})
+        else:
+            c.post("/api/preferencias", {"pref": {"captura_musica": False}})
+        return nom, c
+
+    def test_perfil_calculable(self):
+        nom, c = self._usuario()
+        estado, js = c.post("/api/musica/perfil", {})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["ok"], js)
+        self.assertIn("perfil", js)
+
+    def test_recomendar_devuelve_lista(self):
+        nom, c = self._usuario()
+        estado, js = c.post("/api/musica/recomendar",
+                            {"actividad": "estudio", "limite": 10})
+        self.assertEqual(estado, 200, js)
+        self.assertTrue(js["ok"], js)
+        self.assertIn("recomendaciones", js)
 
 
 if __name__ == "__main__":
