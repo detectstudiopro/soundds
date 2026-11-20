@@ -868,7 +868,7 @@ export const TEXTOS = {
     'admin.lblSinDatos': 'Usuari sense dades',
     'admin.lblMotorDisponible': 'Motor disponible',
     'admin.privTitulo': 'Privacitat:',
-    'admin.privTexto': 'Les estadístiques globals són agregades i seudonimitzades. No es mostren cerques privades, cançons concretes d'altres usuaris ni perfils musicals individuals.',
+    'admin.privTexto': 'Les estadístiques globals són agregades i seudonimitzades. No es mostren cerques privades, cançons concretes d’altres usuaris ni perfils musicals individuals.',
     'admin.diagTitulo': 'Diagnòstic del sistema',
     'admin.lblMotorEstado': 'Estat motor memòria',
     'admin.lblApiMemoria': 'API memòria',
