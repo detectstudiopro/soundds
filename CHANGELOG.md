@@ -1,5 +1,41 @@
 # SoundDS — registro de cambios
 
+## 0.24.1 — Área de Administración amplia (separada del Resumen Musical personal)
+
+### Vista de administración amplia (`data-vista="admin"`)
+- Nueva sección de pantalla completa accesible desde la barra de navegación (`⚙️ Administración`), solo visible para usuarios con rol `admin`.
+- Pestañas: Estado general, Recopilación de datos, Memoria musical, Resúmenes y privacidad, Diagnóstico.
+- Estado general: versión, usuarios registrados, administradores, activos, bloqueados, motor de memoria.
+- Recopilación de datos: eventos detallados, legado, canciones registradas, usuarios con escucha, eventos última semana, persistencia, eventos por tipo.
+- Memoria musical: estado del motor MemoriaMusical y tabla agregada por usuario (sin historiales privados).
+- Resúmenes y privacidad: usuarios con/sin datos, motor disponible, aviso de privacidad (agregado y seudonimizado).
+- Diagnóstico: prueba de conexión con todas las APIs (memoria, resumen mensual/anual, estadísticas globales, reinicio de memoria).
+
+### Backend y base de datos
+- 4 nuevas rutas de administración (solo rol admin, vía `_solo_admin`):
+  - `GET /api/admin/estado`: estado general del sistema.
+  - `GET /api/admin/datos`: recopilación de datos y eventos.
+  - `GET /api/admin/memoria-estado`: estado del motor de memoria por usuario.
+  - `GET /api/admin/resumen-estado`: resúmenes y privacidad.
+- Incluido `motor/memoria.py` en control de versiones.
+
+### Frontend y diseño
+- `index.html`: sección `data-vista="admin"` con pestañas dinámicas y paneles ocultables.
+- `css/soundds.css`: estilos `.admin-*` (grid, tarjetas, tabla con scroll, pestañas, aviso de privacidad) y media queries para móvil (≤640px).
+- `js/i18n.js`: claves `admin.*` y `nav.admin` en español y catalán.
+- `js/app.js`: `irA('admin')`, `cargarAdminEstado/Datos/Memoria/Resumen`, `probarAPIsAdmin`, pestañas dinámicas, botón de nav oculto para no-admin.
+
+### Privacidad
+- Las estadísticas de administración son agregadas y seudonimizadas: no se exponen búsquedas privadas, canciones concretas de otros usuarios ni perfiles musicales individuales.
+- El botón de administración solo se muestra a usuarios con rol `admin`; las APIs rechazan a no-admin con 403.
+
+### Pruebas
+- Login admin OK (200 en `/api/admin/estado`, `/api/admin/datos`, `/api/admin/memoria-estado`, `/api/admin/resumen-estado`).
+- Usuario familiar recibe 403 en todas las rutas de administración (separación de acceso verificada).
+- Usuario de prueba temporal creado y borrado sin dejar datos.
+- `tests/test_resumen_musical.py`: 9 tests OK.
+- `tests/test_servidor.py`: suite ejecutada (fallos preexistentes en traducciones `ayuda.importarArchivo`, no relacionados con este cambio).
+
 ## 0.24.0 — SoundDS Resumen Musical: memoria individual, resúmenes mensual/anual, ADN musical y estadísticas globales
 
 ### Resumen musical individual (Experience fase 3)
