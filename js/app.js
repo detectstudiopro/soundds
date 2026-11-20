@@ -250,6 +250,209 @@ async function pintarResumenExperience() {
   }).join('');
 }
 
+/* ================= RESUMEN MUSICAL INDIVIDUAL (fase 3) =================
+ * Vista personal: memoria musical, resumen mensual/anual, ADN musical.
+ * Solo usa datos de esta cuenta; nunca expone búsquedas privadas. */
+let resumenVista = 'mes';   // 'mes' | 'anio'
+
+async function pintarResumenMusical() {
+  const caja = $('resumen-cards-mes');
+  const cajaAnio = $('resumen-cards-anio');
+  const topMes = $('resumen-top-mes');
+  const topAnio = $('resumen-top-anio');
+  const artMes = $('resumen-top-artistas-mes');
+  const compMes = $('resumen-comportamiento-mes');
+  const actMes = $('resumen-actividades-mes');
+  const evoAnio = $('resumen-evolucion-anio');
+  const adn = $('resumen-adn-body');
+
+  let r;
+  try { r = await api('/api/musica/memoria'); } catch (e) {
+    [caja, cajaAnio, topMes, topAnio, artMes, compMes, actMes, evoAnio, adn].forEach(c => {
+      if (c) c.innerHTML = `<p class="ayuda">${t('est.error')}</p>`;
+    });
+    return;
+  }
+  if (!r.ok) {
+    [caja, cajaAnio, topMes, topAnio, artMes, compMes, actMes, evoAnio, adn].forEach(c => {
+      if (c) c.innerHTML = `<p class="ayuda">${r.error || t('est.error')}</p>`;
+    });
+    return;
+  }
+  const mem = r.memoria || {};
+
+  // tarjetas de métricas globales (iguales para mes y año)
+  pintarResumenCards(caja, mem.resumen);
+  pintarResumenCards(cajaAnio, mem.resumen);
+
+  if (resumenVista === 'mes') {
+    $('resumen-mensual').hidden = false;
+    $('resumen-anual').hidden = true;
+    pintarTopCanciones(topMes, mem.canciones.slice(0, 10), true);
+    pintarTopArtistas(artMes, mem.afinidades.artista, 10);
+    pintarComportamiento(compMes, mem.comportamiento);
+    pintarActividades(actMes, mem.actividad);
+  } else {
+    $('resumen-mensual').hidden = true;
+    $('resumen-anual').hidden = false;
+    const anio = mem.evolucion && mem.evolucion.length ? mem.evolucion[mem.evolucion.length - 1].mes.slice(0, 4) : '';
+    const evolucion = mem.evolucion.filter(e => e.mes.startsWith(anio));
+    pintarTopCanciones(topAnio, mem.canciones.slice(0, 20), false);
+    pintarEvolucion(evoAnio, evolucion);
+  }
+
+  pintarADN(adn, mem);
+  resumenConectarBotones();
+}
+
+// Tarjetas de métricas resumen (totales, minutos, canciones, descubrimientos…)
+function pintarResumenCards(caja, res) {
+  if (!caja) return;
+  const cards = [
+    { clave: 'total_minutos', etiqueta: t('resumen.titulo').split(' ')[0], sufijo: ' min', valor: (res && res.total_minutos !== undefined) ? res.total_minutos : 0 },
+    { clave: 'canciones_distintas', etiqueta: 'Canciones distintas', sufijo: '', valor: (res && res.canciones_distintas !== undefined) ? res.canciones_distintas : 0 },
+    { clave: 'completas', etiqueta: 'Completas', sufijo: '', valor: (res && res.completas !== undefined) ? res.completas : 0 },
+    { clave: 'descubrimientos', etiqueta: 'Descubrimientos', sufijo: '', valor: (res && res.descubrimientos !== undefined) ? res.descubrimientos : 0 },
+  ];
+  caja.innerHTML = cards.map(c => `
+    <div class="resumen-card">
+      <div class="resumen-card-valor">${c.valor}${c.sufijo}</div>
+      <div class="resumen-card-etiqueta">${esc(c.etiqueta)}</div>
+    </div>`).join('');
+}
+
+// Top canciones con carátula
+function pintarTopCanciones(caja, canciones, conPosicion) {
+  if (!caja) return;
+  if (!canciones || !canciones.length) {
+    caja.innerHTML = `<p class="ayuda">${t('tumusica.vacioHistorial')}</p>`;
+    return;
+  }
+  caja.innerHTML = canciones.map((c, i) => {
+    const pos = conPosicion ? (i + 1) : '';
+    return `<div class="resumen-fila">
+      <div class="resumen-pos">${pos}</div>
+      <img class="resumen-caratula" src="${portada(c)}" alt="" ${FALLA_CARATULA} loading="lazy">
+      <div class="resumen-info">
+        <div class="resumen-titulo">${esc(c.titulo || '')}</div>
+        <div class="resumen-artista">${esc(c.artista || '')} — ${esc(c.album || '')}</div>
+      </div>
+      <div class="resumen-dato">${c.veces} · ${Math.round(c.segundos || 0)} s</div>
+    </div>`;
+  }).join('');
+}
+
+// Top artistas / géneros (afinidades normalizadas 0..1)
+function pintarTopArtistas(caja, afinidades, limite) {
+  if (!caja) return;
+  const pares = Object.entries(afinidades || {}).slice(0, limite);
+  if (!pares.length) {
+    caja.innerHTML = `<p class="ayuda">—</p>`;
+    return;
+  }
+  caja.innerHTML = pares.map(([nombre, peso]) => `
+    <div class="resumen-fila">
+      <div class="resumen-pos"></div>
+      <div class="resumen-info">
+        <div class="resumen-titulo">${esc(nombre)}</div>
+        <div class="resumen-artista">afinidad ${Math.round(peso * 100)} %</div>
+      </div>
+      <div class="resumen-dato">${Math.round(peso * 100)} %</div>
+    </div>`).join('');
+}
+
+// Comportamiento de escucha
+function pintarComportamiento(caja, comp) {
+  if (!caja) return;
+  const filas = [];
+  if (comp.completas) filas.push(['Escuchas completas', comp.completas]);
+  if (comp.repeticiones) filas.push(['Repeticiones', comp.repeticiones]);
+  if (comp.saltos) filas.push(['Saltos tempranos', comp.saltos]);
+  if (!filas.length) {
+    caja.innerHTML = `<p class="ayuda">Sin datos de comportamiento todavía.</p>`;
+    return;
+  }
+  caja.innerHTML = filas.map(([etiqueta, valor]) => `
+    <div class="resumen-card">
+      <div class="resumen-card-valor">${valor}</div>
+      <div class="resumen-card-etiqueta">${esc(etiqueta)}</div>
+    </div>`).join('');
+}
+
+// Actividades de Experience
+function pintarActividades(caja, actividad) {
+  if (!caja) return;
+  const filas = (actividad || []).slice(0, 6);
+  if (!filas.length) {
+    caja.innerHTML = `<p class="ayuda">${t('experience.sinDatos')}</p>`;
+    return;
+  }
+  caja.innerHTML = filas.map(a => `
+    <div class="resumen-fila">
+      <div class="resumen-pos"></div>
+      <div class="resumen-info">
+        <div class="resumen-titulo">${esc(t('experience.act.' + a.actividad) || a.actividad)}</div>
+        <div class="resumen-artista">${a.reproducciones} escuchas · ${Math.round(a.segundos || 0)} s</div>
+      </div>
+      <div class="resumen-dato">${Math.round((a.segundos || 0) / 60)} min</div>
+    </div>`).join('');
+}
+
+// Evolución mensual del año
+function pintarEvolucion(caja, evolucion) {
+  if (!caja) return;
+  if (!evolucion || !evolucion.length) {
+    caja.innerHTML = `<p class="ayuda">—</p>`;
+    return;
+  }
+  caja.innerHTML = evolucion.map(e => `
+    <div class="resumen-fila">
+      <div class="resumen-pos"></div>
+      <div class="resumen-info">
+        <div class="resumen-titulo">${e.mes.slice(5, 7)}/${e.mes.slice(0, 4)}</div>
+        <div class="resumen-artista">${e.reproducciones} escuchas · ${Math.round(e.segundos || 0)} s</div>
+      </div>
+      <div class="resumen-dato">${Math.round((e.segundos || 0) / 60)} min</div>
+    </div>`).join('');
+}
+
+// ADN musical: géneros, décadas, álbumes más fuertes
+function pintarADN(caja, mem) {
+  if (!caja) return;
+  const afin = mem.afinidades || {};
+  const bloques = [
+    { clave: 'genero', etiqueta: 'Géneros' },
+    { clave: 'decada', etiqueta: 'Décadas' },
+    { clave: 'album', etiqueta: 'Álbumes' },
+  ];
+  let html = '';
+  bloques.forEach(b => {
+    const pares = Object.entries(afin[b.clave] || {}).slice(0, 4);
+    html += `<div class="adn-bloque">
+      <div class="adn-tit">${b.etiqueta}</div>
+      ${pares.map(([n, p]) => `<div class="adn-item"><span>${esc(n)}</span><span>${Math.round(p * 100)} %</span></div>`).join('') || '<div class="adn-vacío">—</div>'}
+    </div>`;
+  });
+  caja.innerHTML = html;
+}
+
+// Selector de periodo y reinicio de memoria
+function resumenConectarBotones() {
+  const mes = $('resumen-mes');
+  const anio = $('resumen-anio');
+  const reiniciar = $('resumen-reiniciar');
+  if (mes) mes.onclick = () => { resumenVista = 'mes'; pintarResumenMusical(); };
+  if (anio) anio.onclick = () => { resumenVista = 'anio'; pintarResumenMusical(); };
+  if (reiniciar) reiniciar.onclick = async () => {
+    if (!confirm(t('resumen.reiniciar') + '?')) return;
+    try {
+      const r = await api('/api/musica/memoria-reiniciar', { confirmar: true });
+      if (r.ok) { aviso('Memoria reiniciada'); pintarResumenMusical(); }
+      else aviso(r.error || t('est.error'), true);
+    } catch (e) { aviso(t('est.error'), true); }
+  };
+}
+
 /* ---- eventos del reproductor ----
  * Se manda un evento cuando una canción empieza y otro cuando se cierra
  * (acaba, se cambia o se repite). El tiempo escuchado se calcula de la
@@ -275,13 +478,49 @@ function experienceCerrar(tipo) {
 
 /* ---- captura musical general (fuera de Experience) ----
  * Registra cada reproducción con su origen, con o sin actividad Experience
- * activa. Siempre respeta capturaMusica (preferencia del usuario). */
+ * activa. Siempre respeta capturaMusica (preferencia del usuario).
+ * El endpoint detallado /api/musica/evento guarda también duración,
+ * porcentaje, dispositivo y sesión para la memoria musical (fase 3). */
 
 function musicaEvento(tipo, cancion, segundos, origen) {
   if (!capturaMusica || !cancion) return;
   api('/api/musica/captura', { tipo: tipo, cancion: cancion,
                                segundos: Math.round(segundos || 0),
                                origen: origen || 'desconocido' }).catch(() => {});
+  musicaEventoDetallado(tipo, cancion, segundos, origen);
+}
+
+/* Evento detallado para la memoria musical individual (fase 3).
+ * Guarda duración, porcentaje, dispositivo y sesión si el reproductor
+ * está disponible. No falla silenciosamente si falta algún dato. */
+function musicaEventoDetallado(tipo, cancion, segundos, origen) {
+  if (!capturaMusica || !cancion) return;
+  let duracion = null, porcentaje = null;
+  if (typeof audio !== 'undefined' && audio) {
+    duracion = audio.duration || null;
+    const d = audio.duration || 0;
+    const s = audio.currentTime || 0;
+    porcentaje = d > 0 ? Math.round((s / d) * 1000) / 10 : null;
+  }
+  let dispositivo = 'desconocido';
+  try {
+    if (typeof navigator !== 'undefined') {
+      const ua = navigator.userAgent || '';
+      dispositivo = /Mobile/.test(ua) ? 'movil' :
+                    /Tablet|iPad/.test(ua) ? 'tableta' : 'escritorio';
+    }
+  } catch (_) {}
+  const session_id = sessionStorage.getItem('sds_session') || '';
+  api('/api/musica/evento', {
+    tipo: tipo, cancion: cancion,
+    segundos: Math.round(segundos || 0),
+    duracion: duracion,
+    porcentaje: porcentaje,
+    origen: origen || 'desconocido',
+    actividad: typeof actividadActual !== 'undefined' ? (actividadActual || '') : '',
+    dispositivo: dispositivo,
+    session_id: session_id,
+  }).catch(() => {});
 }
 
 function musicaCerrar(tipo, origen) {
@@ -588,7 +827,18 @@ let importadasFichas = {};  // por índice: la ficha identificada (si la hay)
 
 $('imp-buscar').onclick = async () => {
   const origen = $('imp-origen').value;
-  const datos = $('imp-datos').value.trim();
+  let datos = $('imp-datos').value.trim();
+  // Si se seleccionó un fichero del dispositivo (M3U/TXT), leer su contenido.
+  const archivo = $('imp-archivo');
+  if (archivo && archivo.files && archivo.files[0]) {
+    datos = await new Promise((resolve, reject) => {
+      const lector = new FileReader();
+      lector.onload = (ev) => resolve(lector.target.result);
+      lector.onerror = () => reject(new Error('no se pudo leer el fichero'));
+      lector.readAsText(archivo.files[0], 'utf-8');
+    });
+    $('imp-datos').value = datos;
+  }
   if (!datos) return;
   $('imp-resultado').innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
   let r;
@@ -1819,6 +2069,7 @@ function esc(s) {
 function irA(v) {
   if (v === 'tumusica') { pintarTuMusica(); }
   if (v === 'experience') { experienceEstado(); }
+  if (v === 'resumen-musical') { pintarResumenMusical(); }
   if (v === 'listas') { listaAbierta = null; $('lista-detalle').hidden = true;
     $('listas-caja').hidden = false; }
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.dataset.vista === v));
@@ -1826,6 +2077,7 @@ function irA(v) {
   $('tit-vista').textContent =
     v === 'inicio' ? t('nav.inicio') : v === 'buscar' ? t('nav.buscar')
     : v === 'experience' ? t('nav.experience')
+    : v === 'resumen-musical' ? t('nav.resumen')
     : v === 'biblioteca' ? t('nav.biblio') : v === 'favoritos' ? t('nav.fav')
     : v === 'listas' ? t('nav.listas') : v === 'tumusica' ? t('nav.tumusica') : 'SoundDS';
 }

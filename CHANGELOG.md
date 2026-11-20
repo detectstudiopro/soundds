@@ -1,5 +1,41 @@
 # SoundDS — registro de cambios
 
+## 0.24.0 — SoundDS Resumen Musical: memoria individual, resúmenes mensual/anual, ADN musical y estadísticas globales
+
+### Resumen musical individual (Experience fase 3)
+- Nueva sección `data-vista="resumen-musical"` dentro de Experience: acceso desde la barra de navegación (`📊 Resumen musical`) y desde la barra de Experience.
+- Selector de periodo **mes / año** con tarjetas de métricas (minutos, canciones distintas, escuchas completas, descubrimientos).
+- Top 10 canciones del mes / Top 20 del año con carátula, artista, álbum, veces y segundos.
+- Top artistas con afinidad normalizada (0 a 100 %).
+- «Cómo escuchaste»: escuchas completas, repeticiones y saltos tempranos.
+- «Tus actividades»: escucha por ambiente de Experience con minutos.
+- Evolución mensual del año en curso.
+- «Tu ADN musical»: géneros, décadas y álbumes más fuertes.
+- Botón **Reiniciar mi memoria musical**: borra `escucha_detalle`, `escucha_eventos`, `musica_preferencia_expresa` y `musica_busquedas` de la cuenta propia (requiere confirmación explícita). Solo afecta a quien lo pide.
+
+### Backend y base de datos
+- Nueva ruta `POST /api/musica/evento`: guarda evento detallado de escucha (duración, porcentaje, dispositivo, sesión, origen, actividad) respetando `captura_musica`.
+- Nueva ruta `GET /api/musica/memoria`: perfil extendido calculado por `motor.memoria.MemoriaMusical` (mezcla eventos detallados y legacy de fase 2).
+- Nueva ruta `POST /api/musica/preferencia`: corrección explícita de afinidades del usuario (artista/género/álbum).
+- Nuevas rutas `POST /api/musica/resumen-mensual` y `POST /api/musica/resumen-anual`.
+- Nueva ruta `POST /api/musica/memoria-reiniciar`: borrado total de la memoria de la cuenta propia.
+- `GET /api/estadisticas-globales`: actividad general, rankings de canciones/artistas/géneros, búsquedas, actividades, abandonos/completas. Solo administrador, agregado y seudonimizado.
+- Migraciones aditivas e idempotentes (`IF NOT EXISTS`): tablas `escucha_detalle`, `musica_resumen_mensual`, `musica_preferencia_expresa`, `estadisticas_diarias`.
+- No se duplican archivos de audio: solo eventos, identificadores y metadatos.
+
+### Frontend y diseño
+- `js/app.js`: lógica de `pintarResumenMusical` y helpers (`pintarResumenCards`, `pintarTopCanciones`, `pintarTopArtistas`, `pintarComportamiento`, `pintarActividades`, `pintarEvolucion`, `pintarADN`, `resumenConectarBotones`).
+- `css/soundds.css`: estilos propios de `.resumen-*` y `.adn-*`.
+- `js/i18n.js`: claves `resumen.*`, `nav.resumen`, `nav.volver` en español y catalán.
+
+### Privacidad
+- `captura_musica` independiente de `experience_registro`: se activan por separado.
+- Estadísticas globales agregadas y seudonimizadas, acceso limitado a roles de administrador.
+- Reinicio de memoria borra todos los eventos y preferencias de la cuenta propia.
+
+### Pruebas
+- `tests/test_resumen_musical.py`: `PruebasResumenMusical` — memoria/perfil, preferencia expresa, resumen mensual, resumen anual, aislamiento sin sesión, reinicio de memoria, evento detallado, estadísticas globales solo admin.
+
 ## 0.23.2 — Captura musical general, perfil y recomendación propia (Experience fase 2)
 
 ### Captura musical general (consentimiento explícito)

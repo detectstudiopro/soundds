@@ -193,8 +193,14 @@
             <option value="m3u" data-i18n="importar.m3u">Fichero M3U</option>
           </select>
           <label data-i18n="importar.datos">Pega aquí el enlace, el texto o el M3U</label>
-          <textarea id="imp-datos" rows="5" spellcheck="false"
-            placeholder="https://www.deezer.com/playlist/…&#10;Coldplay - Viva la Vida&#10;Madonna - Hung Up"></textarea>
+          <div class="imp-datos-wrap">
+            <textarea id="imp-datos" rows="5" spellcheck="false"
+              placeholder="https://www.deezer.com/playlist/…&#10;Coldplay - Viva la Vida&#10;Madonna - Hung Up"></textarea>
+            <label class="imp-archivo" data-i18n-title="ayuda.importarArchivo" aria-label="Seleccionar fichero M3U del dispositivo">
+              <input type="file" id="imp-archivo" accept=".m3u,.m3u8,.txt" hidden>
+              <span data-i18n="importar.archivo">📁 Seleccionar fichero desde el dispositivo</span>
+            </label>
+          </div>
           <button class="primario" id="imp-buscar" data-i18n="importar.buscar">Buscar las canciones</button>
         </form>
         <div id="imp-resultado"></div>
@@ -248,6 +254,52 @@
       <div id="experience-resumen" class="experience-resumen"></div>
     </section>
 
+    <!-- ============ SOUNDDS RESUMEN MUSICAL (parte de Experience) ============ -->
+    <section class="vista" data-vista="resumen-musical">
+      <header class="vista-cab">
+        <button class="nav-btn secundario" data-ir="experience" data-i18n="nav.volver">← Volver a Experience</button>
+        <h1 data-i18n="resumen.titulo">SoundDS Resumen Musical</h1>
+      </header>
+      <p class="ayuda" data-i18n="resumen.sub">Tu música, tus números, tu evolución. Solo tú lo ves. Se calcula a partir de lo que realmente has escuchado.</p>
+
+      <!-- Selector de periodo -->
+      <div class="resumen-periodo">
+        <button class="mini" id="resumen-mes" data-i18n="resumen.mes">Mes actual</button>
+        <button class="mini" id="resumen-anio" data-i18n="resumen.anio">Año actual</button>
+        <button class="mini peligro" id="resumen-reiniciar" data-i18n="resumen.reiniciar">Reiniciar mi memoria musical</button>
+      </div>
+
+      <!-- Resumen mensual -->
+      <section class="resumen-bloque" id="resumen-mensual">
+        <h2 data-i18n="resumen.mensual">Resumen mensual</h2>
+        <div class="resumen-cards" id="resumen-cards-mes"></div>
+        <h3 data-i18n="resumen.topCanciones">Top 10 canciones</h3>
+        <div class="resumen-lista" id="resumen-top-mes"></div>
+        <h3 data-i18n="resumen.topArtistas">Top artistas</h3>
+        <div class="resumen-lista" id="resumen-top-artistas-mes"></div>
+        <h3 data-i18n="resumen.comportamiento">Cómo escuchaste</h3>
+        <div class="resumen-cards" id="resumen-comportamiento-mes"></div>
+        <h3 data-i18n="resumen.actividades">Tus actividades</h3>
+        <div class="resumen-lista" id="resumen-actividades-mes"></div>
+      </section>
+
+      <!-- Resumen anual -->
+      <section class="resumen-bloque" id="resumen-anual" hidden>
+        <h2 data-i18n="resumen.anual">Resumen anual</h2>
+        <div class="resumen-cards" id="resumen-cards-anio"></div>
+        <h3 data-i18n="resumen.topCancionesAnual">Top 20 canciones del año</h3>
+        <div class="resumen-lista" id="resumen-top-anio"></div>
+        <h3 data-i18n="resumen.evolucion">Evolución mensual</h3>
+        <div class="resumen-lista" id="resumen-evolucion-anio"></div>
+      </section>
+
+      <!-- ADN musical -->
+      <section class="resumen-bloque" id="resumen-adn">
+        <h2 data-i18n="resumen.adn">Tu ADN musical</h2>
+        <div class="adn-rejilla" id="resumen-adn-body"></div>
+      </section>
+    </section>
+
   </main>
 
   <!-- ============ REPRODUCTOR ============ -->
@@ -282,6 +334,7 @@
     <button class="nav-btn" data-ir="tumusica"><span class="nav-ico nav-marca"><img src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS"></span><span data-i18n="nav.tumusica">Tu música</span></button>
     <button class="nav-btn" data-ir="favoritos"><span class="nav-ico">♥</span><span data-i18n="nav.fav">Favoritos</span></button>
     <button class="nav-btn" data-ir="experience"><span class="nav-ico">✦</span><span data-i18n="nav.experience">Experience</span></button>
+    <button class="nav-btn" data-ir="resumen-musical"><span class="nav-ico">📊</span><span data-i18n="nav.resumen">Resumen musical</span></button>
   </nav>
 
   <!-- ============ CONFIGURACIÓN (cuenta propia) ============ -->

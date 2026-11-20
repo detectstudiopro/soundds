@@ -25,6 +25,7 @@ import string
 import sys
 import threading
 import time
+from collections import Counter
 from email import policy as _policy_email
 from email.message import EmailMessage
 
@@ -849,6 +850,190 @@ def _evento_escucha_general(usuario_id, cancion_id, origen, tipo, segundos):
          origen[:20]))
 
 
+def _estadisticas_globales():
+    """Estadísticas agregadas de la plataforma (solo administración).
+
+    Nunca expone información identificable de un usuario individual. Todo es
+    agregación: conteos, rankings y tendencias de la comunidad de SoundDS.
+    """
+    ahora = time.strftime("%Y-%m-%d")
+    mes_actual = ahora[:7]
+    anio_actual = ahora[:4]
+
+    # ---- actividad general
+    usuarios_registrados = len(usuarios()["usuarios"])
+    usuarios_activos_dia = _uno(
+        "SELECT COUNT(DISTINCT usuario_id) FROM escucha_detalle "
+        "WHERE cuando LIKE ?", (ahora + "%",))
+    usuarios_activos_semana = _uno(
+        "SELECT COUNT(DISTINCT usuario_id) FROM escucha_detalle "
+        "WHERE date(cuando) >= date(?, '-6 days')", (ahora,))
+    usuarios_activos_mes = _uno(
+        "SELECT COUNT(DISTINCT usuario_id) FROM escucha_detalle "
+        "WHERE cuando LIKE ?", (mes_actual + "%",))
+    sesiones_hoy = _uno(
+        "SELECT COUNT(DISTINCT session_id) FROM escucha_detalle "
+        "WHERE cuando LIKE ?", (ahora + "%",))
+
+    filas = _db(
+        "SELECT segundos FROM escucha_detalle WHERE cuando LIKE ?",
+        (mes_actual + "%",))
+    horas_escucha_mes = round(sum(float(f["segundos"] or 0) for f in filas) / 3600, 2)
+
+    filas = _db(
+        "SELECT segundos FROM escucha_detalle WHERE cuando LIKE ?",
+        (anio_actual + "%",))
+    horas_escucha_anio = round(sum(float(f["segundos"] or 0) for f in filas) / 3600, 2)
+
+    total_reproducciones = _uno("SELECT COUNT(*) FROM escucha_detalle")
+    canciones_distintas = _uno(
+        "SELECT COUNT(DISTINCT cancion_id) FROM escucha_detalle "
+        "WHERE cancion_id IS NOT NULL AND cancion_id<>''")
+    total_completas = _uno(
+        "SELECT COUNT(*) FROM escucha_detalle "
+        "WHERE tipo='fin' OR (porcentaje IS NOT NULL AND porcentaje >= 100)")
+    total_parciales = _uno(
+        "SELECT COUNT(*) FROM escucha_detalle WHERE tipo='inicio'")
+    total_saltos = _uno(
+        "SELECT COUNT(*) FROM escucha_detalle WHERE tipo='salto'")
+    total_repeticiones = _uno(
+        "SELECT COUNT(*) FROM escucha_detalle WHERE tipo='repeticion'")
+
+    # ---- canciones más escuchadas (por reproducciones)
+    filas = _db(
+        "SELECT cancion_id, COUNT(*) as veces, SUM(segundos) as segundos "
+        "FROM escucha_detalle WHERE cancion_id IS NOT NULL AND cancion_id<>'' "
+        "GROUP BY cancion_id ORDER BY veces DESC LIMIT 30")
+    canciones = {c["id"]: dict(c) for c in _db("SELECT * FROM canciones")}
+    top_canciones = []
+    for f in filas:
+        c = canciones.get(f["cancion_id"], {})
+        top_canciones.append({
+            "id": f["cancion_id"],
+            "titulo": c.get("titulo", ""),
+            "artista": c.get("artista", ""),
+            "album": c.get("album", ""),
+            "veces": f["veces"],
+            "segundos": round(float(f["segundos"] or 0), 1),
+        })
+
+    # ---- artistas más escuchados
+    filas = _db(
+        "SELECT cancion_id, COUNT(*) as veces FROM escucha_detalle "
+        "WHERE cancion_id IS NOT NULL AND cancion_id<>'' "
+        "GROUP BY cancion_id ORDER BY veces DESC LIMIT 200")
+    por_artista = {}
+    for f in filas:
+        c = canciones.get(f["cancion_id"])
+        if not c or not c.get("artista"):
+            continue
+        a = c["artista"]
+        if a not in por_artista:
+            por_artista[a] = {"veces": 0, "canciones": set()}
+        por_artista[a]["veces"] += f["veces"]
+        por_artista[a]["canciones"].add(f["cancion_id"])
+    top_artistas = sorted(
+        [{"artista": a, "veces": d["veces"],
+          "canciones_distintas": len(d["canciones"])}
+         for a, d in por_artista.items()],
+        key=lambda x: x["veces"], reverse=True)[:20]
+
+    # ---- géneros más escuchados
+    filas = _db(
+        "SELECT cancion_id, COUNT(*) as veces FROM escucha_detalle "
+        "WHERE cancion_id IS NOT NULL AND cancion_id<>'' "
+        "GROUP BY cancion_id ORDER BY veces DESC LIMIT 200")
+    por_genero = Counter()
+    for f in filas:
+        c = canciones.get(f["cancion_id"])
+        if c and c.get("genero"):
+            por_genero[c["genero"]] += f["veces"]
+    top_generos = [{"genero": g, "veces": v}
+                   for g, v in por_genero.most_common(20)]
+
+    # ---- búsquedas
+    total_busquedas = _uno("SELECT COUNT(*) FROM musica_busquedas")
+    busquedas_sin_resultados = _uno(
+        "SELECT COUNT(*) FROM musica_busquedas "
+        "WHERE (resultados_ids IS NULL OR resultados_ids='[]' OR "
+        "resultados_ids='')")
+    busquedas_con_seleccion = _uno(
+        "SELECT COUNT(*) FROM musica_busquedas "
+        "WHERE seleccionada_id IS NOT NULL AND seleccionada_id<>''")
+
+    filas = _db(
+        "SELECT consulta, COUNT(*) as veces FROM musica_busquedas "
+        "GROUP BY consulta ORDER BY veces DESC LIMIT 20")
+    top_busquedas = [{"consulta": f["consulta"], "veces": f["veces"]}
+                     for f in filas]
+
+    # ---- actividades de Experience
+    filas = _db(
+        "SELECT actividad, COUNT(*) as veces, SUM(segundos) as segundos "
+        "FROM escucha_detalle WHERE actividad IS NOT NULL AND actividad<>'' "
+        "GROUP BY actividad ORDER BY veces DESC LIMIT 20")
+    top_actividades = [{"actividad": f["actividad"],
+                        "veces": f["veces"],
+                        "segundos": round(float(f["segundos"] or 0), 1)}
+                       for f in filas]
+
+    # ---- abandonos y completas por canción (muestras)
+    filas = _db(
+        "SELECT cancion_id, COUNT(*) as total, "
+        "SUM(CASE WHEN tipo='fin' OR (porcentaje IS NOT NULL AND porcentaje>=100) "
+        "THEN 1 ELSE 0 END) as completas, "
+        "SUM(CASE WHEN tipo='salto' THEN 1 ELSE 0 END) as saltos "
+        "FROM escucha_detalle WHERE cancion_id IS NOT NULL AND cancion_id<>'' "
+        "GROUP BY cancion_id HAVING total >= 3 ORDER BY completas DESC LIMIT 20")
+    canciones_completas = []
+    for f in filas:
+        c = canciones.get(f["cancion_id"], {})
+        total = f["total"]
+        canciones_completas.append({
+            "id": f["cancion_id"],
+            "titulo": c.get("titulo", ""),
+            "artista": c.get("artista", ""),
+            "veces": total,
+            "completas": f["completas"],
+            "saltos": f["saltos"],
+            "pct_completas": round(f["completas"] / total * 100, 1) if total else 0,
+        })
+
+    return {
+        "usuarios": {
+            "registrados": usuarios_registrados,
+            "activos_dia": usuarios_activos_dia,
+            "activos_semana": usuarios_activos_semana,
+            "activos_mes": usuarios_activos_mes,
+        },
+        "sesiones": {
+            "hoy": sesiones_hoy,
+        },
+        "escucha": {
+            "horas_mes": horas_escucha_mes,
+            "horas_anio": horas_escucha_anio,
+            "total_reproducciones": total_reproducciones,
+            "canciones_distintas": canciones_distintas,
+            "completas": total_completas,
+            "parciales": total_parciales,
+            "saltos": total_saltos,
+            "repeticiones": total_repeticiones,
+        },
+        "top_canciones": top_canciones,
+        "top_artistas": top_artistas,
+        "top_generos": top_generos,
+        "busquedas": {
+            "total": total_busquedas,
+            "sin_resultados": busquedas_sin_resultados,
+            "con_seleccion": busquedas_con_seleccion,
+            "top_terminos": top_busquedas,
+        },
+        "actividades": top_actividades,
+        "canciones_completas": canciones_completas,
+        "cuando": ahora,
+    }
+
+
 def _componer_correo(x, asunto_tpl, texto_tpl, texto_uso, plantilla,
                      idioma_correo, base, token=None):
     """El correo TAL CUAL le saldría a una persona concreta.
@@ -1139,6 +1324,14 @@ def _db(sql, params=()):
         return []
 
 
+def _uno(sql, params=(), defecto=0):
+    """Devuelve el primer valor de la primera fila (útil para COUNT/SUM)."""
+    filas = _db(sql, params)
+    if not filas:
+        return defecto
+    return list(filas[0].values())[0]
+
+
 def _db_init():
     _conn.c.executescript("""
     CREATE TABLE IF NOT EXISTS canciones (
@@ -1276,6 +1469,75 @@ def _db_init():
       ultimo_calculo TEXT
     );
     """)
+
+    # ----------------------------------------------------------------- memoria
+    # musical (fase 3): evento detallado de reproducción. Cada registro guarda
+    # lo que el reproductor reportó de verdad: inicio, fin, porcentaje, tipo,
+    # segundos reales, origen. No se inventan tiempos: si no hay señal del
+    # reproductor, no hay registro.
+    _conn.c.execute("""
+    CREATE TABLE IF NOT EXISTS escucha_detalle (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id TEXT, cancion_id TEXT, actividad TEXT, cuando TEXT,
+      tipo TEXT, segundos REAL, duracion REAL, porcentaje REAL,
+      inicio_en TEXT, fin_en TEXT, origen TEXT, dispositivo TEXT,
+      session_id TEXT
+    );
+    """)
+    _conn.c.execute("CREATE INDEX IF NOT EXISTS idx_escucha_detalle_usuario "
+                    "ON escucha_detalle(usuario_id, cuando)")
+    _conn.c.execute("CREATE INDEX IF NOT EXISTS idx_escucha_detalle_cancion "
+                    "ON escucha_detalle(cancion_id)")
+
+    # Resumen agregado por usuario, mes y actividad. Se recalcula
+    # incrementalmente y sirve para los resúmenes mensuales/anuales sin
+    # volver a leer todo el historial.
+    _conn.c.execute("""
+    CREATE TABLE IF NOT EXISTS musica_resumen_mensual (
+      usuario_id TEXT, mes TEXT, actividad TEXT,
+      canciones_distintas INTEGER DEFAULT 0,
+      segundos_escucha REAL DEFAULT 0,
+      reproducciones INTEGER DEFAULT 0,
+      completas INTEGER DEFAULT 0,
+      parciales INTEGER DEFAULT 0,
+      saltos INTEGER DEFAULT 0,
+      abandono_25 INTEGER DEFAULT 0,
+      abandono_50 INTEGER DEFAULT 0,
+      abandono_75 INTEGER DEFAULT 0,
+      repeticiones INTEGER DEFAULT 0,
+      descubrimientos INTEGER DEFAULT 0,
+      PRIMARY KEY (usuario_id, mes, actividad)
+    );
+    """)
+
+    # Correcciones del usuario: afinidades expresas que el sistema respeta y
+    # aprende. Permite al usuario decir «me gusta este artista» o «no quiero
+    # escuchar este género».
+    _conn.c.execute("""
+    CREATE TABLE IF NOT EXISTS musica_preferencia_expresa (
+      usuario_id TEXT, objeto TEXT, tipo TEXT, valor TEXT, cuando TEXT,
+      PRIMARY KEY (usuario_id, objeto, tipo)
+    );
+    """)
+    _conn.c.execute("CREATE INDEX IF NOT EXISTS idx_pref_expresa_usuario "
+                    "ON musica_preferencia_expresa(usuario_id)")
+
+    # Estadísticas globales agregadas por día (analítica de administración).
+    # Separado de los datos personales: solo conteos y agregaciones.
+    _conn.c.execute("""
+    CREATE TABLE IF NOT EXISTS estadisticas_diarias (
+      fecha TEXT PRIMARY KEY,
+      usuarios_activos INTEGER DEFAULT 0,
+      sesiones INTEGER DEFAULT 0,
+      horas_escucha REAL DEFAULT 0,
+      reproducciones INTEGER DEFAULT 0,
+      canciones_distintas INTEGER DEFAULT 0,
+      saltos INTEGER DEFAULT 0,
+      abandonos INTEGER DEFAULT 0,
+      repeticiones INTEGER DEFAULT 0
+    );
+    """)
+
     _conn.c.commit()
 
 
@@ -2692,6 +2954,164 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)[:200]})
             return
 
+        # ---- Evento detallado de escucha (fase 3: memoria musical) ----
+        # Registra lo que el reproductor reportó de verdad: tipo, segundos,
+        # duración, porcentaje, origen, dispositivo, sesión.
+        if ruta == "/api/musica/evento":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if not _captura_activa(u):
+                self._json({"ok": True, "guardado": False,
+                            "razon": "captura desactivada"})
+                return
+            tipo = str(cuerpo.get("tipo") or "")[:20]
+            if tipo not in ("inicio", "fin", "salto", "repeticion",
+                            "pausa", "reanudacion", "abandono", "error"):
+                self._json({"ok": False, "error": "tipo desconocido"}, 400)
+                return
+            cancion = str(cuerpo.get("cancion") or "")[:40]
+            segundos = float(cuerpo.get("segundos") or 0)
+            duracion = cuerpo.get("duracion")
+            duracion = float(duracion) if duracion is not None else None
+            porcentaje = cuerpo.get("porcentaje")
+            porcentaje = float(porcentaje) if porcentaje is not None else None
+            origen = str(cuerpo.get("origen") or "desconocido")[:20]
+            actividad = str(cuerpo.get("actividad") or "")[:20]
+            dispositivo = str(cuerpo.get("dispositivo") or "")[:20]
+            session_id = str(cuerpo.get("session_id") or "")[:40]
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+            inicio_en = cuerpo.get("inicio_en") or ""
+            fin_en = cuerpo.get("fin_en") or ""
+            _db("INSERT INTO escucha_detalle "
+                "(usuario_id, cancion_id, actividad, cuando, tipo, segundos, "
+                "duracion, porcentaje, inicio_en, fin_en, origen, dispositivo, "
+                "session_id) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (u["id"], cancion, actividad, ahora, tipo, segundos,
+                 duracion, porcentaje, inicio_en, fin_en, origen,
+                 dispositivo, session_id))
+            self._json({"ok": True, "guardado": True})
+            return
+
+        # ---- Memoria musical individual (perfil extendido) ----
+        if ruta == "/api/musica/memoria":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor.memoria import MemoriaMusical
+                memoria = MemoriaMusical(_db).calcular(u["id"])
+                self._json({"ok": True, "memoria": memoria})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        # ---- Preferencia expresa del usuario (corrección de afinidades) ----
+        if ruta == "/api/musica/preferencia":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            objeto = str(cuerpo.get("objeto") or "")[:40]
+            tipo = str(cuerpo.get("tipo") or "")[:20]
+            valor = str(cuerpo.get("valor") or "")[:100]
+            if not objeto or not tipo or not valor:
+                self._json({"ok": False, "error": "campos requeridos"}, 400)
+                return
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+            _db("INSERT OR REPLACE INTO musica_preferencia_expresa "
+                "(usuario_id, objeto, tipo, valor, cuando) "
+                "VALUES (?,?,?,?,?)",
+                (u["id"], objeto, tipo, valor, ahora))
+            self._json({"ok": True})
+            return
+
+        # ---- Resumen mensual ----
+        if ruta == "/api/musica/resumen-mensual":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            mes = str(cuerpo.get("mes") or "")[:7]  # YYYY-MM
+            try:
+                from motor.memoria import MemoriaMusical
+                memoria = MemoriaMusical(_db).calcular(u["id"])
+                resumen = {
+                    "mes": mes or memoria["evolucion"][-1]["mes"] if memoria["evolucion"] else "",
+                    "resumen": memoria["resumen"],
+                    "afinidades": memoria["afinidades"],
+                    "canciones": memoria["canciones"][:20],
+                    "comportamiento": memoria["comportamiento"],
+                    "actividad": memoria["actividad"],
+                    "evolucion": memoria["evolucion"],
+                    "descubrimientos": memoria["descubrimientos_recientes"],
+                }
+                self._json({"ok": True, "resumen": resumen})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        # ---- Resumen anual ----
+        if ruta == "/api/musica/resumen-anual":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            anio = str(cuerpo.get("anio") or "")[:4]
+            try:
+                from motor.memoria import MemoriaMusical
+                memoria = MemoriaMusical(_db).calcular(u["id"])
+                # Filtrar evolución del año indicado o del último año disponible
+                evolucion = memoria["evolucion"]
+                if anio:
+                    evolucion = [e for e in evolucion if e["mes"].startswith(anio)]
+                resumen = {
+                    "anio": anio or (evolucion[-1]["mes"][:4] if evolucion else ""),
+                    "resumen": memoria["resumen"],
+                    "afinidades": memoria["afinidades"],
+                    "canciones": memoria["canciones"][:30],
+                    "comportamiento": memoria["comportamiento"],
+                    "actividad": memoria["actividad"],
+                    "evolucion": evolucion,
+                    "descubrimientos": memoria["descubrimientos_recientes"],
+                }
+                self._json({"ok": True, "resumen": resumen})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        # ---- Reiniciar memoria musical (borra eventos y preferencias de esta cuenta) ----
+        if ruta == "/api/musica/memoria-reiniciar":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if str(cuerpo.get("confirmar") or "") != "true" and \
+               cuerpo.get("confirmar") is not True:
+                self._json({"ok": False, "error": "confirmación requerida"}, 400)
+                return
+            try:
+                _db("DELETE FROM escucha_detalle WHERE usuario_id=?", (u["id"],))
+                _db("DELETE FROM escucha_eventos WHERE usuario_id=?", (u["id"],))
+                _db("DELETE FROM musica_preferencia_expresa WHERE usuario_id=?", (u["id"],))
+                _db("DELETE FROM musica_busquedas WHERE usuario_id=?", (u["id"],))
+                self._json({"ok": True})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        # ---- Estadísticas globales (solo administrador) ----
+        if ruta == "/api/estadisticas-globales":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if str(u.get("rol") or "") != "admin":
+                self._json({"ok": False, "error": "solo administrador"}, 403)
+                return
+            try:
+                stats = _estadisticas_globales()
+                self._json({"ok": True, "estadisticas": stats})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
         if ruta == "/api/estadisticas":
             # CRITERIO DE "reproducción contada": una canción cuenta como
             # escuchada cuando se han oído 60 segundos O el 60% de su duración
@@ -3304,10 +3724,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if err:
                 self._json({"ok": False, "error": err}, 400)
                 return
+            genero = (q.get("genero") or [""])[0]
             _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
-                "duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?)",
-                (cid, titulo[:200], artista[:200], album[:200], 0,
-                 archivo, "", time.strftime("%Y-%m-%d %H:%M:%S")))
+                "genero, duracion, archivo, portada, anadido) VALUES (?,?,?,?,?,?,?,?,?)",
+                (cid, titulo[:200], artista[:200], album[:200], genero[:100],
+                 0, archivo, "", time.strftime("%Y-%m-%d %H:%M:%S")))
             filas = _db("SELECT * FROM canciones WHERE id=?", (cid,))
             self._json({"ok": True, "cancion": filas[0]})
             return

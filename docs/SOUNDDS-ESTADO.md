@@ -1,6 +1,6 @@
 # SoundDS — documento principal de estado
 
-## MAPA DE ESTADO (20/11/2026) — versión **0.23.2**
+## MAPA DE ESTADO (20/11/2026) — versión **0.24.0**
 
 Estados usados: **Pendiente · En investigación · En desarrollo · Implementado ·
 Validado localmente · Validado físicamente · Validado en producción**
@@ -24,6 +24,7 @@ Validado localmente · Validado físicamente · Validado en producción**
 | Servidor accesible por Wi-Fi + supervisor | Validado localmente |
 | Experience — ambientes, fotos IA y registro de actividad (fase 1) | Implementado en 0.23.0, validado localmente en 0.23.1 |
 | **Captura musical general, perfil y recomendación propia (fase 2)** | **Implementado en 0.23.2, validado localmente (6 pruebas nuevas)** |
+| **SoundDS Resumen Musical: memoria individual, resúmenes mensual/anual, ADN musical, estadísticas globales (fase 3)** | **Implementado en 0.24.0, validado localmente (10 pruebas nuevas)** |
 | **Despliegue en OuiHeberg** | **Preparado (Etapa 1). Falta autorización** |
 | Despliegue validado en producción | Pendiente |
 | Rediseño visual completo | Pendiente |
@@ -53,7 +54,7 @@ Validado localmente · Validado físicamente · Validado en producción**
 
 | | |
 |---|---|
-| **Versión local** | 0.21.0 (`version.txt`) |
+| **Versión local** | 0.24.0 (`version.txt`) |
 | **Repositorio** | propio (`git` en `soundds/`), `datos/` nunca versionado |
 | **Estado** | arrancado en `http://127.0.0.1:8901` para desarrollo |
 | **Coste generado** | 0 € (todas las fuentes son gratuitas y sin clave) |

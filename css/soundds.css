@@ -765,3 +765,90 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 .mini-pie .mini.primario { min-height: 38px; padding: 9px 13px; font-size: 12.5px; font-weight: 700; }
 .mini-pie .ver-todas { padding: 6px 8px; text-align: right; }
+
+/* ================= RESUMEN MUSICAL ================= */
+.resumen-periodo {
+  display: flex; gap: 8px; margin: 10px 0 14px;
+  flex-wrap: wrap;
+}
+.resumen-periodo .mini { flex: 1 1 auto; min-width: 110px; }
+.resumen-bloque { margin-top: 14px; }
+.resumen-bloque h2 {
+  margin: 0 0 8px; font-size: 17px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+.resumen-bloque h3 {
+  margin: 10px 0 6px; font-size: 14px; font-weight: 600;
+  color: var(--texto-suave);
+}
+.resumen-cards {
+  display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px;
+  scrollbar-width: none;
+}
+.resumen-card {
+  flex: 0 0 auto; width: 150px; padding: 10px 12px;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px; text-align: center;
+}
+.resumen-card-valor {
+  font-size: 22px; font-weight: 800; color: var(--texto);
+  margin-bottom: 4px;
+}
+.resumen-card-etiqueta {
+  font-size: 11px; color: var(--texto-suave); line-height: 1.3;
+}
+.resumen-lista { display: flex; flex-direction: column; gap: 6px; }
+.resumen-fila {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; background: var(--tarjeta);
+  border: 1px solid var(--borde); border-radius: 10px;
+}
+.resumen-pos {
+  flex: 0 0 24px; font-size: 13px; font-weight: 800;
+  color: var(--texto-muy-suave); text-align: right;
+}
+.resumen-caratula {
+  flex: 0 0 44px; width: 44px; height: 44px;
+  border-radius: 8px; object-fit: cover;
+  background: #111;
+}
+.resumen-info { flex: 1 1; min-width: 0; }
+.resumen-titulo {
+  font-size: 13px; font-weight: 700; color: var(--texto);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.resumen-artista {
+  font-size: 11.5px; color: var(--texto-suave);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.resumen-dato {
+  flex: 0 0 auto; font-size: 12px; color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+/* ADN musical */
+.adn-rejilla { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.adn-bloque {
+  flex: 0 0 auto; width: 150px; padding: 10px 12px;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+.adn-tit {
+  font-size: 12px; font-weight: 700; color: var(--texto);
+  margin-bottom: 6px;
+}
+.adn-item {
+  display: flex; justify-content: space-between; font-size: 12px;
+  padding: 4px 0; color: var(--texto-suave);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.adn-item:last-child { border-bottom: none; }
+.adn-item span:first-child { color: var(--texto); }
+.adn-vacío {
+  font-size: 11px; color: var(--texto-muy-suave); text-align: center;
+  padding: 8px 0;
+}
+
+/* Botón peligro del resumen */
+.resumen-periodo .peligro { background: var(--peligro-claro);
+  color: var(--peligro-texto); border-color: var(--peligro-oscuro); }
