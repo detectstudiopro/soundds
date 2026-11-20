@@ -73,7 +73,7 @@ class Recomendador:
         self.db = db
 
     def recomendar(self, usuario_id, actividad="ninguna", limite=20,
-                   excluir_conocidas=False):
+                   excluir_conocidas=False, intencion_ia=None):
         filas = self.db(
             "SELECT cancion_id, COUNT(*) as veces FROM escucha_eventos "
             "WHERE usuario_id=? GROUP BY cancion_id ORDER BY veces DESC LIMIT ?",

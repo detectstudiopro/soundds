@@ -217,7 +217,9 @@ class Recomendador:
 
     # ---------------------------------------------------------------- puntuación
 
-    def puntuacion_cancion(self, cancion, perfil, actividad, excluidos):
+    def puntuacion_cancion(self, cancion, perfil, actividad, excluidos,
+                   energia=None, novedad=None, repeticion=None, estilo=None,
+                   exclusiones_ia=None, confianza_ia=0.0):
         """Puntuación 0..1 de una canción para este usuario y actividad.
 
         Combina:
@@ -226,7 +228,8 @@ class Recomendador:
           · novedad (nunca escuchada puntúa más),
           · diversidad (evita repetir el mismo artista),
           · fiabilidad de la fuente,
-          · penalización por repeticiones excesivas.
+          · penalización por repeticiones excesivas,
+          · intención de la IA central (opcional, solo si pasa validación).
         """
         if cancion.get("id") in excluidos:
             return 0.0
@@ -270,18 +273,69 @@ class Recomendador:
 
         # ---- puntuación combinada (pesos simples, documentados) ----
         # Peso mayor a la afinidad real del usuario, luego contexto, luego novedad.
-        puntuacion = (0.40 * afinidad_perfil
-                      + 0.25 * puntaje_actividad
-                      + 0.20 * puntaje_novedad
+        puntuacion = (0.35 * afinidad_perfil
+                      + 0.20 * puntaje_actividad
+                      + 0.15 * puntaje_novedad
                       + 0.10 * fiabilidad
                       + 0.05 * (1.0 if id_externo else 0.0))  # tiene referencia resoluble
+
+        # ---- Ajustes de Experience (intención IA o convencional) ----
+        # Estos ajustes modifican suavemente la puntuación base, sin sobrelaplar
+        # la afinidad real del usuario.
+
+        # Más energía: premia canciones con duración media o corta (más dinámicas).
+        if energia == "mas":
+            dur = cancion.get("duracion") or 0
+            if 0 < dur <= 240:
+                puntuacion *= 1.10
+            elif dur > 420:
+                puntuacion *= 0.90
+        # Más tranquila: premia canciones largas y calmadas.
+        elif energia == "menos":
+            dur = cancion.get("duracion") or 0
+            if dur >= 240:
+                puntuacion *= 1.10
+            elif 0 < dur <= 180:
+                puntuacion *= 0.90
+
+        # Más novedad: premia canciones nunca escuchadas.
+        if novedad == "mas":
+            if cid not in perfil.get("canciones_conocidas_ids", []):
+                puntuacion *= 1.15
+        elif novedad == "menos":
+            if cid in perfil.get("canciones_conocidas_ids", []):
+                puntuacion *= 1.10
+
+        # Más repetición: premia canciones conocidas.
+        if repeticion == "mas":
+            if cid in perfil.get("canciones_conocidas_ids", []):
+                puntuacion *= 1.15
+        elif repeticion == "menos":
+            if cid not in perfil.get("canciones_conocidas_ids", []):
+                puntuacion *= 0.85
+
+        # Estilo: más de mi estilo → refuerza afinidad; cambiar un poco → refuerza novedad.
+        if estilo == "mas_de_mi_estilo":
+            puntuacion *= (1.0 + 0.10 * afinidad_perfil)
+        elif estilo == "cambiar_un_poco":
+            if cid not in perfil.get("canciones_conocidas_ids", []):
+                puntuacion *= 1.10
+
+        # Exclusiones de la IA: descartar artistas o géneros excluidos.
+        if exclusiones_ia:
+            artista = (cancion.get("artista") or "").lower()
+            genero = (cancion.get("genero") or "").lower()
+            if any(exc.lower() in artista or exc.lower() in genero
+                   for exc in exclusiones_ia):
+                puntuacion = 0.0
 
         return round(max(0.0, min(1.0, puntuacion)), 4)
 
     # ---------------------------------------------------------------- cola
 
     def recomendar(self, usuario_id, actividad="ninguna", limite=20,
-                   excluir_conocidas=False, evitar_repeticiones=True):
+                   excluir_conocidas=False, evitar_repeticiones=True,
+                   intencion_ia=None):
         """Devuelve una lista ordenada de canciones recomendadas.
 
         Parámetros:
@@ -289,6 +343,10 @@ class Recomendador:
           · límite: cuántas canciones devolver.
           · excluir_conocidas: si True, quita canciones ya escuchadas.
           · evitar_repeticiones: si True, limita artistas repetidos.
+          · intencion_ia: dict con la intención interpretada por la IA central
+            (claves: actividad, energia, novedad, repeticion, estilo,
+            exclusiones, confianza). Si la IA no está disponible o falla, se
+            usa el motor convencional sin ella.
         """
         perfil = self.perfil.obtener(usuario_id)
 
@@ -311,12 +369,25 @@ class Recomendador:
         # Contador de artistas ya recomendados (para diversidad).
         artistas_recomendados = Counter()
 
+        # Intención de la IA central (opcional). Si no viene, valores por defecto.
+        intencion = intencion_ia or {}
+        energia = intencion.get("energia")  # "mas", "menos", "misma" o None
+        novedad = intencion.get("novedad")  # "mas", "menos", "misma" o None
+        repeticion = intencion.get("repeticion")  # "mas", "menos", "misma" o None
+        estilo = intencion.get("estilo")  # "mas_de_mi_estilo", "cambiar_un_poco"
+        exclusiones_ia = set(intencion.get("exclusiones") or [])
+        confianza_ia = float(intencion.get("confianza") or 0.0)
+
         puntuadas = []
         for c in todas:
             cid = c["id"]
             if cid in excluidos:
                 continue
-            puntuacion = self.puntuacion_cancion(c, perfil, actividad, excluidos)
+            puntuacion = self.puntuacion_cancion(
+                c, perfil, actividad, excluidos,
+                energia=energia, novedad=novedad, repeticion=repeticion,
+                estilo=estilo, exclusiones_ia=exclusiones_ia,
+                confianza_ia=confianza_ia)
             if puntuacion <= 0:
                 continue
             # diversidad: si ya recomendamos 2 canciones de este artista, baja la puntuación

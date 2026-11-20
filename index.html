@@ -250,6 +250,25 @@
         <button class="mini peligro" id="experience-terminar" data-i18n="experience.terminar">Terminar</button>
       </div>
       <div id="experience-rejilla" class="experience-rejilla"></div>
+      <!-- Ajustes de Experience: más energía, más tranquila, cambiar un poco… -->
+      <div id="experience-ajustes" class="experience-ajustes" hidden>
+        <h4 data-i18n="experience.ajuste.titulo">Ajustar la música</h4>
+        <div class="ajustes-rejilla">
+          <button class="mini ajuste-btn" data-ajuste="mas_energia" data-i18n="experience.ajuste.masEnergia">Más energía</button>
+          <button class="mini ajuste-btn" data-ajuste="mas_tranquila" data-i18n="experience.ajuste.masTranquila">Más tranquila</button>
+          <button class="mini ajuste-btn" data-ajuste="cambiar_un_poco" data-i18n="experience.ajuste.cambiarUnPoco">Cambiar un poco</button>
+          <button class="mini ajuste-btn" data-ajuste="menos_repetida" data-i18n="experience.ajuste.menosRepetida">Menos repetida</button>
+          <button class="mini ajuste-btn" data-ajuste="mas_de_mi_estilo" data-i18n="experience.ajuste.masDeMiEstilo">Más de mi estilo</button>
+        </div>
+        <div class="ajuste-peticion">
+          <label data-i18n="experience.ajuste.peticion">Pide lo que quieras</label>
+          <input type="text" id="experience-peticion"
+                 data-i18n-placeholder="experience.ajuste.peticion.ph"
+                 placeholder="Ej: más energía, más tranquila, cambia un poco…">
+          <button class="mini" id="experience-peticion-enviar" data-i18n="experience.ajuste.peticion">Pide lo que quieras</button>
+        </div>
+        <p id="experience-ia-estado" class="ayuda" data-i18n="experience.iaNoDisponible">IA central no disponible, usando motor propio</p>
+      </div>
       <h3 class="tm-tit" data-i18n="experience.resumen">Tu música de esta semana</h3>
       <div id="experience-resumen" class="experience-resumen"></div>
     </section>

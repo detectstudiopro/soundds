@@ -1,5 +1,43 @@
 # SoundDS — registro de cambios
 
+## 0.24.2 — Experience integrado: ajustes de música, IA central y motor convencional
+
+### Experience: ajustes y libertad musical
+- Panel de ajustes rápido en Experience: «Más energía», «Más tranquila», «Cambiar un poco», «Menos repetida», «Más de mi estilo». Cada ajuste modula la puntuación del recomendador sin reiniciar la sesión.
+- Petición de texto libre («más energía», «más tranquila», «cambia un poco»…): se interpreta con la IA central si está disponible; si no, responde el motor convencional.
+- Los ajustes se aplican a la cola actual insertando canciones recomendadas justo después de la que suena, sin interrumpir la reproducción.
+- Nunca se obliga a un género por actividad: la actividad orienta, el gusto del usuario manda.
+
+### Integración con IA central (FreeLLMAPI / orquestador)
+- Nueva capa `motor/ia_central.py`: cliente opcional que interpreta peticiones y devuelve una intención estructurada (actividad, energía, novedad, repetición, estilo, exclusiones, confianza).
+- La IA nunca inventa canciones ni devuelve títulos inexistentes: solo devuelve intenciones que SoundDS valida antes de usar.
+- Si la IA no está configurada, no responde, devuelve datos inválidos o agota cuota, se activa automáticamente el motor convencional. Experience nunca se detiene por culpa de la IA.
+- Endpoint `POST /api/musica/recomendar` acepta `peticion` y devuelve `ia_usada` e `intencion`.
+
+### Motor de recomendación
+- `motor/recomendador.py` extiende `puntuacion_cancion` y `recomendar` con ajustes de Experience (energía, novedad, repetición, estilo, exclusiones).
+- Pesos reajustados: afinidad del usuario (0.35), actividad (0.20), novedad (0.15), fiabilidad de fuente (0.10), referencia resoluble (0.05).
+- Penalización de repeticiones recientes y diversidad de artistas mantendas.
+
+### Frontend y diseño
+- `index.html`: panel `experience-ajustes` con botones de ajuste rápido, entrada de texto libre y estado de la IA central.
+- `css/experience.css`: estilos `.experience-ajustes`, `.ajuste-btn`, `.ajustes-rejilla`, `.ajuste-peticion`, responsive.
+- `js/i18n.js`: claves `experience.ajuste.*` y `experience.ia*` en español y catalán.
+- `js/app.js`: `pintarAjustes`, `aplicarAjuste`, `enviarPeticionIA`, `mapearAjusteIntencion`, controles conectados.
+
+### Backend y base de datos
+- `servidor.py`: endpoint `/api/musica/recomendar` integra IA central y ajustes rápidos con fallback automático al motor convencional.
+- `motor/ia_central.py`: nuevo archivo (opcional, controlado por `SOUNDDS_IA_ENDPOINT`).
+
+### Traducciones
+- Español y catalán cubiertos para todos los elementos nuevos de Experience.
+
+### Pruebas
+- Sintaxis JS válida (`node --check` en i18n.js y app.js).
+- Sintaxis Python válida (`py_compile` en servidor.py, recomendador.py, ia_central.py).
+- `tests/test_resumen_musical.py`: 9 OK.
+- `tests/test_servidor.py`: suite ejecutada.
+
 ## 0.24.1 — Área de Administración amplia (separada del Resumen Musical personal)
 
 ### Vista de administración amplia (`data-vista="admin"`)

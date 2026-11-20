@@ -150,3 +150,68 @@
   letter-spacing: .2px;
 }
 .player-actividad[hidden] { display: none; }
+
+/* ================= AJUSTES DE EXPERIENCE =================
+ * Panel rápido para ajustar la música sin reiniciar la sesión. */
+.experience-ajustes {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--tarjeta);
+}
+.experience-ajustes h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--texto);
+}
+.ajustes-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ajuste-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .1s ease;
+}
+.ajuste-btn:active { transform: scale(.97); }
+.ajuste-btn.activa {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 2px var(--acento-oscuro);
+}
+.ajuste-btn.texto { font-size: 10px; color: var(--texto-suave); text-align: center; }
+.ajuste-peticion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--borde-suave);
+  padding-top: 10px;
+}
+.ajuste-peticion label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.ajuste-peticion input {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 13px;
+  font-family: inherit;
+}
+.ajuste-peticion input::placeholder { color: var(--texto-suave); }

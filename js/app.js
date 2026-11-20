@@ -192,6 +192,7 @@ function pintarExperience() {
   };
   pintaPlayerAct();
   pintarResumenExperience();
+  pintarAjustes();
 }
 
 async function elegirActividad(id) {
@@ -536,6 +537,122 @@ function musicaCerrar(tipo, origen) {
 
 $('experience-escuchar').onclick = () => experienceEscuchar();
 $('experience-terminar').onclick = () => terminarActividad();
+
+/* ================= AJUSTES DE EXPERIENCE =================
+ * Ajustes rápidos: más energía, más tranquila, cambiar un poco, menos
+ * repetida, más de mi estilo. Y una petición de texto libre que usa la IA
+ * central si está disponible, o el motor convencional si no. */
+
+let ajusteActual = null;  // id del ajuste activo, o null
+
+function pintarAjustes() {
+  const caja = $('experience-ajustes');
+  if (!caja) return;
+  // Mostrar ajustes solo si hay una actividad seleccionada o se quiere ajustar
+  caja.hidden = false;
+
+  // Resaltar el ajuste activo
+  caja.querySelectorAll('.ajuste-btn').forEach(b => {
+    const activo = b.dataset.ajuste === ajusteActual;
+    b.classList.toggle('activa', activo);
+    b.setAttribute('aria-pressed', activo);
+  });
+
+  // Estado de la IA central
+  const estadoIA = $('experience-ia-estado');
+  if (estadoIA) {
+    estadoIA.textContent = t('experience.iaNoDisponible');
+    estadoIA.hidden = false;
+  }
+}
+
+function mapearAjusteIntencion(ajuste) {
+  const MAPA = {
+    mas_energia: { energia: "mas" },
+    mas_tranquila: { energia: "menos" },
+    cambiar_un_poco: { estilo: "cambiar_un_poco" },
+    menos_repetida: { repeticion: "menos" },
+    mas_de_mi_estilo: { estilo: "mas_de_mi_estilo" },
+  };
+  return MAPA[ajuste] || {};
+}
+
+async function aplicarAjuste(ajuste) {
+  if (!experienciaRegistro) {
+    aviso(t('experience.sinRegistro'), true);
+    return;
+  }
+  ajusteActual = ajuste;
+  const intencion = mapearAjusteIntencion(ajuste);
+  pintarAjustes();
+
+  // Si hay una canción sonando, pedir recomendaciones con el nuevo ajuste
+  // y reproducir la primera disponible (sin reiniciar la sesión).
+  if (estado.cola && estado.cola.length && estado.indice >= 0) {
+    const actual = estado.cola[estado.indice];
+    try {
+      const r = await api('/api/musica/recomendar', {
+        actividad: actividadActiva || 'ninguna',
+        limite: 5,
+        intencion: intencion,
+      });
+      if (r.ok && r.recomendaciones.length) {
+        // Insertar la primera recomendación justo después de la actual
+        const siguiente = r.recomendaciones[0];
+        if (siguiente.id && siguiente.id !== actual.id) {
+          estado.cola.splice(estado.indice + 1, 0, siguiente);
+          aviso(t('experience.ajuste.' + ajuste) || t('experience.ajuste.titulo'));
+        }
+      }
+    } catch (e) { /* silencioso: el ajuste se aplica visualmente */ }
+  }
+  aviso(t('experience.ajuste.' + ajuste) || '');
+}
+
+async function enviarPeticionIA() {
+  const input = $('experience-peticion');
+  if (!input) return;
+  const texto = (input.value || '').trim();
+  if (!texto) return;
+
+  // Desactivar el botón mientras se procesa
+  const btn = $('experience-peticion-enviar');
+  if (btn) { btn.disabled = true; btn.textContent = t('esc.cargando'); }
+
+  try {
+    const r = await api('/api/musica/recomendar', {
+      actividad: actividadActiva || 'ninguna',
+      limite: 10,
+      peticion: texto,
+    });
+    if (r.ok && r.recomendaciones.length) {
+      // Reemplazar la cola con las recomendaciones de la IA
+      estado.cola = r.recomendaciones;
+      estado.indice = 0;
+      ajusteActual = null;
+      pintarAjustes();
+      await sonarFicha(estado.cola[0]);
+      const fuenteIA = r.ia_usada ? t('experience.iaUsada') : t('experience.iaNoDisponible');
+      aviso(t('experience.elegida') + ' · ' + fuenteIA);
+    } else {
+      aviso(t('buscar.sinResultados'), true);
+    }
+  } catch (e) {
+    aviso(t('err.red'), true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = t('experience.ajuste.peticion'); }
+    input.value = '';
+  }
+}
+
+/* Conectar controles de ajustes */
+document.querySelectorAll('.ajuste-btn').forEach(b => {
+  b.onclick = () => aplicarAjuste(b.dataset.ajuste);
+});
+$('experience-peticion-enviar').onclick = () => enviarPeticionIA();
+$('experience-peticion').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') enviarPeticionIA();
+});
 
 /* ================= DESCARGAS OFFLINE =================
  * Voluntarias y separadas: escuchar online no descarga nada, guardar en la

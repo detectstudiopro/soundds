@@ -2940,16 +2940,44 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             actividad = str(cuerpo.get("actividad") or "ninguna")[:20]
             limite = int(cuerpo.get("limite") or 20)
             excluir_conocidas = bool(cuerpo.get("excluir_conocidas", False))
+            # Ajuste rápido enviado desde el frontend (más energía, más tranquila, etc.)
+            intencion_ajuste = cuerpo.get("intencion") or None
+            # --- IA central: interpretar la petición del usuario ---
+            peticion = str(cuerpo.get("peticion") or "")
+            intencion_ia = None
+            ia_usada = False
+            if peticion:
+                try:
+                    from motor.ia_central import interpretar_peticion
+                    resp_ia = interpretar_peticion(peticion,
+                                                   {"actividad": actividad,
+                                                    "usuario": u["usuario"]})
+                    if resp_ia.valida:
+                        intencion_ia = resp_ia.intencion
+                        ia_usada = True
+                        # Si la IA sugirió una actividad diferente, usarla.
+                        if intencion_ia.get("actividad") and \
+                           intencion_ia["actividad"] != "ninguna":
+                            actividad = intencion_ia["actividad"]
+                except Exception:
+                    # Si la IA falla en cualquier momento, motor convencional.
+                    pass
+            # Si vino un ajuste rápido (sin petición de texto), usarlo.
+            if intencion_ajuste and not intencion_ia:
+                intencion_ia = intencion_ajuste
             try:
                 from motor.recomendador import Recomendador
                 rec = Recomendador(_db)
                 lista = rec.recomendar(u["id"], actividad=actividad,
                                        limite=limite,
-                                       excluir_conocidas=excluir_conocidas)
+                                       excluir_conocidas=excluir_conocidas,
+                                       intencion_ia=intencion_ia)
                 # Validar disponibilidad antes de devolver
                 lista = rec.validar_disponible(lista)
                 self._json({"ok": True, "recomendaciones": lista,
-                            "actividad": actividad})
+                            "actividad": actividad,
+                            "ia_usada": ia_usada,
+                            "intencion": intencion_ia or {}})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:200]})
             return
