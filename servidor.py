@@ -47,6 +47,9 @@ _SIM = os.environ.get("SOUNDDS_MOTOR_SIMULADO")
 if _SIM:
     sys.path.insert(0, _SIM)
 from motor import fuentes          # motor musical de SoundDS (independiente)
+from motor.auth_externo import NucleoAuthExterno, ResultadoAuth
+from motor.auth_google import AdaptadorGoogle
+from motor.auth_microsoft import AdaptadorMicrosoft
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 # SOUNDDS_DATOS permite apuntar a otro directorio de datos: lo usa la suite de
@@ -108,6 +111,53 @@ NUNCA_SERVIR = {
 }
 
 os.makedirs(DATOS, exist_ok=True)
+
+
+# ================================================================
+# AUTENTICACIÓN EXTERNA (Google y Microsoft)
+# ================================================================
+# Núcleo compartido y adaptadores de proveedor. Se inicializan en main()
+# una vez que el servidor conoce la URL base de callbacks.
+# Si no hay credenciales OAuth, el servidor arranca normalmente y el acceso
+# tradicional (usuario/contraseña) sigue funcionando sin cambios.
+NUCLEO_AUTH_EXTERNO = None   # type: NucleoAuthExterno | None
+ADAPTADOR_GOOGLE = None      # type: AdaptadorGoogle | None
+ADAPTADOR_MICROSOFT = None   # type: AdaptadorMicrosoft | None
+
+RUTA_AUTH_DB = os.path.join(DATOS, "soundds.db")  # misma BD que el resto
+
+
+def _auditoria_auth(accion, usuario_id, proveedor, detalle):
+    """Registro de auditoría de autenticación externa."""
+    print("[SoundDS auth externa] %s | usuario=%s | proveedor=%s | %s" % (
+        time.strftime("%Y-%m-%d %H:%M:%S"), usuario_id, proveedor, detalle))
+
+
+def inicializar_auth_externo(base_url):
+    """Crea el núcleo de auth externa y los adaptadores de Google y Microsoft."""
+    global NUCLEO_AUTH_EXTERNO, ADAPTADOR_GOOGLE, ADAPTADOR_MICROSOFT
+
+    nucleo = NucleoAuthExterno(
+        db_path=RUTA_AUTH_DB,
+        usuarios_ruta=RUTA_USUARIOS,
+        crear_sesion_fn=crear_sesion,
+        usuarios_fn=usuarios,
+        usuario_por_id_fn=usuario_por_id,
+        usuario_por_email_fn=usuario_por_email,
+        crear_usuario_fn=crear_usuario,
+        auditoria_fn=_auditoria_auth,
+    )
+    NUCLEO_AUTH_EXTERNO = nucleo
+
+    cb_google = base_url.rstrip("/") + "/api/auth/google/callback"
+    cb_microsoft = base_url.rstrip("/") + "/api/auth/microsoft/callback"
+
+    ADAPTADOR_GOOGLE = AdaptadorGoogle(nucleo, cb_google)
+    ADAPTADOR_MICROSOFT = AdaptadorMicrosoft(nucleo, cb_microsoft)
+
+    print("[SoundDS auth externa] inicializada")
+    print("  Google:  %s" % ("configurada" if ADAPTADOR_GOOGLE.configurado else "sin credenciales"))
+    print("  Microsoft: %s" % ("configurada" if ADAPTADOR_MICROSOFT.configurado else "sin credenciales"))
 
 
 # ---------------------------------------------------------------- utilidades
@@ -1284,7 +1334,9 @@ def crear_usuario(nombre, clave, email, rol="familiar"):
         return None, "ese usuario ya existe"
     if not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", nombre or ""):
         return None, "el usuario debe tener 3-24 caracteres (letras, números, . _ -)"
-    if len(clave or "") < MIN_CLAVE:
+    # Clave vacía = usuario solo para autenticación externa (Google/Microsoft).
+    # No puede entrar por el formulario tradicional de usuario/contraseña.
+    if clave and len(clave) < MIN_CLAVE:
         return None, "la clave necesita %d caracteres o más" % MIN_CLAVE
     sal = _salt()
     u = {
@@ -2346,6 +2398,79 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             _escribir_json(RUTA_USUARIOS, d)
             consumir_codigo(email)
             self._json({"ok": True})
+            return
+
+        # ====================================================================
+        # AUTENTICACIÓN EXTERNA (Google y Microsoft) — públicas (sin sesión)
+        # ====================================================================
+        if ruta == "/api/auth/google/iniciar":
+            # Devuelve la URL de autorización de Google para que el navegador
+            # se redirija allí. No requiere sesión.
+            if not ADAPTADOR_GOOGLE:
+                self._json({"ok": False, "error": "google_no_configurado"}, 503)
+                return
+            url = ADAPTADOR_GOOGLE.url_autorizacion()
+            if not url:
+                self._json({"ok": False, "error": "google_no_configurado"}, 503)
+                return
+            self._json({"ok": True, "url": url})
+            return
+
+        if ruta == "/api/auth/google/callback":
+            # Google redirige aquí tras el consentimiento del usuario.
+            # Procesa el código y crea la sesión SoundDS.
+            if not ADAPTADOR_GOOGLE:
+                self._json({"ok": False, "error": "google_no_configurado"}, 503)
+                return
+            q = parse_qs(urlparse(self.path).query)
+            query = {k: (v[0] if v else "") for k, v in q.items()}
+            resultado, token = ADAPTADOR_GOOGLE.procesar_callback(query)
+            if resultado.ok and token:
+                # Redirige al frontend con la cookie de sesión ya establecida.
+                self._cookie = ("soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                                "Max-Age=%d" % (token, TTL_SESION))
+                self.send_response(302)
+                self.send_header("Location", "/index.html#auth_ok=google")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            # Error: redirige al frontend con el motivo (sin revelar datos sensibles).
+            self.send_response(302)
+            self.send_header("Location", "/index.html#auth_err=" + (resultado.error or "error_desconocido"))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if ruta == "/api/auth/microsoft/iniciar":
+            if not ADAPTADOR_MICROSOFT:
+                self._json({"ok": False, "error": "microsoft_no_configurado"}, 503)
+                return
+            url = ADAPTADOR_MICROSOFT.url_autorizacion()
+            if not url:
+                self._json({"ok": False, "error": "microsoft_no_configurado"}, 503)
+                return
+            self._json({"ok": True, "url": url})
+            return
+
+        if ruta == "/api/auth/microsoft/callback":
+            if not ADAPTADOR_MICROSOFT:
+                self._json({"ok": False, "error": "microsoft_no_configurado"}, 503)
+                return
+            q = parse_qs(urlparse(self.path).query)
+            query = {k: (v[0] if v else "") for k, v in q.items()}
+            resultado, token = ADAPTADOR_MICROSOFT.procesar_callback(query)
+            if resultado.ok and token:
+                self._cookie = ("soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                                "Max-Age=%d" % (token, TTL_SESION))
+                self.send_response(302)
+                self.send_header("Location", "/index.html#auth_ok=microsoft")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.send_response(302)
+            self.send_header("Location", "/index.html#auth_err=" + (resultado.error or "error_desconocido"))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
             return
 
         # --- requieren sesión ---
@@ -3554,6 +3679,54 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True, "pref": u2.get("pref", {})})
             return
 
+        # ====================================================================
+        # GESTIÓN DE IDENTIDADES EXTERNAS VINCULADAS — requiere sesión
+        # ====================================================================
+        if ruta == "/api/auth/metodos":
+            # Devuelve los métodos de acceso externos vinculados a esta cuenta.
+            if not NUCLEO_AUTH_EXTERNO:
+                self._json({"ok": True, "metodos": []})
+                return
+            metodos = NUCLEO_AUTH_EXTERNO.obtener_metodos(u["id"])
+            self._json({"ok": True, "metodos": metodos})
+            return
+
+        if ruta == "/api/auth/vincular":
+            # Vincula una identidad externa (google o microsoft) a la cuenta
+            # del usuario autenticado. Se usa cuando el correo del proveedor
+            # coincide con una cuenta existente y el usuario quiere vincularla
+            # explícitamente tras verificar su titularidad.
+            proveedor = cuerpo.get("proveedor")
+            id_externo = cuerpo.get("id_externo")
+            email = cuerpo.get("email")
+            if not proveedor or not id_externo:
+                self._json({"ok": False, "error": "datos_faltantes"}, 400)
+                return
+            if proveedor not in ("google", "microsoft"):
+                self._json({"ok": False, "error": "proveedor_no_valido"}, 400)
+                return
+            ok, err = NUCLEO_AUTH_EXTERNO.vincular_identidad(
+                proveedor, id_externo, email, u["id"])
+            if not ok:
+                self._json({"ok": False, "error": err or "error_desconocido"}, 400)
+                return
+            self._json({"ok": True, "proveedor": proveedor})
+            return
+
+        if ruta == "/api/auth/desvincular":
+            # Desvincula una identidad externa de la cuenta del usuario.
+            proveedor = cuerpo.get("proveedor")
+            id_externo = cuerpo.get("id_externo")
+            if not proveedor or not id_externo:
+                self._json({"ok": False, "error": "datos_faltantes"}, 400)
+                return
+            ok = NUCLEO_AUTH_EXTERNO.desvincular_identidad(proveedor, id_externo)
+            if not ok:
+                self._json({"ok": False, "error": "no_se_encontro_vinculacion"}, 404)
+                return
+            self._json({"ok": True})
+            return
+
         # -------- administración (solo rol admin) --------
         if ruta == "/api/admin/usuarios":
             if self._solo_admin(u, ruta):
@@ -4240,6 +4413,20 @@ def main():
     # La app sigue pidiendo usuario y contraseña, pero cualquiera en el mismo
     # Wi-Fi puede intentar entrar. En producción debería ir detrás de HTTPS.
     host = os.environ.get("SOUNDDS_HOST") or "0.0.0.0"
+
+    # URL base pública para construir las URIs de callback de OAuth.
+    # SOUNDDS_URL_BASE permite forzarla (producción: https://soundds.duckdns.org).
+    # Si no se pone, se construye desde host/puerto (desarrollo local).
+    url_base = os.environ.get("SOUNDDS_URL_BASE")
+    if not url_base:
+        proto = "https" if host not in ("0.0.0.0", "127.0.0.1", "localhost") else "http"
+        url_base = "%s://%s:%d" % (proto, host, puerto)
+
+    # Inicializar autenticación externa (Google y Microsoft).
+    # No falla si no hay credenciales: los adaptadores simplemente no están
+    # configurados y el acceso tradicional sigue funcionando.
+    inicializar_auth_externo(url_base)
+
     print("SoundDS escuchando en http://%s:%d" % (host, puerto))
     Servidor((host, puerto), Handler).serve_forever()
 

@@ -62,6 +62,40 @@
 }
 .enlace:active { color: var(--acento); }
 
+/* ============ PROVEEDORES EXTERNOS (Google / Microsoft) ============ */
+.acceso-divisor {
+  text-align: center; color: var(--texto-suave); font-size: 12px;
+  font-weight: 600; margin: 14px 0 10px; letter-spacing: .5px;
+  position: relative;
+}
+.acceso-divisor::before,
+.acceso-divisor::after {
+  content: ""; position: absolute; top: 50%; width: 40%; height: 1px;
+  background: var(--borde);
+}
+.acceso-divisor::before { left: 0; }
+.acceso-divisor::after { right: 0; }
+
+.acceso-proveedores { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+button.proveedor {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; border: 1px solid var(--borde); border-radius: 11px;
+  padding: 12px 14px; font-size: 14.5px; font-weight: 600;
+  font-family: inherit; cursor: pointer; min-height: var(--tactil);
+  touch-action: manipulation; transition: background .15s, border-color .15s;
+}
+button.proveedor.google { background: var(--tarjeta); color: var(--texto); }
+button.proveedor.google:active { background: var(--fondo-alto); }
+button.proveedor.microsoft { background: var(--tarjeta); color: var(--texto); }
+button.proveedor.microsoft:active { background: var(--fondo-alto); }
+
+button.proveedor[hidden] { display: none; }
+
+@media (max-width: 420px) {
+  .acceso-proveedores { gap: 7px; }
+  button.proveedor { padding: 11px 12px; font-size: 14px; }
+}
+
 /* ============ CABECERA ============ */
 /* Se queda pegada arriba al hacer scroll y respeta el notch: sin el relleno
  * de safe-area, el título y los botones quedan debajo de la barra de estado

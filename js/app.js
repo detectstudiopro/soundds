@@ -2528,6 +2528,70 @@ $('reg-volver').onclick = () => { $('registro').hidden = true; $('acceso').hidde
 $('ir-recordar').onclick = () => { $('acceso').hidden = true; $('recordar').hidden = false; };
 $('rec-volver').onclick = () => { $('recordar').hidden = true; $('acceso').hidden = false; };
 
+/* ================= ACCESO CON PROVEEDORES EXTERNOS (Google / Microsoft) ================= */
+/* Los botones solo se muestran si el servidor tiene el proveedor configurado.
+   Se consulta al arranque y se ocultan los que no estén disponibles. */
+async function configurarProveedoresExternos() {
+  const btnGoogle = $('btn-google');
+  const btnMicrosoft = $('btn-microsoft');
+  const contenedor = document.querySelector('.acceso-proveedores');
+  if (!btnGoogle || !btnMicrosoft || !contenedor) return;
+
+  try {
+    const g = await api('/api/auth/google/iniciar');
+    if (g.ok && g.url) {
+      btnGoogle.hidden = false;
+      btnGoogle.onclick = () => { location.href = g.url; };
+    } else {
+      btnGoogle.hidden = true;
+    }
+  } catch (e) {
+    btnGoogle.hidden = true;
+  }
+
+  try {
+    const m = await api('/api/auth/microsoft/iniciar');
+    if (m.ok && m.url) {
+      btnMicrosoft.hidden = false;
+      btnMicrosoft.onclick = () => { location.href = m.url; };
+    } else {
+      btnMicrosoft.hidden = true;
+    }
+  } catch (e) {
+    btnMicrosoft.hidden = true;
+  }
+
+  // Si ninguno está disponible, ocultar el separador y el contenedor.
+  if (btnGoogle.hidden && btnMicrosoft.hidden) {
+    document.querySelector('.acceso-divisor')?.classList.add('oculto');
+    contenedor.hidden = true;
+  }
+}
+
+/* Manejar el resultado del callback de OAuth (hash de la URL). */
+function manejarResultadoAuthExterno() {
+  const hash = location.hash || "";
+  const okMatch = hash.match(/#auth_ok=([^&]*)/);
+  const errMatch = hash.match(/#auth_err=([^&]*)/);
+  if (okMatch) {
+    const proveedor = okMatch[1];
+    let texto = t('auth.entrado_ok');
+    texto = texto.replace('{proveedor}', proveedor === 'google' ? t('auth.google') : t('auth.microsoft'));
+    aviso(texto);
+    location.hash = '';
+    comprobarSesion();
+  } else if (errMatch) {
+    const motivo = errMatch[1];
+    let texto = t('auth.error_proveedor');
+    texto = texto.replace('{motivo}', motivo);
+    const err = $('error-entrar');
+    err.textContent = texto;
+    err.hidden = false;
+    location.hash = '';
+  }
+}
+
+/* ================= REGISTRO ================= */
 $('form-registro').onsubmit = async (ev) => {
   ev.preventDefault();
   const err = $('error-registro'); err.hidden = true;
@@ -3835,3 +3899,5 @@ document.addEventListener('pointerdown', () => {
 refrescarDescargas().catch(() => {});
 aplicarTextos();
 comprobarSesion();
+configurarProveedoresExternos();
+manejarResultadoAuthExterno();

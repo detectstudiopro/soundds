@@ -1,5 +1,38 @@
 # SoundDS — registro de cambios
 
+## 0.24.3 — Autenticación con Google y Microsoft (OAuth / OIDC)
+
+### Autenticación externa
+- Nuevo núcleo compartido `motor/auth_externo.py`: gestión de estado y nonce (anti-CSRF y anti-repetición), tabla `auth_identidades_externas`, vinculación/desvinculación de identidades externas, creación de cuentas SoundDS sin clave (solo proveedor externo), creación de sesión `soundds_sesion` y auditoría.
+- Nuevo adaptador `motor/auth_google.py`: flujo `authorization_code` de Google, validación de `id_token` vía endpoint `tokeninfo` de Google, alcance mínimo `openid email profile`.
+- Nuevo adaptador `motor/auth_microsoft.py`: flujo `authorization_code` de Microsoft Entra ID, validación criptográfica JWT RS256/EC256 con JWKS de Microsoft usando `cryptography`, tenant configurable (`MICROSOFT_TENANT_ID` o `common`).
+- Nuevos endpoints en `servidor.py`:
+  - Públicos: `/api/auth/google/iniciar`, `/api/auth/google/callback`, `/api/auth/microsoft/iniciar`, `/api/auth/microsoft/callback` (crean sesión `soundds_sesion`).
+  - Con sesión: `/api/auth/metodos`, `/api/auth/vincular`, `/api/auth/desvincular`.
+- Modelo de una sola cuenta por persona: las identidades externas se vinculan explícitamente; no se vincula automáticamente por correo coincidente (evita suplantaciones).
+- Si faltan credenciales OAuth, el servidor arranca igual con usuario/contraseña (los adaptadores sin configurar no están disponibles).
+- Migración aditiva e idempotente en SQLite (`auth_estados`, `auth_nonces`, `auth_identidades_externas`); no se pierden usuarios, sesiones ni datos existentes.
+
+### Frontend
+- `index.html`: botones «Continuar con Google» y «Continuar con Microsoft», separador «o», ocultables si no hay credenciales.
+- `css/acceso.css`: estilos responsivos para botones de proveedores y separador.
+- `js/i18n.js`: claves `acceso.o`, `acceso.google`, `acceso.microsoft`, `auth.entrado_ok`, `auth.error_proveedor`, `auth.google`, `auth.microsoft` en español y catalán.
+- `js/app.js`: `configurarProveedoresExternos()` y `manejarResultadoAuthExterno()` con cableado en arranque.
+
+### Seguridad y variables de entorno
+- Variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID` (opcional, por defecto `common`), `SOUNDDS_URL_BASE` (opcional).
+- Cookies `soundds_sesion`: `HttpOnly`, `SameSite=Lax`, `Max-Age=30 días` (en producción añadir `Secure` con HTTPS).
+- No se registran tokens ni secretos en la auditoría. Las credenciales solo viven en variables de entorno.
+- Documentación completa en `docs/AUTHENTICACION_EXTERNA.md` (arquitectura, callbacks exactos, variables de entorno, pasos en Google Cloud Console y Microsoft Entra ID).
+
+### Backend y base de datos
+- `servidor.py`: imports de auth externa, variables globales (`NUCLEO_AUTH_EXTERNO`, `ADAPTADOR_GOOGLE`, `ADAPTADOR_MICROSOFT`), función `inicializar_auth_externo(base_url)`, llamada a inicialización en `main()`.
+- `crear_usuario` permite clave vacía para usuarios solo de autenticación externa (no pueden entrar por el formulario tradicional).
+
+### Pruebas
+- `tests/test_auth_externo.py` (nuevo): 33 pruebas funcionales de Google y Microsoft con mocks (URLs de autorización, callbacks válidos, estado inválido, token caducado, audience incorrecta, error del proveedor, JWKS sin red, vinculación, desvinculación, métodos vinculados, login tradicional, registro, recuperación).
+- `py_compile` y `node --check` pasan en todos los archivos.
+
 ## 0.24.2 — Experience integrado: ajustes de música, IA central y motor convencional
 
 ### Experience: ajustes y libertad musical

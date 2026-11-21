@@ -36,6 +36,16 @@
       <button type="submit" class="primario" data-i18n="acceso.entrar">Entrar</button>
     </form>
 
+    <!-- Separador visual entre el acceso tradicional y los proveedores externos -->
+    <p class="acceso-divisor" data-i18n="acceso.o">o</p>
+
+    <!-- Botones de acceso con proveedores externos (Google y Microsoft).
+         Solo se muestran si el servidor tiene el proveedor configurado. -->
+    <div class="acceso-proveedores">
+      <button type="button" id="btn-google" class="proveedor google" data-i18n="acceso.google">Continuar con Google</button>
+      <button type="button" id="btn-microsoft" class="proveedor microsoft" data-i18n="acceso.microsoft">Continuar con Microsoft</button>
+    </div>
+
     <div class="acceso-pie">
       <button class="enlace" id="ir-registro" data-i18n="acceso.crear">Crear cuenta familiar</button>
       <button class="enlace" id="ir-recordar" data-i18n="acceso.olvido">Olvidé mi contraseña</button>
