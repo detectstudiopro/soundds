@@ -288,6 +288,15 @@
       <p class="ayuda" data-i18n="ayuda.novNunca">De cada artista que escuchas, la canción suya que menos has oído. Joyas justo al lado de lo que te gusta.</p>
       <div id="nov-nunca" class="lista-filas"></div>
 
+      <h3 data-i18n="bs.titulo">Banda sonora de un año</h3>
+      <p class="ayuda" data-i18n="ayuda.bs">Pon un año y suena lo que había en casa entonces. Útil para cumpleaños y aniversarios.</p>
+      <div class="fila">
+        <input class="ancho" id="bs-anio" type="number" inputmode="numeric"
+               min="1900" max="2100" placeholder="2005" data-i18n-ph="bs.ph">
+        <button class="primario" id="bs-buscar" data-i18n="bs.buscar">Preparar</button>
+      </div>
+      <div id="bs-canciones" class="lista-filas"></div>
+
       <h3 data-i18n="nov.comunidad">Lo que escucha la comunidad</h3>
       <p class="ayuda" data-i18n="ayuda.novComunidad">Canciones que otras personas de esta SoundDS escuchan y tú no tienes. Nunca dice de quién.</p>
       <div id="nov-comunidad" class="lista-filas"></div>
@@ -296,6 +305,7 @@
     <section class="vista" data-vista="artista">
       <button class="mini" id="ficha-volver" data-i18n="comun.volver">← Volver</button>
       <div id="ficha-cabecera"></div>
+      <div class="panel" id="ficha-bio" hidden></div>
       <div id="artista-contenido"></div>
     </section>
 
@@ -315,7 +325,8 @@
       <div id="biblioteca-lista"></div>
     </section>
 
-    <section class="vista" data-vista="listas">
+      <div id="listas-capsulas"></div>
+        <section class="vista" data-vista="listas">
       <p class="vista-sub" data-i18n="listas.sub">Vuestras listas</p>
       <p class="ayuda" data-i18n="ayuda.listas">Las listas guardan canciones de la biblioteca, nunca el audio. Tus listas son solo tuyas; las familiares las ve y las completa todo el que quiera.</p>
 
@@ -999,7 +1010,10 @@
         </table>
       </section>
     </section>
-    <section class="vista" data-vista="junts">
+      <div class="panel" id="panel-familiar" hidden></div>
+      <button class="mini ancho" id="fam-ver" data-i18n="fam.boton">Panel familiar</button>
+
+        <section class="vista" data-vista="junts">
       <h2 data-i18n="junts.titulo">Amb els teus</h2>
       <p class="ayuda" data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil. Uno lleva la voz y los dem&aacute;s la siguen.</p>
 
@@ -1795,6 +1809,8 @@
         <div class="x-esc-cab-der">
           <button class="x-esc-icono" id="esc-fav" data-i18n-title="nav.fav"
                   aria-label="Favoritos">♥</button>
+          <button class="x-esc-icono" id="esc-compartir" data-i18n-title="comp.boton"
+                  aria-label="Compartir">↗</button>
           <button class="x-esc-icono" id="esc-mas-opciones" data-i18n-title="esc.masOpciones"
                   aria-label="Más opciones" aria-haspopup="menu"
                   aria-expanded="false">⋯</button>
@@ -1824,6 +1840,7 @@
         <button data-modo="karaoke" data-i18n-title="ayuda.escKaraoke" data-i18n="esc.karaoke">Karaoke</button>
         <button data-modo="disco" data-i18n-title="ayuda.escDisco" data-i18n="esc.disco">Disco</button>
         <button data-modo="analisis" data-i18n-title="ayuda.escAnalisis" data-i18n="esc.analisis">Análisis</button>
+        <button data-modo="cinta" id="esc-cinta" data-i18n-title="ayuda.escCinta" data-i18n="cinta.modo">Cassette</button>
       </nav>
 
       <div class="esc-cuerpo">
@@ -1893,6 +1910,20 @@
           </div>
         </div>
 
+        <div class="esc-panel" data-modo="cinta">
+          <div class="cinta">
+            <div class="cinta-bobinas">
+              <img class="cinta-bob" id="cinta-bob-a" src="img/cinta-bob.svg" alt="" width="96" height="96">
+              <div class="cinta-cinta" id="cinta-cinta"></div>
+              <img class="cinta-bob" id="cinta-bob-b" src="img/cinta-bob.svg" alt="" width="96" height="96">
+            </div>
+            <div class="cinta-vu-caja">
+              <div class="cinta-vu" id="cinta-vu"><span class="cinta-aguja"></span></div>
+              <p class="ayuda" data-i18n="cinta.disfruta">Modo cassette: la misma música, con otra piel.</p>
+            </div>
+          </div>
+        </div>
+
         <div class="esc-panel" data-modo="karaoke">
           <!-- La carátula, muy tenue, por detrás de la letra. Decoración:
                no se pulsa y los lectores de pantalla la ignoran. -->
@@ -1943,7 +1974,9 @@
         <button class="mini" id="esc-ecualizador" data-i18n-title="ayuda.ecualizadorBtn" data-i18n="eq.abrir">Ecualizador</button>
         <button class="mini esc-radio" id="esc-radio" data-i18n-title="ayuda.radio" data-i18n="radio.empezar">Radio de este artista</button>
         <button class="mini esc-radio" id="esc-descubrir" data-i18n-title="ayuda.descubrir" data-i18n="descubrir.boton">Descubrir</button>
-        <button class="mini esc-dj" id="esc-dj" data-i18n-title="ayuda.dj" data-i18n="dj.empezar">DJ de la casa</button>
+        <button class="mini esc-radio" id="esc-dj" data-i18n-title="ayuda.dj" data-i18n="dj.boton">DJ de casa</button>
+        <button class="mini esc-radio" id="esc-dormir" data-i18n-title="ayuda.dormir" data-i18n="dormir.boton">Dormir</button>
+        <p class="ayuda" id="esc-dormir-restante" hidden></p>
         <button class="mini esc-muestras" id="esc-muestras" data-i18n-title="ayuda.muestras" data-i18n="muestras.boton">Muestras de 10 segundos</button>
         <div class="esc-velocidad" id="esc-velocidad">
           <span class="ayuda" id="vel-actual" data-i18n="vel.normal">Normal</span>

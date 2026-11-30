@@ -15,7 +15,14 @@ const BASE = path.dirname(path.dirname(__filename));
 const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'utf8');
 
 const INICIO = APP.indexOf('/* ================= PEGAR UN ENLACE');
-const FIN = APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */');
+/* El corte acaba donde empieza el módulo siguiente. Antes se llegaba hasta
+   un comentario lejano y el corte se tragaba medio app.js (con módulos
+   nuevos que se ejecutan al cargar y petaban sin navegador). */
+let FIN = APP.indexOf('/* ================= RECONOCER');
+if (FIN < 0) { FIN = APP.indexOf('/* ================= INVITACIONES'); }
+if (FIN < 0) { FIN = APP.indexOf('/* ================= DORMIR'); }
+if (FIN < 0) { FIN = APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */'); }
+if (FIN < INICIO) { FIN = APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */'); }
 
 let fallos = 0;
 function comprueba(que, cond, extra) {
@@ -115,7 +122,16 @@ global.__sonada_box = __sonada_box;
 new Function('$', 'document', 'aviso', 't', 'usuario', 'portada', 'FALLA_CARATULA',
              'sonarFicha', 'irA', 'esc',
              '__sonada_box',
-             'var __sonada = null;\n' + codigo)
+             /* Los módulos que se han ido colando en el corte (el DJ de casa,
+                el temporizador…) se ejecutan al cargar y hacen falta estos
+                dobles. Sin ellos la prueba peta con «window is not defined». */
+             'var window = { speechSynthesis: { getVoices: function(){return [];},'
+           + ' speak: function(){}, cancel: function(){} },'
+           + ' matchMedia: function(){ return { matches: false }; },'
+           + ' AudioContext: function(){} };\n'
+           + 'var localStorage = { getItem: function(){return null;},'
+           + ' setItem: function(){}, removeItem: function(){} };\n'
+           + codigo)
   (dom.$,
    { addEventListener: () => {}, documentElement: {} },
    () => {},

@@ -4148,6 +4148,24 @@ def _db_init():
     # lo que el reproductor reportó de verdad: inicio, fin, porcentaje, tipo,
     # segundos reales, origen. No se inventan tiempos: si no hay señal del
     # reproductor, no hay registro.
+    # Las tres tablas de la segunda ronda: comentarios de la familia en las
+    # canciones, «sintonizar lo que oye otra persona» y las cápsulas del
+    # tiempo. Van con executescript porque son VARIAS sentencias.
+    _conn.c.executescript("""
+    CREATE TABLE IF NOT EXISTS comentarios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cancion_id TEXT, usuario_id TEXT, texto TEXT, cuando TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS mi_escucha (
+      usuario_id TEXT PRIMARY KEY, cancion_id TEXT, posicion REAL, cuando TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS capsulas (
+      lista_id TEXT PRIMARY KEY, abre TEXT
+    );
+    """)
+
     _conn.c.execute("""
     CREATE TABLE IF NOT EXISTS escucha_detalle (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -6572,6 +6590,183 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 cands = []
             self._json({"ok": True, "cancion": ficha, "para_sonar": cands})
+            return
+
+        # ================================================================
+        # LO QUE NINGUNA OTRA APP TIENE (ronda de diciembre)
+        # ================================================================
+
+        if ruta == "/api/biografia":
+            """Biografía del artista, de la Wikipedia en su idioma."""
+            q = parse_qs(urlparse(self.path).query)
+            artista = (q.get("artista") or [""])[0].strip()
+            idioma = (q.get("idioma") or ["es"])[0].strip()
+            if not artista:
+                self._json({"ok": False, "error": "falta el artista"}, 400)
+                return
+            try:
+                from motor.biografias import biografia
+                bio = biografia(artista, idioma)
+            except Exception:
+                bio = None
+            if not bio:
+                self._json({"ok": False, "error": "sin_biografia"}, 404)
+                return
+            self._json({"ok": True, "biografia": bio})
+            return
+
+        if ruta == "/api/comentarios":
+            """Libro de visitas de una canción: lo que la familia ha puesto."""
+            q = parse_qs(urlparse(self.path).query)
+            cid = (q.get("cancion") or [""])[0].strip()
+            if not cid:
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+            filas = _db("SELECT usuario_id, texto, cuando FROM comentarios "
+                        "WHERE cancion_id=? ORDER BY id DESC LIMIT 60", (cid,))
+            nombres = {x["id"]: x["usuario"]
+                       for x in (usuarios().get("usuarios") or [])}
+            self._json({"ok": True, "comentarios": [
+                {"usuario": nombres.get(f["usuario_id"],
+                                        f["usuario_id"] or "alguien"),
+                 "texto": f["texto"], "cuando": (f["cuando"] or "")[:16]}
+                for f in filas]})
+            return
+
+        if ruta == "/api/comentario-nuevo":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            cid = str(cuerpo.get("cancion") or "").strip()
+            texto = str(cuerpo.get("texto") or "").strip()
+            if not cid or not texto:
+                self._json({"ok": False, "error": "falta algo"}, 400)
+                return
+            if len(texto) > 300:
+                self._json({"ok": False, "error": "texto demasiado largo"}, 413)
+                return
+            _db("INSERT INTO comentarios (cancion_id, usuario_id, texto, cuando) "
+                "VALUES (?,?,?,?)",
+                (cid, u["id"], texto, time.strftime("%Y-%m-%d %H:%M:%S")))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/panel-familiar":
+            """Quién escucha qué TIEMPO, sin decir qué canciones.
+
+            Es para las familias: dar transparencia sin convertir la app en
+            un vigilante. Solo ve los minutos y las canciones distintas."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            filas = _db("SELECT usuario_id, COUNT(*) AS n, "
+                        "SUM(COALESCE(segundos,0)) AS seg FROM escucha_detalle "
+                        "GROUP BY usuario_id")
+            nombres = {x["id"]: x["usuario"]
+                       for x in (usuarios().get("usuarios") or [])}
+            gente = [{"usuario": nombres.get(f["usuario_id"], "alguien"),
+                      "veces": f["n"], "segundos": int(f["seg"] or 0)}
+                     for f in filas]
+            self._json({"ok": True, "gente": gente})
+            return
+
+        if ruta == "/api/mi-escucha":
+            """Publicar lo que estoy oyendo para que otro lo sintonice."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if cuerpo.get("publicar"):
+                _db("INSERT OR REPLACE INTO mi_escucha "
+                    "(usuario_id, cancion_id, posicion, cuando) VALUES (?,?,?,?)",
+                    (u["id"], str(cuerpo.get("cancion") or ""),
+                     float(cuerpo.get("posicion") or 0),
+                     time.strftime("%Y-%m-%d %H:%M:%S")))
+                self._json({"ok": True})
+                return
+            quien = str(cuerpo.get("usuario") or "").strip()
+            objetivo = None
+            for x in (usuarios().get("usuarios") or []):
+                if x["usuario"] == quien:
+                    objetivo = x["id"]
+            filas = _db("SELECT * FROM mi_escucha WHERE usuario_id=?",
+                        (objetivo,)) if objetivo else []
+            if not filas:
+                self._json({"ok": False, "error": "no_esta_escuchando"}, 404)
+                return
+            f = dict(filas[0])
+            cancion = None
+            if f["cancion_id"]:
+                cs = _db("SELECT * FROM canciones WHERE id=?", (f["cancion_id"],))
+                if cs:
+                    cancion = dict(cs[0])
+            # Si hace más de 5 minutos que no se actualiza, ya no está oyendo.
+            try:
+                import datetime
+                cuando = datetime.datetime.strptime(f["cuando"],
+                                                    "%Y-%m-%d %H:%M:%S")
+                if (datetime.datetime.now() - cuando).total_seconds() > 300:
+                    self._json({"ok": False, "error": "no_esta_escuchando"}, 404)
+                    return
+            except Exception:
+                pass
+            self._json({"ok": True, "cancion": cancion,
+                        "posicion": f["posicion"] or 0})
+            return
+
+        if ruta == "/api/banda-sonora":
+            """La banda sonora de un año: lo que había en casa entonces.
+
+            Sin depender de nadie: se construye con lo que tenemos (canciones
+            de la biblioteca añadidas ese año) y con lo que MusicBrainz diga
+            si está de buen humor. Si no, se dice y no se inventa nada."""
+            q = parse_qs(urlparse(self.path).query)
+            anio = (q.get("anio") or [""])[0].strip()
+            if not anio.isdigit() or not (1900 < int(anio) < 2100):
+                self._json({"ok": False, "error": "año no válido"}, 400)
+                return
+            filas = _db("SELECT * FROM canciones WHERE anadido LIKE ? "
+                        "ORDER BY RANDOM() LIMIT 20", (anio + "%",))
+            canciones = [dict(f) for f in filas]
+            self._json({"ok": True, "anio": anio,
+                        "canciones": canciones,
+                        "origen": "casa" if canciones else "nada"})
+            return
+
+        if ruta == "/api/capsula":
+            """Cápsula del tiempo: una lista que no se abre hasta su fecha.
+
+            Se guarda la fecha de apertura y la app no deja verla antes. Si
+            alguien la pide antes, se dice cuánto falta, que es parte de la
+            gracia."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            accion = (cuerpo.get("accion") or "").strip()
+            if accion == "fijar":
+                lid = str(cuerpo.get("lista") or "").strip()
+                abre = str(cuerpo.get("abre") or "").strip()
+                if not lid or not _fecha_valida(abre):
+                    self._json({"ok": False, "error": "fecha no válida"}, 400)
+                    return
+                _db("INSERT OR REPLACE INTO capsulas (lista_id, abre) VALUES (?,?)",
+                    (lid, abre))
+                self._json({"ok": True, "abre": abre})
+                return
+            if accion == "quitar":
+                lid = str(cuerpo.get("lista") or "").strip()
+                if lid:
+                    _db("DELETE FROM capsulas WHERE lista_id=?", (lid,))
+                self._json({"ok": True})
+                return
+            # consultar
+            lids = [str(x) for x in (cuerpo.get("listas") or [])]
+            if not lids:
+                self._json({"ok": True, "capsulas": {}})
+                return
+            filas = _db("SELECT lista_id, abre FROM capsulas WHERE lista_id IN (%s)"
+                        % ",".join("?" * len(lids)), tuple(lids))
+            self._json({"ok": True,
+                        "capsulas": {f["lista_id"]: f["abre"] for f in filas}})
             return
 
         if ruta == "/api/musica/evento":

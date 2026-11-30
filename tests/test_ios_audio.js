@@ -52,15 +52,26 @@ new Function('audioCtx', 'audio',
 comprueba('con el contexto suspendido y la música puesta, reanuda',
           ctxA.reanudado === 1, String(ctxA.reanudado));
 
-/* Caso B: en pausa, NO se toca nada (reanudar de más dejaría la música
-   sonando sin que nadie la haya pedido). */
+/* Caso B: en pausa, NO se pone en marcha la canción.
+   Ojo: el CONTEXTO de audio sí se reanuda a propósito. En iOS, si el sistema
+   se lo lleva y no se reanuda, al desbloquear suena el silencio aunque luego
+   le des al play (fallo del 29/11/2026). Reanudar el grafo no suena: el
+   elemento está en pausa. Lo que NUNCA debe pasar es que la canción se ponga
+   a sonar sola. */
 const ctxB = { state: 'suspended', reanudado: 0,
                resume: function () { this.reanudado++; return Promise.resolve(); } };
 const audioB = { paused: true, currentTime: 0, duration: 200,
                  play: function () { this.sonando = true; return Promise.resolve(); } };
-new Function('audioCtx', 'audio',
-             src + '\nreanudarSonidoSiSeQuedoColgado();')(ctxB, audioB);
-comprueba('en pausa no reanuda nada', ctxB.reanudado === 0, String(ctxB.reanudado));
+const playerB = { state: 'PAUSED', intent: 'STOP', resume: function () {
+  this.llamado = (this.llamado || 0) + 1; return Promise.resolve(); } };
+const SoundDSStateB = { PLAYING: 'PLAYING', PAUSED: 'PAUSED', ERROR: 'ERROR' };
+new Function('audioCtx', 'audio', 'player', 'SoundDSState',
+             src + '\nreanudarSonidoSiSeQuedoColgado();')(
+               ctxB, audioB, playerB, SoundDSStateB);
+comprueba('en pausa no arranca la canción', audioB.sonando === undefined,
+          String(audioB.sonando));
+comprueba('ni llama al resume del reproductor',
+          playerB.llamado === undefined, String(playerB.llamado));
 comprueba('ni hace play', audioB.sonando !== true);
 
 /* Caso C: el contexto ya va bien: no se toca. */

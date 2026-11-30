@@ -492,7 +492,36 @@ button.proveedor[hidden] { display: none; }
 }
 /* La letra va por encima de las dos capas y con sombra suave, por si la
    portada aún asoma por un hueco. */
-.esc-panel[data-modo="karaoke"] .letra { position: relative; z-index: 1; }
+.esc-panel[data-modo="karaoke"] /* ---- modo cassette: bobinas, cinta y VU ---- */
+.cinta { display: flex; flex-direction: column; align-items: center; gap: 18px;
+         padding: 18px 0; }
+.cinta-bobinas { display: flex; align-items: center; gap: 6px; }
+.cinta-bob { display: block; filter: drop-shadow(0 6px 16px rgba(0,0,0,.5)); }
+.cinta-cinta { width: 120px; height: 26px; margin: 0 -6px;
+  background: repeating-linear-gradient(90deg, #2a2a36 0 8px, #1c1c26 8px 12px);
+  border-radius: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+.cinta-vu-caja { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cinta-vu { width: 130px; height: 62px; border-radius: 8px 8px 12px 12px;
+  background: linear-gradient(180deg, #14141c, #0c0c12);
+  border: 1px solid #2a2a38; position: relative; overflow: hidden; }
+.cinta-vu::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 62%, rgba(255,45,120,.14) 62% 100%); }
+.cinta-aguja { position: absolute; left: 50%; bottom: 8px; width: 2px; height: 46px;
+  background: linear-gradient(180deg, #ff2d78, #ff8ab5); transform-origin: 50% 100%;
+  transition: transform .08s linear; }
+@media (max-height: 480px) { .cinta-bob { width: 64px; height: 64px; } }
+
+/* ---- panel familiar ---- */
+.fam-barra { flex: 0 0 40%; height: 8px; border-radius: 4px;
+             background: rgba(255,255,255,.08); overflow: hidden; }
+.fam-barra span { display: block; height: 100%; border-radius: 4px;
+                  background: linear-gradient(90deg, #ff2d78, #a855f7); }
+/* ---- biografía del artista ---- */
+.bio-foto { width: 74px; height: 74px; border-radius: 12px; object-fit: cover;
+            flex: 0 0 auto; }
+#ficha-bio { display: flex; gap: 14px; align-items: flex-start; }
+
+.letra { position: relative; z-index: 1; }
 .esc-panel[data-modo="karaoke"] .letra p { text-shadow: 0 1px 6px rgba(0,0,0,.85); }
 
 /* ---- letra ---- */

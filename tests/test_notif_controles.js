@@ -42,7 +42,7 @@ comprueba('y recoger el clic en un botón',
 comprueba('devolviendo la acción a la ventana abierta',
   /postMessage\(\{ tipo: 'notificacion-accion'/.test(SW));
 comprueba('si no hay ventana, abre la app',
-  /openWindow\('\.\/'\)/.test(SW));
+  /openWindow\('\.\/(index\.html)?'\)/.test(SW));
 
 /* ---------- 2) el ajuste en Configuración ---------- */
 console.log('ajuste:');

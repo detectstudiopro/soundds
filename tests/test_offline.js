@@ -56,7 +56,7 @@ function idbFalso() {
    le da uno (el propio global) antes de importarlo. */
 globalThis.window = globalThis;
 globalThis.indexedDB = idbFalso();
-const o = await import('./js/offline.js');
+const o = await import('../js/offline.js');
 const { claveDescarga, guardarDescarga, leerDescarga, listarDescargas,
         borrarDescarga } = o;
 

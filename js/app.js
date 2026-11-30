@@ -3236,6 +3236,7 @@ async function abrirArtista(nombre) {
   cab.innerHTML = fichaCabeceraArtista(r.artista);
   caja.innerHTML = fichaCuerpoArtista(r.artista);
   enlazarFichas(caja);
+  bioPoner(nombre);
 }
 
 function fichaCabeceraArtista(a) {
@@ -5163,6 +5164,14 @@ function _crearListaBloque(idCancion, caja) {
     <p class="elegir-crear-tit">${t('listas.crearOtra')}</p>
     <input type="text" id="el-nueva-lista" maxlength="60"
            data-i18n-ph="listas.nuevaPh" placeholder="Nombre de la lista nueva">
+    <label class="interruptor" for="el-capsula">
+      <input type="checkbox" id="el-capsula">
+      <span class="interruptor-caja" aria-hidden="true"></span>
+      <span data-i18n="capsula.opcion">Abrirla solo cuando llegue su fecha</span>
+    </label>
+    <div id="el-capsula-fecha" hidden>
+      <input type="date" id="el-capsula-cuando">
+    </div>
     <button class="primario" id="el-crear-lista">${t('listas.crearYAnadir')}</button>`;
   caja.appendChild(div);
   const nombre = div.querySelector('#el-nueva-lista');
@@ -5173,6 +5182,14 @@ function _crearListaBloque(idCancion, caja) {
     try { r = await api('/api/listas', { nombre: n }); }
     catch (e) { aviso(t('err.red'), true); return; }
     if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+    // Cápsula del tiempo: la lista no se abre hasta la fecha elegida.
+    const caps = div.querySelector('#el-capsula');
+    const cuando = div.querySelector('#el-capsula-cuando');
+    if (caps && caps.checked && cuando && cuando.value) {
+      await api('/api/capsula', { accion: 'fijar', lista: r.lista.id,
+                                  abre: cuando.value + ' 00:00:00' })
+        .catch(() => {});
+    }
     await api('/api/lista-anadir',
       { lista: r.lista.id, cancion: idCancion }).catch(() => {});
     aviso(t('listas.anadida'));
@@ -5180,6 +5197,11 @@ function _crearListaBloque(idCancion, caja) {
     pintarListas(); pintarTodo();
   };
   div.querySelector('#el-crear-lista').onclick = crear;
+  const caps = div.querySelector('#el-capsula');
+  if (caps) caps.onchange = () => {
+    const cajaF = div.querySelector('#el-capsula-fecha');
+    if (cajaF) cajaF.hidden = !caps.checked;
+  };
   nombre.onkeydown = (ev) => { if (ev.key === 'Enter') crear(); };
 }
 
@@ -6408,6 +6430,297 @@ $('inv-activo').onchange = async () => {
   aviso(puesto ? t('admin.invAhoraSi') : t('admin.invAhoraNo'));
 };
 
+/* ================= DORMIR: temporizador con cuenta atrás =================
+ * Apaga la música cuando te duermes. El tiempo se elige de una lista y se
+ * puede parar antes: si no, la gente se queda esperando. */
+let dormirTimer = null;
+let dormirRestante = 0;
+
+function dormirParar() {
+  if (dormirTimer) { clearInterval(dormirTimer); dormirTimer = null; }
+  dormirRestante = 0;
+  const b = $('esc-dormir');
+  if (b) b.textContent = t('dormir.boton');
+  const caja = $('esc-dormir-restante');
+  if (caja) { caja.textContent = ''; caja.hidden = true; }
+}
+
+function dormirIniciar(minutos) {
+  dormirParar();
+  if (!minutos) return;
+  dormirRestante = Math.round(minutos * 60);
+  const b = $('esc-dormir');
+  const caja = $('esc-dormir-restante');
+  if (caja) caja.hidden = false;
+  dormirTimer = setInterval(() => {
+    dormirRestante--;
+    if (dormirRestante <= 0) {
+      dormirParar();
+      try { audio.pause(); } catch (e) {}
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      aviso(t('dormir.apagada'));
+      return;
+    }
+    const m = Math.floor(dormirRestante / 60), s2 = dormirRestante % 60;
+    if (b) b.textContent = t('dormir.queda').replace('{m}', String(m))
+                                            .replace('{s}', String(s2));
+    if (caja) caja.textContent = b ? b.textContent : '';
+  }, 1000);
+  aviso(t('dormir.puesta').replace('{m}', String(minutos)));
+}
+
+$('esc-dormir').onclick = async () => {
+  if (dormirTimer) { dormirParar(); aviso(t('dormir.quitada')); return; }
+  const minutos = await elegirTiempo();
+  if (minutos) dormirIniciar(minutos);
+};
+
+/* La lista de tiempos, con lo de siempre más un valor propio. */
+async function elegirTiempo() {
+  return new Promise(res => {
+    const opciones = [15, 30, 45, 60, 90];
+    const trozos = opciones.map(m =>
+      `<button class="ancho primario" data-min="${m}">${t('dormir.minutos')
+        .replace('{m}', String(m))}</button>`).join('');
+    const caja = document.createElement('div');
+    caja.className = 'capa';
+    caja.id = 'dormir-elegir';
+    caja.innerHTML = `<div class="caja-admin">
+      <header class="caja-cab"><div class="caja-cab-tit">
+        <h2>${t('dormir.titulo')}</h2></div></header>
+      <div class="admin-form">${trozos}
+        <button class="ancho" data-min="0">${t('comun.cancelar')}</button>
+      </div></div>`;
+    document.body.appendChild(caja);
+    caja.querySelectorAll('[data-min]').forEach(b => {
+      b.onclick = () => {
+        const m = Number(b.dataset.min);
+        caja.remove();
+        res(m || 0);
+      };
+    });
+    caja.addEventListener('click', (ev) => {
+      if (ev.target === caja) { caja.remove(); res(0); }
+    });
+  });
+}
+
+/* ================= CINTA DE CASSETTE =================
+ * Un modo retro: dos bobinas que giran, una cinta que corre y un VU que se
+ * mueve con el sonido. No cambia cómo suena la música: es la misma, con otra
+ * piel. Ninguna app de las grandes lo tiene. */
+let cintaRaf = 0;
+
+function cintaPintar(t) {
+  const bobA = $('cinta-bob-a');
+  const bobB = $('cinta-bob-b');
+  if (bobA) bobA.style.transform = `rotate(${t}deg)`;
+  if (bobB) bobB.style.transform = `rotate(${-t}deg)`;
+  // La cinta corre: el trozo de celuloide se desplaza.
+  const cinta = $('cinta-cinta');
+  if (cinta) cinta.style.backgroundPositionX = (-(t * 2) % 40) + 'px';
+}
+
+function cintaArrancar() {
+  if (cintaRaf) return;
+  let ang = 0;
+  const paso = () => {
+    ang = (ang + 2.2) % 360;
+    cintaPintar(ang);
+    // El VU y las luces leen el analizador, como el ecualizador.
+    const vu = $('cinta-vu');
+    if (vu && window.__analizadorNivel !== undefined) {
+      const n = window.__analizadorNivel || 0;
+      vu.style.transform = `rotate(${-45 + n * 90}deg)`;
+    }
+    cintaRaf = requestAnimationFrame(paso);
+  };
+  cintaRaf = requestAnimationFrame(paso);
+}
+
+function cintaParar() {
+  if (cintaRaf) { cancelAnimationFrame(cintaRaf); cintaRaf = 0; }
+}
+
+/* Se enciende al entrar en el modo y se apaga al salir. */
+if ($('esc-cinta')) {
+  $('esc-cinta').onclick = () => {
+    const puesto = !document.querySelector('.esc-panel[data-modo="cinta"].activo');
+    document.querySelectorAll('.esc-panel').forEach(p =>
+      p.classList.toggle('activo', p.dataset.modo === (puesto ? 'cinta' : '')));
+    if (puesto) cintaArrancar(); else cintaParar();
+  };
+}
+
+/* El nivel del sonido para el VU: se calcula donde ya se analiza el audio. */
+(function cintaNivel() {
+  const original = window.analizarNivel;
+  if (original) {
+    window.analizarNivel = function () {
+      const n = original.apply(this, arguments);
+      window.__analizadorNivel = n;
+      return n;
+    };
+  }
+})();
+
+/* ---- BIOGRAFÍA: quién es el artista, de la Wikipedia ---- */
+async function bioPoner(artista) {
+  const caja = $('ficha-cabecera');
+  if (!caja || !artista) return;
+  const hueco = $('ficha-bio');
+  if (!hueco) return;
+  hueco.hidden = false;
+  let r;
+  try { r = await api('/api/biografia?artista=' + encodeURIComponent(artista) +
+                      '&idioma=' + (idiomaActual ? idiomaActual() : 'es')); }
+  catch (e) { r = null; }
+  if (fichaArtista !== artista) return;          // se abrió otra ficha
+  if (!r || !r.ok) {
+    hueco.innerHTML = `<p class="ayuda">${t('bio.sinBio')}</p>`;
+    return;
+  }
+  const b = r.biografia;
+  hueco.innerHTML = `
+    ${b.foto ? `<img class="bio-foto" src="${esc(b.foto)}" alt="" loading="lazy">` : ''}
+    <div>
+      <h3>${t('bio.titulo')}</h3>
+      <p class="ayuda">${esc(b.resumen)}</p>
+      ${b.wikipedia ? `<a class="enlace" href="${esc(b.wikipedia)}"
+         target="_blank" rel="noopener">${t('bio.abrir')}</a>` : ''}
+    </div>`;
+}
+
+function idiomaActual() {
+  try { return (localStorage.getItem('soundds.idioma') || 'es').slice(0, 2); }
+  catch (e) { return 'es'; }
+}
+
+/* ---- COMPARTIR una canción por WhatsApp o lo que sea ---- */
+async function compartirCancion(c) {
+  if (!c) return;
+  const texto = t('comp.texto').replace('{titulo}', c.titulo || '')
+                                .replace('{artista}', c.artista || '');
+  const enlace = location.origin + '/?cancion=' + encodeURIComponent(String(c.id || ''));
+  if (navigator.share) {
+    try { await navigator.share({ title: c.titulo, text: texto, url: enlace });
+          aviso(t('comp.enviada')); return; }
+    catch (e) { /* si cancela, no pasa nada */ }
+  }
+  try {
+    await navigator.clipboard.writeText(texto + ' ' + enlace);
+    aviso(t('comp.copiar'));
+  } catch (e) { aviso(t('err.red'), true); }
+}
+
+/* ---- PANEL FAMILIAR: quién escucha cuánto, sin espiar canciones ---- */
+async function panelFamiliar() {
+  let r;
+  try { r = await api('/api/panel-familiar'); }
+  catch (e) { r = null; }
+  const caja = $('panel-familiar');
+  if (!caja) return;
+  if (!r || !r.ok) {
+    caja.innerHTML = `<p class="ayuda">${t('fam.error')}</p>`;
+    return;
+  }
+  if (!r.gente.length) {
+    caja.innerHTML = `<p class="ayuda">${t('fam.vacio')}</p>`;
+    return;
+  }
+  const total = r.gente.reduce((n, x) => n + x.segundos, 0) || 1;
+  caja.innerHTML = `<p class="ayuda">${t('fam.aviso')}</p>` +
+    r.gente.map(g => {
+      const mins = Math.round(g.segundos / 60);
+      const pct = Math.round(100 * g.segundos / total);
+      return `<div class="fila">
+        <div class="fila-info">
+          <div class="fila-tit">${esc(g.usuario)}</div>
+          <div class="fila-sub">${mins} ${t('fam.minutos')} · ${g.veces} ${t('fam.veces')}</div>
+        </div>
+        <div class="fam-barra"><span style="width:${pct}%"></span></div>
+      </div>`;
+    }).join('');
+}
+
+if ($('fam-ver')) $('fam-ver').onclick = () => {
+  const caja = $('panel-familiar');
+  if (caja) { caja.hidden = !caja.hidden; if (!caja.hidden) panelFamiliar(); }
+};
+
+/* ---- BANDA SONORA DE UNA FECHA: ¿qué sonaba ese año? ----
+   Se construye con lo que hay en casa de ese año. Si no hay nada, se dice:
+   no se inventan canciones que no tenemos. */
+async function bandaSonora() {
+  const anio = ($('bs-anio') && $('bs-anio').value || '').trim();
+  if (!/^\d{4}$/.test(anio)) { aviso(t('bs.anioMalo'), true); return; }
+  const caja = $('bs-canciones');
+  if (caja) caja.innerHTML = `<p class="ayuda">${t('bs.buscando')}</p>`;
+  let r;
+  try { r = await api('/api/banda-sonora?anio=' + anio); }
+  catch (e) { r = null; }
+  if (!r || !r.ok) { aviso(t('err.red'), true); return; }
+  if (!r.canciones.length) {
+    if (caja) caja.innerHTML = `<p class="ayuda">${t('bs.nada')}</p>`;
+    return;
+  }
+  if (caja) {
+    caja.innerHTML = r.canciones.map(c => `
+      <div class="fila">
+        <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+        <div class="fila-info">
+          <div class="fila-tit">${esc(c.titulo)}</div>
+          <div class="fila-sub">${esc([c.artista, c.album].filter(Boolean).join(' · '))}</div>
+        </div>
+        <span class="fila-play">›</span>
+      </div>`).join('');
+    caja.querySelectorAll('.fila').forEach((el, i) => {
+      el.onclick = () => {
+        estado.cola = r.canciones;
+        estado.indice = i;
+        notifListaActual = t('bs.de').replace('{anio}', anio);
+        sonarFicha(r.canciones[i]);
+      };
+    });
+  }
+  aviso(t('bs.lista').replace('{n}', String(r.canciones.length))
+                    .replace('{anio}', anio));
+}
+
+if ($('bs-buscar')) $('bs-buscar').onclick = bandaSonora;
+if ($('bs-anio')) $('bs-anio').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') { ev.preventDefault(); bandaSonora(); }
+});
+
+/* ---- CÁPSULAS DEL TIEMPO: avisar de las que aún no se abren ---- */
+async function capsulasMarcar() {
+  const caja = $('listas-capsulas');
+  if (!caja) return;
+  let r;
+  try { r = await api('/api/listas'); } catch (e) { return; }
+  const listas = (r && r.listas) || [];
+  if (!listas.length) { caja.innerHTML = ''; return; }
+  let caps;
+  try {
+    caps = await api('/api/capsula', { listas: listas.map(l => l.id) });
+  } catch (e) { return; }
+  const cerradas = (caps && caps.capsulas) || {};
+  const que = listas.filter(l => cerradas[l.id] && cerradas[l.id] > new Date()
+    .toISOString().slice(0, 19));
+  if (!que.length) { caja.innerHTML = ''; return; }
+  caja.innerHTML = `<p class="ayuda">${t('capsulas.aviso')}</p>` + que.map(l => {
+    const cuando = (cerradas[l.id] || '').slice(0, 10);
+    return `<div class="fila"><div class="fila-info">
+      <div class="fila-tit">${esc(l.nombre)}</div>
+      <div class="fila-sub">${t('capsulas.seAbre').replace('{fecha}', cuando)}</div>
+    </div></div>`;
+  }).join('');
+}
+
+if ($('listas-capsulas')) capsulasMarcar();
+
 /* ================= NOVEDADES: música nueva para todos =================
  * La pantalla de frescura: tops del día, álbumes, artistas, géneros y la
  * comunidad. No depende del historial de nadie: entra cualquiera y ve cosas
@@ -6682,6 +6995,88 @@ document.addEventListener('DOMContentLoaded', () => {
  * que ya se baja para otras cosas) y se guarda en IndexedDB: se hace una vez
  * por canción. */
 let _reconHaciendo = false;
+
+/* ================= DJ DE CASA =================
+ * Ninguna app de música tiene esto: alguien te presenta la canción que va a
+ * sonar. Se usa la voz del navegador (SpeechSynthesis), que es gratis, no
+ * necesita clave y funciona en el móvil y en el ordenador.
+ *
+ * El DJ habla SOLO de lo que sabemos de verdad: título, artista y, si están
+ * guardados, álbum y año. Si no se sabe, no lo dice: nunca inventa. */
+const DJ = { activo: false, voz: null, yaPresentadas: {} };
+
+function djVoces() {
+  if (!window.speechSynthesis) return [];
+  return window.speechSynthesis.getVoices() || [];
+}
+
+function djElegirVoz() {
+  const voces = djVoces();
+  // una voz en catalán o castellano si la hay; si no, la del sistema
+  return voces.find(v => /^ca/.test(v.lang)) ||
+         voces.find(v => /^es/.test(v.lang)) ||
+         voces[0] || null;
+}
+
+function djHablar(texto) {
+  if (!DJ.activo || !texto || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();          // no se amontonan
+    const u = new SpeechSynthesisUtterance(texto);
+    u.voice = DJ.voz || djElegirVoz();
+    u.rate = 1.05; u.pitch = 1.0;
+    u.volume = 0.9;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* si el navegador no puede hablar, no pasa nada */ }
+}
+
+/* El texto que dice el DJ, con lo que sabemos de verdad. */
+function djTextoPara(c) {
+  if (!c) return '';
+  const trozos = [];
+  if (c.titulo) trozos.push(c.titulo);
+  if (c.artista) trozos.push(t('dj.de').replace('{artista}', c.artista));
+  if (c.album) trozos.push(t('dj.album').replace('{album}', c.album));
+  const anio = (c.anadido || c.anio || '').slice(0, 4);
+  if (/^\d{4}$/.test(anio) && anio !== '0000') {
+    trozos.push(t('dj.delAnio').replace('{anio}', anio));
+  }
+  return trozos.join(', ');
+}
+
+/* Se presenta cada canción nueva, no la misma cien veces. */
+function djPresentarSiToca(c) {
+  if (!DJ.activo || !c || c.id === undefined) return;
+  const clave = String(c.id);
+  if (DJ.yaPresentadas[clave]) return;         // ya la ha presentado
+  DJ.yaPresentadas[clave] = 1;
+  if (Object.keys(DJ.yaPresentadas).length > 50) {
+    DJ.yaPresentadas = {};                      // que no crezca sin límite
+  }
+  djHablar(djTextoPara(c));
+}
+
+function djConmutar() {
+  DJ.activo = !DJ.activo;
+  try { localStorage.setItem('soundds.dj', DJ.activo ? '1' : '0'); } catch (e) {}
+  if (!DJ.activo && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  aviso(DJ.activo ? t('dj.activado') : t('dj.desactivado'));
+  return DJ.activo;
+}
+
+function djArrancar() {
+  try {
+    if (localStorage.getItem('soundds.dj') === '1') DJ.activo = true;
+  } catch (e) {}
+  DJ.voz = djElegirVoz();
+  if (window.speechSynthesis) {
+    // las voces llegan tarde en algunos navegadores
+    window.speechSynthesis.onvoiceschanged = () => { DJ.voz = djElegirVoz(); };
+  }
+}
+djArrancar();
 
 /* ================= ¿QUÉ SUENA? (reconocimiento de verdad) =================
  * Se manda el audio al SERVIDOR y él lo reconoce entre las canciones del
@@ -8562,6 +8957,7 @@ function cerrarEscucha() {
 
 function actualizarEscucha(c) {
   if (!c) return;
+  djPresentarSiToca(c);          /* el DJ presenta la canción que entra */
   $('esc-titulo').textContent = c.titulo;
   $('esc-artista').textContent = [c.artista, c.album].filter(Boolean).join(' · ');
   const img = $('esc-caratula');
@@ -9645,6 +10041,14 @@ async function descubrirAhora() {
 }
 
 if ($('esc-descubrir')) $('esc-descubrir').onclick = descubrirAhora;
+if ($('esc-compartir')) $('esc-compartir').onclick = () =>
+  compartirCancion(cancionSonando());
+
+if ($('esc-dj')) $('esc-dj').onclick = () => {
+  const puesto = djConmutar();
+  const b = $('esc-dj');
+  if (b) b.textContent = puesto ? t('dj.Quitado') : t('dj.boton');
+};
 
 $('esc-radio').onclick = async () => {
   const c = cancionSonando();

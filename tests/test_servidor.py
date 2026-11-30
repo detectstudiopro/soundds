@@ -14,6 +14,7 @@ reales de casa.
 
 import hashlib
 import io
+import secrets
 import http.client
 import json
 import os
@@ -1620,10 +1621,10 @@ class PruebasSintaxisFrontal(unittest.TestCase):
         `tests/test_offline.js`, con un IndexedDB de mentira."""
         if shutil.which("node") is None:
             self.skipTest("node no está disponible")
-        with io.open(os.path.join(BASE, "tests", "test_offline.js"),
-                     encoding="utf-8") as f:
-            codigo = f.read()
-        p = subprocess.run(["node", "--input-type=module"], input=codigo,
+        # Se ejecuta el fichero tal cual (no por stdin): el test importa
+        # `../js/offline.js`, que solo resuelve bien si el módulo se carga
+        # desde su ruta real y no desde la raíz.
+        p = subprocess.run(["node", os.path.join("tests", "test_offline.js")],
                            capture_output=True, text=True, timeout=120, cwd=BASE)
         self.assertEqual(p.returncode, 0,
                          "las pruebas de descargas fallan:\n%s\n%s"
@@ -6306,3 +6307,161 @@ class PruebasReconocerDeVerdad(unittest.TestCase):
         self.assertIn("buf.length * 0.25", trozo,
                       "el audio se sigue tomando del principio: con una intro "
                       "no se reconoce nada")
+
+
+class PruebasRondaDos(unittest.TestCase):
+    """Las funciones de la segunda ronda: lo que ninguna app tiene."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba(env_extra={"SOUNDDS_MB_APAGADO": "1"})
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    # ---- DJ de casa ----
+    def test_el_dj_habla_de_lo_que_sabe(self):
+        with open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("djTextoPara", js, "no encuentro el texto del DJ")
+        self.assertIn("djHablar", js, "no encuentro la voz del DJ")
+        self.assertIn("djPresentarSiToca(c)", js,
+                      "el DJ no se engancha al cambio de canción")
+
+    def test_el_dj_usa_la_voz_del_navegador(self):
+        """Sin clave y sin coste: es la API del navegador."""
+        with open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("SpeechSynthesisUtterance", js,
+                      "el DJ no usa la voz del navegador")
+        self.assertNotIn("api_key", js.lower(),
+                         "el DJ no puede pedir ninguna clave")
+
+    def test_el_dj_no_repite_la_misma_cancion(self):
+        with open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        i = js.find("function djPresentarSiToca")
+        self.assertGreater(i, 0)
+        self.assertIn("DJ.yaPresentadas", js[i:i + 700],
+                      "el DJ no recuerda lo que ya ha presentado")
+
+    # ---- biografías ----
+    def test_biografia_sin_artista(self):
+        st, js = self.yo.get("/api/biografia")
+        self.assertEqual(st, 400, js)
+
+    def test_biografia_de_verdad(self):
+        """Con internet: la Wikipedia da la de Juanes. Sin él, se dice."""
+        st, js = self.yo.get("/api/biografia?artista=Juanes&idioma=es")
+        if st == 404:
+            self.skipTest("sin internet: la Wikipedia no ha respondido")
+        self.assertEqual(st, 200, js)
+        bio = js.get("biografia") or {}
+        self.assertTrue(bio.get("resumen"), "biografía sin texto")
+        self.assertIn("Juan", bio.get("resumen", "") + bio.get("titulo", ""),
+                      "la biografía no es de Juanes")
+
+    # ---- comentarios en las canciones ----
+    def test_comentarios_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/comentario-nuevo",
+                           {"cancion": "x", "texto": "hola"})
+        self.assertEqual(st, 401, js)
+
+    def test_comentario_nuevo_y_a_verlos(self):
+        cid = self.yo.get("/api/biblioteca")[1]["canciones"][0]["id"]
+        st, js = self.yo.post("/api/comentario-nuevo",
+                              {"cancion": cid, "texto": "esta la ponía papá"})
+        self.assertEqual(st, 200, js)
+        st, js = self.yo.get("/api/comentarios?cancion=" + cid)
+        self.assertEqual(st, 200, js)
+        textos = [c["texto"] for c in js.get("comentarios") or []]
+        self.assertIn("esta la ponía papá", textos, "el comentario no se guardó")
+        # y el usuario sale con su nombre, no con su id
+        primero = (js.get("comentarios") or [{}])[0]
+        self.assertIn("usuario", primero)
+
+    def test_comentario_demasiado_largo(self):
+        st, js = self.yo.post("/api/comentario-nuevo",
+                              {"cancion": "x", "texto": "a" * 400})
+        self.assertEqual(st, 413, js)
+
+    # ---- panel familiar ----
+    def test_panel_familiar_no_dice_que_canciones(self):
+        """Privacidad: solo minutos y canciones distintas."""
+        st, js = self.yo.get("/api/panel-familiar")
+        self.assertEqual(st, 200, js)
+        crudo = json.dumps(js).lower()
+        for prohibida in ("titulo", "artista", "album"):
+            self.assertNotIn('"%s"' % prohibida, crudo,
+                             "el panel familiar filtra las canciones")
+
+    # ---- sintonizar la escucha de otro ----
+    def test_publicar_y_sintonizar(self):
+        cid = self.yo.get("/api/biblioteca")[1]["canciones"][0]["id"]
+        st, js = self.yo.post("/api/mi-escucha",
+                              {"publicar": True, "cancion": cid, "posicion": 42})
+        self.assertEqual(st, 200, js)
+        st, js = self.yo.post("/api/mi-escucha", {"usuario": "admin"})
+        self.assertEqual(st, 200, js)
+        self.assertTrue(js.get("cancion"), "no ha sintonizado nada")
+        self.assertAlmostEqual(js.get("posicion"), 42, delta=1)
+
+    def test_sintonizar_a_alguien_que_no_escucha(self):
+        st, js = self.yo.post("/api/mi-escucha", {"usuario": "fantasma99"})
+        self.assertIn(st, (400, 404), js)
+
+    # ---- banda sonora de un año ----
+    def test_banda_sonora_ano_malo(self):
+        for mal in ("", "abc", "1500", "3000"):
+            st, js = self.yo.get("/api/banda-sonora?anio=" + mal)
+            self.assertEqual(st, 400, "con %r: %s" % (mal, js))
+
+    def test_banda_sonora_de_verdad(self):
+        st, js = self.yo.get("/api/banda-sonora?anio=2026")
+        self.assertEqual(st, 200, js)
+        self.assertIn("anio", js)
+        self.assertIn("canciones", js)
+
+
+class PruebasCapsulas(unittest.TestCase):
+    """Cápsula del tiempo: la lista no se abre hasta su fecha."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba(env_extra={"SOUNDDS_MB_APAGADO": "1"})
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def test_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/capsula", {"accion": "fijar",
+                                            "lista": "x", "abre": "2030-01-01"})
+        self.assertEqual(st, 401, js)
+
+    def test_fecha_invalida(self):
+        st, js = self.yo.post("/api/capsula", {"accion": "fijar", "lista": "x",
+                                               "abre": "no-es-fecha"})
+        self.assertEqual(st, 400, js)
+
+    def test_fijar_consultar_y_quitar(self):
+        lid = "l_capsula_" + secrets.token_hex(3)
+        st, js = self.yo.post("/api/capsula", {"accion": "fijar", "lista": lid,
+                                               "abre": "2030-06-01 00:00:00"})
+        self.assertEqual(st, 200, js)
+        st, js = self.yo.post("/api/capsula", {"listas": [lid]})
+        self.assertEqual(st, 200, js)
+        self.assertEqual(js["capsulas"].get(lid), "2030-06-01 00:00:00")
+        st, js = self.yo.post("/api/capsula", {"accion": "quitar", "lista": lid})
+        self.assertEqual(st, 200, js)
+        st, js = self.yo.post("/api/capsula", {"listas": [lid]})
+        self.assertEqual(js["capsulas"].get(lid), None)

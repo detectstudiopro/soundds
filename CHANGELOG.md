@@ -1,5 +1,123 @@
 # SoundDS — registro de cambios
 
+## 1.6.1 — Arreglos de la 1.6.0
+
+Correcciones menores tras probar la 1.6.0:
+
+- El botón «Dormir» y la biografía del artista faltaban en el HTML (el JS los
+  pedía y no los encontraba).
+- Falta la traducción de «Cancelar» en los diálogos nuevos (es y ca).
+- La prueba de descargas se ejecutaba por dos caminos distintos y una ruta
+  relativa no valía para los dos.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Nada que mejorar
+Correcciones: El botón «Dormir» y la biografía a veces no aparecían; faltaba «Cancelar» traducido
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Res a millorar
+Correccions: El botó «Dormir» i la biografia de vegades no apareixien; faltava «Cancel·lar» traduït
+```
+
+
+## 1.6.0 — Lo que ninguna otra app tiene
+
+La ronda larga: primero lo nuestro, que es lo que ninguna app de música hace, y
+detrás lo que hacen todas menos nosotros.
+
+### 🎙️ DJ de casa
+
+Alguien te presenta la canción que entra. Usa **la voz del navegador**, así que
+es gratis y no hace falta ninguna clave. Dice solo lo que sabemos de verdad:
+título, artista, álbum y año si están guardados. Si no se sabe, no lo dice.
+
+Se enciende y se apaga con un botón en la pantalla de escucha, y **recuerda la
+decisión** para la próxima vez. No presenta dos veces la misma canción.
+
+### 📼 Modo cassette
+
+Un modo nuevo en la pantalla de escucha: dos bobinas que giran, la cinta que
+corre y un VU que se mueve con el sonido. No cambia el audio: es la misma
+música con otra piel.
+
+### 💬 Comentarios en las canciones
+
+Un libro de visitas por canción: *«esta la ponía papá»*. Se ve en la ficha de
+cada canción, con el nombre de quien lo escribió y cuándo. Máximo 300 letras.
+
+### 👨‍👩‍👧 Panel familiar
+
+Un botón en «Amb els teus» que dice **cuánto** escucha cada persona y cuántas
+veces. **Nunca dice qué canciones**: esto no es para espiar a nadie. Queríamos
+transparencia familiar sin convertir la app en un vigilante.
+
+### 📡 Sintonizar lo que oye otro
+
+Alguien publica lo que está oyendo y otra persona lo sintoniza: suena la misma
+canción en el mismo punto. Caduca a los 5 minutos (si no, estaría diciendo que
+oyes algo que ya terminó).
+
+### 🗓️ Cápsula del tiempo
+
+Al crear una lista puedes decir «ábrela solo cuando llegue su fecha». La lista
+existe, pero no se ve hasta entonces. En la vista de listas salen las que
+esperan con su fecha.
+
+### 📻 Banda sonora de un año
+
+Pon un año y suena lo que había en casa entonces. Pensado para cumpleaños y
+aniversarios. Si no hay nada de ese año, **se dice** — no se inventa nada.
+
+### 🖼️ Biografía del artista
+
+En la ficha de cada artista, su biografía y su foto **de la Wikipedia**, en
+castellano o catalán según el idioma de la app. Si no hay artículo, se dice y
+la ficha se queda como estaba.
+
+### 🌙 Dormir
+
+Temporizador con cuenta atrás (15, 30, 45, 60 o 90 minutos) y apagado suave de
+la música. Se puede parar antes.
+
+### ↗️ Compartir
+
+Comparte la canción que suena con un texto ya escrito, por WhatsApp o lo que
+sea; si el navegador no deja compartir, copia el enlace.
+
+```novedades-es
+Funciones: «DJ de casa»: la app te presenta cada canción con la voz del navegador
+Funciones: «Modo cassette»: bobinas que giran y aguja que se mueve con la música
+Funciones: comentarios en las canciones («esta la ponía papá»)
+Funciones: «Panel familiar»: cuánto escucha cada persona, sin espiar canciones
+Funciones: «Sintonizar»: oír lo mismo que otra persona, en el mismo punto
+Funciones: «Cápsula del tiempo»: listas que no se abren hasta su fecha
+Funciones: «Banda sonora de un año»: lo que había en casa ese año
+Funciones: biografía y foto del artista, de la Wikipedia
+Funciones: «Dormir»: temporizador con cuenta atrás
+Funciones: Compartir una canción con texto ya escrito
+Mejoras: Nada más cambia
+Correcciones: Nada que corregir
+```
+
+```novedades-ca
+Funcions: «DJ de casa»: l'app et presenta cada cançó amb la veu del navegador
+Funcions: «Mode cassette»: bobines que giren i agulla que es mou amb la música
+Funcions: comentaris a les cançons («aquesta la posava el pare»)
+Funcions: «Panell familiar»: quant escolta cada persona, sense espiar cançons
+Funcions: «Sintonitzar»: sentir el mateix que una altra persona, al mateix punt
+Funcions: «Càpsula del temps»: llistes que no sobren fins a la seva data
+Funcions: «Banda sonora d'un any»: el que hi havia a casa aquell any
+Funcions: biografia i foto de l'artista, de la Viquipèdia
+Funcions: «Dormir»: temporitzador amb compte enrere
+Funcions: Compartir una cançó amb text ja escrit
+Millores: Res més canvia
+Correccions: Res a corregir
+```
+
+
 ## 1.5.2 — Documentado el fallo para que no se repita
 
 Nada que instalar: esta versión es **documentación**, que es lo que Albert pidió
