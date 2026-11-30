@@ -87,7 +87,7 @@ comprueba('«favorito» marca la que suena',
   /accion === 'favorito'/.test(receptor) && /marcarFavorito\(/.test(receptor));
 comprueba('«siguiente» pasa de canción', /accion === 'siguiente'/.test(receptor));
 comprueba('«DJ» arma la cola', /accion === 'dj'/.test(receptor)
-  && /\$\('esc-dj'\)\.click\(\)/.test(receptor));
+  && /\$\('esc-dj-energia'\)\.click\(\)/.test(receptor));
 /* el favorito es la misma función que usa el corazón: no puede haber dos */
 comprueba('el favorito es la misma función que el corazón (una sola)',
   APP.split('function marcarFavorito(').length - 1 === 1);

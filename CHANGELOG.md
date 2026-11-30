@@ -1,5 +1,28 @@
 # SoundDS — registro de cambios
 
+## 1.6.2 — El DJ de casa ahora sí habla
+
+Arreglo: había dos funciones «DJ» pisándose el mismo botón y el de casa (el
+que habla) no llegaba a ejecutarse.
+
+- **DJ de casa** tiene ya su botón propio: lo enciendes y **presenta
+  al momento** la canción que está sonando (antes había que esperar a la
+  siguiente).
+- El otro DJ pasa a llamarse **«DJ por energía»**, con su propio botón.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: El «DJ de casa» presenta la canción en cuanto se enciende
+Correcciones: Había dos botones de DJ y el de casa no hacía nada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: El «DJ de casa» presenta la cançó en quant s'encén
+Correccions: Hi havia dos botons de DJ i el de casa no feia res
+```
+
+
 ## 1.6.1 — Arreglos de la 1.6.0
 
 Correcciones menores tras probar la 1.6.0:

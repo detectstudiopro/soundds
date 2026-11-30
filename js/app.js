@@ -5747,7 +5747,9 @@ if ('serviceWorker' in navigator) {
       notifMostrar(c);
     }
     if (d.accion === 'siguiente') { siguiente(); }
-    if (d.accion === 'dj') { $('esc-dj').click(); }
+    if (d.accion === 'dj' && $('esc-dj-energia')) {
+      $('esc-dj-energia').click();
+    }
   });
 }
 
@@ -7063,6 +7065,15 @@ function djConmutar() {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
   aviso(DJ.activo ? t('dj.activado') : t('dj.desactivado'));
+  /* Al encenderlo, presenta YA lo que está sonando: si no, el usuario cree
+     que el botón no hace nada hasta que entre la siguiente canción. */
+  if (DJ.activo && typeof cancionSonando === 'function') {
+    const c = cancionSonando();
+    if (c && c.id !== undefined) {
+      delete DJ.yaPresentadas[String(c.id)];   // aunque la presentara ya antes
+      djPresentarSiToca(c);
+    }
+  }
   return DJ.activo;
 }
 
@@ -10126,7 +10137,7 @@ audio.addEventListener('ended', async () => {
 /* El DJ de la casa: arma una cola con lo que se ha MEDIDO de verdad de cada
    canción de la biblioteca, para que la sesión no dé saltos de energía. Hace
    falta haber escuchado un rato: si no hay medidas, lo dice y no inventa. */
-$('esc-dj').onclick = async () => {
+if ($('esc-dj-energia')) $('esc-dj-energia').onclick = async () => {
   const c = cancionSonando();
   let r;
   try {

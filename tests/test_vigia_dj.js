@@ -42,7 +42,7 @@ console.log('botón del DJ:');
 const INDEX = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
 comprueba('está el botón en la pantalla de escucha', /id="esc-dj"/.test(INDEX));
 comprueba('tiene ayuda para el lector de pantalla', /ayuda\.dj/.test(INDEX));
-comprueba('su manejador pide la cola', /\$\('esc-dj'\)\.onclick/.test(APP));
+comprueba('su manejador pide la cola', /\$\('esc-dj-energia'\)\.onclick/.test(APP));
 comprueba('y la pone en la cola de verdad',
   /estado\.cola = r\.cola;/.test(APP));
 
