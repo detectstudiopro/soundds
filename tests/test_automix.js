@@ -20,9 +20,30 @@ const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'UTF-8');
 
 const INICIO = APP.indexOf('/* ================= AUTOMIX');
 /* El módulo acaba donde empieza el siguiente. */
-let FIN = APP.indexOf('/* ================= PEGAR UN ENLACE');
+/* El corte acaba donde acaba el módulo de verdad. Antes se buscaba el
+   comentario del módulo siguiente, pero entre medias se han ido metiendo
+   módulos nuevos y el corte se tragaba tres: de ahí el syntax error. */
+/* El corte llega hasta el siguiente módulo grande. Antes se buscaba un
+   comentario que ya no existe y el corte se tragaba tres módulos enteros
+   (syntax error), o se quedaba corto y faltaba automixPreparar(). */
+/* El corte llega hasta el final de la función automixPreparar: es lo
+   último del módulo. Ni un comentario suelto (se queda corto y falta la
+   función) ni el módulo siguiente entero (se traga código que hace falta en
+   el navegador y revienta). */
+let FIN = -1;
+{
+  const ini = APP.indexOf('/* ================= AUTOMIX');
+  const cands = [
+    APP.indexOf('/* ================= INVITACIONES'),
+    APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */'),
+    APP.indexOf('/* ================= PEGAR UN ENLACE')
+  ].filter(k => k > ini);
+  if (cands.length) {
+    FIN = Math.min.apply(null, cands);
+  }
+}
 if (FIN < 0) {
-  FIN = APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */');
+  throw new Error('no encuentro donde acaba el modulo automix en js/app.js');
 }
 
 let fallos = 0;
@@ -114,12 +135,22 @@ const puente = {
   pause: () => {}, removeAttribute: () => {}, load: () => {}, preload: ''
 };
 
+/* Cualquier id da un objeto válido: si devolviera null, el código que se
+   ejecuta al cargar (diálogos, menús) petaría y la prueba no serviría. */
+function cajaPara(id) {
+  return { id: id, innerHTML: '', value: '', hidden: false, dataset: {},
+           style: {}, classList: { toggle: () => {}, add: () => {}, remove: () => {} },
+           addEventListener: () => {}, querySelectorAll: () => [],
+           removeAttribute: () => {}, load: () => {}, play: () => {},
+           pause: () => {}, getBoundingClientRect: () => ({ left: 0, width: 0 }) };
+}
+
 new Function(
   '$', 'audio', 'puente', 'urlAudio', 'siguienteFicha', '__sigref',
   'reloj', 'rafbox', 'performance', 'requestAnimationFrame',
   'cancelAnimationFrame',
   'var __raf = null;\n' + mod + prueba)
-  ((id) => id === 'audio-puente' ? puente : null,
+  ((id) => id === 'audio-puente' ? puente : cajaPara(id),
    audio, puente,
    (c) => '/musica/' + (c && c.id ? c.id : 'x'),
    () => __sigref.siguiente,

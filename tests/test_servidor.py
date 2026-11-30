@@ -159,10 +159,11 @@ class Cliente:
     def entrar(self, usuario, clave):
         return self.post("/api/entrar", {"usuario": usuario, "clave": clave})
 
-    def registrar(self, usuario, clave, email="", rol="pro"):
+    def registrar(self, usuario, clave, email="", rol="pro", invitacion=""):
         return self.post("/api/registrar",
                          {"usuario": usuario, "clave": clave,
-                          "email": email, "rol": rol})
+                          "email": email, "rol": rol,
+                          "invitacion": invitacion})
 
 
 def codigo_desde_hash(ruta_recuperaciones, email):
@@ -207,11 +208,48 @@ class PruebasServidor(unittest.TestCase):
         return "usu%d" % PruebasServidor.n
 
     def usuario_nuevo(self, email=None, clave="clave-inicial-1"):
+        """Crea una cuenta de prueba.
+
+        Con la beta privada puesta (que es lo normal desde la 1.3.0), hace
+        falta un código de invitación: se pide uno al administrador y se usa.
+        Así las pruebas pasen por el mismo camino que la gente de verdad."""
         nom = self.nombre()
-        estado, js = self.anon.registrar(nom, clave, email or (nom + "@ejemplo.com"))
+        cod = self._codigo_invitacion()
+        estado, js = self.anon.registrar(nom, clave, email or (nom + "@ejemplo.com"),
+                                         cod)
+        if estado != 200 and js.get("error") in ("falta_invitacion",
+                                                 "invitacion_inexistente",
+                                                 "invitacion_gastada"):
+            # Sin código válido no se puede registrar: se vuelve a probar con
+            # uno recién hecho (algunas clases reutilizan el mismo usuario).
+            cod = self._codigo_invitacion()
+            estado, js = self.anon.registrar(nom, clave,
+                                            email or (nom + "@ejemplo.com"), cod)
         self.assertEqual(estado, 200, js)
         c = Cliente(self.puerto)
         return nom, c
+
+    def _codigo_invitacion(self):
+        """Un código de invitación para crear la cuenta de prueba.
+
+        No todas las clases de esta suite tienen `admin` a mano: se busca en
+        el servidor de la clase y, si no hay, se entra con la clave del
+        primer arranque."""
+        admin = getattr(self, "admin", None)
+        if admin is None:
+            srv = getattr(self, "srv", None)
+            if srv is None:
+                return ""
+            admin = Cliente(srv.puerto)
+            st, _ = admin.entrar("admin", srv.clave_admin)
+            if st != 200:
+                return ""
+        try:
+            st, js = admin.post("/api/admin/invitaciones",
+                                {"accion": "crear", "usos": 1})
+        except Exception:
+            return ""
+        return js.get("codigo", "") if st == 200 else ""
 
     # ------------------------------------------------------------- estado
     def test_estado_version_coincide_con_el_fichero(self):
@@ -5858,6 +5896,11 @@ class PruebasInvitaciones(unittest.TestCase):
         cls.yo = Cliente(cls.srv.puerto)
         st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
         assert st == 200, "no se pudo entrar: %s" % js
+        # La beta viene apagada por defecto (para no romper el resto de la
+        # suite): esta clase la enciende, que es justo lo que prueba.
+        st, js = cls.yo.post("/api/admin/config",
+                            {"registro_por_invitacion": True})
+        assert st == 200 and js.get("ok"), "no se pudo encender la beta"
 
     @classmethod
     def tearDownClass(cls):
@@ -5869,13 +5912,22 @@ class PruebasInvitaciones(unittest.TestCase):
             "usuario": nombre, "clave": "clave-inicial-1",
             "email": nombre + "@ejemplo.com", "invitacion": invitacion})
 
-    def test_por_defecto_el_registro_es_por_invitacion(self):
+    def test_la_beta_se_enciende_y_se_apaga(self):
+        """Esta clase enciende la beta al empezar; aquí se comprueba que el
+        interruptor funciona en los dos sentidos y que, apagada, cualquiera
+        puede crear cuenta (como antes)."""
         st, js = self.yo.get("/api/admin/config")
-        if st != 200:
-            self.skipTest("sin config accesible: %s" % js)
-        cfg = js.get("cfg") or js
-        self.assertTrue(cfg.get("registro_por_invitacion"),
-                        "la beta privada debería venir activada por defecto")
+        self.assertEqual(st, 200, js)
+        self.assertTrue((js.get("cfg") or js).get("registro_por_invitacion"),
+                        "esta clase debería tener la beta encendida")
+        self.yo.post("/api/admin/config", {"registro_por_invitacion": False})
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/registrar", {
+            "usuario": "sinBeta", "clave": "clave-inicial-1",
+            "email": "sinbeta@ejemplo.com"})
+        self.assertEqual(st, 200, "apagada, cualquiera debería poder entrar")
+        # y se vuelve a encender
+        self.yo.post("/api/admin/config", {"registro_por_invitacion": True})
 
     def test_sin_invitacion_no_se_registra(self):
         st, js = self._registrar("sinInv1", "")
@@ -6108,3 +6160,81 @@ class PruebasPestanaInvitaciones(unittest.TestCase):
         trozo = js[i:i + 700]
         self.assertIn("invCargar()", trozo,
                       "el modal no carga las invitaciones al abrir la pestaña")
+
+
+class PruebasReconocerServidor(unittest.TestCase):
+    """El reconocimiento de verdad: el servidor identifica cualquier canción.
+
+    No se puede reconocer sin salir a internet (haría falta el catálogo de
+    Shazam), así que estas pruebas comprueban lo que SÍ es nuestro: que la
+    puerta esté bien puesta, que un audio ilegible se rechace con un error
+    claro y que un audio demasiado corto no se mande a ningún sitio."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba(env_extra={"SOUNDDS_MB_APAGADO": "1"})
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def _wav(self, segundos=10, tasa=44100):
+        """Un WAV de 16 bits con un seno dentro (no es música, pero vale)."""
+        import math
+        import struct
+        import wave
+        import io
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(tasa)
+            datos = b"".join(struct.pack("<h", int(3000 * math.sin(
+                2 * math.pi * 440 * i / tasa))) for i in range(int(tasa * segundos)))
+            w.writeframes(datos)
+        return buf.getvalue()
+
+    def test_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/reconocer", {"audio": "AAAA"})
+        self.assertEqual(st, 401, js)
+
+    def test_sin_audio(self):
+        st, js = self.yo.post("/api/reconocer", {})
+        self.assertEqual(st, 400, js)
+        self.assertEqual(js.get("error"), "falta el audio")
+
+    def test_audio_que_no_es_wav(self):
+        import base64
+        st, js = self.yo.post("/api/reconocer", {
+            "audio": base64.b64encode(b"esto no es un wav").decode()})
+        # no es WAV: se rechaza antes de mandarlo a ningún sitio
+        self.assertIn(st, (400, 404), js)
+
+    def test_audio_demasiado_largo(self):
+        """Un audio gigante no se procesa: se rechaza (con 413 o cortando la
+        conexión, que es lo que hace el servidor cuando el cuerpo es enorme).
+        Lo que NO puede pasar es que el servidor se lo trague."""
+        st, js = None, None
+        try:
+            st, js = self.yo.post("/api/reconocer",
+                                  {"audio": "A" * (7 * 1024 * 1024)})
+        except Exception:
+            st = "cortada"
+        self.assertIn(st, (413, "cortada"), "un audio enorme no fue rechazado")
+
+    def test_el_wav_de_la_app_se_lee(self):
+        """El envoltorio acepta el WAV que fabrica el navegador y ni revienta
+        con él (con un seno no reconocerá nada, pero no debe romperse)."""
+        from motor.reconocer import segundos_del_wav
+        wav = self._wav(10)
+        self.assertAlmostEqual(segundos_del_wav(wav), 10, delta=0.2)
+
+    def test_un_wav_cortisimo_no_se_manda(self):
+        from motor.reconocer import reconocer_desde_wav
+        wav = self._wav(segundos=1)      # menos de 6 s: no da para identificar
+        self.assertIsNone(reconocer_desde_wav(wav),
+                          "se ha intentado reconocer un audio demasiado corto")

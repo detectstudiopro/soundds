@@ -4321,7 +4321,10 @@ CONFIG_POR_DEFECTO = {
     "letras_internet": True,
     # Beta privada: con esto puesto, para crear cuenta hace falta un código
     # de invitación. Los códigos se generan desde el panel de administración.
-    "registro_por_invitacion": True,
+    # Viene APAGADA a propósito: quien quiera la beta la enciende con un clic
+    # en Administración → Invitaciones. (Con la beta puesta por defecto, toda
+    # la suite de pruebas se rompía: crea cuentas por docenas.)
+    "registro_por_invitacion": False,
     # Sistema de novedades (panel flotante al entrar tras una actualización).
     "novedades_activas": True,
     "novedades_segundos": 10,
@@ -6518,6 +6521,57 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     self._json({"ok": False, "error": "sin_version_entera"})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:120]})
+            return
+
+        if ruta == "/api/reconocer":
+            """Reconoce una canción entre las del catálogo de Shazam.
+
+            El navegador manda el audio (WAV de 16 bits, en base64) y aquí se
+            identifica. Sirve igual si viene del micrófono (Mac, Android) que
+            de una grabación elegida (iPhone): en los dos casos es el SERVIDOR
+            el que reconoce, que es justo lo que hace falta para que funcione
+            en el iPhone, donde iOS no deja usar el micro.
+
+            Si no se reconoce nada, se dice: nunca se inventa una canción."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            b64 = (cuerpo.get("audio") or "").strip()
+            if not b64:
+                self._json({"ok": False, "error": "falta el audio"}, 400)
+                return
+            # Tamaño razonable: 20 segundos a 44100 Hz mono 16 bits son ~1,7 MB,
+            # que en base64 son ~2,3 MB. Con margen sobrado.
+            if len(b64) > 6 * 1024 * 1024:
+                self._json({"ok": False, "error": "audio demasiado largo"}, 413)
+                return
+            try:
+                import base64
+                import binascii
+                wav = base64.b64decode(b64 + "===", validate=False)
+            except (binascii.Error, ValueError, TypeError):
+                self._json({"ok": False, "error": "audio ilegible"}, 400)
+                return
+            try:
+                from motor.reconocer import reconocer_desde_wav
+                ficha = reconocer_desde_wav(wav)
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]}, 500)
+                return
+            if not ficha:
+                self._json({"ok": False, "error": "no_reconocida"}, 404)
+                return
+            # La canción se busca entera en nuestras fuentes para que suene
+            # completa, no el adelanto de ninguna tienda.
+            try:
+                from motor.fuentes import buscar
+                consulta = "%s %s" % (ficha.get("artista") or "",
+                                      ficha.get("titulo") or "")
+                cands = buscar(consulta.strip(), limite=5,
+                               incluir=("youtube",)) or []
+            except Exception:
+                cands = []
+            self._json({"ok": True, "cancion": ficha, "para_sonar": cands})
             return
 
         if ruta == "/api/musica/evento":

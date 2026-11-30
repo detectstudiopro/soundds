@@ -5529,7 +5529,6 @@ audio.addEventListener('timeupdate', () => {
   automixPreparar();          /* por si hay que ir cargando la siguiente */
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */
-  if (audio.currentTime > 25) reconocerGuardarSiToca(cancionSonando());
 });
 /* La duración se conoce cuando los metadatos están listos, antes de darle al
    play: así se ve "0:00 / 3:20" desde el primer momento. */
@@ -6409,9 +6408,6 @@ $('inv-activo').onchange = async () => {
   aviso(puesto ? t('admin.invAhoraSi') : t('admin.invAhoraNo'));
 };
 
-
-});
-
 /* ================= NOVEDADES: música nueva para todos =================
  * La pantalla de frescura: tops del día, álbumes, artistas, géneros y la
  * comunidad. No depende del historial de nadie: entra cualquiera y ve cosas
@@ -6687,26 +6683,119 @@ document.addEventListener('DOMContentLoaded', () => {
  * por canción. */
 let _reconHaciendo = false;
 
+/* ================= ¿QUÉ SUENA? (reconocimiento de verdad) =================
+ * Se manda el audio al SERVIDOR y él lo reconoce entre las canciones del
+ * catálogo de Shazam: no entre lo que ya has escuchado aquí. Por eso funciona
+ * con cualquier canción que suene por la calle, la radio o el bar.
+ *
+ * Y por eso funciona también en el iPhone: iOS no deja usar el micrófono a
+ * una app web, pero sí elegir un archivo. Grabas unos segundos con Notas de
+ * Voz, lo eliges, y el servidor hace el resto. */
+
+/* WAV de 16 bits y un canal, que es lo que el servidor sabe leer. El audio
+   se remuestrea a 44100 Hz con un OfflineAudioContext. */
+async function audioAWAV(trozos, tasa) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(trozos.length * 44100 / tasa),
+                                      44100);
+  const buf = ctx.createBuffer(1, trozos.length, tasa);
+  buf.getChannelData(0).set(trozos);
+  const fuente = ctx.createBufferSource();
+  fuente.buffer = buf;
+  fuente.connect(ctx.destination);
+  fuente.start();
+  const fuera = await ctx.startRendering();
+  const d = fuera.getChannelData(0);
+  // cabecera WAV mínima + los datos
+  const bytes = new ArrayBuffer(44 + d.length * 2);
+  const v = new DataView(bytes);
+  const letra = (t, o) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  letra('RIFF', 0); letra('WAVE', 8); letra('fmt ', 12); letra('data', 36);
+  v.setUint32(4, 36 + d.length * 2, true);
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 44100, true); v.setUint32(28, 44100 * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  v.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) {
+    const m = Math.max(-1, Math.min(1, d[i]));
+    v.setInt16(44 + i * 2, m < 0 ? m * 0x8000 : m * 0x7FFF, true);
+  }
+  return bytes;
+}
+
+function aBase64(bytes) {
+  const u = new Uint8Array(bytes);
+  let bin = '';
+  const porcion = 0x8000;
+  for (let i = 0; i < u.length; i += porcion) {
+    bin += String.fromCharCode.apply(null, u.subarray(i, i + porcion));
+  }
+  return btoa(bin);
+}
+
+/* Pide al servidor que reconozca y enseña el resultado. */
+async function reconocerEnviar(bytes) {
+  const caja = $('recon-resultado');
+  if (caja) caja.innerHTML = `<p class="ayuda">${esc(t('recon.pensando'))}</p>`;
+  let r;
+  try {
+    r = await api('/api/reconocer', { audio: aBase64(bytes) });
+  } catch (e) { r = null; }
+  if (caja) caja.innerHTML = '';
+  if (!r || !r.ok) {
+    aviso(r && r.error === 'no_reconocida'
+      ? t('recon.noReconocida') : t('err.red'), true);
+    return;
+  }
+  reconocerPintar(r.cancion, caja, r.para_sonar || []);
+}
+
+function reconocerPintar(cancion, caja, paraSonar) {
+  const pct = cancion.confianza ? Math.round(100 * cancion.confianza) : 100;
+  aviso(t('recon.encontrada').replace('{titulo}', cancion.titulo)
+                           .replace('{artista}', cancion.artista || ''));
+  if (!caja) return;
+  const sonar = paraSonar && paraSonar.length ? paraSonar[0] : cancion;
+  caja.innerHTML =
+    `<div class="panel"><div class="fila">
+       <img class="resumen-caratula" src="${portada(cancion)}" alt=""
+            width="56" height="56" ${FALLA_CARATULA}>
+       <div style="flex:1">
+         <div class="fila-t">${esc(cancion.titulo)}</div>
+         <div class="fila-s">${esc(cancion.artista || '')}</div>
+       </div>
+       <button class="mini" id="recon-abrir">${esc(t('recon.abrir'))}</button>
+     </div></div>`;
+  const b = $('recon-abrir');
+  if (b) b.onclick = () => { sonarFicha(sonar, {}); irA('escucha'); };
+}
+
+/* --- por el micrófono: graba y manda --- */
 async function reconocerAhora() {
   if (_reconHaciendo) return;
-  if (!window.Reconoco) { aviso(t('err.red'), true); return; }
-  /* En el iPhone INSTALADO el micro está cerrado por iOS (WebKit #185448 y
-     #273938). Se dice antes de gastar 8 segundos, y se dan las dos puertas
-     que sí hay: abrirla en una pestaña de Safari, o elegir una grabación. */
-  if (reconEsAppInstalada()) { aviso(t('recon.enIOS'), true); return; }
-  /* iPhone en pestaña de Safari: antes se daba por bueno (solo valía para iOS
-     antiguo). Ahora se PRUEBA de verdad y, si falla, se dice el error. */
-  try {
-    const permiso = await window.Reconoco.permisoMicro();
-    if (permiso === 'denied') { aviso(t('recon.permisoNegado'), true); return; }
-  } catch (e) { /* si no se puede consultar, se sigue: que lo diga el intento */ }
   _reconHaciendo = true;
   const caja = $('recon-resultado');
   if (caja) caja.innerHTML = `<p class="ayuda">${esc(t('recon.escuchando'))}</p>`;
   try {
-    const r = await window.Reconoco.entreLasBiblioteca(biblioteca, 0.12);
-    if (caja) caja.innerHTML = '';
-    reconocerPintar(caja, r);
+    const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(flujo);
+    const trozos = [];
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    proc.onaudioprocess = (e) => {
+      trozos.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    };
+    src.connect(proc);
+    proc.connect(ctx.destination);
+    await new Promise(res => setTimeout(res, 9000));
+    flujo.getAudioTracks().forEach(t => t.stop());
+    try { src.disconnect(); proc.disconnect(); } catch (e) {}
+    // juntar los trozos
+    const total = trozos.reduce((n, t) => n + t.length, 0);
+    const junto = new Float32Array(total);
+    let off = 0;
+    trozos.forEach(t => { junto.set(t, off); off += t.length; });
+    const bytes = await audioAWAV(junto, ctx.sampleRate);
+    await reconocerEnviar(bytes);
   } catch (e) {
     if (caja) caja.innerHTML = '';
     aviso(t('recon.sinMicro'), true);
@@ -6715,57 +6804,26 @@ async function reconocerAhora() {
   }
 }
 
-/* Elegir un audio ya grabado (Notas de Voz, por ejemplo) y hacer la MISMA
-   huella. Es la puerta del iPhone, donde el micro directo está cerrado. */
+/* --- desde un archivo: la vía del iPhone --- */
 async function reconocerFichero(fichero) {
   if (_reconHaciendo) return;
-  if (!window.Reconoco || !fichero) return;
   _reconHaciendo = true;
   const caja = $('recon-resultado');
+  if (caja) caja.innerHTML = `<p class="ayuda">${esc(t('recon.analizando'))}</p>`;
   try {
-    if (caja) caja.innerHTML = `<p class="ayuda">${esc(t('recon.analizando'))}</p>`;
-    let h;
-    try {
-      h = await window.Reconoco.huellaDeFichero(fichero);
-    } catch (e) {
-      if (caja) caja.innerHTML = '';
-      aviso(t('recon.noLeoAudio') + ' [' +
-            ((e && (e.name || e.message)) || 'desconocido') + ']', true);
-      return;
-    }
-    const r = await window.Reconoco.identificarHuella(h, biblioteca, 0.12);
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ctx.decodeAudioData(await fichero.arrayBuffer());
+    // solo hace falta un rato: 12 segundos bastan y pesan mucho menos
+    const tasa = buf.sampleRate;
+    const quiero = Math.min(buf.length, Math.floor(tasa * 12));
+    const trozo = buf.getChannelData(0).slice(0, quiero);
+    const bytes = await audioAWAV(trozo, tasa);
+    await reconocerEnviar(bytes);
+  } catch (e) {
     if (caja) caja.innerHTML = '';
-    reconocerPintar(caja, r);
+    aviso(t('recon.noLeoAudio'), true);
   } finally {
     _reconHaciendo = false;
-  }
-}
-
-/* Pintar lo que haya salido, venga del micro o de un fichero elegido. */
-function reconocerPintar(caja, r) {
-  if (r && r.error === 'micro') {
-    aviso(t('recon.sinMicro') + ' [' + (r.motivo || 'micro') + ']', true);
-    return;
-  }
-  if (r && r.error === 'sinHuellas') { aviso(t('recon.sinHuellas'), true); return; }
-  if (!r || r.error) { aviso(t('recon.noEncontrada'), true); return; }
-  const pct = Math.round(100 * r.puntos);
-  aviso(t('recon.encontrada').replace('{titulo}', r.cancion.titulo)
-                           .replace('{artista}', r.cancion.artista || '')
-                           .replace('{pct}', String(pct)));
-  if (caja) {
-    caja.innerHTML =
-      `<div class="panel"><div class="fila">
-         <img class="resumen-caratula" src="${portada(r.cancion)}" alt=""
-              width="56" height="56" ${FALLA_CARATULA}>
-         <div style="flex:1">
-           <div class="fila-t">${esc(r.cancion.titulo)}</div>
-           <div class="fila-s">${esc(r.cancion.artista || '')} · ${pct} %</div>
-         </div>
-         <button class="mini" id="recon-abrir">${esc(t('recon.abrir'))}</button>
-       </div></div>`;
-    const b = $('recon-abrir');
-    if (b) b.onclick = () => { sonarFicha(r.cancion, {}); irA('escucha'); };
   }
 }
 
@@ -6798,24 +6856,6 @@ function reconEsAppInstalada() {
   } catch (e) { return false; }
 }
 
-async function reconocerGuardarSiToca(c) {
-  if (!window.Reconoco || !c || !c.id) return;
-  if (_reconGuardando) return;               /* una a la vez */
-  _reconGuardando = true;
-  try {
-    const guardadas = await window.Reconoco.leerTodas();
-    if (guardadas.some(g => String(g.id) === String(c.id))) return;
-    const src = audio.currentSrc || audio.src;
-    if (!src) return;
-    if (!audioCtx) return;
-    const resp = await fetch(src, { cache: 'no-store' });
-    if (!resp.ok) return;
-    const buf = await audioCtx.decodeAudioData(await resp.arrayBuffer());
-    const h = window.Reconoco.huellaDeBuffer(buf);
-    if (h && h.length) await window.Reconoco.guardar(c.id, h);
-  } catch (e) { /* sin huella no se puede reconocer: no es importante */ }
-  finally { _reconGuardando = false; }
-}
 
 /* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */
 if ($('perfil-bloqueo')) {

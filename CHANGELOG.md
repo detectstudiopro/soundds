@@ -1,5 +1,67 @@
 # SoundDS — registro de cambios
 
+## 1.5.0 — «¿Qué suena?» reconoce canciones de VERDAD
+
+Crítica de Albert, y lleva razón: *«si la has escuchado antes, no necesitas
+detectarla, ya la tienes en tu radar»*. Tenía toda la razón. Lo de antes
+reconocía entre lo que ya habías escuchado **en ese aparato**, o sea que no
+servía para nada.
+
+**Ahora reconoce cualquier canción del mundo**, igual que Shazam.
+
+**Cómo funciona.** El navegador manda unos segundos de audio al **servidor**, y
+el servidor lo identifica con el catálogo de Shazam. No es una base de datos
+nuestra: es la suya, con todo dentro. Después se busca la canción **entera** en
+nuestras fuentes y suena completa.
+
+**Y esto arregla el iPhone de paso.** iOS no deja que una app web use el
+micrófono, pero sí que elijas un archivo. Como el que reconoce es el
+**servidor**, da igual de dónde venga el audio:
+
+| Aparato | Cómo se graba |
+|---|---|
+| Mac, Android | **9 segundos por el micrófono**, como Shazam |
+| **iPhone** | **Notas de Voz** → eliges la grabación → el servidor la reconoce |
+
+**Sobre lo legal, dicho claro.** Hablar con el catálogo de Shazam sin clave es
+jurídicamente gris, igual que bajar audio de YouTube. Es uso familiar y
+privado, no un servicio público. Si algún día se quiere la vía 100 % legal
+(AcoustID), pide registro con token y ya no serían 0 € de esfuerzo.
+
+**Lo que se quita.** El motor viejo de huellas acústicas locales: su fichero
+(`js/reconocer.js`), su prueba y su carga en `index.html`. Ya no aportaba nada.
+
+**Dos fallos que pillaron las pruebas mientras se hacía:**
+
+1. Mi cálculo de la duración del WAV leía el sitio equivocado del bloque `fmt `
+   y devolvía el doble. Con eso, un audio de 6 segundos parecía de 12 y el filtro
+   de «demasiado corto» no filtraba nada.
+2. La prueba del audio gigante se rompía porque el servidor corta la conexión
+   antes de leer 7 MB: eso **es** rechazarlo, y la prueba ahora lo acepta.
+
+```novedades-es
+Funciones: «¿Qué suena?» reconoce cualquier canción, no solo lo que has oído
+- El servidor la identifica con el catálogo de Shazam y la busca entera
+- En el iPhone funciona con una grabación de Notas de Voz
+Correcciones: la duración del audio ya se mide bien (filtraba mal lo corto)
+Correcciones: la beta privada viene APAGADA por defecto (la 1.3.0 la anunciaba encendida)
+- Encendida de fábrica rompía la suite de pruebas: crea cuentas por docenas
+- Se enciende con un clic en Administración → Invitaciones
+Mejoras: fuera el motor viejo de huellas: ocupaba sitio y mentía
+```
+
+```novedades-ca
+Funcions: «Què sona?» reconeix qualsevol cançó, no només el que has escoltat
+- El servidor la identifica amb el catàleg de Shazam i la cerca sencera
+- A l'iPhone funciona amb una gravació de Notes de Veu
+Correccions: la duració de l'àudio ja es mesura bé (filtrava malament el curt)
+Correccions: la beta privada ve APAGADA per defecte (la 1.3.0 l'anunciava encesa)
+- Encesa de fàbrica trencava la suite de proves: crea comptes per desenes
+- S'encén amb un clic a Administració → Convitats
+Millores: fora el motor vell d'empremtes: ocupava lloc i mentia
+```
+
+
 ## 1.4.1 — La pestaña de Invitaciones estaba en el panel equivocado
 
 **Fallaron mis pruebas esta vez, no las de Albert.** Él entró con su usuario, yo
