@@ -1,5 +1,45 @@
 # SoundDS — registro de cambios
 
+## 1.1.0 — NOVEDADES: música nueva, sin haber escuchado nada
+
+Lo que pediste: *«sobretodo lo que me interesa es que dé frescura, cosas nuevas
+a escuchar a los usuarios, tops, etc.»*. Nueva sección **Novedades** en el menú
+del **+**, con cinco bloques:
+
+| Bloque | Qué es |
+|---|---|
+| **Las 10 de hoy** | el top de Deezer, ya resuelto a versión **entera** |
+| **Álbumes del día** | los álbumes que suenan hoy, con su portada |
+| **Artistas de moda** | los artistas del día; tócalos y ves sus canciones |
+| **Géneros para explorar** | Pop, Rock, Rap… con tres canciones de cada uno, de verdad y enteras |
+| **La comunidad** | lo que escuchan los demás de esta SoundDS. **Nunca dice de quién** |
+
+Nada de esto depende de tu historial: entras y ya hay cosas nuevas. Y si un
+bloque está vacío, se dice que está vacío —no se rellena con lo que haya.
+
+**De propina:** los géneros se cruzan con la lista de géneros de verdad de
+Deezer, porque su lista de radios trae festivales y marcas («Forbes España»,
+«tuenti»). Eso no es música.
+
+```novedades-es
+Funciones: sección «Novedades» con tops, álbumes, artistas y géneros
+- Las 10 de hoy, los álbumes del día y los artistas de moda de Deezer
+- Géneros para explorar con canciones de verdad, enteras
+- Lo que escucha la comunidad, sin decir de quién
+Mejoras: los géneros se cruzan con la lista real: se han quitado festivales y marcas
+Correcciones: Nada que corregir
+```
+
+```novedades-ca
+Funcions: secció «Novetats» amb tops, àlbums, artistes i gèneres
+- Les 10 d'avui, els àlbums del dia i els artistes de moda de Deezer
+- Gèneres per explorar amb cançons de debò, senceres
+- El que escolta la comunitat, sense dir de qui
+Millores: els gèneres es creuen amb la llista real: s'han tret festivals i marques
+Correccions: Res a corregir
+```
+
+
 ## 1.0.3 — DESCUBRIR: música que no tienes, sonando entera
 
 La mejora que pidió Albert: *«debería mostrarme algo que no tenga»*. El

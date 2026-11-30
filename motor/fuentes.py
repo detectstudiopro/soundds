@@ -725,6 +725,73 @@ def top10(limite=10):
             "referencia": str(r.get("id") or ""), "previa": r.get("preview") or ""})
     return salida
 
+def top_albumes(limite=20):
+    """Los álbumes del día en Deezer (su top público, sin clave)."""
+    d = _get_json("https://api.deezer.com/chart/0/albums?limit=%d"
+                  % max(1, min(limite, 50)))
+    if not isinstance(d, dict):
+        return []
+    salida = []
+    for a in d.get("data") or []:
+        salida.append({"titulo": a.get("title") or "",
+                       "artista": (a.get("artist") or {}).get("name") or "",
+                       "portada": a.get("cover_big") or "",
+                       "enlace": a.get("link") or "",
+                       "fuente": "deezer"})
+    return salida
+
+
+def top_artistas(limite=20):
+    """Los artistas del día en Deezer."""
+    d = _get_json("https://api.deezer.com/chart/0/artists?limit=%d"
+                  % max(1, min(limite, 50)))
+    if not isinstance(d, dict):
+        return []
+    salida = []
+    for a in d.get("data") or []:
+        salida.append({"artista": a.get("name") or "",
+                       "portada": a.get("picture_big") or "",
+                       "enlace": a.get("link") or "",
+                       "fuente": "deezer"})
+    return salida
+
+
+def generos():
+    """Los géneros de verdad, según Deezer (25)."""
+    d = _get_json("https://api.deezer.com/genre")
+    if not isinstance(d, dict):
+        return []
+    return [g.get("name") or "" for g in d.get("data") or [] if g.get("name")]
+
+
+def radios(limite=30):
+    """Las radios por GÉNERO de Deezer.
+
+    La lista de radios trae de todo: festivales, marcas, listas de revistas.
+    Para no enseñar eso, se cruza con los géneros de verdad y se queda solo
+    lo que es música de un género (y sin repetir)."""
+    d = _get_json("https://api.deezer.com/radio?limit=200")
+    if not isinstance(d, dict):
+        return []
+    quiero = {g.lower() for g in generos()}
+    if not quiero:
+        return []
+    salida, vistas = [], set()
+    for r in d.get("data") or []:
+        t = (r.get("title") or "").strip()
+        clave = t.lower()
+        if not t or clave in vistas or clave not in quiero:
+            continue
+        vistas.add(clave)
+        salida.append({"titulo": t,
+                       "portada": r.get("picture_big") or "",
+                       "enlace": r.get("link") or "",
+                       "fuente": "deezer"})
+        if len(salida) >= limite:
+            break
+    return salida
+
+
 def _resolver_enlace(url):
     """Sigue las redirecciones de un enlace y devuelve la dirección final.
 

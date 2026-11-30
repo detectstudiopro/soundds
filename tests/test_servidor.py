@@ -5730,3 +5730,63 @@ class PruebasVersionEntera(unittest.TestCase):
             self.skipTest("el motor simulado no tiene esa canción: %s" % js)
         self.assertGreater(js["cancion"]["duracion"], 30,
                            "ha devuelto el adelanto de 30 segundos")
+
+
+class PruebasNovedades(unittest.TestCase):
+    """La pantalla de frescura: tops, álbumes, artistas, géneros, comunidad."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def test_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/musica/novedades")
+        self.assertEqual(st, 401, js)
+
+    def test_los_cinco_bloques(self):
+        st, js = self.yo.post("/api/musica/novedades")
+        self.assertEqual(st, 200, js)
+        self.assertTrue(js.get("ok"), js)
+        for clave in ("canciones", "albumes", "artistas", "generos",
+                      "comunidad"):
+            self.assertIn(clave, js, "falta el bloque %s" % clave)
+            self.assertIsInstance(js[clave], list)
+
+    def test_las_canciones_suenan_enteras(self):
+        """Nada de adelantos de 30 segundos en la sección de canciones."""
+        st, js = self.yo.post("/api/musica/novedades")
+        self.assertEqual(st, 200, js)
+        for c in js.get("canciones") or []:
+            self.assertGreater(c.get("duracion") or 0, 30,
+                               "se ha colado un adelanto: %s" % c)
+
+    def test_los_generos_traen_canciones(self):
+        st, js = self.yo.post("/api/musica/novedades")
+        self.assertEqual(st, 200, js)
+        for g in js.get("generos") or []:
+            self.assertTrue(g.get("genero"), "género sin nombre: %s" % g)
+            self.assertTrue(g.get("canciones"),
+                            "género sin canciones: %s" % g.get("genero"))
+            for c in g["canciones"]:
+                self.assertGreater(c.get("duracion") or 0, 30,
+                                   "adelanto en el género %s" % g["genero"])
+
+    def test_la_comunidad_no_dice_de_quien(self):
+        """Privacidad: en las canciones de la comunidad no viaja ningún
+        identificador de persona."""
+        st, js = self.yo.post("/api/musica/novedades")
+        self.assertEqual(st, 200, js)
+        prohibido = ("usuario_id", "usuario", "cuenta", "nombre_usuario",
+                     "sesion", "session_id")
+        for c in js.get("comunidad") or []:
+            for k in c:
+                self.assertNotIn(k.lower(), prohibido,
+                                 "se cuela un dato de persona: %s" % k)

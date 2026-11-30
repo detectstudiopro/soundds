@@ -6375,6 +6375,25 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)[:200]})
             return
 
+        if ruta == "/api/musica/novedades":
+            """LA PANTALLA DE FRESCURA: tops del día, álbumes, artistas,
+            géneros para explorar y lo que escucha la comunidad (sin decir de
+            quién). No hace falta haber escuchado nada: entra cualquiera y ve
+            cosas nuevas.
+
+            Las canciones van ya resueltas a versión ENTERA: si algo solo
+            suena 30 segundos, no se enseña como canción."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor.descubrir import novedades
+                datos = novedades(_db, fuentes, u["id"])
+                self._json({"ok": True, **datos})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
         if ruta == "/api/musica/entera":
             """La MISMA canción, pero sonando entera.
 

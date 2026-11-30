@@ -157,6 +157,103 @@ def _lo_que_ya_tiene(db, usuario_id):
     return casa, oidas
 
 
+def novedades(db, fuentes, usuario_id, limite_por_bloque=10):
+    """LO NUEVO, sin hace falta haber escuchado nada.
+
+    Es la pantalla de frescura: tops del día, álbumes, artistas, géneros para
+    explorar y lo que escucha la comunidad (sin decir de quién). Nada de esto
+    depende de tu historial: entra cualquiera y ve cosas nuevas.
+
+    Devuelve un dict con cinco listas. Las canciones van resueltas a versión
+    entera; los álbumes, artistas y géneros son para ELEGIR, no para sonar."""
+    casa, oidas = _lo_que_ya_tiene(db, usuario_id)
+    fuera = set()
+
+    def ya_visto(ficha):
+        k = _clave(ficha)
+        if k in casa or k in oidas or k in fuera:
+            return True
+        fuera.add(k)
+        return False
+
+    # 1) Las canciones del día: el top de Deezer, sonando enteras.
+    canciones = []
+    try:
+        chart = fuentes.top10(limite=limite_por_bloque * 2) or []
+    except Exception:
+        chart = []
+    for c in chart:
+        if len(canciones) >= limite_por_bloque:
+            break
+        if ya_visto(c):
+            continue
+        entera = resolver_entera(c, fuentes)
+        if not entera:
+            continue
+        entera = dict(entera)
+        entera["origen"] = "deezer"
+        entera["de_donde"] = c.get("artista") or ""
+        canciones.append(entera)
+
+    # 2) Los álbumes del día: para mirar y guardar.
+    albumes = []
+    try:
+        for a in fuentes.top_albumes(limite=limite_por_bloque) or []:
+            albumes.append({"titulo": a.get("titulo") or "",
+                            "artista": a.get("artista") or "",
+                            "portada": a.get("portada") or "",
+                            "origen": "deezer"})
+    except Exception:
+        pass
+
+    # 3) Los artistas del día.
+    artistas = []
+    try:
+        for a in fuentes.top_artistas(limite=limite_por_bloque) or []:
+            artistas.append({"artista": a.get("artista") or "",
+                             "portada": a.get("portada") or "",
+                             "origen": "deezer"})
+    except Exception:
+        pass
+
+    # 4) Géneros para explorar: se buscan canciones del género que no tengas.
+    generos_bloque = []
+    try:
+        for g in fuentes.radios(limite=limite_por_bloque) or []:
+            try:
+                sus = fuentes.buscar(g["titulo"], limite=6,
+                                     incluir=("youtube", "deezer")) or []
+            except Exception:
+                sus = []
+            tres = []
+            for c in sus:
+                if len(tres) >= 3:
+                    break
+                if ya_visto(c):
+                    continue
+                entera = resolver_entera(c, fuentes)
+                if not entera:
+                    continue
+                entera = dict(entera)
+                entera["origen"] = "genero"
+                entera["genero"] = g["titulo"]
+                tres.append(entera)
+            if tres:
+                generos_bloque.append({"genero": g["titulo"],
+                                       "portada": g.get("portada") or "",
+                                       "canciones": tres})
+    except Exception:
+        pass
+
+    # 5) La comunidad: lo que escuchan los demás, sin decir de quién.
+    comunidad = descubrir(db, fuentes, usuario_id,
+                         limite=limite_por_bloque,
+                         incluir=("comunidad",))
+    return {"canciones": canciones, "albumes": albumes,
+            "artistas": artistas, "generos": generos_bloque,
+            "comunidad": comunidad}
+
+
 def descubrir(db, fuentes, usuario_id, limite=20,
               incluir=("comunidad", "deezer", "artistas")):
     """Canciones que NO tiene, de fuera, sonando enteras.

@@ -255,6 +255,27 @@
       </div>
     </section>
 
+    <section class="vista" data-vista="novedades">
+      <p class="vista-sub" data-i18n="nov.sub">Música nueva, sin haber escuchado nada</p>
+      <p class="ayuda" data-i18n="ayuda.novedades">Los tops del día, los álbumes nuevos, los artistas de moda y géneros para explorar. Lo de la comunidad sale de lo que escuchan los demás, sin decir de quién.</p>
+
+      <h3 data-i18n="nov.top">Las 10 de hoy</h3>
+      <div id="nov-canciones" class="lista-filas"></div>
+
+      <h3 data-i18n="nov.albumes">Álbumes del día</h3>
+      <div id="nov-albumes" class="rejilla"></div>
+
+      <h3 data-i18n="nov.artistas">Artistas de moda</h3>
+      <div id="nov-artistas" class="lista-filas"></div>
+
+      <h3 data-i18n="nov.generos">Géneros para explorar</h3>
+      <div id="nov-generos" class="rejilla"></div>
+
+      <h3 data-i18n="nov.comunidad">Lo que escucha la comunidad</h3>
+      <p class="ayuda" data-i18n="ayuda.novComunidad">Canciones que otras personas de esta SoundDS escuchan y tú no tienes. Nunca dice de quién.</p>
+      <div id="nov-comunidad" class="lista-filas"></div>
+    </section>
+
     <section class="vista" data-vista="artista">
       <button class="mini" id="ficha-volver" data-i18n="comun.volver">← Volver</button>
       <div id="ficha-cabecera"></div>
@@ -1116,6 +1137,10 @@
         <button class="mas-fila" data-ir="listas">
           <span class="mas-ico">≡</span>
           <span class="mas-txt"><strong data-i18n="nav.listas">Listas</strong><em data-i18n="ayuda.listas">Tus listas y las de casa. Guardan canciones, nunca el audio.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="novedades">
+          <span class="mas-ico" aria-hidden="true">✦</span>
+          <span data-i18n="mas.novedades">Novedades</span>
         </button>
         <button class="mas-fila" data-ir="favoritos" id="mas-favoritos" hidden>
           <span class="mas-ico">♥</span>

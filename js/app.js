@@ -6278,6 +6278,134 @@ audio.addEventListener('emptied', () => {
   try { audio.volume = 1; } catch (e) {}
 });
 
+/* ================= NOVEDADES: música nueva para todos =================
+ * La pantalla de frescura: tops del día, álbumes, artistas, géneros y la
+ * comunidad. No depende del historial de nadie: entra cualquiera y ve cosas
+ * nuevas. Las canciones vienen ya resueltas a versión entera del servidor. */
+let novedadesCargadas = null;
+
+async function cargarNovedades() {
+  const cajas = ['nov-canciones', 'nov-albumes', 'nov-artistas',
+                 'nov-generos', 'nov-comunidad'];
+  cajas.forEach(id => {
+    const c = $(id);
+    if (c) c.innerHTML = `<p class="ayuda">${t('esc.cargando')}</p>`;
+  });
+  let r;
+  try { r = await api('/api/musica/novedades'); }
+  catch (e) { r = null; }
+  if (!r || !r.ok) {
+    cajas.forEach(id => {
+      const c = $(id);
+      if (c) c.innerHTML = `<p class="ayuda">${t('est.error')}</p>`;
+    });
+    return;
+  }
+  novedadesCargadas = r;
+
+  const fila = (c, etiqueta) => `
+    <div class="fila nov-fila" data-nov="${esc(etiqueta)}" data-id="${esc(c.id || '')}"
+         data-res='${esc(JSON.stringify(c))}'>
+      <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+      <div class="fila-info">
+        <div class="fila-tit">${esc(c.titulo)}</div>
+        <div class="fila-sub">${esc([c.artista, c.album].filter(Boolean).join(' · '))}</div>
+      </div>
+      <span class="fila-play">›</span>
+    </div>`;
+
+  const canc = $('nov-canciones');
+  if (canc) {
+    canc.innerHTML = r.canciones.length
+      ? r.canciones.map(c => fila(c, 'canciones')).join('')
+      : `<p class="ayuda">${t('nov.vacio')}</p>`;
+  }
+  const alb = $('nov-albumes');
+  if (alb) {
+    alb.innerHTML = r.albumes.length
+      ? r.albumes.map(a => `
+        <div class="tarjeta" data-album="${esc(a.album || a.titulo)}"
+             data-artista-album="${esc(a.artista)}">
+          <img src="${portada({ portada: a.portada })}" alt="" ${FALLA_CARATULA}>
+          <div class="tarjeta-cuerpo">
+            <div class="tarjeta-tit">${esc(a.titulo)}</div>
+            <div class="tarjeta-sub">${esc(a.artista)}</div>
+          </div>
+        </div>`).join('')
+      : `<p class="ayuda">${t('nov.vacio')}</p>`;
+  }
+  const art = $('nov-artistas');
+  if (art) {
+    art.innerHTML = r.artistas.length
+      ? r.artistas.map(a => `
+        <div class="fila nov-artista" data-artista-nom="${esc(a.artista)}">
+          <img src="${portada({ portada: a.portada })}" alt="" ${FALLA_CARATULA}>
+          <div class="fila-info">
+            <div class="fila-tit">${esc(a.artista)}</div>
+            <div class="fila-sub">${t('nov.verArtista')}</div>
+          </div>
+          <span class="fila-play">›</span>
+        </div>`).join('')
+      : `<p class="ayuda">${t('nov.vacio')}</p>`;
+  }
+  const gen = $('nov-generos');
+  if (gen) {
+    gen.innerHTML = r.generos.length
+      ? r.generos.map(g => `
+        <div class="panel">
+          <div class="fila">
+            <img src="${portada({ portada: g.portada })}" alt="" width="44" height="44" ${FALLA_CARATULA}>
+            <div style="flex:1"><b>${esc(g.genero)}</b></div>
+          </div>
+          ${g.canciones.map(c => fila(c, 'genero:' + g.genero)).join('')}
+        </div>`).join('')
+      : `<p class="ayuda">${t('nov.vacio')}</p>`;
+  }
+  const com = $('nov-comunidad');
+  if (com) {
+    com.innerHTML = r.comunidad.length
+      ? r.comunidad.map(c => fila(c, 'comunidad')).join('')
+      : `<p class="ayuda">${t('nov.sinComunidad')}</p>`;
+  }
+  enlazarNovedades();
+}
+
+/* Tocar una canción de Novedades: suena entera (el servidor ya la resolvió).
+   Los artistas y los álbumes abren su ficha, como en el resto de la app. */
+function enlazarNovedades() {
+  const vista = document.querySelector('.vista[data-vista="novedades"]');
+  if (!vista) return;
+  vista.querySelectorAll('[data-res]').forEach(el => {
+    el.onclick = () => {
+      let c = null;
+      try { c = JSON.parse(el.dataset.res); } catch (e) {}
+      if (!c) return;
+      const caja = el.closest('[id^="nov-"]');
+      const lista = [...(caja ? caja.querySelectorAll('[data-res]') : [el])]
+        .map(x => { try { return JSON.parse(x.dataset.res); } catch (e) { return null; } })
+        .filter(Boolean);
+      estado.cola = lista.length ? lista : [c];
+      estado.indice = Math.max(0, estado.cola.indexOf(c));
+      notifListaActual = t('nov.lista');
+      sonarFicha(c);
+    };
+  });
+  vista.querySelectorAll('[data-artista-nom]').forEach(el => {
+    el.onclick = () => abrirArtista(el.dataset.artistaNom);
+  });
+  vista.querySelectorAll('[data-album]').forEach(el => {
+    el.onclick = () => abrirAlbum(el.dataset.artistaAlbum || '',
+                                 el.dataset.album);
+  });
+}
+
+/* La vista se carga cuando se abre: los tops cambian cada día. */
+const _irAoriginal = irA;
+irA = function (v) {
+  _irAoriginal(v);
+  if (v === 'novedades') cargarNovedades();
+};
+
 /* ================= PEGAR UN ENLACE (mejora 3) ================
  * Pegas un enlace y te salen las canciones que encajan. La primera se
  * enseña destacada y puedes decir «no es esta»: se pasa a la siguiente. Se

@@ -361,3 +361,40 @@ def importar_lista(origen, datos):
                            "duracion": 0, "portada": "", "origen": "texto",
                            "id_externo": ""})
     return salida
+
+# ---- tops del día (de mentira, para que la suite no dependa de internet) ----
+
+_ALBUMES = [
+    {"titulo": "Album de hoy 1", "artista": "Coldplay", "portada": "",
+     "enlace": "", "fuente": "deezer"},
+    {"titulo": "Album de hoy 2", "artista": "Ñu", "portada": "",
+     "enlace": "", "fuente": "deezer"},
+]
+
+_ARTISTAS = [
+    {"artista": "Coldplay", "portada": "", "enlace": "", "fuente": "deezer"},
+    {"artista": "Ñu", "portada": "", "enlace": "", "fuente": "deezer"},
+]
+
+_RADIOS = [
+    {"titulo": "Pop", "portada": "", "enlace": "", "fuente": "deezer"},
+    {"titulo": "Rock", "portada": "", "enlace": "", "fuente": "deezer"},
+]
+
+_GENEROS = ["Pop", "Rock", "Rap/Hip Hop"]
+
+
+def top_albumes(limite=20):
+    return list(_ALBUMES[:max(0, limite)])
+
+
+def top_artistas(limite=20):
+    return list(_ARTISTAS[:max(0, limite)])
+
+
+def radios(limite=30):
+    return list(_RADIOS[:max(0, limite)])
+
+
+def generos():
+    return list(_GENEROS)
