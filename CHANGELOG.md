@@ -1,5 +1,48 @@
 # SoundDS — registro de cambios
 
+## 1.2.0 — Radar semanal, «nunca has oído a…» y la puerta pública
+
+Tres cosas que pediste tras ver la sección Novedades.
+
+**1. RADAR DE LA SEMANA.** Una lista que **se renueva sola cada lunes**. No es
+un top fijo: la semana entra dentro del orden con el que se barajan las piezas
+(comunidad, tops del día y **géneros que no has tocado nunca**), así que cada
+lunes toca una lista distinta. Dentro de la misma semana es estable: dos veces
+seguidas dan la misma lista, que es lo que hace falta para seguir una canción
+de un día para otro.
+
+**2. NUNCA HAS OÍDO A…** De cada artista que escuchas, la canción suya que
+menos has oído (o ninguna). No busca lo parecido: busca lo que está justo al
+lado de lo que te gusta y no has puesto nunca.
+
+**3. La puerta pública.** Ya existía `info.html`, pero nadie la enlazaba. Ahora
+hay un enlace visible en la pantalla de entrada («¿Qué es SoundDS?»), y
+**`robots.txt` y `sitemap.xml`** para que los buscadores la encuentren. El
+robots deja claro qué se indexa y qué no:
+
+- se indexa **`info.html`** (la presentación);
+- **no** se indexa la app (`/index.html`, `/api/`, `/musica/`): hace falta
+  usuario y contraseña, así que un buscador no vería nada útil y solo molesta.
+
+```novedades-es
+Funciones: «Radar de la semana», que cambia solo cada lunes
+- Comunidad, tops del día y géneros que no has tocado nunca
+Funciones: «Nunca has oído a…»: joyas escondidas de tus artistas
+Mejoras: enlace público a «¿Qué es SoundDS?» desde la pantalla de entrada
+- robots.txt y sitemap.xml: la presentación se indexa, la app no
+Correcciones: el radar ya no repite la misma canción por dos caminos
+```
+
+```novedades-ca
+Funcions: «Radar de la setmana», que canvia sol cada dilluns
+- Comunitat, tops del dia i gèneres que no has tocat mai
+Funcions: «No has escoltat mai a…»: joies amagades dels teus artistes
+Millores: enllaç públic a «Què és SoundDS?» des de la pantalla d'entrada
+- robots.txt i sitemap.xml: la presentació s'indexa, l'app no
+Correccions: el radar ja no repeteix la mateixa cançó per dos camins
+```
+
+
 ## 1.1.0 — NOVEDADES: música nueva, sin haber escuchado nada
 
 Lo que pediste: *«sobretodo lo que me interesa es que dé frescura, cosas nuevas

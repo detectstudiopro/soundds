@@ -6394,6 +6394,40 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)[:200]})
             return
 
+        if ruta == "/api/musica/radar":
+            """RADAR SEMANAL: una lista que se renueva cada lunes.
+
+            Las mismas piezas de siempre (comunidad, tops del día, géneros
+            que no has tocado nunca), pero con la semana dentro del orden:
+            cada lunes la lista cambia sola, sin que nadie tenga que
+            acordarse de darle a «actualizar»."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor.descubrir import radar
+                datos = radar(_db, fuentes, u["id"])
+                self._json({"ok": True, "semana": datos["semana"],
+                            "canciones": datos["canciones"]})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta == "/api/musica/descubrir-nunca":
+            """NUNCA HAS OÍDO A…: de cada artista que escuchas, la canción
+            suya que menos has oído (o ninguna). Joyas escondidas justo al
+            lado de lo que te gusta."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor.descubrir import nunca_has_oido
+                lista = nunca_has_oido(_db, fuentes, u["id"])
+                self._json({"ok": True, "canciones": lista})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
         if ruta == "/api/musica/entera":
             """La MISMA canción, pero sonando entera.
 

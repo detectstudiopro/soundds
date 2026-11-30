@@ -5790,3 +5790,60 @@ class PruebasNovedades(unittest.TestCase):
             for k in c:
                 self.assertNotIn(k.lower(), prohibido,
                                  "se cuela un dato de persona: %s" % k)
+
+
+class PruebasRadar(unittest.TestCase):
+    """El radar semanal y «nunca has oído a…»."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def test_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/musica/radar")
+        self.assertEqual(st, 401, js)
+
+    def test_el_radar_lleva_semana(self):
+        st, js = self.yo.post("/api/musica/radar")
+        self.assertEqual(st, 200, js)
+        self.assertTrue(js.get("ok"), js)
+        self.assertTrue(js.get("semana"), "la lista no dice de qué semana es")
+        self.assertRegex(js["semana"], r"^\d{4}-W\d{2}$")
+
+    def test_el_radar_es_estable_dentro_de_la_semana(self):
+        """Dos veces el mismo día, la misma lista: si no, sería imposible
+        seguir una canción de un día para otro."""
+        a = self.yo.post("/api/musica/radar")[1]["canciones"]
+        b = self.yo.post("/api/musica/radar")[1]["canciones"]
+        self.assertEqual([c["titulo"] for c in a], [c["titulo"] for c in b])
+
+    def test_el_radar_no_repite_canciones(self):
+        st, js = self.yo.post("/api/musica/radar")
+        titulos = [c["titulo"] for c in js.get("canciones") or []]
+        self.assertEqual(len(titulos), len(set(titulos)),
+                         "el radar ha repetido canciones")
+
+    def test_el_radar_suena_entero(self):
+        st, js = self.yo.post("/api/musica/radar")
+        for c in js.get("canciones") or []:
+            self.assertGreater(c.get("duracion") or 0, 30,
+                               "adelanto en el radar: %s" % c)
+
+    def test_nunca_has_oido_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/musica/descubrir-nunca")
+        self.assertEqual(st, 401, js)
+
+    def test_nunca_has_oido_contesta(self):
+        st, js = self.yo.post("/api/musica/descubrir-nunca")
+        self.assertEqual(st, 200, js)
+        self.assertTrue(js.get("ok"), js)
+        self.assertIsInstance(js.get("canciones"), list)

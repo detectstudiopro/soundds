@@ -6286,7 +6286,7 @@ let novedadesCargadas = null;
 
 async function cargarNovedades() {
   const cajas = ['nov-canciones', 'nov-albumes', 'nov-artistas',
-                 'nov-generos', 'nov-comunidad'];
+                 'nov-generos', 'nov-radar', 'nov-nunca', 'nov-comunidad'];
   cajas.forEach(id => {
     const c = $(id);
     if (c) c.innerHTML = `<p class="ayuda">${t('esc.cargando')}</p>`;
@@ -6366,6 +6366,34 @@ async function cargarNovedades() {
     com.innerHTML = r.comunidad.length
       ? r.comunidad.map(c => fila(c, 'comunidad')).join('')
       : `<p class="ayuda">${t('nov.sinComunidad')}</p>`;
+  }
+
+  /* El radar de la semana y «nunca has oído a…» se piden aparte: el radar
+     tarda un poco más (baraja con la semana) y no hace falta bloquear el
+     resto de la pantalla esperándolo. */
+  try {
+    const rad = await api('/api/musica/radar');
+    const cajaR = $('nov-radar');
+    if (cajaR) {
+      cajaR.innerHTML = (rad.ok && rad.canciones.length)
+        ? rad.canciones.map(c => fila(c, 'radar')).join('')
+        : `<p class="ayuda">${t('nov.sinRadar')}</p>`;
+    }
+  } catch (e) {
+    const cajaR = $('nov-radar');
+    if (cajaR) cajaR.innerHTML = `<p class="ayuda">${t('nov.sinRadar')}</p>`;
+  }
+  try {
+    const nun = await api('/api/musica/descubrir-nunca');
+    const cajaN = $('nov-nunca');
+    if (cajaN) {
+      cajaN.innerHTML = (nun.ok && nun.canciones.length)
+        ? nun.canciones.map(c => fila(c, 'nunca')).join('')
+        : `<p class="ayuda">${t('nov.sinNunca')}</p>`;
+    }
+  } catch (e) {
+    const cajaN = $('nov-nunca');
+    if (cajaN) cajaN.innerHTML = `<p class="ayuda">${t('nov.sinNunca')}</p>`;
   }
   enlazarNovedades();
 }

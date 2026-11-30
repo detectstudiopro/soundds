@@ -157,6 +157,200 @@ def _lo_que_ya_tiene(db, usuario_id):
     return casa, oidas
 
 
+def _semana():
+    """La semana ISO actual: '2026-W48'. Cambia cada lunes, que es lo que
+    hace que el Radar sea nuevo sin que nadie tenga que acordarse."""
+    import datetime
+    hoy = datetime.date.today()
+    anio, semana, _ = hoy.isocalendar()
+    return "%d-W%02d" % (anio, semana)
+
+
+def radar(db, fuentes, usuario_id, limite=25):
+    """RADAR SEMANAL: una lista que se RENUEVA cada lunes.
+
+    No es un top fijo: la semana entra DENTRO de la semilla con la que se
+    ordenan los candidatos, así que cada lunes toca un orden distinto y la
+    lista cambia sola. Las mismas piezas de siempre (comunidad, tops, géneros
+    que no has tocado), servidas de otra forma cada semana.
+
+    Si no hay comunidad ni resultados suficientes, se rellena con los tops del
+    día: nunca sale una lista vacía sin explicar por qué."""
+    semana = _semana()
+
+    # Lo que ya tiene y lo que ya ha oído: fuera.
+    casa, oidas = _lo_que_ya_tiene(db, usuario_id)
+
+    # Los géneros que NUNCA ha tocado: es lo que da variedad de verdad.
+    tocados = set()
+    for t in ("escucha_eventos", "historial", "escucha_detalle"):
+        try:
+            filas = db("SELECT cancion_id FROM %s WHERE usuario_id=?" % t,
+                       (usuario_id,))
+        except Exception:
+            continue
+        ids = {f["cancion_id"] for f in filas if f["cancion_id"]}
+        if ids:
+            ids = list(ids)
+            for i in range(0, len(ids), 40):
+                trozo = ids[i:i + 40]
+                marcas = ",".join("?" * len(trozo))
+                for c in db("SELECT genero, album FROM canciones WHERE id IN (%s)"
+                            % marcas, tuple(trozo)):
+                    g = (c.get("genero") or "").strip()
+                    if g:
+                        tocados.add(g.lower())
+
+    piezas = []
+    # 1) comunidad (la señal, no la biblioteca)
+    for i, artista in enumerate(_artistas_comunidad(db, usuario_id, 6)):
+        try:
+            sus = fuentes.buscar(artista, limite=8,
+                                 incluir=("youtube", "deezer")) or []
+        except Exception:
+            sus = []
+        for c in sus:
+            if (c.get("artista") or "").strip() != artista.strip():
+                continue
+            piezas.append((40 - i, "comunidad", c))
+    # 2) tops del día
+    try:
+        chart = fuentes.top10(limite=40) or []
+    except Exception:
+        chart = []
+    for i, c in enumerate(chart):
+        piezas.append((30 - i, "tops", c))
+    # 3) géneros que no ha tocado NUNCA
+    try:
+        gens = fuentes.radios(limite=20) or []
+    except Exception:
+        gens = []
+    for i, g in enumerate(gens):
+        if g["titulo"].lower() in tocados:
+            continue          # ese género ya lo conoce: no es radar
+        try:
+            sus = fuentes.buscar(g["titulo"], limite=6,
+                                 incluir=("youtube", "deezer")) or []
+        except Exception:
+            sus = []
+        for c in sus:
+            piezas.append((24 - i, "genero:" + g["titulo"], c))
+
+    # El orden: por peso, y a igualdad por el hash de la semana. Así cada
+    # lunes la lista se baraja distinta sin dejar de ser estable dentro de
+    # la misma semana.
+    def orden(t):
+        peso, origen, ficha = t
+        clave = "%s|%s|%s" % (semana, origen, _clave(ficha))
+        return (-peso, _hash_estable(clave))
+    piezas.sort(key=orden)
+
+    vistos, salida = set(), set()
+    canciones = []
+    for _peso, origen, ficha in piezas:
+        if len(canciones) >= limite:
+            break
+        k = _clave(ficha)
+        if k in vistos or k in casa or k in oidas:
+            continue
+        vistos.add(k)
+        entera = resolver_entera(ficha, fuentes)
+        if not entera:
+            continue
+        # Dos caminos distintos (el top de hoy y un género) pueden resolver al
+        # MISMO vídeo de YouTube: para el usuario es la misma canción dos
+        # veces, así que también se deduplica por el resultado.
+        ref = str(entera.get("referencia") or entera.get("id") or
+                  entera.get("id_externo") or "")
+        if ref and ref in salida:
+            continue
+        if ref:
+            salida.add(ref)
+        entera = dict(entera)
+        entera["origen"] = origen
+        entera["de_donde"] = ficha.get("artista") or ""
+        canciones.append(entera)
+    return {"semana": semana, "canciones": canciones}
+
+
+def _hash_estable(texto):
+    """Un número siempre igual para el mismo texto (para barajar estable)."""
+    import hashlib
+    return hashlib.sha1((texto or "").encode("utf-8")).hexdigest()[:12]
+
+
+def nunca_has_oido(db, fuentes, usuario_id, limite=20):
+    """NUNCA HAS OÍDO A…: de cada artista que escuchas, la canción suya que
+    menos has oído (o ninguna).
+
+    Es la forma de destapar joyas escondidas: no busca lo parecido, busca lo
+    que está JUSTO AL LADO de lo que te gusta y no has puesto nunca."""
+    casa, oidas = _lo_que_ya_tiene(db, usuario_id)
+    artistas = _perfil_artistas(db, usuario_id, 8)
+    if not artistas:
+        return []
+
+    # Cuántas veces ha oído cada canción, para quedarse con las menos oídas.
+    veces = Counter()
+    for t in ("escucha_eventos", "historial", "escucha_detalle"):
+        try:
+            filas = db("SELECT cancion_id FROM %s WHERE usuario_id=?" % t,
+                       (usuario_id,))
+        except Exception:
+            continue
+        for f in filas:
+            if f["cancion_id"]:
+                veces[f["cancion_id"]] += 1
+
+    candidatas = []
+    for i, artista in enumerate(artistas):
+        # las del artista que ya tiene, ordenadas de menos oída a más
+        ids = list(veces) or []
+        suyas = []
+        for j in range(0, len(ids), 40):
+            trozo = ids[j:j + 40]
+            marcas = ",".join("?" * len(trozo))
+            for c in db("SELECT id, titulo, artista, album, duracion, portada "
+                        "FROM canciones WHERE LOWER(TRIM(artista))=? AND id IN (%s)"
+                        % marcas, tuple([artista] + trozo)):
+                suyas.append((veces.get(c["id"], 0), c))
+        suyas.sort(key=lambda x: x[0])
+        for n, c in suyas[:3]:
+            if _clave(c) in casa and veces.get(c["id"], 0) > 0:
+                continue          # ya la tiene oída: no es "nunca has oído"
+            candidatas.append((12 - i + n, artista, c))
+        # y también canciones suyas de fuera que no tenga
+        try:
+            fuera = fuentes.buscar(artista, limite=8,
+                                   incluir=("youtube", "deezer")) or []
+        except Exception:
+            fuera = []
+        for c in fuera:
+            if (c.get("artista") or "").strip() != artista.strip():
+                continue
+            if _clave(c) in casa or _clave(c) in oidas:
+                continue
+            candidatas.append((8 - i, artista, c))
+
+    candidatas.sort(key=lambda x: -x[0])
+    vistos, salida = set(), []
+    for _peso, _artista, ficha in candidatas:
+        if len(salida) >= limite:
+            break
+        k = _clave(ficha)
+        if k in vistos:
+            continue
+        vistos.add(k)
+        entera = resolver_entera(ficha, fuentes)
+        if not entera:
+            continue
+        entera = dict(entera)
+        entera["origen"] = "nunca_oido"
+        entera["de_donde"] = ficha.get("artista") or ""
+        salida.append(entera)
+    return salida
+
+
 def novedades(db, fuentes, usuario_id, limite_por_bloque=10):
     """LO NUEVO, sin hace falta haber escuchado nada.
 

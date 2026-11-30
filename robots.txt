@@ -1,0 +1,15 @@
+# SoundDS — qué pueden mirar los buscadores.
+#
+# La APP no se indexa a propósito: hace falta usuario y contraseña, así que un
+# buscador no vería nada útil y solo molestaría. La página de presentación
+# (info.html) SÍ se indexa: es la puerta de entrada.
+
+User-agent: *
+Allow: /info.html$
+Allow: /img/portada-1200.png$
+Disallow: /api/
+Disallow: /musica/
+Disallow: /index.html
+Disallow: /
+
+Sitemap: https://soundds.duckdns.org/sitemap.xml
