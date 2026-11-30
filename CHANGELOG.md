@@ -1,5 +1,43 @@
 # SoundDS — registro de cambios
 
+## 1.4.0 — Editar una cuenta sinprompts, y roles que no se inventan
+
+Pregunta de Albert: *«¿puedo cambiar un usuario beta a usuario pro o admin?»*
+**Sí, y ahora es más difícil equivocarse.**
+
+**Antes:** dos `prompt` seguidos (primero el correo, luego el rol escrito a
+mano). Se colaba «Admin» con mayúsculas, un espacio de más, o un rol que no
+existe.
+
+**Ahora:** en Administración → Usuarios, el botón de editar abre un **diálogo**
+con el correo y un **desplegable** con los dos roles de verdad (`pro` y
+`admin`). Elige, guarda, y ya. Debajo se explica qué es cada uno, para que
+nadie se quite a sí mismo el rol de administrador sin querer.
+
+**Y un fallo que pillaron las pruebas:** si escribías un rol que no existe
+(`superusuario`, por ejemplo), el servidor **decía «ok» y no cambiaba nada**.
+Quien administraba creía que lo había puesto. Ahora se rechaza con un error
+claro.
+
+```novedades-es
+Mejoras: editar una cuenta es un diálogo, no dos ventanas emergentes
+- El rol se elige de una lista: admin o pro, no se puede escribir mal
+- Debajo se explica qué hace cada rol
+Correcciones: un rol que no existe ya no se acepta en silencio
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+```novedades-ca
+Millores: editar un compte és un diàleg, no dues finestres emergents
+- El rol s'elegeix d'una llista: admin o pro, no es pot escriure malament
+- A sota s'explica què fa cada rol
+Correccions: un rol que no existeix ja no s'accepta en silenci
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
 ## 1.3.0 — Beta privada: nadie entra sin invitación
 
 La capa 2, la que pediste. **Para crear cuenta hace falta un código de

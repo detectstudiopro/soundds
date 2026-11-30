@@ -5964,3 +5964,58 @@ class PruebasInvitaciones(unittest.TestCase):
             cod = js["codigo"]
             self.assertGreaterEqual(len(cod), 6, "código demasiado corto")
             self.assertNotIn(cod, ("1234", "0000", "123456", "ADMIN"))
+
+
+class PruebasEditarCuenta(unittest.TestCase):
+    """Cambiar el rol de una cuenta: de invitado a pro, y a admin."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def _crear(self, nombre):
+        anon = Cliente(self.srv.puerto)
+        # la beta está activa: se necesita invitación
+        cod = self.yo.post("/api/admin/invitaciones",
+                           {"accion": "crear", "usos": 1})[1]["codigo"]
+        st, js = anon.post("/api/registrar", {
+            "usuario": nombre, "clave": "clave-inicial-1",
+            "email": nombre + "@ejemplo.com", "invitacion": cod})
+        assert st == 200, "no se pudo registrar: %s" % js
+
+    def test_subir_a_admin_y_volver_a_pro(self):
+        self._crear("beta1")
+        st, js = self.yo.post("/api/admin/usuario-editar",
+                              {"usuario": "beta1", "rol": "admin"})
+        self.assertEqual(st, 200, js)
+        # y ahora se comporta como admin: puede entrar al panel
+        beta = Cliente(self.srv.puerto)
+        st, js = beta.entrar("beta1", "clave-inicial-1")
+        self.assertEqual(st, 200, js)
+        st, js = beta.post("/api/admin/invitaciones", {"accion": "crear"})
+        self.assertEqual(st, 200, "un admin nuevo no pudo crear invitaciones")
+
+        st, js = self.yo.post("/api/admin/usuario-editar",
+                              {"usuario": "beta1", "rol": "pro"})
+        self.assertEqual(st, 200, js)
+        st, js = beta.post("/api/admin/invitaciones", {"accion": "crear"})
+        self.assertIn(st, (401, 403), "un pro ha podido crear invitaciones")
+
+    def test_rol_que_no_existe(self):
+        self._crear("beta2")
+        st, js = self.yo.post("/api/admin/usuario-editar",
+                              {"usuario": "beta2", "rol": "superusuario"})
+        self.assertEqual(st, 400, js)
+
+    def test_cambiar_el_correo(self):
+        self._crear("beta3")
+        st, js = self.yo.post("/api/admin/usuario-editar",
+                              {"usuario": "beta3", "email": "nuevo@ejemplo.com"})
+        self.assertEqual(st, 200, js)

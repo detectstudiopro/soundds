@@ -1749,6 +1749,33 @@
     </div>
   </div>
 
+  <!-- ============ EDITAR UNA CUENTA (rol y correo) ============ -->
+  <div id="editar-usuario" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="admin.editarCuenta">Editar cuenta</h2>
+          <p class="ayuda" id="ed-us-nombre">—</p>
+        </div>
+        <button class="cerrar" id="ed-us-cerrar" data-i18n-title="ayuda.cerrar"
+                aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="admin-form">
+        <label for="ed-us-correo" data-i18n="admin.correoUsuario">Correo</label>
+        <input type="email" id="ed-us-correo" autocomplete="off">
+
+        <label for="ed-us-rol" data-i18n="admin.rolUsuario">Rol</label>
+        <select id="ed-us-rol">
+          <option value="pro" data-i18n="admin.rolPro">pro</option>
+          <option value="admin" data-i18n="admin.rolAdmin">admin</option>
+        </select>
+        <p class="ayuda" data-i18n="ayuda.rolExplicado">«pro» es una persona normal. «admin» administra la app: ve el panel, cambia roles y crea invitaciones. No te quedes sin administrador.</p>
+
+        <button class="primario" id="ed-us-guardar" data-i18n="comun.guardar">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ VISTA DE ESCUCHA ============ -->
   <div id="escucha" class="capa capa-escucha" hidden>
     <div class="caja-escucha">

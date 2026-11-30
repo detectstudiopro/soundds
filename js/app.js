@@ -6306,6 +6306,41 @@ audio.addEventListener('emptied', () => {
   try { audio.volume = 1; } catch (e) {}
 });
 
+/* ---- editar una cuenta: correo y ROL, en un diálogo con desplegable ----
+   Antes eran dos `prompt` seguidos y el rol se escribía a mano: se colaba
+   «Admin» con mayúsculas, un espacio, o un rol que no existe. Ahora se elige
+   de una lista y no hay forma de equivocarse. */
+let edUsUsuario = null;
+
+function abrirEditarUsuario(usuario, correo, rol) {
+  edUsUsuario = usuario;
+  $('ed-us-nombre').textContent = usuario;
+  $('ed-us-correo').value = correo || '';
+  $('ed-us-rol').value = (rol || 'pro').toLowerCase() === 'admin' ? 'admin' : 'pro';
+  $('editar-usuario').hidden = false;
+}
+
+$('ed-us-cerrar').onclick = () => { $('editar-usuario').hidden = true; };
+
+$('ed-us-guardar').onclick = async () => {
+  if (!edUsUsuario) return;
+  const correo = $('ed-us-correo').value.trim();
+  const rol = $('ed-us-rol').value;
+  if (correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+    aviso(t('err.correo'), true);
+    return;
+  }
+  const cambios = { usuario: edUsUsuario };
+  if (correo) cambios.email = correo;
+  if (rol) cambios.rol = rol;
+  const r = await api('/api/admin/usuario-editar', cambios)
+    .catch(() => ({ ok: false }));
+  if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
+  aviso(t('est.guardado'));
+  $('editar-usuario').hidden = true;
+  await cargarAdmin();
+};
+
 /* ================= INVITACIONES (beta privada) =================
  * Panel de administración: crear códigos, ver quién los ha usado y apagar o
  * encender el registro por invitación. */
@@ -8234,25 +8269,9 @@ async function cargarAdmin() {
      El correo se guarda SOLO y en cuanto se confirma: antes había que pasar
      también por el prompt del rol y, si se cancelaba, el correo se perdía. */
   $('admin-usuarios').querySelectorAll('[data-editar]').forEach(b => {
-    b.onclick = async () => {
-      const usuario = b.dataset.editar;
-      const correo = window.prompt(t('admin.correoUsuario'), b.dataset.correo || '');
-      if (correo === null) return;              // cancelado: no se toca nada
-      if (correo.trim() !== (b.dataset.correo || '').trim()) {
-        const r = await api('/api/admin/usuario-editar',
-          { usuario: usuario, email: correo.trim() }).catch(() => ({ ok: false }));
-        if (!r.ok) { aviso(r.error || t('err.red'), true); return; }
-        aviso(t('est.guardado'));
-      }
-      // El rol es otro cambio aparte: cancelarlo aquí ya no deshace el correo.
-      const rol = window.prompt(t('admin.rolUsuario') + ' (' + t('admin.rolAdmin')
-        + ' / ' + t('admin.rolPro') + ')', b.dataset.rol || 'pro');
-      if (rol === null || !rol.trim()) { await cargarAdmin(); return; }
-      const r2 = await api('/api/admin/usuario-editar',
-        { usuario: usuario, rol: rol.trim().toLowerCase() }).catch(() => ({ ok: false }));
-      if (!r2.ok) aviso(r2.error || t('err.red'), true);
-      await cargarAdmin();
-    };
+    b.onclick = () => abrirEditarUsuario(b.dataset.editar,
+                                        b.dataset.correo || '',
+                                        b.dataset.rol || 'pro');
   });
   /* Restablecer la clave: se genera en el servidor y se ve UNA sola vez. */
   $('admin-usuarios').querySelectorAll('[data-clave]').forEach(b => {

@@ -9106,6 +9106,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # Nadie se queda sin administrador: si se edita a sí mismo y le
             # quita el rol, se rechaza (si no, se queda fuera de su panel).
             rol = cuerpo.get("rol")
+            if rol is not None and rol not in _ROLES_VALIDOS:
+                # Antes un rol desconocido se ignoraba en silencio: quien
+                # administraba creía haber puesto «superusuario» y no pasaba
+                # nada. Ahora se dice.
+                self._json({"ok": False,
+                            "error": "rol desconocido: %s" % rol}, 400)
+                return
             if rol in ("admin", "pro"):
                 if cand["usuario"] == u["usuario"] and rol != "admin":
                     self._json({"ok": False,
