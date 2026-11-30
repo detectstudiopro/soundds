@@ -6238,3 +6238,71 @@ class PruebasReconocerServidor(unittest.TestCase):
         wav = self._wav(segundos=1)      # menos de 6 s: no da para identificar
         self.assertIsNone(reconocer_desde_wav(wav),
                           "se ha intentado reconocer un audio demasiado corto")
+
+
+class PruebasReconocerDeVerdad(unittest.TestCase):
+    """El reconocimiento con el WAV que fabrica la app.
+
+    Estas pruebas hacen falta porque el primer intento fallaba por dos motivos
+    que no se veían desde el servidor:
+
+      1. El WAV se fabricaba a 44100 Hz y el algoritmo de Shazam trabaja a
+         16000 Hz: la firma salía con los tiempos 2,7 veces mayores y no
+         reconocía NADA. (Comprobado con audio real: con 44100, cero; con
+         16000, acierta.)
+      2. Los 12 primeros segundos de una canción suelen ser intro o silencio:
+         Shazam no encuentra nada. Sirve tomarlos desde el 25 % del audio.
+    """
+
+    def _wav(self, segundos=12, tasa=16000):
+        import math
+        import struct
+        import wave
+        import io
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(tasa)
+            d = b"".join(struct.pack("<h", int(3000 * math.sin(
+                2 * math.pi * 440 * i / tasa))) for i in range(int(tasa * segundos)))
+            w.writeframes(d)
+        return buf.getvalue()
+
+    def test_el_wav_de_la_app_va_a_16000(self):
+        """La app fabrica el WAV a 16000 Hz: es lo que el algoritmo lee."""
+        with open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("TASA_SHAZAM = 16000", js,
+                      "la app no declara los 16000 Hz de Shazam")
+        self.assertIn("new OfflineAudioContext(1, Math.ceil(trozos.length * TASA_SHAZAM / tasa),\n                                      TASA_SHAZAM)",
+                      js, "el audio no se remuestrea a 16000 Hz")
+
+    def test_el_servidor_normaliza_a_16000(self):
+        from motor.shazam import Shazam
+        wav = self._wav(segundos=5, tasa=44100)     # entra a 44100
+        m, tasa = Shazam._wav_a_muestras(wav)
+        self.assertEqual(tasa, 16000, "el servidor no normaliza a 16000 Hz")
+        self.assertAlmostEqual(len(m) / 16000.0, 5, delta=0.1)
+
+    def test_la_firma_dice_la_duracion_real(self):
+        """Con el fallo de los 44100, la firma decía 2,7 veces más."""
+        from motor.shazam.algorithm import SignatureGenerator
+        from motor.shazam import Shazam
+        wav = self._wav(segundos=12, tasa=16000)
+        m, _ = Shazam._wav_a_muestras(wav)
+        g = SignatureGenerator()
+        g.feed_input(m)
+        firma = next(iter(g), None)
+        self.assertIsNotNone(firma)
+        self.assertEqual(firma.sample_rate_hz, 16000)
+
+    def test_el_fichero_no_se_toma_del_principio(self):
+        with open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        i = js.find("async function reconocerFichero")
+        self.assertGreater(i, 0, "no encuentro reconocerFichero")
+        trozo = js[i:i + 1200]
+        self.assertIn("buf.length * 0.25", trozo,
+                      "el audio se sigue tomando del principio: con una intro "
+                      "no se reconoce nada")

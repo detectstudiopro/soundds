@@ -1,10 +1,11 @@
 """Shazam sin pydub: se le pasa el audio en WAV de 16 bits.
 
-El api.py original de ShazamAPI usa pydub para leer mp3, y pydub arrastra
-ffmpeg. SoundDS no lo necesita: el audio llega del navegador ya como WAV.
+Adaptación de ShazamAPI (MIT, https://github.com/Numenorean/ShazamAPI). El
+original usa pydub para leer mp3, y pydub arrastra ffmpeg: aquí el audio llega
+del navegador ya como WAV.
 
-Se mantiene EL MISMO protocolo (misma URL, mismas cabeceras, mismo cálculo de
-samplems): lo único que cambia es de dónde sale el audio.
+Se mantiene EL MISMO protocolo que el original (misma dirección, mismas
+cabeceras, mismos parámetros) porque es lo que responde el catálogo de Shazam.
 """
 import struct
 import time
@@ -14,22 +15,29 @@ from wave import open as wave_open
 
 import requests
 
-from .algorithm import SignatureGenerator
-
 URL_TEMPLATE = (
-    "https://amp.shazam.com/discovery/v5/{lang}/{region}/{lang}/-/web/-/20/-/-/-/"
-    "-/-/2/-/-/ip"
+    "https://amp.shazam.com/discovery/v5"
+    + "/{lang}/{region}/iphone/-/tag/{uuid_a}/{uuid_b}"
 )
 
 CABECERAS = {
-    "content-type": "application/json",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                  "AppleWebKit/537.36 (KHTML, like Gecko) "
-                  "Chrome/126.0 Safari/537.36",
-    "x-shazam-appversion": "20.0.0",
-    "x-shazam-platform": "WEB",
-    "x-shazam-locale": "es-MX",
-    "x-shazam-timezone": "America/Mexico_City",
+    "X-Shazam-Platform": "IPHONE",
+    "X-Shazam-AppVersion": "14.1.0",
+    "Accept": "*/*",
+    "Accept-Encoding": "gzip, deflate",
+    "User-Agent": "Shazam/3685 CFNetwork/1197 Darwin/20.0.0",
+}
+
+PARAMS = {
+    "sync": "true",
+    "webv3": "true",
+    "sampling": "true",
+    "connected": "",
+    "shazamapiversion": "v3",
+    "sharehub": "true",
+    "hubv5minorversion": "v5.1",
+    "hidelb": "true",
+    "video": "v3",
 }
 
 
@@ -44,6 +52,9 @@ class Shazam:
     def reconocer(self, wav_bytes, timeout=25):
         """Devuelve el JSON de Shazam tal cual, o None si no se puede."""
         muestras, tasa = self._wav_a_muestras(wav_bytes)
+        if not muestras:
+            return None
+        from .algorithm import SignatureGenerator
         gen = SignatureGenerator()
         gen.feed_input(muestras)
         firma = None
@@ -62,19 +73,25 @@ class Shazam:
             "context": {},
             "geolocation": {},
         }
-        url = URL_TEMPLATE.format(lang=self.lang, region=self.region)
-        r = requests.post(url, json=datos, headers=dict(CABECERAS), timeout=timeout)
+        url = URL_TEMPLATE.format(lang=self.lang, region=self.region,
+                                  uuid_a=str(uuid.uuid4()).upper(),
+                                  uuid_b=str(uuid.uuid4()).upper())
+        r = requests.post(url, params=PARAMS, json=datos,
+                          headers=dict(CABECERAS), timeout=timeout)
         try:
             return r.json()
         except Exception:
             return None
 
+    # A lo que trabaja el algoritmo de Shazam: 16000 Hz, un canal, 16 bits.
+    TASA_ALGORITMO = 16000
+
     @staticmethod
     def _wav_a_muestras(wav_bytes):
-        """WAV -> (muestras normalizadas a 44100 Hz, tasa).
+        """WAV -> (muestras normalizadas a 16000 Hz, tasa).
 
-        El algoritmo espera 44100 Hz y un canal. El remuestreo es lineal:
-        para identificar sobra, no es para escuchar."""
+        El algoritmo espera 16000 Hz y un canal. (Con 44100 la firma salía con
+        los tiempos 2,7 veces mayores y Shazam no reconocía NADA.)"""
         with wave_open(BytesIO(wav_bytes), "rb") as w:
             canales = w.getnchannels()
             tasa = w.getframerate()
@@ -85,8 +102,8 @@ class Shazam:
         valores = list(struct.unpack("<%dh" % (len(crudo) // 2), crudo))
         if canales > 1:
             valores = valores[::canales]           # se queda con un canal
-        if tasa != 44100:
-            paso = tasa / 44100.0
+        if tasa != Shazam.TASA_ALGORITMO:
+            paso = tasa / Shazam.TASA_ALGORITMO
             valores = [valores[int(i * paso)]
                        for i in range(int(len(valores) / paso))]
-        return valores, 44100
+        return valores, Shazam.TASA_ALGORITMO

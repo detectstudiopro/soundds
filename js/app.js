@@ -6692,11 +6692,14 @@ let _reconHaciendo = false;
  * una app web, pero sí elegir un archivo. Grabas unos segundos con Notas de
  * Voz, lo eliges, y el servidor hace el resto. */
 
-/* WAV de 16 bits y un canal, que es lo que el servidor sabe leer. El audio
-   se remuestrea a 44100 Hz con un OfflineAudioContext. */
+/* WAV de 16 bits, un canal y 16000 Hz: es EXACTAMENTE lo que el algoritmo
+   de Shazam espera. Con 44100 la firma salía con los tiempos 2,7 veces
+   mayores y no reconocía nada. */
+const TASA_SHAZAM = 16000;
+
 async function audioAWAV(trozos, tasa) {
-  const ctx = new OfflineAudioContext(1, Math.ceil(trozos.length * 44100 / tasa),
-                                      44100);
+  const ctx = new OfflineAudioContext(1, Math.ceil(trozos.length * TASA_SHAZAM / tasa),
+                                      TASA_SHAZAM);
   const buf = ctx.createBuffer(1, trozos.length, tasa);
   buf.getChannelData(0).set(trozos);
   const fuente = ctx.createBufferSource();
@@ -6712,7 +6715,7 @@ async function audioAWAV(trozos, tasa) {
   letra('RIFF', 0); letra('WAVE', 8); letra('fmt ', 12); letra('data', 36);
   v.setUint32(4, 36 + d.length * 2, true);
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 44100, true); v.setUint32(28, 44100 * 2, true);
+  v.setUint32(24, TASA_SHAZAM, true); v.setUint32(28, TASA_SHAZAM * 2, true);
   v.setUint16(32, 2, true); v.setUint16(34, 16, true);
   v.setUint32(40, d.length * 2, true);
   for (let i = 0; i < d.length; i++) {
@@ -6813,10 +6816,16 @@ async function reconocerFichero(fichero) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const buf = await ctx.decodeAudioData(await fichero.arrayBuffer());
-    // solo hace falta un rato: 12 segundos bastan y pesan mucho menos
+    /* 12 segundos bastan y pesan mucho menos. Pero NO se cogen del
+       principio: los primeros segundos de una canción suelen ser intro,
+       silencio o ruido, y entonces no se reconoce nada (comprobado: con los
+       12 primeros segundos de un vídeo de YouTube, Shazam no encuentra nada;
+       desde el segundo 30, lo acierta). Se empieza por un cuarto del audio. */
     const tasa = buf.sampleRate;
-    const quiero = Math.min(buf.length, Math.floor(tasa * 12));
-    const trozo = buf.getChannelData(0).slice(0, quiero);
+    const largo = Math.floor(tasa * 12);
+    const desde = Math.floor(buf.length * 0.25);
+    const hasta = Math.min(buf.length, desde + largo);
+    const trozo = buf.getChannelData(0).slice(desde, hasta);
     const bytes = await audioAWAV(trozo, tasa);
     await reconocerEnviar(bytes);
   } catch (e) {

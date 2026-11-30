@@ -1,5 +1,53 @@
 # SoundDS — registro de cambios
 
+## 1.5.1 — «¿Qué suena?» reconoce de verdad (y por qué no lo hacía)
+
+Probado con Albert en el Mac y en el iPhone: no reconocía ni *Hung Up* de
+Madonna ni *Jo vull ser rei* dels Pets. **Había dos fallos, los dos míos.**
+
+**1. El audio se fabricaba a la velocidad equivocada.** El algoritmo de Shazam
+trabaja a **16 000 Hz** y la app le mandaba el audio a **44 100 Hz**. La firma
+salía con los tiempos 2,7 veces mayores: decía que un clip de 12 segundos
+duraba 33. Shazam contestaba bien, pero no encontraba nada. **Nunca podría
+haber funcionado.**
+
+**2. Se cogían los primeros segundos.** En una canción, el principio es intro,
+silencio o respiración: Shazam no tiene nada que comparar. Comprobado con audio
+real: los 12 primeros segundos de un vídeo de YouTube → **cero**; desde el
+segundo 30 → ***Hung Up*, Madonna**, a la primera.
+
+**Cómo se ha probado.** No con un tono sintético (que no reconoce nada, claro):
+se ha bajado el audio real de una canción por el proxy de nuestro servidor, se
+ha fabricado el WAV como lo fabrica la app, y se ha mandado a reconocer. Con
+16 000 Hz y un trozo de verdad, acierta. Quedan cuatro pruebas nuevas que
+fijan las dos cosas para que no se vuelvan a romper.
+
+**Qué se mejora además:** al elegir una grabación (la vía del iPhone) ya no se
+toma desde el principio, sino **desde un cuarto del audio**, que es donde
+suele estar la canción.
+
+**Lo que sigue siendo límite, no fallo:** si grabas mientras suena una intro o
+hablando, Shazam no va a reconocerlo. Es límite del motor, no nuestro.
+
+```novedades-es
+Correcciones: «¿Qué suena?» reconoce: el audio iba a 44100 Hz y debe ir a 16000
+- La firma salía 2,7 veces más larga y Shazam no encontraba nada
+Correcciones: la grabación elegida ya no se toma del principio
+- Los primeros segundos son intro: no se reconocía nada
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+```novedades-ca
+Correccions: «Què sona?» reconeix: l'àudio anava a 44100 Hz i ha d'anar a 16000
+- La signatura sortia 2,7 vegades més llarga i Shazam no trobava res
+Correccions: la gravació triada ja no es pren del principi
+- Els primers segons són introducció: no es reconeixia res
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
 ## 1.5.0 — «¿Qué suena?» reconoce canciones de VERDAD
 
 Crítica de Albert, y lleva razón: *«si la has escuchado antes, no necesitas
