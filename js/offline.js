@@ -1,0 +1,188 @@
+/* SoundDS — descargas OFFLINE («Usar esta canción en modo offline»).
+ *
+ * REGLA: esto es una acción voluntaria y separada. Escuchar online NO
+ * descarga nada; guardar en la biblioteca NO descarga nada; añadir a una
+ * lista NO descarga nada. Solo este módulo trae el audio al dispositivo.
+ *
+ * DÓNDE se guarda: en IndexedDB, en un almacén propio de SoundDS
+ * («soundds-descargas»). No se usa la caché del service worker a propósito:
+ * el sistema borra esa caché cuando le conviene y las canciones
+ * desaparecerían. IndexedDB con `navigator.storage.persist()` pedido al
+ * usuario es lo más firme que una PWA puede ofrecer hoy.
+ *
+ * LÍMITE HONESTO (comprobado en documentación, no prometido): en iPhone,
+ * Safari puede liberar el almacenamiento de las webs si al dispositivo le
+ * falta espacio, y si la app no se abre en un tiempo. SoundDS avisa del
+ * espacio que ocupa y permite borrar cada descarga; si el sistema limpia, la
+ * canción se vuelve a descargar con un toque porque la ficha de la biblioteca
+ * sigue intacta. Para garantizar almacenamiento inquebrantable haría falta
+ * una app nativa: queda anotado como pendiente del encargo.
+ */
+
+const BD_NOMBRE = 'soundds-descargas';
+const BD_VERSION = 1;
+const ALMACEN = 'canciones';
+
+let _bd = null;
+
+function abrirBD() {
+  if (_bd) return Promise.resolve(_bd);
+  return new Promise((ok, no) => {
+    if (!('indexedDB' in window)) { no(new Error('sin IndexedDB')); return; }
+    const peticion = indexedDB.open(BD_NOMBRE, BD_VERSION);
+    peticion.onupgradeneeded = () => {
+      const bd = peticion.result;
+      if (!bd.objectStoreNames.contains(ALMACEN)) {
+        bd.createObjectStore(ALMACEN, { keyPath: 'id' });
+      }
+    };
+    peticion.onsuccess = () => { _bd = peticion.result; ok(_bd); };
+    peticion.onerror = () => no(peticion.error || new Error('no se pudo abrir'));
+  });
+}
+
+function _tx(modo) {
+  return abrirBD().then(bd => bd.transaction(ALMACEN, modo).objectStore(ALMACEN));
+}
+
+/* ---- guardar / consultar / borrar ---- */
+
+/* La CLAVE con la que se guarda una canción en el dispositivo.
+ *
+ * Las canciones de casa (y las guardadas en la biblioteca) tienen id de
+ * base («m_…»). Los resultados de internet NO: solo fuente e id externo.
+ * Sin clave, `put()` guardaba la descarga con clave `undefined` y después
+ * no se encontraba; con esto, una canción de internet se baja y se vuelve a
+ * encontrar con la misma clave con la que el reproductor la identifica.
+ */
+export function claveDescarga(ficha) {
+  if (!ficha) return '';
+  if (ficha.id) return String(ficha.id);
+  if (ficha.fuente && ficha.id_externo) {
+    return ficha.fuente + ':' + ficha.id_externo;
+  }
+  return '';
+}
+
+export async function guardarDescarga(ficha, blob) {
+  const tx = await _tx('readwrite');
+  return new Promise((ok, no) => {
+    const p = tx.put({
+      id: claveDescarga(ficha), titulo: ficha.titulo, artista: ficha.artista,
+      album: ficha.album, portada: ficha.portada || '',
+      fuente: ficha.fuente || 'local',
+      id_externo: ficha.id_externo || '', referencia: ficha.referencia || '',
+      duracion: ficha.duracion || 0, tipo: blob.type || 'audio/mp4',
+      bytes: blob.size, cuando: Date.now(), audio: blob
+    });
+    p.onsuccess = ok;
+    p.onerror = () => no(p.error);
+  });
+}
+
+export async function leerDescarga(id) {
+  const tx = await _tx('readonly');
+  return new Promise((ok) => {
+    const p = tx.get(id);
+    p.onsuccess = () => ok(p.result || null);
+    p.onerror = () => ok(null);
+  });
+}
+
+export async function listarDescargas() {
+  const tx = await _tx('readonly');
+  return new Promise((ok) => {
+    const p = tx.getAll();
+    p.onsuccess = () => ok((p.result || []).sort((a, b) => b.cuando - a.cuando));
+    p.onerror = () => ok([]);
+  });
+}
+
+export async function borrarDescarga(id) {
+  const tx = await _tx('readwrite');
+  return new Promise((ok) => {
+    const p = tx.delete(id);
+    p.onsuccess = ok;
+    p.onerror = ok;
+  });
+}
+
+export async function espacioUsado() {
+  try {
+    const descargas = await listarDescargas();
+    return descargas.reduce((t, d) => t + (d.bytes || 0), 0);
+  } catch (e) {
+    return 0;
+  }
+}
+
+/* ---- pedir al sistema que no borre nuestro almacenamiento ---- */
+export async function pedirPersistencia() {
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      return await navigator.storage.persist();
+    }
+  } catch (e) { /* no pasa nada: se avisa en la interfaz */ }
+  return false;
+}
+
+/* ---- descargar el audio de una canción al dispositivo ----
+ * Avanza de verdad: se lee la respuesta con un lector y se informa del
+ * porcentaje. Si la canción ya está descargada, no se repite. */
+export async function descargar(ficha, alProgreso) {
+  const clave = claveDescarga(ficha);
+  if (!clave) throw new Error('esta canción no tiene clave');
+  const existente = await leerDescarga(clave);
+  if (existente) return { yaEstaba: true, bytes: existente.bytes };
+  await pedirPersistencia();
+
+  // La dirección del audio: si es de casa, la de siempre; si es remota, se
+  // resuelve en el servidor (que sabe de dónde sale ahora mismo).
+  const r = await fetch('/api/resolver', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ficha: {
+      id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
+      referencia: ficha.referencia, previa: ficha.previa,
+      id_externo: ficha.id_externo } })
+  }).then(x => x.json()).catch(() => ({ ok: false, error: 'sin red' }));
+  if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo resolver');
+
+  const url = r.tipo === 'remoto'
+    ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) : r.url;
+  const respuesta = await fetch(url, { credentials: 'same-origin' });
+  if (!respuesta.ok) throw new Error('la fuente no ha dejado descargar');
+
+  const total = Number(respuesta.headers.get('Content-Length') || 0);
+  const lector = respuesta.body ? respuesta.body.getReader() : null;
+  let recibido = 0;
+  const trozos = [];
+  for (;;) {
+    const { done, value } = lector
+      ? await lector.read()
+      : { done: true, value: undefined };
+    if (done) break;
+    trozos.push(value);
+    recibido += value.length;
+    if (alProgreso) alProgreso(total ? recibido / total : 0, recibido);
+  }
+  if (!trozos.length) throw new Error('no llegó audio');
+  const blob = new Blob(trozos, { type: r.mime || 'audio/mp4' });
+  await guardarDescarga(ficha, blob);
+  return { bytes: blob.size };
+}
+
+/* ---- reproducir sin conexión desde el almacén local ---- */
+export async function urlOffline(id) {
+  const d = await leerDescarga(id);
+  if (!d) return null;
+  return URL.createObjectURL(d.audio);
+}
+
+export function textoBytes(n) {
+  if (!n && n !== 0) return '';
+  const u = ['B', 'KB', 'MB', 'GB'];
+  let i = 0, v = n;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
+  return (i === 0 ? v : v.toFixed(1)) + ' ' + u[i];
+}

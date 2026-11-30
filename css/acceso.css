@@ -1,0 +1,865 @@
+/* SoundDS — acceso, registro, recuperación y panel de administración. */
+
+/* ============ PANTALLA DE ACCESO ============ */
+/* Ocupa toda la pantalla incluida la zona del notch y del indicador de
+ * inicio (viewport-fit=cover en el HTML: si no se añade el relleno, el
+ * formulario queda debajo de la barra de estado del iPhone). */
+.acceso {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: radial-gradient(circle at 50% 0%, var(--novedad-de) 0%, var(--fondo) 62%);
+  padding: calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
+}
+.acceso[hidden] { display: none; }
+.acceso-caja { width: 100%; max-width: 380px; margin: auto; }
+/* El logo es una onda de colores sobre FONDO NEGRO: con `screen` el negro
+   no se pinta (screen con negro = el fondo de debajo, tal cual) y solo se
+   mezclan los colores de la onda. Así desaparece el recuadro oscuro que se
+   veía detrás del logo en la pantalla de acceso. */
+.acceso-logo { display: block; margin: 0 auto 14px; border-radius: 20px;
+               mix-blend-mode: screen; }
+.acceso-tit { text-align: center; font-size: 25px; font-weight: 800; margin: 0 0 24px; letter-spacing: -.4px; }
+
+.acceso-form { display: flex; flex-direction: column; gap: 7px; }
+.acceso-form label { font-size: 12.5px; color: var(--texto-suave); font-weight: 600; margin-top: 4px; }
+.acceso-form input, .acceso-form select {
+  background: var(--tarjeta); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 11px;
+  padding: 13px 14px; font-size: 16px; font-family: inherit; width: 100%;
+  min-height: var(--tactil);
+  touch-action: manipulation;
+}
+.acceso-form input:focus, .acceso-form select:focus { outline: none; border-color: var(--acento); }
+.acceso-clave { position: relative; }
+.acceso-clave button {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; padding: 0; cursor: pointer; opacity: .6;
+  width: var(--tactil); height: var(--tactil);
+  display: grid; place-items: center; font-size: 19px;
+  touch-action: manipulation;
+}
+.acceso-error {
+  background: var(--peligro-claro); border: 1px solid var(--peligro-oscuro);
+  color: var(--peligro-texto); border-radius: 9px; padding: 9px 12px;
+  font-size: 13px; margin: 6px 0 0;
+}
+.acceso-error[hidden] { display: none; }
+
+.acceso-form button.primario {
+  margin-top: 14px; background: var(--acento); color: var(--acento-texto);
+  border: 0; border-radius: 11px; padding: 13px;
+  font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.acceso-form button.primario:active { transform: scale(.98); }
+
+.acceso-pie { margin-top: 20px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.enlace {
+  background: none; border: 0; color: var(--texto-suave); font-family: inherit;
+  font-size: 13.5px; padding: 11px 8px; cursor: pointer; text-decoration: underline;
+  min-height: var(--tactil); display: inline-flex; align-items: center; justify-content: center;
+  touch-action: manipulation;
+}
+.enlace:active { color: var(--acento); }
+
+/* ============ PROVEEDORES EXTERNOS (Google / Microsoft) ============ */
+.acceso-divisor {
+  text-align: center; color: var(--texto-suave); font-size: 12px;
+  font-weight: 600; margin: 14px 0 10px; letter-spacing: .5px;
+  position: relative;
+}
+.acceso-divisor::before,
+.acceso-divisor::after {
+  content: ""; position: absolute; top: 50%; width: 40%; height: 1px;
+  background: var(--borde);
+}
+.acceso-divisor::before { left: 0; }
+.acceso-divisor::after { right: 0; }
+
+.acceso-proveedores { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+button.proveedor {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; border: 1px solid var(--borde); border-radius: 11px;
+  padding: 12px 14px; font-size: 14.5px; font-weight: 600;
+  font-family: inherit; cursor: pointer; min-height: var(--tactil);
+  touch-action: manipulation; transition: background .15s, border-color .15s;
+}
+button.proveedor.google { background: var(--tarjeta); color: var(--texto); }
+button.proveedor.google:active { background: var(--fondo-alto); }
+button.proveedor.microsoft { background: var(--tarjeta); color: var(--texto); }
+button.proveedor.microsoft:active { background: var(--fondo-alto); }
+
+button.proveedor[hidden] { display: none; }
+
+@media (max-width: 420px) {
+  .acceso-proveedores { gap: 7px; }
+  button.proveedor { padding: 11px 12px; font-size: 14px; }
+}
+
+/* ============ CABECERA ============ */
+/* Se queda pegada arriba al hacer scroll y respeta el notch: sin el relleno
+ * de safe-area, el título y los botones quedan debajo de la barra de estado
+ * cuando la app está instalada (viewport-fit=cover). */
+#cabecera {
+  position: sticky; top: 0; z-index: 15;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(10px + env(safe-area-inset-top)) 18px 10px; gap: 8px;
+  background: var(--panel-solido);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--borde);
+}
+#vistas { padding-top: 2px; }
+#cabecera .vista-tit { margin: 0; font-size: 21px; }
+.cabecera-acciones { display: flex; align-items: center; gap: 4px; }
+.icono {
+  background: none; border: 0; color: var(--texto);
+  font-size: 17px; padding: 7px 9px; cursor: pointer; border-radius: 8px; opacity: .8;
+}
+.icono:active { background: var(--tarjeta); }
+.icono[hidden] { display: none; }
+#sel-idioma {
+  background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
+  border-radius: 10px; padding: 8px 10px; font-size: 14px; font-family: inherit; font-weight: 700;
+  min-height: var(--tactil); touch-action: manipulation;
+}
+
+/* ============ TOGGLE ICONOS / LISTA ============ */
+.vistas-toggle { display: flex; gap: 6px; margin: 6px 0 14px; }
+/* El selector iconos/lista dentro de la ventana de una lista. */
+.lista-vista-toggle { display: flex; gap: 6px; justify-content: flex-end; margin: 0 0 12px; }
+.toggle {
+  background: var(--tarjeta); color: var(--texto-suave); border: 1px solid var(--borde);
+  border-radius: 999px; padding: 11px 16px; font-size: 13px; font-weight: 650;
+  font-family: inherit; cursor: pointer; min-height: var(--tactil);
+  display: inline-flex; align-items: center; touch-action: manipulation;
+}
+.toggle.activo { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+.toggle:active { border-color: var(--acento); }
+.lista .tarjeta { display: none; }
+.rejilla.lista .tarjeta { display: block; }
+
+/* ============ CAPAS MODALES ============ */
+.capa {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(0,0,0,.72); backdrop-filter: blur(3px);
+  display: grid; place-items: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.capa[hidden] { display: none; }
+.caja-admin {
+  width: 100%; max-width: 560px; max-height: 86vh; max-height: 86dvh; overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--fondo-alto); border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+/* La tabla de usuarios no cabe en un móvil: se desplaza en horizontal dentro
+ * de su propia caja en lugar de romper el panel. */
+.tabla-scroll {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  margin: 0 -2px; padding: 0 2px;
+}
+.admin-tabla { min-width: 420px; }
+
+
+
+/* ============ IMPORTAR LISTAS: ARCHIVO Y COINCIDENCIAS ============ */
+.imp-lista-archivo { margin: 10px 0 4px; padding-top: 10px;
+                     border-top: 1px solid var(--borde); }
+.imp-lista-archivo input[type="file"] { font-size: 13px; color: var(--texto);
+                                       max-width: 100%; }
+/* Ventana de varias coincidencias: una entrada por canción, con las
+   alternativas como botones (la elegida se marca). */
+.amb-entrada { border: 1px solid var(--borde); border-radius: 12px;
+               padding: 10px 12px; margin: 10px 0; background: var(--tarjeta); }
+.amb-nombre { font-size: 14px; font-weight: 700; margin: 0 0 8px;
+              color: var(--texto); }
+.amb-alternativas { display: flex; flex-wrap: wrap; gap: 8px; }
+.amb-alternativas .mini.elegida { background: var(--acento);
+                                  color: var(--acento-texto);
+                                  border-color: var(--acento); }
+/* ============ ADMIN: CREDENCIALES OAUTH ============ */
+.oauth-proveedor { border: 1px solid var(--borde); border-radius: 14px;
+                   padding: 14px 16px; margin: 12px 0 16px;
+                   background: var(--tarjeta); }
+.oauth-proveedor h3 { font-size: 15px; font-weight: 700; margin: 0 0 8px;
+                      color: var(--texto); display: flex; align-items: center;
+                      gap: 10px; }
+.oauth-estado { font-size: 11px; font-weight: 700; padding: 3px 9px;
+                border-radius: 999px; letter-spacing: .2px; }
+.oauth-estado.sin { background: var(--fondo-alto); color: var(--texto-suave); }
+.oauth-estado.guardada { background: var(--tarjeta);
+                         color: var(--texto); border: 1px solid var(--borde); }
+.oauth-estado.verificada { background: var(--acento);
+                           color: var(--acento-texto); }
+.ayuda.ok { color: var(--exito); }
+/* ============ ADMIN: GRÁFICAS Y FICHAS DE USUARIO ============ */
+/* Los lienzos son SVG dibujados a mano desde js/app.js: aquí solo se les da
+   el marco, el color de fondo y que se estiren al ancho del panel. */
+.admin-graf-bloque { margin: 14px 0 22px; }
+.admin-graf-bloque h3 { font-size: 14px; font-weight: 700; margin: 0 0 8px;
+                        color: var(--texto); }
+.admin-lienzo { width: 100%; height: auto; display: block;
+                background: var(--tarjeta); color: var(--texto);
+                border: 1px solid var(--borde); border-radius: 14px; }
+.admin-graf-totales { font-size: 13px; color: var(--texto-suave);
+                      margin: 2px 0 8px; }
+
+/* Ficha de usuario: bloques con etiqueta arriba y valor abajo. */
+.ficha-seccion { margin: 18px 0 20px; }
+.ficha-seccion h3 { font-size: 14px; font-weight: 700; margin: 0 0 8px;
+                    color: var(--texto); }
+.ficha-linea { font-size: 13.5px; margin: 0; color: var(--texto); }
+.ficha-datos { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ficha-datos > div { display: flex; flex-direction: column; gap: 2px;
+                     min-width: 92px; }
+.ficha-etiqueta { color: var(--texto-suave); font-size: 11px;
+                  text-transform: uppercase; letter-spacing: .4px; }
+.ficha-valor { color: var(--texto); font-size: 17px; font-weight: 700; }
+.ficha-vacio { color: var(--texto-suave); font-size: 13px; margin: 4px 0; }
+.ficha-lista { margin: 4px 0; padding-left: 18px; font-size: 13px;
+               color: var(--texto); }
+.ficha-lista li { margin: 2px 0; }
+.caja-cab {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px; border-bottom: 1px solid var(--borde);
+  position: sticky; top: 0; background: var(--fondo-alto); z-index: 2;
+}
+.caja-cab h2 { margin: 0; font-size: 17px; }
+
+.admin-pestanas { display: flex; gap: 2px; padding: 10px 12px 0; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+.admin-pestanas button {
+  background: none; border: 0; color: var(--texto-suave); font-family: inherit;
+  font-size: 13px; font-weight: 650; padding: 12px 13px; cursor: pointer;
+  min-height: var(--tactil);
+  border-bottom: 2px solid transparent; touch-action: manipulation;
+}
+.admin-pestanas button.activo { color: var(--acento); border-bottom-color: var(--acento); }
+.admin-pestanas button:active { color: var(--texto); }
+.admin-pan { display: none; padding: 16px; }
+.admin-pan.activo { display: block; }
+
+.admin-form { display: flex; flex-direction: column; gap: 7px; }
+/* Dos campos en la misma fila (las horas del reinicio). En pantalla estrecha
+   se apilan: dos relojes uno al lado del otro son incómodos de rellenar. */
+.admin-form-fila { display: flex; gap: 10px; }
+.admin-form-fila > div { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+@media (max-width: 420px) { .admin-form-fila { flex-direction: column; } }
+.admin-form label { font-size: 12.5px; color: var(--texto-suave); font-weight: 600; }
+.admin-form input, .admin-form select {
+  background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
+  border-radius: 10px; padding: 12px 13px; font-size: 16px; font-family: inherit;
+  min-height: var(--tactil); touch-action: manipulation;
+}
+.admin-form button.primario, .admin-form button.ancho {
+  margin-top: 10px; background: var(--acento); color: var(--acento-texto); border: 0;
+  border-radius: 10px; padding: 13px 12px; font-size: 15px; font-weight: 700;
+  font-family: inherit; cursor: pointer; min-height: var(--tactil);
+  touch-action: manipulation;
+}
+.admin-form button.ancho { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); }
+.admin-form button:active { filter: brightness(1.12); }
+
+.admin-fila-form { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.admin-fila-form input, .admin-fila-form select {
+  background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde);
+  border-radius: 9px; padding: 11px 12px; font-size: 16px; font-family: inherit;
+  flex: 1; min-width: 130px; min-height: var(--tactil);
+  touch-action: manipulation;
+}
+.admin-fila-form button {
+  background: var(--acento); color: var(--acento-texto); border: 0; border-radius: 9px;
+  padding: 11px 18px; font-weight: 700; font-family: inherit; cursor: pointer;
+  min-height: var(--tactil); flex: 1; touch-action: manipulation;
+}
+
+.admin-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-tabla th { text-align: left; color: var(--texto-suave); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; padding: 8px 6px; border-bottom: 1px solid var(--borde); }
+.admin-tabla td { padding: 9px 6px; border-bottom: 1px solid var(--borde); }
+.admin-tabla tr:last-child td { border-bottom: 0; }
+.etiqueta { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.etiqueta.activo { background: var(--acento-oscuro); color: var(--acento); }
+.etiqueta.bloqueado { background: var(--peligro-claro); color: var(--peligro-texto); }
+.mini {
+  background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto-suave);
+  border-radius: 8px; padding: 10px 12px; font-size: 12.5px; font-weight: 650;
+  font-family: inherit; cursor: pointer; min-height: 40px;
+  touch-action: manipulation;
+}
+.mini:active { border-color: var(--acento); color: var(--acento); }
+
+/* Interruptor de "buscar letras en internet": con la casilla nativa de
+ * 13 px no hay quien acierte con el dedo, así que se dibuja un interruptor
+ * grande y la casilla real se mantiene (invisible) para el lector de pantalla. */
+.interruptor {
+  display: flex; align-items: center; gap: 12px;
+  min-height: var(--tactil); cursor: pointer;
+  font-size: 14px; font-weight: 650; color: var(--texto);
+}
+.interruptor input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.interruptor-caja {
+  position: relative; flex: none; width: 54px; height: 34px;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 999px;
+  transition: background .18s, border-color .18s;
+}
+.interruptor-caja::after {
+  content: ''; position: absolute; top: 4px; left: 4px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--texto-suave); transition: transform .18s, background .18s;
+}
+.interruptor input:checked + .interruptor-caja { background: var(--acento-oscuro); border-color: var(--acento); }
+.interruptor input:checked + .interruptor-caja::after { transform: translateX(20px); background: var(--acento); }
+.interruptor input:focus-visible + .interruptor-caja { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* ============ PERFIL ============ */
+.panel { background: var(--tarjeta); border-radius: var(--radio); padding: 18px; display: flex; flex-direction: column; gap: 9px; }
+.panel h2 { margin: 0; font-size: 19px; }
+.suave { color: var(--texto-suave); font-size: 13px; margin: 0; }
+.ancho {
+  width: 100%;
+  background: var(--tarjeta); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 11px;
+  padding: 13px; font-size: 14.5px; font-weight: 650;
+  font-family: inherit; cursor: pointer; text-align: center;
+  min-height: var(--tactil); touch-action: manipulation;
+}
+.ancho:active { border-color: var(--acento); color: var(--acento); }
+
+/* ============ AVISO ============ */
+.aviso {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--nav-alto) + var(--player-alto) + 16px);
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 11px; padding: 11px 16px; font-size: 13.5px; z-index: 80;
+  max-width: 88%; box-shadow: 0 8px 28px rgba(0,0,0,.4);
+}
+.aviso[hidden] { display: none; }
+
+/* ============ ICONOS DE CABECERA ============ */
+/* Con 17 px el dedo no acierta y el ojo no distingue el engranaje del resto.
+ * Ahora todos miden como mínimo 44 px, que es el tamaño mínimo táctil. */
+.icono {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px;
+  font-size: 19px; padding: 8px 10px;
+}
+.icono-grande { font-size: 22px; }
+.icono-grande .icono-txt {
+  font-size: 12.5px; font-weight: 750; margin-left: 6px; letter-spacing: -.2px;
+}
+@media (max-width: 500px) {
+  .icono-grande .icono-txt { display: none; }   /* en pantallas estrechas manda el icono */
+}
+
+/* ============ BOTÓN CERRAR ============ */
+/* Antes era una ✕ suelta sin fondo: no se veía que era un botón. */
+.cerrar {
+  display: inline-flex; align-items: center; gap: 7px; flex: none;
+  background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto);
+  border-radius: 999px; padding: 11px 17px;
+  font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
+  min-height: var(--tactil); touch-action: manipulation;
+}
+.cerrar:active { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+.cerrar { font-size: 15px; }
+
+.caja-cab-tit { min-width: 0; }
+.caja-cab-tit h2 { margin: 0; font-size: 17px; }
+.caja-cab-tit .ayuda { margin-top: 4px; margin-bottom: 0; }
+
+/* ============ TEXTO DE AYUDA ============ */
+.ayuda {
+  color: var(--texto-suave); font-size: 12.5px; line-height: 1.5;
+  margin: 4px 0 12px;
+}
+.admin-pan > .ayuda:first-child { margin-top: 0; }
+.admin-form .ayuda { margin: -3px 0 10px; }
+.admin-fila-form + .ayuda { margin-top: -6px; }
+
+.ayuda-cuerpo { padding: 16px 20px 26px; }
+.ayuda-cuerpo h3 {
+  color: var(--acento); font-size: 13.5px; font-weight: 750;
+  margin: 18px 0 4px; letter-spacing: -.1px;
+}
+.ayuda-cuerpo h3:first-child { margin-top: 0; }
+.ayuda-cuerpo p {
+  margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--texto-suave);
+}
+
+/* ============ CONFIGURACIÓN (cuenta propia) ============ */
+.caja-config { max-width: 440px; }
+.config-cuerpo { padding: 16px; overflow: auto; }
+
+/* Invisible a la vista pero presente para el lector de pantalla y el gestor
+ * de contraseñas: los formularios de contraseña necesitan ver el usuario. */
+.solo-a11y {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ============ NÚMERO DE VERSIÓN ============ */
+.version-fila {
+  font-size: 13px; color: var(--texto-suave);
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px; padding: 11px 14px; margin: 0 0 12px;
+}
+.version-fila b {
+  color: var(--acento); font-weight: 750; letter-spacing: .4px;
+}
+.version-pie {
+  text-align: center; margin-top: 24px; padding-top: 14px;
+  border-top: 1px solid var(--borde); opacity: .8;
+}
+
+/* ============ VISTA DE ESCUCHA ============ */
+.abrir { cursor: pointer; }
+
+.capa-escucha { z-index: 95; padding: 0; align-items: stretch; }
+.caja-escucha {
+  width: 100%; max-width: 560px; height: 100%; max-height: 100dvh;
+  background: var(--fondo-alto); border: 0; border-radius: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  /* Pantalla completa sobre el notch y sobre el indicador de inicio. */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.esc-modos {
+  display: flex; gap: 6px; padding: 12px 16px;
+  border-bottom: 1px solid var(--borde);
+}
+.esc-modos button {
+  flex: 1; background: var(--tarjeta); border: 1px solid var(--borde);
+  color: var(--texto-suave); border-radius: 999px; padding: 12px 6px;
+  font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+  min-height: var(--tactil); touch-action: manipulation;
+}
+.esc-modos button:active { border-color: var(--acento); color: var(--texto); }
+.esc-modos button.activo {
+  background: var(--acento); color: var(--acento-texto); border-color: var(--acento);
+}
+
+.esc-cuerpo { flex: 1; min-height: 0; display: grid; }
+.esc-panel {
+  grid-area: 1 / 1; display: none; min-height: 0;
+  overflow: auto; padding: 16px;
+}
+.esc-panel.activo {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px;
+}
+.esc-panel[data-modo="karaoke"].activo { display: block; }
+
+/* La carátula se ve ENTERA y con su proporción de verdad: las portadas de
+   internet son 16:9 o 4:3, y recortarlas a cuadrado (aspect-ratio: 1 +
+   object-fit: cover) corta cabezas y laterales. Aquí manda el alto de la
+   imagen, con un tope para que quepa en la pantalla. */
+#esc-caratula {
+  width: min(74vw, 320px); height: auto; max-height: 42dvh;
+  object-fit: contain; border-radius: 24px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  cursor: pointer;
+}
+#esc-canvas {
+  width: 100%; height: auto; background: rgba(0,0,0,.3);
+  border-radius: 18px; cursor: pointer;
+}
+
+.esc-controles {
+  display: flex; align-items: center; justify-content: center;
+  gap: 26px; padding: 4px 16px 2px;
+}
+.esc-ayuda { text-align: center; padding: 0 18px 14px; margin: 0; }
+
+/* ---- karaoke: la carátula por detrás, sin molestar ---- */
+/* La portada se ve de fondo, muy tenue y con un velo oscuro encima: se nota
+   que está la canción pero la letra SIEMPRE se lee. Nada de recortes raros:
+   `background-size: cover` sobre el panel y un degradado que oscurece por
+   donde va el texto. */
+.esc-panel[data-modo="karaoke"] { position: relative; isolation: isolate; }
+.kar-fondo {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-position: center; background-size: cover;
+  background-repeat: no-repeat;
+  opacity: .22; filter: blur(3px) saturate(.85);
+}
+/* El velo: sin él, una portada clara se come el texto. */
+.esc-panel[data-modo="karaoke"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(8,8,14,.62) 0%, rgba(8,8,14,.5) 40%, rgba(8,8,14,.72) 100%);
+}
+/* La letra va por encima de las dos capas y con sombra suave, por si la
+   portada aún asoma por un hueco. */
+.esc-panel[data-modo="karaoke"] .letra { position: relative; z-index: 1; }
+.esc-panel[data-modo="karaoke"] .letra p { text-shadow: 0 1px 6px rgba(0,0,0,.85); }
+
+/* ---- letra ---- */
+.letra {
+  max-height: 52vh; overflow: auto; padding: 4px 2px 14px;
+  scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+}
+/* Cada línea es un botón que salta a su punto de la canción: 40 px de alto
+ * como mínimo para que el dedo acierta sin ampliar la pantalla. */
+.letra p {
+  margin: 0 0 8px; font-size: 17px; line-height: 1.45;
+  min-height: 40px; padding: 6px 4px;
+  display: flex; align-items: center;
+  color: var(--texto-suave); transition: color .18s, font-size .18s;
+  touch-action: manipulation;
+}
+.letra p.on { color: var(--acento); font-weight: 750; font-size: 19.5px; }
+.letra p.pasada { opacity: .38; }
+.letra .vacio { text-align: center; padding: 30px 10px; }
+
+/* ============ MÓVIL: PANTALLAS ESTRECHAS Y APARTADAS ============ */
+/* Móviles pequeños (iPhone SE, Android compactos): menos relleno, letra más
+ * pequeña para que quepa más música en pantalla. */
+@media (max-width: 360px) {
+  #vistas { padding: 0 12px; }
+  .vista-tit { font-size: 23px; }
+  .rejilla { gap: 9px; }
+  .letra p { font-size: 15.5px; min-height: 36px; }
+  .letra p.on { font-size: 17.5px; }
+  .esc-controles { gap: 18px; }
+}
+
+/* Móvil en horizontal (poca altura): la carátula manda la altura, no el
+ * ancho, y la letra se queda con un tercio de la pantalla. */
+@media (max-height: 480px) {
+  #esc-caratula { width: auto; height: 38dvh; }
+  .letra { max-height: 32vh; }
+  .esc-modos { padding: 8px 12px; }
+  .esc-panel { padding: 10px 14px; gap: 8px; }
+  .esc-ayuda { display: none; }
+}
+
+/* Solo donde hay ratón: los efectos de puntero no tienen sentido en móvil. */
+@media (hover: hover) {
+  .tarjeta:hover { background: var(--tarjeta-hover); }
+  .fila:hover { background: var(--fondo-alto); }
+  .icono:hover { background: var(--tarjeta); opacity: 1; }
+  .toggle:hover { border-color: var(--acento); color: var(--texto); }
+}
+/* ---- descarga offline en la vista de escucha ---- */
+.esc-descarga { margin: 0 auto 2px; min-height: 36px; font-weight: 700; }
+.esc-descarga.hecha { color: var(--acento); border-color: var(--acento-oscuro); }
+.esc-controles-principales { margin-top: 2px; }
+.cuenta {
+  display: inline-block; margin-left: 5px; padding: 1px 7px;
+  background: var(--acento-oscuro); color: var(--acento);
+  border-radius: 999px; font-size: 11px; font-weight: 750;
+}
+.cuenta:empty { display: none; }
+.lista-descargas { display: flex; flex-direction: column; gap: 8px; }
+.descarga-fila { border: 1px solid var(--borde); border-radius: 12px; padding: 8px; }
+/* Marca de «ya está en el aparato»: cada fila lo dice, en el color de acento,
+   para que no haya que abrir la canción para saberlo. */
+.chip-baixada {
+  flex: none; font-size: 11px; font-weight: 750; letter-spacing: .2px;
+  color: var(--acento); border: 1px solid var(--acento-oscuro);
+  border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+}
+
+/* ---- acciones por usuario en el panel de administración ---- */
+.admin-acciones { white-space: nowrap; }
+.admin-acciones .mini { margin: 2px 3px 2px 0; min-height: 36px; padding: 8px 10px; }
+/* El botón de guardar de cada lista compartida. «pendiente» = hay cambios sin
+   guardar: se nota para que no se quede ninguno olvidado. */
+.config-lista-pie { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.config-lista-pie .mini[disabled] { opacity: .45; }
+.config-lista-pie .mini.pendiente { border-color: var(--acento); color: var(--acento); font-weight: 600; }
+.admin-acciones .mini.peligro { color: var(--peligro); border-color: var(--peligro-oscuro); }
+
+/* ---- editor de letra ---- */
+#letra-texto {
+  width: 100%; min-height: 200px; resize: vertical;
+  background: var(--tarjeta); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 10px;
+  padding: 12px; font-size: 15px; line-height: 1.5; font-family: inherit;
+}
+.esc-letra-btn { margin: 14px auto 0; min-height: 40px; }
+
+/* ============ FOOTER: CREDITO DETECTSTUDIO ============ */
+.acceso-footer {
+  margin-top: 20px; text-align: center;
+  color: var(--texto-suave); font-size: 11px;
+  border-top: 1px solid var(--borde); padding-top: 10px;
+}
+.acceso-footer a {
+  color: var(--texto); text-decoration: underline;
+  font-weight: 600;
+}
+.app-footer {
+  margin-top: 26px; text-align: center;
+  color: var(--texto-suave); font-size: 11px;
+  border-top: 1px solid var(--borde); padding: 10px 16px;
+}
+.app-footer a {
+  color: var(--texto); text-decoration: underline;
+  font-weight: 600;
+}
+
+/* =====================================================================
+   CENTRO DE ADMINISTRACIÓN — rediseño (encargo del 26/11/2026)
+   Fondo oscuro elegante, acentos en azul/violeta/cian, tarjetas con
+   jerarquía clara, pestañas tipo pastilla y tablas limpias. Todo con
+   las variables de color de la casa, así el cambio de tema sigue
+   funcionando. Nada de esto cambia funciones: solo la capa visual.
+   ===================================================================== */
+:root {
+  /* neón del centro de administración (derivados del violeta de siempre) */
+  --neon-cian: #4fd8ff;
+  --neon-azul: #6aa8ff;
+  --neon-violeta: #8f74ff;
+  --neon-rosa: #f472b6;
+  --brillo-suave: 0 0 0 1px rgba(143, 116, 255, .18), 0 8px 30px rgba(0, 0, 0, .45);
+  --brillo-activo: 0 0 0 1px rgba(79, 216, 255, .35), 0 0 24px rgba(143, 116, 255, .28);
+}
+
+/* ---- la ventana de administración: más ancha, con halo y gradiente ---- */
+.caja-admin {
+  max-width: 560px;                     /* móvil: como estaba */
+  background:
+    radial-gradient(1200px 420px at 12% -10%, rgba(79, 216, 255, .10), transparent 60%),
+    radial-gradient(900px 380px at 92% 0%, rgba(244, 114, 182, .08), transparent 55%),
+    linear-gradient(180deg, rgba(30, 30, 46, .96), rgba(18, 18, 24, .98));
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--brillo-suave), 0 24px 60px rgba(0, 0, 0, .5);
+}
+@media (min-width: 900px) {
+  .caja-admin { max-width: 1140px; max-height: 90vh; }
+}
+
+/* ---- cabecera de la ventana ---- */
+.caja-cab {
+  background: linear-gradient(180deg, rgba(143, 116, 255, .14), rgba(255, 255, 255, .02));
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+  backdrop-filter: blur(8px);
+}
+.caja-cab h2 {
+  font-size: 19px; letter-spacing: -.2px;
+  background: linear-gradient(90deg, var(--neon-cian), var(--neon-violeta) 55%, var(--neon-rosa));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* ---- pestañas: pastillas con brillo en la activa ---- */
+.admin-pestanas {
+  gap: 6px; padding: 12px 14px 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.admin-pestanas button {
+  border-radius: 999px; padding: 10px 16px; font-size: 13px;
+  border: 1px solid transparent; color: var(--texto-suave);
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.admin-pestanas button:hover { color: var(--texto); background: rgba(255, 255, 255, .05); }
+.admin-pestanas button.activo {
+  color: #fff; border-color: rgba(143, 116, 255, .5);
+  background: linear-gradient(135deg, rgba(143, 116, 255, .95), rgba(79, 216, 255, .75));
+  box-shadow: 0 0 18px rgba(143, 116, 255, .45);
+}
+
+/* ---- cuerpo de los paneles ---- */
+.admin-pan { padding: 18px; animation: admin-entra .18s ease; }
+@keyframes admin-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+.admin-pan h2 {
+  font-size: 16px; margin: 4px 0 14px; padding-left: 10px; position: relative;
+  letter-spacing: -.1px;
+}
+.admin-pan h2::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px;
+  border-radius: 2px; background: linear-gradient(180deg, var(--neon-cian), var(--neon-violeta));
+}
+.admin-pan h3 { font-size: 14px; margin: 20px 0 10px; color: var(--texto); }
+
+/* ---- tarjetas de indicadores: cuadrícula con halo y elevación ---- */
+.admin-grid {
+  display: grid; gap: 12px; margin: 14px 0 6px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.admin-card {
+  position: relative; overflow: hidden;
+  padding: 15px 16px; border-radius: var(--radio);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
+  border: 1px solid rgba(255, 255, 255, .1);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.admin-card::after {                       /* hilo de luz en el borde superior */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(79, 216, 255, .55), transparent);
+  opacity: .7;
+}
+.admin-card:hover { transform: translateY(-2px); border-color: rgba(143, 116, 255, .4);
+                    box-shadow: var(--brillo-activo); }
+.admin-card-valor {
+  font-size: 26px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff, var(--acento-osc));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.admin-card-etiqueta {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .7px;
+  color: var(--texto-suave); margin-top: 6px;
+}
+.admin-card-detalle { font-size: 12.5px; color: var(--texto-suave); margin-top: 4px; }
+.admin-card-boton { cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+
+/* ---- etiquetas de estado: chips con color ---- */
+.etiqueta { border: 1px solid transparent; letter-spacing: .2px; }
+.etiqueta.activo { background: rgba(79, 216, 255, .14); color: var(--neon-cian);
+                   border-color: rgba(79, 216, 255, .35); }
+.etiqueta.bloqueado { background: var(--peligro-claro); color: var(--peligro-texto);
+                      border-color: var(--peligro-oscuro); }
+.etiqueta.pendiente { background: rgba(244, 114, 182, .14); color: var(--neon-rosa);
+                      border-color: rgba(244, 114, 182, .35); }
+
+/* ---- tablas: limpias, con cabecera fija y fila resaltada ---- */
+.admin-tabla-scroll {
+  border: 1px solid rgba(255, 255, 255, .1); border-radius: var(--radio);
+  background: rgba(255, 255, 255, .02); overflow: hidden;
+}
+.admin-tabla { font-size: 13px; }
+.admin-tabla th {
+  background: rgba(255, 255, 255, .04); font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .8px; padding: 11px 12px;
+  color: var(--texto-suave); border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+.admin-tabla td { padding: 11px 12px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.admin-tabla tr:hover td { background: rgba(143, 116, 255, .07); }
+.admin-tabla tr:last-child td { border-bottom: 0; }
+.admin-lista-fila { display: flex; align-items: center; justify-content: space-between;
+                    gap: 10px; padding: 7px 10px; border-radius: 10px; }
+.admin-lista-fila:hover { background: rgba(255, 255, 255, .05); }
+
+/* ---- formularios y botones ---- */
+.admin-form input, .admin-form select, .admin-fila-form input, .admin-fila-form select {
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.admin-form input:focus, .admin-form select:focus,
+.admin-fila-form input:focus, .admin-fila-form select:focus {
+  outline: none; border-color: rgba(79, 216, 255, .6);
+  box-shadow: 0 0 0 3px rgba(79, 216, 255, .18);
+}
+.admin-form button.primario, .admin-fila-form button, .admin-pan button.primario {
+  background: linear-gradient(135deg, var(--neon-violeta), var(--neon-azul));
+  box-shadow: 0 6px 18px rgba(143, 116, 255, .35);
+}
+.admin-pan button.primario:hover { filter: brightness(1.08); }
+button.mini {
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px; transition: border-color .15s ease, color .15s ease;
+}
+button.mini:hover { border-color: rgba(79, 216, 255, .5); color: #fff; }
+button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-texto); }
+
+/* ---- aviso: la administración se hace desde un ordenador ---- */
+#admin-aviso-movil { display: none; }
+@media (max-width: 860px) {
+  #admin-aviso-movil {
+    display: block; margin: 12px 14px 0; padding: 12px 14px; border-radius: var(--radio);
+    background: linear-gradient(135deg, rgba(143, 116, 255, .16), rgba(79, 216, 255, .12));
+    border: 1px solid rgba(79, 216, 255, .35); color: var(--texto); font-size: 13px;
+  }
+  #admin-aviso-movil strong { display: block; margin-bottom: 2px; color: var(--neon-cian); }
+}
+
+/* ---- barra de desplazamiento fina, solo en la administración ---- */
+.caja-admin::-webkit-scrollbar, .admin-tabla-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.caja-admin::-webkit-scrollbar-thumb, .admin-tabla-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .16); border-radius: 8px;
+  border: 2px solid transparent; background-clip: content-box;
+}
+.caja-admin::-webkit-scrollbar-thumb:hover { background: rgba(143, 116, 255, .5); background-clip: content-box; }
+
+/* ---- el panel grande (vista «Administración») hereda el mismo aire ---- */
+.vista.admin-vista .admin-card { }
+.admin-vista-tabs {
+  gap: 6px; padding: 10px 0 12px; flex-wrap: wrap;
+}
+.admin-vista-tabs .admin-tab {
+  border-radius: 999px; border: 1px solid transparent; padding: 9px 15px;
+  font-size: 12.5px; color: var(--texto-suave);
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.admin-vista-tabs .admin-tab:hover { color: var(--texto); background: rgba(255, 255, 255, .05); }
+.admin-vista-tabs .admin-tab.activo {
+  color: #fff; border-color: rgba(143, 116, 255, .5);
+  background: linear-gradient(135deg, rgba(143, 116, 255, .95), rgba(79, 216, 255, .75));
+  box-shadow: 0 0 18px rgba(143, 116, 255, .4);
+}
+.graf-leyenda {
+  padding: 8px 10px; border-radius: var(--radio);
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .08);
+}
+.graf-ley-fila:hover { background: rgba(143, 116, 255, .12); }
+
+/* ---- caja de importar un enlace: grande y legible (encargo del 26/11) ---- */
+#imp-lista-datos {
+  width: 100%; min-height: 132px; padding: 12px 13px; font-size: 15px;
+  line-height: 1.45; resize: vertical; color: var(--texto);
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--radio);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+#imp-lista-datos:focus {
+  outline: none; border-color: rgba(79, 216, 255, .6);
+  box-shadow: 0 0 0 3px rgba(79, 216, 255, .18);
+}
+@media (min-width: 900px) { #imp-lista-datos { min-height: 168px; } }
+
+/* =====================================================================
+   ARREGLOS DEL 26/11 (revisión de Albert en local)
+   ===================================================================== */
+
+/* 1) Los interruptores ya no se pegan a los campos de arriba: son una fila
+      con su propia caja, así no pueden solaparse con nada. */
+#admin .interruptor, .admin-form .interruptor, .config-cuerpo .interruptor {
+  position: relative; z-index: 1;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: var(--radio);
+  padding: 12px 14px; margin: 6px 0 10px;
+  box-sizing: border-box;
+}
+#admin .interruptor:hover, .admin-form .interruptor:hover {
+  border-color: rgba(79, 216, 255, .4);
+}
+
+/* 2) Los botones sueltos de los paneles (Sistema, Pruebas…) tenían el aspecto
+      blanco del navegador y no se leía el texto. Ahora son botones de verdad. */
+.admin-pan > button, .admin-pan button:not(.primario):not(.mini):not(.cerrar),
+.admin-form button:not(.primario):not(.mini) {
+  background: rgba(255, 255, 255, .06); color: var(--texto);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px;
+  padding: 11px 14px; font: inherit; font-size: 13.5px; font-weight: 650;
+  cursor: pointer; text-align: left; width: 100%;
+  transition: border-color .15s ease, background .15s ease;
+}
+.admin-pan > button:hover, .admin-pan button:not(.primario):not(.mini):not(.cerrar):hover {
+  background: rgba(143, 116, 255, .14); border-color: rgba(143, 116, 255, .5);
+}
+
+/* 3) El aviso de las pruebas: que se lea cuántas se prueban de verdad. */
+.admin-detalle-nota { font-size: 12.5px; color: var(--texto-suave); margin: 8px 0 0; }
+
+/* ---- vista previa de las canciones que entrarían ---- */
+.imp-lista-previa {
+  margin-top: 10px; padding: 10px 12px; border-radius: var(--radio);
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1);
+  max-height: 220px; overflow-y: auto; font-size: 13px;
+}
+.imp-lista-previa strong { display: block; margin-bottom: 6px; color: var(--acento-osc); }
+.imp-lista-previa-fila { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.imp-lista-previa-fila:last-child { border-bottom: 0; }
+
+/* Lector de la gráfica: la línea que sigue al ratón con la fecha y el valor. */
+.graf-lector {
+  min-height: 20px; margin: 2px 0 8px; font-size: 12.5px; font-weight: 650;
+  color: var(--acento-osc); font-variant-numeric: tabular-nums;
+}
+.graf-lector:empty { margin: 0; min-height: 0; }

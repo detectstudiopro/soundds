@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SoundDS — vuestra música</title>
+<link rel="icon" href="img/favicon.png?v=__VERSION__" type="image/png">
+<link rel="apple-touch-icon" href="img/icono-192.png?v=__VERSION__">
+<link rel="manifest" href="manifest.webmanifest?v=__VERSION__">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SoundDS">
+
+<!-- ============ BUSCADORES ============
+     SoundDS es una app privada (hace falta cuenta), pero lo que se puede
+     contar de ella SÍ debe estar bien dicho para que los buscadores la
+     entiendan y la enseñén bien: descripción, idioma, imagen de portada y
+     datos estructurados. La página pública y explicable vive en /info. -->
+<meta name="description" content="SoundDS es la aplicación de música de la familia: tu biblioteca, tus listas, karaoke con puntuación, disco que se deshace y música sin anuncios. Gratis y sin tarjeta.">
+<meta name="keywords" content="música, reproductor de música, listas de reproducción, karaoke, biblioteca musical, app de música familiar, música sin conexión, SoundDS">
+<meta name="author" content="DetectStudio">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://soundds.duckdns.org/">
+<!-- El mismo sitio en los dos idiomas que habla la app. -->
+<link rel="alternate" hreflang="es" href="https://soundds.duckdns.org/?lang=es">
+<link rel="alternate" hreflang="ca" href="https://soundds.duckdns.org/?lang=ca">
+<link rel="alternate" hreflang="x-default" href="https://soundds.duckdns.org/">
+
+<!-- Portada al compartir el enlace (WhatsApp, Telegram, redes, correo). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SoundDS">
+<meta property="og:title" content="SoundDS — vuestra música">
+<meta property="og:description" content="Tu biblioteca, tus listas, karaoke con puntuación y un disco que se deshace. La música de la familia, siempre a mano.">
+<meta property="og:url" content="https://soundds.duckdns.org/">
+<meta property="og:image" content="https://soundds.duckdns.org/img/portada-1200.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SoundDS, la aplicación de música de la familia">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="ca_ES">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SoundDS — vuestra música">
+<meta name="twitter:description" content="Tu biblioteca, tus listas, karaoke con puntuación y un disco que se deshace.">
+<meta name="twitter:image" content="https://soundds.duckdns.org/img/portada-1200.png">
+
+<!-- Datos estructurados: qué ES esta app, en el idioma de los buscadores.
+     Con esto Google puede enseñar la ficha de la aplicación (precio 0 €,
+     categoría música) y no una línea de texto suelta. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "SoundDS",
+  "alternateName": "SoundDS — vuestra música",
+  "url": "https://soundds.duckdns.org/",
+  "description": "La aplicación de música de la familia: tu biblioteca, tus listas, karaoke con puntuación, disco que se deshace, memoria musical viva y mezcla continua entre canciones. Gratis, sin anuncios y sin tarjeta.",
+  "applicationCategory": "MusicApplication",
+  "operatingSystem": "Android, iOS, Windows, macOS, Linux",
+  "inLanguage": ["es", "ca"],
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "featureList": [
+    "Biblioteca y listas propias",
+    "Karaoke con puntuación de afinación",
+    "Disco con la carátula deshaciéndose en lava",
+    "Memoria musical viva y máquina del tiempo",
+    "Ecualizador por canción",
+    "Mezcla continua sin silencios",
+    "Descarga para escuchar sin conexión"
+  ],
+  "screenshot": "https://soundds.duckdns.org/img/portada-1200.png",
+  "creator": { "@type": "Organization", "name": "DetectStudio",
+               "url": "https://soundds.duckdns.org/info.html" }
+}
+</script>
+
+<link rel="stylesheet" href="css/soundds.css?v=__VERSION__">
+<link rel="stylesheet" href="css/acceso.css?v=__VERSION__">
+<link rel="stylesheet" href="css/experience.css?v=__VERSION__">
+<link rel="stylesheet" href="css/escritorio.css?v=__VERSION__">
+<!-- SoundDS 1.x: sistema de diseño nuevo (se carga al final para mandar) -->
+<link rel="stylesheet" href="css/soundds-1x.css?v=__VERSION__">
+</head>
+<body>
+
+<!-- ============ PANTALLA DE ACCESO ============ -->
+<div id="acceso" class="acceso">
+  <div class="acceso-caja">
+    <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS" width="76" height="76">
+    <h1 class="acceso-tit" data-i18n="acceso.titulo">SoundDS</h1>
+
+    <form id="form-entrar" class="acceso-form">
+      <label data-i18n="acceso.usuario">Usuario</label>
+      <input type="text" id="campo-usuario" autocomplete="username" required>
+      <label data-i18n="acceso.clave">Contraseña</label>
+      <div class="acceso-clave">
+        <input type="password" id="campo-clave" autocomplete="current-password" required>
+        <button type="button" id="ver-clave" aria-label="Mostrar contraseña">👁</button>
+      </div>
+      <p class="acceso-error" id="error-entrar" hidden></p>
+      <button type="submit" class="primario" data-i18n="acceso.entrar">Entrar</button>
+    </form>
+
+    <!-- Separador visual entre el acceso tradicional y los proveedores externos -->
+    <p class="acceso-divisor" data-i18n="acceso.o">o</p>
+
+    <!-- Botones de acceso con proveedores externos (Google y Microsoft).
+         Solo se muestran si el servidor tiene el proveedor configurado. -->
+    <div class="acceso-proveedores">
+      <button type="button" id="btn-google" class="proveedor google" data-i18n="acceso.google">Continuar con Google</button>
+      <button type="button" id="btn-microsoft" class="proveedor microsoft" data-i18n="acceso.microsoft">Continuar con Microsoft</button>
+    </div>
+
+    <div class="acceso-pie">
+      <button class="enlace" id="ir-registro" data-i18n="acceso.crear">Crear cuenta familiar</button>
+      <button class="enlace" id="ir-recordar" data-i18n="acceso.olvido">Olvidé mi contraseña</button>
+    </div>
+    <footer class="acceso-footer">
+      <span data-i18n="pie.created">created by</span>
+      <a class="pie-detectstudio" href="mailto:detect.studio.pro@gmail.com" data-i18n="pie.detectstudio">DetectStudio</a>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ REGISTRO ============ -->
+<div id="registro" class="acceso" hidden>
+  <div class="acceso-caja">
+    <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="" width="60" height="60">
+    <h1 class="acceso-tit" data-i18n="registro.titulo">Crear cuenta</h1>
+    <form id="form-registro" class="acceso-form">
+      <label data-i18n="acceso.usuario">Usuario</label>
+      <input type="text" id="reg-usuario" autocomplete="username" required>
+      <label data-i18n="registro.correo">Correo (para recuperar la clave)</label>
+      <input type="email" id="reg-correo" autocomplete="email" required>
+      <label data-i18n="acceso.clave">Contraseña</label>
+      <input type="password" id="reg-clave" autocomplete="new-password" required>
+      <p class="acceso-error" id="error-registro" hidden></p>
+      <button type="submit" class="primario" data-i18n="registro.crear">Crear cuenta</button>
+    </form>
+    <button class="enlace" id="reg-volver" data-i18n="comun.volver">Volver</button>
+  </div>
+</div>
+
+<!-- ============ RECORDAR CONTRASEÑA ============ -->
+<div id="recordar" class="acceso" hidden>
+  <div class="acceso-caja">
+    <h1 class="acceso-tit" data-i18n="recordar.titulo">Recuperar acceso</h1>
+    <form id="form-recordar" class="acceso-form">
+      <label data-i18n="registro.correo">Correo</label>
+      <input type="email" id="rec-correo" autocomplete="email" required>
+      <p class="acceso-error" id="error-recordar" hidden></p>
+      <button type="submit" class="primario" data-i18n="recordar.enviar">Enviar código</button>
+    </form>
+    <form id="form-restablecer" class="acceso-form" hidden>
+      <input type="email" id="res-usuario" autocomplete="username" class="solo-a11y">
+      <label data-i18n="recordar.codigo">Código recibido</label>
+      <input type="text" id="res-codigo" inputmode="numeric" autocomplete="one-time-code" required>
+      <label data-i18n="recordar.nueva">Contraseña nueva</label>
+      <input type="password" id="res-clave" autocomplete="new-password" required>
+      <p class="acceso-error" id="error-restablecer" hidden></p>
+      <button type="submit" class="primario" data-i18n="recordar.cambiar">Cambiar contraseña</button>
+    </form>
+    <button class="enlace" id="rec-volver" data-i18n="comun.volver">Volver</button>
+  </div>
+</div>
+
+<!-- ============ APLICACIÓN ============ -->
+<div id="app" hidden>
+
+  <header id="cabecera">
+    <div class="cab-marca">
+      <div class="cab-marca-fila">
+        <img class="cab-logo" src="img/onda-logo.gif?v=__VERSION__" alt="">
+        <!-- Nombre y versión en su propia columna: así la versión queda
+             centrada BAJO EL NOMBRE (no bajo el logo, que la desplazaba). -->
+        <div class="cab-marca-tit">
+          <span class="cab-nombre">SoundDS</span>
+          <span class="cab-version" id="cab-version" title="Versión">v—</span>
+        </div>
+      </div>
+    </div>
+    <div class="cabecera-acciones">
+      <select id="sel-idioma" data-i18n-title="ayuda.idioma" aria-label="Idioma">
+        <option value="es">ES</option>
+        <option value="ca">CA</option>
+      </select>
+      <button class="icono icono-grande" id="btn-ayuda" data-i18n-title="ayuda.abrir" aria-label="Ayuda">?</button>
+      <button class="icono icono-grande" id="btn-perfil" data-i18n-title="ayuda.perfil" aria-label="Configuración">⚙<span class="icono-txt" data-i18n="config.titulo">Configuración</span></button>
+      <button class="icono icono-grande" id="btn-admin" data-i18n-title="ayuda.config" aria-label="Admin" hidden>🛡<span class="icono-txt" data-i18n="admin.titulo">Admin</span></button>
+      <button class="icono" id="btn-salir" data-i18n-title="ayuda.salir" aria-label="Salir">⏏</button>
+    </div>
+  </header>
+
+  <main id="vistas">
+    <h1 class="vista-tit" id="tit-vista">SoundDS</h1>
+    <section class="vista activa" data-vista="inicio">
+      <!-- Experiencia 1.x: saludo, filtros y secciones con datos reales.
+           La vista clásica (carruseles) sigue debajo y se usa tal cual
+           cuando no hay nada que mostrar aquí. -->
+      <div id="inicio-1x" hidden>
+        <header class="x-cab">
+          <div class="x-saludo">
+            <p class="x-saludo-hola" id="x-hola-etiqueta">SoundDS</p>
+            <h1 class="x-saludo-nombre" id="x-hola-nombre">—</h1>
+          </div>
+          <div class="x-avatar" id="x-avatar" aria-hidden="true">♪</div>
+        </header>
+        <div class="x-filtros" id="x-filtros" role="group" aria-label="Filtros del inicio"></div>
+        <div id="x-contenido"></div>
+      </div>
+      <p class="vista-sub" data-i18n="inicio.sub">Seguid escuchando</p>
+      <p class="ayuda" data-i18n="ayuda.inicio">Toca una canción para empezar donde la dejaste. Se guarda por dónde vas, así que puedes seguir en otro aparato.</p>
+      <div class="carruseles" id="carruseles-inicio"></div>
+      <div class="rejilla" id="rejilla-inicio" hidden></div>
+      <button class="ancho inicio-todas" id="inicio-todas" data-i18n="inicio.toda" hidden>Ver toda la biblioteca</button>
+    </section>
+
+    <section class="vista" data-vista="hitos">
+      <p class="vista-sub" data-i18n="hitos.sub">Tus hitos musicales</p>
+      <p class="ayuda" data-i18n="ayuda.hitos">Solo aquello que se puede afirmar con lo que has escuchado de verdad. Si no hay datos suficientes, te lo decimos en vez de inventar nada.</p>
+      <div id="hitos-lista" class="hitos-lista"></div>
+      <h3 data-i18n="hitos.calendario">Tu calendario musical</h3>
+      <p class="ayuda" data-i18n="ayuda.calendario">Los días en los que hubo música, y cuánto. Los días vacíos no se rellenan.</p>
+      <div id="hitos-calendario" class="hitos-calendario"></div>
+      <p class="ayuda" id="hitos-vacio" hidden data-i18n="hitos.sinDatos">Todavía no hay suficientes escuchas para calcular tus hitos.</p>
+    </section>
+
+    <section class="vista" data-vista="buscar">
+      <div class="buscador">
+        <input type="search" id="campo-buscar" data-i18n-ph="buscar.ph" placeholder="Canciones, artistas, álbumes…">
+      </div>
+      <p class="ayuda" data-i18n="ayuda.buscar">Escribe al menos dos letras. Busca por título, artista y álbum a la vez.</p>
+      <div id="resultados"></div>
+
+      <div class="panel">
+        <h3 data-i18n="recon.titulo">¿Qué suena?</h3>
+        <p class="ayuda" data-i18n="recon.ayuda">Escucha por el micrófono y busca la canción entre las de tu biblioteca. Para identificar una canción hace falta haberla escuchado antes en este aparato: así se arma su huella y se puede comparar.</p>
+        <button class="ancho primario" id="recon-escuchar" data-i18n="recon.boton">Escuchar 8 segundos</button>
+        <button class="ancho" id="recon-escoger" data-i18n="recon.escoger">O elegir una grabación</button>
+        <input type="file" id="recon-fichero" accept="audio/*" hidden>
+        <div id="recon-resultado"></div>
+      </div>
+
+      <div class="panel">
+        <h3 data-i18n="enlace.titulo">Pegar un enlace</h3>
+        <p class="ayuda" data-i18n="enlace.ayuda">Pega un enlace de YouTube, Deezer o Apple Music y SoundDS te enseña las canciones que encajan, para que elijas tú. (Spotify necesita clave: no se puede leer.)</p>
+        <div class="fila">
+          <input class="ancho" id="enlace-url" type="url" inputmode="url"
+                 data-i18n-ph="enlace.ph" placeholder="Pega aquí el enlace"
+                 autocomplete="off" spellcheck="false">
+          <button class="ancho" id="enlace-buscar" data-i18n="enlace.buscar">Buscar</button>
+        </div>
+        <div id="enlace-resultado"></div>
+      </div>
+    </section>
+
+    <section class="vista" data-vista="artista">
+      <button class="mini" id="ficha-volver" data-i18n="comun.volver">← Volver</button>
+      <div id="ficha-cabecera"></div>
+      <div id="artista-contenido"></div>
+    </section>
+
+    <section class="vista" data-vista="album">
+      <button class="mini" id="ficha-volver-b" data-i18n="comun.volver">← Volver</button>
+      <div id="ficha-cabecera-b"></div>
+      <div id="ficha-contenido-b"></div>
+    </section>
+
+    <section class="vista" data-vista="biblioteca">
+      <div class="vistas-toggle">
+        <button class="toggle activo" data-modo="iconos" data-i18n-title="ayuda.vIconos" data-i18n="bib.iconos">Iconos</button>
+        <button class="toggle" data-modo="lista" data-i18n-title="ayuda.vLista" data-i18n="bib.lista">Lista</button>
+        <button class="toggle" data-modo="descargas" data-i18n-title="ayuda.vDescargas" data-i18n="bib.descargas">Descargas<span id="descargas-cuenta" class="cuenta"></span></button>
+      </div>
+      <p class="ayuda" data-i18n="ayuda.biblioteca">Cambia entre carátulas grandes o una lista compacta. Tu elección se guarda para la próxima vez.</p>
+      <div id="biblioteca-lista"></div>
+    </section>
+
+    <section class="vista" data-vista="listas">
+      <p class="vista-sub" data-i18n="listas.sub">Vuestras listas</p>
+      <p class="ayuda" data-i18n="ayuda.listas">Las listas guardan canciones de la biblioteca, nunca el audio. Tus listas son solo tuyas; las familiares las ve y las completa todo el que quiera.</p>
+
+      <form id="form-lista" class="lista-nueva">
+        <input type="text" id="lista-nombre" data-i18n-ph="listas.phNombre" placeholder="Nombre de la lista" maxlength="60" required>
+        <label class="interruptor" for="lista-compartida">
+          <input type="checkbox" id="lista-compartida">
+          <span class="interruptor-caja" aria-hidden="true"></span>
+          <span data-i18n="listas.privada">Privada</span>
+        </label>
+        <button type="submit" class="primario" id="lista-crear" data-i18n="listas.crear">Crear</button>
+        <button type="button" class="mini" id="lista-importar-general" data-i18n="impLista.importarAqui">Importar una lista</button>
+      </form>
+
+      <details class="lista-inteligente">
+        <summary data-i18n="intel.titulo">Crear una lista inteligente</summary>
+        <p class="ayuda" data-i18n="ayuda.intel">SoundDS mira lo que escuchas de verdad y prepara la lista por ti. Se crea una vez con lo que hay hoy: después es una lista normal que puedes cambiar.</p>
+        <div class="lista-nueva">
+          <select id="intel-criterio">
+            <option value="mas_escuchadas" data-i18n="intel.mas">Lo que más escucho</option>
+            <option value="descubiertas" data-i18n="intel.descubiertas">Descubrimientos de los últimos 30 días</option>
+            <option value="favoritas" data-i18n="intel.favoritas">Mis favoritas</option>
+            <option value="sin_escuchar" data-i18n="intel.sin">Canciones que aún no he escuchado</option>
+            <option value="artista_top" data-i18n="intel.artista">Todo mi artista de siempre</option>
+          </select>
+          <input type="text" id="intel-nombre" data-i18n-ph="intel.phNombre" placeholder="Nombre (si lo dejas vacío, se pone uno)" maxlength="60">
+          <button type="button" class="primario" id="intel-crear" data-i18n="intel.crear">Preparar la lista</button>
+          <p class="ayuda" id="intel-info"></p>
+        </div>
+      </details>
+
+      <div id="listas-caja" class="listas-caja"></div>
+      <div id="lista-detalle" hidden></div>
+
+      <!-- ==== importar una lista entera DENTRO de una lista ==== -->
+      <div id="imp-lista" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="impLista.titulo">Importar lista</h2>
+              <p class="ayuda" data-i18n="ayuda.impLista">Pega un enlace de lista de otra plataforma. Se te dirá cuántas canciones entrarían antes de añadir nada.</p>
+            </div>
+            <button class="cerrar" id="imp-lista-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+          </header>
+          <div class="admin-form">
+            <label data-i18n="importar.origen">De dónde viene</label>
+            <select id="imp-lista-origen">
+              <option value="spotify" data-i18n="importar.spotify">Enlace de lista de Spotify</option>
+              <option value="youtube" data-i18n="importar.youtube">Enlace de lista de YouTube / YouTube Music</option>
+              <option value="deezer" data-i18n="importar.deezer">Enlace de lista de Deezer (gratis)</option>
+              <option value="apple" data-i18n="importar.apple">Enlace de lista de Apple Music</option>
+              <option value="amazon" data-i18n="importar.amazon">Enlace de lista de Amazon Music</option>
+              <option value="tidal" data-i18n="importar.tidal">Enlace de lista de Tidal</option>
+              <option value="soundcloud" data-i18n="importar.soundcloud">Enlace de lista de SoundCloud</option>
+              <option value="texto" data-i18n="importar.texto">Texto pegado (una canción por línea)</option>
+              <option value="m3u" data-i18n="importar.m3u">Fichero M3U</option>
+            </select>
+            <label data-i18n="importar.datos">Pega aquí el enlace, el texto o el M3U</label>
+            <textarea id="imp-lista-datos" rows="8" spellcheck="false"
+              class="ancho imp-lista-caja"
+              data-i18n-ph="importar.phDatos" placeholder="https://link.deezer.com/s/…"></textarea>
+            <div class="imp-lista-archivo">
+              <label for="imp-lista-archivo" data-i18n="impLista.archivo">O elige un archivo de tu dispositivo</label>
+              <input type="file" id="imp-lista-archivo" accept=".m3u,.m3u8,.txt">
+              <p class="ayuda" data-i18n="impLista.archivoAyuda">M3U, M3U8 o texto con una canción por línea. Se lee en tu propio aparato y se manda su contenido, igual que si lo pegaras a mano.</p>
+              <p class="ayuda" id="imp-lista-archivo-info" hidden></p>
+            </div>
+            <button type="button" class="primario" id="imp-lista-buscar" data-i18n="impLista.leer">Leer cuántas canciones hay</button>
+            <p class="ayuda" id="imp-lista-info"></p>
+            <label class="config-compartir-fila imp-lista-nueva" id="imp-lista-nueva-fila" hidden>
+              <input type="checkbox" id="imp-lista-nueva" checked>
+              <span data-i18n="impLista.crearNueva">Crear una lista nueva con el nombre original de la plataforma</span>
+            </label>
+            <div id="imp-lista-destino-caja" hidden>
+              <label data-i18n="impLista.destinoTitulo">¿Dónde guardo las canciones?</label>
+              <select id="imp-lista-destino"></select>
+              <div class="imp-lista-previa" id="imp-lista-previa" hidden></div>
+            </div>
+            <div class="imp-lista-botones" id="imp-lista-confirmar" hidden>
+              <button type="button" class="primario" id="imp-lista-si" data-i18n="impLista.si">Sí, añadirlas</button>
+              <button type="button" class="mini" id="imp-lista-no" data-i18n="comun.no">No</button>
+            </div>
+            <p class="ayuda" id="imp-lista-progreso" hidden></p>
+            <div class="imp-resumen" id="imp-lista-resumen" hidden></div>
+            <div class="imp-pendientes" id="imp-lista-pendientes" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div id="imp-lista-ambiguos" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="impLista.ambTitulo">Varias canciones posibles</h2>
+              <p class="ayuda" data-i18n="impLista.ambAyuda">Para cada canción hay más de una coincidencia buena. Elige la correcta o márcala como no encontrada. No se guarda ninguna sin que la confirmes.</p>
+            </div>
+          </header>
+          <div id="imp-ambiguos-lista"></div>
+          <div class="admin-form-fila">
+            <button class="primario" id="imp-ambiguos-si" data-i18n="impLista.ambContinuar">Continuar con lo elegido</button>
+            <button class="mini" id="imp-ambiguos-no" data-i18n="impLista.ambCancelar">Cancelar la importación</button>
+          </div>
+        </div>
+      </div>
+
+          </section>
+
+    <section class="vista" data-vista="tumusica">
+      <p class="vista-sub" data-i18n="tumusica.sub">Tu música</p>
+      <p class="ayuda" data-i18n="ayuda.tumusica">Lo que has escuchado, lo que más repites y las 10 de hoy en Deezer. Cada cuenta ve lo suyo.</p>
+
+      <div class="tm-botones">
+        <button class="mini" id="tm-azar" data-i18n-title="ayuda.azarHistorial" data-i18n="tumusica.azar">Aleatorio de lo mío</button>
+        <button class="mini" id="tm-cola" data-i18n-title="ayuda.verCola" data-i18n="tumusica.cola">Cola</button>
+      </div>
+
+      <h3 class="tm-tit" data-i18n="tumusica.recientes">Últimas reproducciones</h3>
+      <div id="tm-recientes" class="tm-lista"></div>
+
+      <h3 class="tm-tit" data-i18n="tumusica.mas">Las más escuchadas</h3>
+      <div id="tm-mas" class="tm-lista"></div>
+
+      <h3 class="tm-tit" data-i18n="tumusica.top10">Las 10 de hoy (Deezer)</h3>
+      <p class="ayuda" data-i18n="ayuda.top10">Ranking real de Deezer, actualizado cada día. Deezer es la única plataforma que lo da por una vía pública y gratuita.</p>
+      <div id="tm-top10" class="tm-lista"></div>
+    </section>
+
+    <section class="vista" data-vista="favoritos">
+      <p class="vista-sub" data-i18n="fav.sub">Tus canciones guardadas</p>
+      <p class="ayuda" data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</p>
+      <div id="favoritos-lista"></div>
+    </section>
+
+    <!-- ============ EXPERIENCE (fase 1) ============
+         Actividades y ambientes con fotografía. Elegir una actividad guarda
+         en el servidor (vinculado a tu cuenta) cuándo empieza y cuándo
+         acaba, y las canciones que suenen mientras tanto quedan asociadas a
+         ella. Nada de esto se comparte con nadie. -->
+    <section class="vista" data-vista="experience">
+      <p class="vista-sub" data-i18n="experience.sub">Elige tu ambiente</p>
+      <p class="ayuda" data-i18n="ayuda.experience">Elige lo que estás haciendo y SoundDS lo tendrá en cuenta con la música que suene. Puedes cambiarlo cuando quieras.</p>
+      <p class="ayuda" id="experience-privacidad" data-i18n="ayuda.experiencePrivacidad">Guardamos en tu cuenta qué actividad eliges y qué canciones suenan con ella, para poder recomendarte mejor más adelante. Solo tú lo ves. Puedes desactivarlo en Configuración.</p>
+      <div id="experience-activa" class="experience-activa" hidden>
+        <span class="experience-punto"></span>
+        <b id="experience-activa-nombre"></b>
+        <span id="experience-activa-tiempo" class="experience-tiempo"></span>
+        <button class="mini" id="experience-escuchar" data-i18n="experience.escuchar">Escuchar ahora</button>
+        <button class="mini peligro" id="experience-terminar" data-i18n="experience.terminar">Terminar</button>
+      </div>
+      <div id="experience-rejilla" class="experience-rejilla"></div>
+      <!-- Ajustes de Experience: más energía, más tranquila, cambiar un poco… -->
+      <div id="experience-ajustes" class="experience-ajustes" hidden>
+        <h4 data-i18n="experience.ajuste.titulo">Ajustar la música</h4>
+        <div class="ajustes-rejilla">
+          <button class="mini ajuste-btn" data-ajuste="mas_energia" data-i18n="experience.ajuste.masEnergia">Más energía</button>
+          <button class="mini ajuste-btn" data-ajuste="mas_tranquila" data-i18n="experience.ajuste.masTranquila">Más tranquila</button>
+          <button class="mini ajuste-btn" data-ajuste="cambiar_un_poco" data-i18n="experience.ajuste.cambiarUnPoco">Cambiar un poco</button>
+          <button class="mini ajuste-btn" data-ajuste="menos_repetida" data-i18n="experience.ajuste.menosRepetida">Menos repetida</button>
+          <button class="mini ajuste-btn" data-ajuste="mas_de_mi_estilo" data-i18n="experience.ajuste.masDeMiEstilo">Más de mi estilo</button>
+        </div>
+        <div class="ajuste-peticion">
+          <label data-i18n="experience.ajuste.peticion">Pide lo que quieras</label>
+          <input type="text" id="experience-peticion"
+                 data-i18n-ph="experience.ajuste.peticion.ph"
+                 placeholder="Ej: más energía, más tranquila, cambia un poco…">
+          <button class="mini" id="experience-peticion-enviar" data-i18n="experience.ajuste.peticion">Pide lo que quieras</button>
+        </div>
+        <p id="experience-ia-estado" class="ayuda" data-i18n="experience.iaNoDisponible">IA central no disponible, usando motor propio</p>
+      </div>
+      <h3 class="tm-tit" data-i18n="experience.resumen">Tu música de esta semana</h3>
+      <div id="experience-resumen" class="experience-resumen"></div>
+    </section>
+
+    <!-- ============ SOUNDDS RESUMEN MUSICAL (parte de Experience) ============ -->
+    <section class="vista" data-vista="resumen-musical">
+      <header class="vista-cab">
+        <button class="nav-btn secundario" data-ir="experience" data-i18n="nav.volver">← Volver a Experience</button>
+        <h1 data-i18n="resumen.titulo">SoundDS Resumen Musical</h1>
+      </header>
+      <p class="ayuda" data-i18n="resumen.sub">Tu música, tus números, tu evolución. Solo tú lo ves. Se calcula a partir de lo que realmente has escuchado.</p>
+
+      <!-- Selector de periodo -->
+      <div class="resumen-periodo">
+        <button class="mini" id="resumen-mes" data-i18n="resumen.mes">Mes actual</button>
+        <button class="mini" id="resumen-anio" data-i18n="resumen.anio">Año actual</button>
+        <button class="mini peligro" id="resumen-reiniciar" data-i18n="resumen.reiniciar">Reiniciar mi memoria musical</button>
+      </div>
+
+      <!-- Resumen mensual -->
+      <section class="resumen-bloque" id="resumen-mensual">
+        <h2 data-i18n="resumen.mensual">Resumen mensual</h2>
+        <div class="resumen-cards" id="resumen-cards-mes"></div>
+        <h3 data-i18n="resumen.topCanciones">Top 10 canciones</h3>
+        <div class="resumen-lista" id="resumen-top-mes"></div>
+        <h3 data-i18n="resumen.topArtistas">Top artistas</h3>
+        <div class="resumen-lista" id="resumen-top-artistas-mes"></div>
+        <h3 data-i18n="resumen.comportamiento">Cómo escuchaste</h3>
+        <div class="resumen-cards" id="resumen-comportamiento-mes"></div>
+        <h3 data-i18n="resumen.actividades">Tus actividades</h3>
+        <div class="resumen-lista" id="resumen-actividades-mes"></div>
+      </section>
+
+      <!-- Resumen anual -->
+      <section class="resumen-bloque" id="resumen-anual" hidden>
+        <h2 data-i18n="resumen.anual">Resumen anual</h2>
+        <div class="resumen-cards" id="resumen-cards-anio"></div>
+        <h3 data-i18n="resumen.topCancionesAnual">Top 20 canciones del año</h3>
+        <div class="resumen-lista" id="resumen-top-anio"></div>
+        <h3 data-i18n="resumen.evolucion">Evolución mensual</h3>
+        <div class="resumen-lista" id="resumen-evolucion-anio"></div>
+      </section>
+
+      <!-- Radar musical -->
+      <section class="resumen-bloque" id="resumen-radar">
+        <h2 data-i18n="radar.titulo">Tu radar musical</h2>
+        <p class="ayuda" data-i18n="radar.sub">Seis ejes calculados con lo que has escuchado de verdad. SoundDS no analiza el audio: no medimos la energía ni el ritmo de las canciones, medimos cómo escuchas tú.</p>
+        <div class="radar-caja">
+          <svg id="radar-svg" class="radar-lienzo" viewBox="0 0 320 300"
+               role="img" aria-labelledby="radar-svg-etiqueta"></svg>
+          <dl class="radar-leyenda" id="radar-leyenda"></dl>
+        </div>
+        <p class="ayuda vacio-radar" id="radar-vacio" hidden></p>
+        <p class="ayuda" id="radar-faltan" hidden></p>
+        <button class="mini" id="radar-explicar" aria-expanded="false"
+                data-i18n="radar.explicar">¿Qué significa cada eje?</button>
+        <div class="radar-explicacion" id="radar-explicacion" hidden></div>
+      </section>
+
+      <!-- ADN musical -->
+      <section class="resumen-bloque" id="resumen-adn">
+        <h2 data-i18n="resumen.adn">Tu ADN musical</h2>
+        <div class="adn-rejilla" id="resumen-adn-body"></div>
+      </section>
+
+      <!-- ============ GRÁFICAS (tarea 5 del encargo) ============ -->
+      <!-- Todo lo que se pinta aquí llega CALCULADO del servidor
+           (/api/musica/graficas): el navegador coloca cuadraditos y barras,
+           no se inventa ningún número. Lo que no se puede calcular se ve
+           como hueco, no como un cero. -->
+
+      <!-- 5.3 · calendario de intensidad -->
+      <section class="resumen-bloque" id="resumen-calendario">
+        <h2 data-i18n="graf.calendario">Tu calendario de escucha</h2>
+        <p class="ayuda" data-i18n="graf.calendarioSub">Cada cuadradito es un día: más oscuro, más segundos de música. Las últimas 8 semanas.</p>
+        <div class="cal-meses" id="cal-meses" aria-hidden="true"></div>
+        <div class="cal-rejilla" id="cal-rejilla" role="img"
+             aria-labelledby="cal-etiqueta"></div>
+        <p class="sr" id="cal-etiqueta" hidden></p>
+        <div class="cal-pie">
+          <span class="cal-menudo"></span>
+          <span id="cal-leyenda-texto" class="ayuda"></span>
+          <span class="cal-llencio"></span>
+        </div>
+        <p class="ayuda" id="cal-vacio" hidden></p>
+      </section>
+
+      <!-- 5.6 · hábitos: a qué hora y qué día -->
+      <section class="resumen-bloque" id="resumen-habitos">
+        <h2 data-i18n="graf.habitos">Tus hábitos</h2>
+        <p class="ayuda" data-i18n="graf.habitosSub">A qué hora del día y qué días de la semana suena más música. Con los datos que hay; si aún son pocos, el hueco se ve.</p>
+        <h3 data-i18n="graf.horas">Reproducciones por hora</h3>
+        <div class="hab-barras" id="hab-horas"></div>
+        <p class="ayuda" id="hab-horas-vacio" hidden></p>
+        <h3 data-i18n="graf.diasSemana">Reproducciones por día de la semana</h3>
+        <div class="hab-barras hab-dias" id="hab-dias"></div>
+        <p class="ayuda" id="hab-dias-vacio" hidden></p>
+      </section>
+
+      <!-- 5.5 · evolución comparada -->
+      <section class="resumen-bloque" id="resumen-comparativa">
+        <h2 data-i18n="graf.comparativa">Este mes contra el anterior</h2>
+        <div class="comp-caja" id="comp-caja"></div>
+      </section>
+
+      <!-- 5.4 · radar de descubrimientos -->
+      <section class="resumen-bloque" id="resumen-radar-descubrimiento">
+        <h2 data-i18n="descrDsc">Tu radar de descubrimientos</h2>
+        <p class="ayuda" data-i18n="descr.desc">Cómo de lejos llegas más allá de lo que ya conocías: seis ejes calculados con lo que has escuchado de verdad.</p>
+        <div class="radar-caja">
+          <svg id="radar-desc-svg" class="radar-lienzo" viewBox="0 0 320 300"
+               role="img" aria-labelledby="radar-desc-etiqueta"></svg>
+          <dl class="radar-leyenda" id="radar-desc-leyenda"></dl>
+        </div>
+        <p class="ayuda vacio-radar" id="radar-desc-vacio" hidden></p>
+        <button class="mini" id="radar-desc-explicar" aria-expanded="false"
+                data-i18n="radar.explicar">¿Qué significa cada eje?</button>
+        <div class="radar-explicacion" id="radar-desc-explicacion" hidden></div>
+      </section>
+    </section>
+
+    <!-- ============ VISTA DE ADMINISTRACIÓN AMPLIA ============ -->
+    <section class="vista admin-vista" data-vista="admin">
+      <header class="vista-cab">
+        <button class="nav-btn secundario" data-ir="experience" data-i18n="nav.volver">← Volver a Experience</button>
+        <h1 data-i18n="admin.tituloAmplia">Administración de SoundDS</h1>
+      </header>
+
+      <nav class="admin-vista-tabs">
+        <button class="admin-tab activo" data-pan="estado" data-i18n="admin.tabEstado">Estado general</button>
+        <button class="admin-tab" data-pan="datos" data-i18n="admin.tabDatos">Recopilación de datos</button>
+        <button class="admin-tab" data-pan="memoria" data-i18n="admin.tabMemoria">Memoria musical</button>
+        <button class="admin-tab" data-pan="resumen" data-i18n="admin.tabResumen">Resúmenes y privacidad</button>
+        <button class="admin-tab" data-pan="diagnostico" data-i18n="admin.tabDiagnostico">Diagnóstico</button>
+        <button class="admin-tab" data-pan="graficas" data-i18n="admin.tabGraficas">Gráficas</button>
+        <button class="admin-tab" data-pan="propuestas" data-i18n="admin.tabPropuestas">Propuestas</button>
+        <button class="admin-tab" data-pan="fichas" data-i18n="admin.tabFichas">Ficha de usuario</button>
+        <button class="admin-tab" data-pan="oauth" data-i18n="admin.tabOauth">Google y Microsoft</button>
+        <button class="admin-tab" data-pan="pruebas" data-i18n="admin.tabPruebas">Pruebas y auditoría</button>
+      </nav>
+
+      <!-- Estado general -->
+      <section class="admin-pan activo" data-pan="estado">
+        <h2 data-i18n="admin.estadoTitulo">Estado general del sistema</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-version">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblVersion">Versión</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-usuarios">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblUsuarios">Usuarios registrados</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-admin">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblAdmin">Administradores</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-activos">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblActivos">Usuarios activos</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-bloqueados">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblBloqueados">Usuarios bloqueados</div>
+          </div>
+          <!-- Pro y Free son MODALIDADES distintas; «Pro en prueba» es un
+               estado temporal. No se confunden: cada uno con su tarjeta. -->
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-pro">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.usrPro">Usuarios Pro</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-free">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.usrFree">Usuarios Free</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-prueba">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.usrPrueba">Pro en prueba</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-freebloq">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.usrFreeBloq">Free bloqueados</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-est-memoria">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotorMemoria">Motor de memoria</div>
+          </div>
+        </div>
+        <p class="ayuda" id="admin-est-error" hidden></p>
+      </section>
+
+      <!-- Recopilación de datos -->
+      <section class="admin-pan" data-pan="datos">
+        <h2 data-i18n="admin.datosTitulo">Recopilación de datos musicales</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-evt">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblEventosDetalle">Eventos detallados</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-evtLegado">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblEventosLegado">Eventos legado</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-canciones">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblCanciones">Canciones registradas</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-usuariosEscucha">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblUsuariosEscucha">Usuarios con escucha</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-semana">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblSemana">Eventos última semana</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-det-persistencia">SQLite</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblPersistencia">Persistencia</div>
+          </div>
+        </div>
+        <h3 data-i18n="admin.datosPorTipo">Eventos por tipo</h3>
+        <div class="admin-lista" id="admin-det-tipos"></div>
+        <p class="ayuda" id="admin-det-error" hidden></p>
+      </section>
+
+        <h3 data-i18n="bib.enriquecer">Completar los metadatos que faltan</h3>
+        <p class="ayuda" data-i18n="ayuda.enriquecer">Busca en Deezer, iTunes y MusicBrainz (todas gratuitas, sin cuenta) el álbum, la portada o la duración que falten. Solo rellena lo vacío: lo que ya está no se toca. Primero se ve qué haría; nada se escribe hasta que le des a «Aplicar».</p>
+        <div class="admin-form-fila">
+          <button class="ancho" id="bib-enriquecer-ver" data-i18n="bib.enriquecerVer">Ver qué cambiaría</button>
+          <button class="ancho" id="bib-enriquecer-aplicar" data-i18n="bib.enriquecerAplicar">Aplicar los cambios</button>
+        </div>
+        <p class="ayuda" id="bib-enriquecer-estado" hidden></p>
+
+      <!-- Memoria musical -->
+      <section class="admin-pan" data-pan="memoria">
+        <h2 data-i18n="admin.memoriaTitulo">Motor de memoria musical</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-mem-motor">MemoriaMusical</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotor">Motor</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-mem-disponible">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblDisponible">Disponible</div>
+          </div>
+        </div>
+        <h3 data-i18n="admin.memoriaUsuarios">Estado por usuario (agregado, sin historiales privados)</h3>
+        <div class="admin-tabla-scroll">
+          <table class="admin-tabla">
+            <thead><tr>
+              <th data-i18n="admin.thUsuario">Usuario</th>
+              <th data-i18n="admin.thRol">Rol</th>
+              <th data-i18n="admin.thEventos">Eventos</th>
+              <th data-i18n="admin.thMinutos">Minutos</th>
+              <th data-i18n="admin.thCanciones">Canciones</th>
+              <th data-i18n="admin.thDescubrimientos">Descubrimientos</th>
+            </tr></thead>
+            <tbody id="admin-mem-body"></tbody>
+          </table>
+        </div>
+        <p class="ayuda" id="admin-mem-error" hidden></p>
+      </section>
+
+      <!-- Resúmenes y privacidad -->
+      <section class="admin-pan" data-pan="resumen">
+        <h2 data-i18n="admin.resumenTitulo">Resúmenes y privacidad</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-res-con-datos">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblConDatos">Usuarios con datos</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-res-sin-datos">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblSinDatos">Usuarios sin datos</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-res-motor">Sí</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotorDisponible">Motor disponible</div>
+          </div>
+        </div>
+        <div class="admin-aviso privacidad">
+          <p><strong data-i18n="admin.privTitulo">Privacidad:</strong> <span data-i18n="admin.privTexto">Las estadísticas globales son agregadas y seudonimizadas. No se muestran búsquedas privadas, canciones concretas de otros usuarios ni perfiles musicales individuales.</span></p>
+        </div>
+        <p class="ayuda" id="admin-res-error" hidden></p>
+      </section>
+
+      <!-- Diagnóstico -->
+      <section class="admin-pan" data-pan="diagnostico">
+        <h2 data-i18n="admin.diagTitulo">Diagnóstico del sistema</h2>
+        <div class="admin-grid">
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-memoria">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblMotorEstado">Estado motor memoria</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-memoria">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiMemoria">API memoria</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-mensual">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiMensual">API resumen mensual</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-anual">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiAnual">API resumen anual</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-globales">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiGlobales">API estadísticas globales</div>
+          </div>
+          <div class="admin-card">
+            <div class="admin-card-valor" id="admin-diag-api-reiniciar">—</div>
+            <div class="admin-card-etiqueta" data-i18n="admin.lblApiReiniciar">API memoria-reiniciar</div>
+          </div>
+        </div>
+        <div class="admin-form">
+          <label data-i18n="admin.diagPrueba">Probar conexión con APIs</label>
+          <button type="button" class="primario" id="admin-diag-probar" data-i18n="admin.btnProbar">Probar todas las APIs</button>
+          <p class="ayuda" id="admin-diag-resultado"></p>
+        </div>
+        <p class="ayuda" id="admin-diag-error" hidden></p>
+      </section>
+      <section class="admin-pan" data-pan="graficas">
+        <h2 data-i18n="admin.grafTitulo">Gráficas de uso</h2>
+        <p class="ayuda" data-i18n="admin.grafAyuda">Todo se calcula sobre los eventos guardados de verdad. Ningún número está escrito a mano.</p>
+        <div class="admin-form">
+          <label for="admin-graf-dias" data-i18n="admin.grafDias">Periodo</label>
+          <!-- Periodos en días, semanas, meses y años. El valor siempre es
+               «días» para el servidor; lo que cambia es la ventana que se pide. -->
+          <select id="admin-graf-dias">
+            <option value="7" data-i18n="admin.grafSemana">7 días</option>
+            <option value="30" selected data-i18n="admin.grafMes">30 días</option>
+            <option value="84" data-i18n="admin.grafDoceSemanas">12 semanas</option>
+            <option value="90" data-i18n="admin.grafTresMeses">90 días</option>
+            <option value="183" data-i18n="admin.grafSeisMeses">6 meses</option>
+            <option value="365" data-i18n="admin.grafAnio">1 año</option>
+            <option value="730" data-i18n="admin.grafDosAnios">2 años</option>
+          </select>
+          <button type="button" class="primario" id="admin-graf-cargar" data-i18n="admin.btnCargar">Cargar gráficas</button>
+        </div>
+        <div class="admin-graf-bloque">
+          <h3 data-i18n="admin.grafRepro">Reproducciones por día</h3>
+          <svg id="graf-reproducciones" class="admin-lienzo" viewBox="0 0 720 220"
+               role="img" aria-label="Reproducciones por día"></svg>
+        </div>
+        <div class="admin-graf-bloque">
+          <h3 data-i18n="admin.grafHoras">Horas escuchadas por día</h3>
+          <svg id="graf-horas" class="admin-lienzo" viewBox="0 0 720 220"
+               role="img" aria-label="Horas escuchadas por día"></svg>
+        </div>
+        <div class="admin-graf-bloque">
+          <h3 data-i18n="admin.grafActivos">Usuarios activos por día</h3>
+          <svg id="graf-activos" class="admin-lienzo" viewBox="0 0 720 220"
+               role="img" aria-label="Usuarios activos por día"></svg>
+        </div>
+        <div class="admin-graf-bloque">
+          <h3 data-i18n="admin.grafUso">Uso por función de origen</h3>
+          <svg id="graf-uso" class="admin-lienzo" viewBox="0 0 720 260"
+               role="img" aria-label="Uso por función"></svg>
+        </div>
+        <div class="admin-graf-bloque">
+          <h3 data-i18n="admin.grafExp">Actividad en Experience</h3>
+          <svg id="graf-experience" class="admin-lienzo" viewBox="0 0 720 260"
+               role="img" aria-label="Actividad Experience"></svg>
+        </div>
+        <div class="admin-graf-bloque">
+          <h3 data-i18n="admin.grafEventos">Completas, saltos y parciales</h3>
+          <svg id="graf-eventos" class="admin-lienzo" viewBox="0 0 720 220"
+               role="img" aria-label="Completas, saltos y parciales"></svg>
+        </div>
+        <div class="admin-graf-totales" id="graf-totales"></div>
+        <p class="ayuda" id="graf-error" hidden></p>
+      </section>
+      <!-- Propuestas personalizadas: listas que SoundDS prepara con datos
+           reales y que el administrador revisa antes de que lleguen a nadie. -->
+      <section class="admin-pan" data-pan="propuestas">
+        <h2 data-i18n="admin.propTitulo">Propuestas personalizadas</h2>
+        <p class="ayuda" data-i18n="admin.propAyuda">Listas preparadas por SoundDS con lo que cada persona ha escuchado de verdad. Revísalas, cámbiales el título o las canciones, y decide: aprobar (se crea la lista y se le avisa dentro de la app), descartar o dejar programadas. No se envía ningún correo.</p>
+        <div class="admin-form">
+          <button type="button" class="primario" id="admin-prop-generar" data-i18n="admin.propGenerar">Preparar propuestas</button>
+          <span class="suave" id="admin-prop-generar-estado" hidden></span>
+        </div>
+        <p class="ayuda" id="admin-prop-error" hidden></p>
+        <div class="admin-grid" id="admin-prop-lista"></div>
+        <div id="admin-prop-detalle" hidden>
+          <h3 id="admin-prop-detalle-titulo"></h3>
+          <p class="ayuda" id="admin-prop-detalle-motivo"></p>
+          <label data-i18n="admin.propTituloCampo">Título</label>
+          <input type="text" id="admin-prop-titulo" maxlength="60" class="ancho">
+          <label data-i18n="admin.propMensajeCampo">Mensaje para la persona</label>
+          <textarea id="admin-prop-mensaje" rows="3" class="ancho" maxlength="400"></textarea>
+          <div id="admin-prop-canciones" class="admin-lista"></div>
+          <div class="admin-form">
+            <button type="button" class="primario" id="admin-prop-guardar" data-i18n="comun.guardar">Guardar</button>
+            <button type="button" class="mini" id="admin-prop-aprobar" data-i18n="admin.propAprobar">Aprobar y avisar</button>
+            <button type="button" class="mini" id="admin-prop-programar" data-i18n="admin.propProgramar">Dejar programada</button>
+            <button type="button" class="mini peligro" id="admin-prop-descartar" data-i18n="admin.propDescartar">Descartar</button>
+            <span class="suave" id="admin-prop-detalle-estado" hidden></span>
+          </div>
+        </div>
+      </section>
+      <section class="admin-pan" data-pan="fichas">
+        <h2 data-i18n="admin.fichaTitulo">Ficha de usuario</h2>
+        <p class="ayuda" data-i18n="admin.fichaAyuda">Todo lo que el sistema sabe de una cuenta, a partir de sus datos reales.</p>
+        <div class="admin-form">
+          <label for="admin-ficha-usuario" data-i18n="admin.fichaUsuario">Usuario</label>
+          <select id="admin-ficha-usuario"></select>
+          <button class="primario" id="admin-ficha-cargar" data-i18n="admin.btnVer">Ver ficha</button>
+        </div>
+        <div id="ficha-contenido"></div>
+        <p class="ayuda" id="ficha-error" hidden></p>
+      </section>
+      <section class="admin-pan" data-pan="oauth">
+        <h2 data-i18n="admin.oauthTitulo">Acceso con Google y Microsoft</h2>
+        <p class="ayuda" data-i18n="admin.oauthAyuda">Las credenciales se guardan en el servidor, no en el navegador. El Client Secret no se muestra nunca: aquí solo se ve si está guardado y una pista del Client ID. Para usarlas de verdad en un acceso real hace falta autorización expresa del dueño.</p>
+        <!-- El correo de salida y el acceso con Google/Microsoft comparten pestaña
+             a propósito: son las dos «credenciales del sistema». El formulario
+             del correo es un <form> de verdad (su manejador va en onsubmit). -->
+        <form id="form-smtp" class="admin-form">
+          <h3 data-i18n="smtp.titulo">Correo de salida (SMTP)</h3>
+          <p class="ayuda" data-i18n="ayuda.smtp">La cuenta desde la que salen los avisos. La contraseña se guarda en el servidor, nunca viaja al navegador y no aparece en ningún listado. Con la clave vacía no se cambia la que ya está.</p>
+            <label for="smtp-host" data-i18n="smtp.host">Servidor</label>
+            <input type="text" id="smtp-host" placeholder="smtp.gmail.com" maxlength="120">
+            <label for="smtp-puerto" data-i18n="smtp.puerto">Puerto</label>
+            <input type="text" id="smtp-puerto" placeholder="587" maxlength="6" inputmode="numeric">
+            <label for="smtp-usuario" data-i18n="smtp.usuario">Usuario</label>
+            <input type="text" id="smtp-usuario" maxlength="120" autocomplete="off">
+            <label for="smtp-clave" data-i18n="smtp.clave">Contraseña de aplicación</label>
+            <input type="password" id="smtp-clave" maxlength="200" autocomplete="new-password"
+                   data-i18n-ph="smtp.phClave" placeholder="Déjalo vacío para no cambiarla">
+            <label for="smtp-from" data-i18n="smtp.from">Remitente</label>
+            <input type="text" id="smtp-from" maxlength="120">
+            <label class="interruptor" for="smtp-tls">
+              <input type="checkbox" id="smtp-tls" checked>
+              <span class="interruptor-caja" aria-hidden="true"></span>
+              <span data-i18n="smtp.tls">Usar TLS (cifrado)</span>
+            </label>
+            <div class="admin-form-fila">
+              <button type="submit" class="ancho" id="smtp-guardar" data-i18n="smtp.guardarBoton">Guardar el correo</button>
+              <button type="button" class="ancho" id="smtp-probar" data-i18n="smtp.probarBoton">Probar la conexión (sin enviar)</button>
+            </div>
+            <p class="ayuda" id="smtp-estado" hidden></p>
+        </form>
+
+        <div class="oauth-proveedor" id="oauth-google">
+          <h3>Google <span class="oauth-estado sin" id="oauth-google-estado"></span></h3>
+          <!-- Los cuatro estados, en lenguaje de personas. No es lo mismo no
+               haber puesto nada que tenerlo puesto sin comprobar. -->
+          <p class="ayuda" id="oauth-google-detalle"></p>
+          <div class="admin-form">
+            <label for="oauth-google-cid" data-i18n="oauth.clientId">Client ID</label>
+            <input type="text" id="oauth-google-cid" maxlength="300" autocomplete="off">
+            <label for="oauth-google-secreto" data-i18n="oauth.secreto">Client Secret</label>
+            <input type="password" id="oauth-google-secreto" maxlength="300"
+                   autocomplete="new-password" data-i18n-ph="oauth.phSecreto"
+                   placeholder="Déjalo vacío para no cambiarlo">
+            <div class="admin-form-fila">
+              <button class="ancho" id="oauth-google-guardar" data-i18n="oauth.guardar">Guardar</button>
+              <button class="ancho" id="oauth-google-borrar" data-i18n="oauth.borrar">Borrar la configuración</button>
+            </div>
+          </div>
+          <p class="ayuda" id="oauth-google-pista"></p>
+        </div>
+        <div class="oauth-proveedor" id="oauth-microsoft">
+          <h3>Microsoft <span class="oauth-estado sin" id="oauth-microsoft-estado"></span></h3>
+          <p class="ayuda" id="oauth-microsoft-detalle"></p>
+          <div class="admin-form">
+            <label for="oauth-microsoft-cid" data-i18n="oauth.clientId">Client ID</label>
+            <input type="text" id="oauth-microsoft-cid" maxlength="300" autocomplete="off">
+            <label for="oauth-microsoft-secreto" data-i18n="oauth.secreto">Client Secret</label>
+            <input type="password" id="oauth-microsoft-secreto" maxlength="300"
+                   autocomplete="new-password" data-i18n-ph="oauth.phSecreto"
+                   placeholder="Déjalo vacío para no cambiarlo">
+            <label for="oauth-microsoft-tenant" data-i18n="oauth.tenant">Tenant (opcional)</label>
+            <input type="text" id="oauth-microsoft-tenant" maxlength="120" autocomplete="off">
+            <div class="admin-form-fila">
+              <button class="ancho" id="oauth-microsoft-guardar" data-i18n="oauth.guardar">Guardar</button>
+              <button class="ancho" id="oauth-microsoft-borrar" data-i18n="oauth.borrar">Borrar la configuración</button>
+            </div>
+          </div>
+          <p class="ayuda" id="oauth-microsoft-pista"></p>
+          <p class="ayuda" data-i18n="admin.oauthTenantAyuda">Si lo dejas vacío se usa «common», que admite cuentas personales y del trabajo.</p>
+        </div>
+        <p class="ayuda" id="oauth-error" hidden></p>
+      </section>
+      <section class="admin-pan" data-pan="pruebas">
+        <h2 data-i18n="admin.pruebasTitulo">Pruebas gratuitas y auditoría</h2>
+        <p class="ayuda" data-i18n="admin.pruebasAyuda">Las cuentas Free tienen 30 días de prueba. Al vencer se bloquea el acceso, pero no se borra nada. Desde aquí se amplía la prueba y queda registrado quién lo hizo.</p>
+        <div class="admin-form">
+          <label for="admin-prueba-usuario" data-i18n="admin.pruebaUsuario">Cuenta</label>
+          <select id="admin-prueba-usuario"></select>
+          <button class="mini" id="admin-prueba-ver" data-i18n="admin.btnVer">Ver estado</button>
+        </div>
+        <div id="prueba-estado"></div>
+        <div class="admin-form" id="prueba-ampliar-caja" hidden>
+          <label for="admin-prueba-dias" data-i18n="admin.pruebaDias">Días que se amplían</label>
+          <input type="number" id="admin-prueba-dias" min="1" max="3650" value="15">
+          <button class="primario" id="admin-prueba-ampliar" data-i18n="admin.pruebaAmpliar">Ampliar la prueba</button>
+        </div>
+        <p class="ayuda" id="admin-prueba-error" hidden></p>
+        <h3 data-i18n="admin.auditTitulo">Auditoría</h3>
+        <p class="ayuda" data-i18n="admin.auditAyuda">Quién hizo qué y cuándo en la administración. Lo más nuevo arriba.</p>
+        <table class="admin-tabla">
+          <thead><tr>
+            <th data-i18n="admin.auditCuando">Cuándo</th>
+            <th data-i18n="admin.auditAdmin">Administrador</th>
+            <th data-i18n="admin.auditCuenta">Cuenta</th>
+            <th data-i18n="admin.auditAccion">Acción</th>
+            <th data-i18n="admin.auditDetalle">Detalle</th>
+          </tr></thead>
+          <tbody id="auditoria-cuerpo"></tbody>
+        </table>
+      </section>
+    </section>
+    <section class="vista" data-vista="junts">
+      <h2 data-i18n="junts.titulo">Amb els teus</h2>
+      <p class="ayuda" data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil. Uno lleva la voz y los dem&aacute;s la siguen.</p>
+
+      <div class="panel">
+        <h3 data-i18n="junts.crear">Crear una sala</h3>
+        <p class="ayuda" data-i18n="junts.crearAyuda">Ser&aacute;s quien lleva la voz: pones t&uacute; la canci&oacute;n y los dem&aacute;s la siguen.</p>
+        <button class="ancho primario" id="junts-crear" data-i18n="junts.crearBoton">Crear sala</button>
+      </div>
+
+      <div class="panel">
+        <h3 data-i18n="fiesta.titulo">Modo fiesta</h3>
+        <p class="ayuda" data-i18n="fiesta.ayuda">Abres la fiesta y los demás añaden canciones a tu cola desde su móvil, sin entrar en la app de nadie.</p>
+        <button class="ancho primario" id="fiesta-crear" data-i18n="fiesta.crear">Abrir la fiesta</button>
+        <div class="fila">
+          <input class="ancho" id="fiesta-codigo" maxlength="5" placeholder="ABC12"
+                 data-i18n-ph="junts.codigoPh" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="ancho" id="fiesta-unir" data-i18n="fiesta.unir">Unirse</button>
+        </div>
+        <div id="fiesta-anadir-caja" hidden>
+          <p class="ayuda" data-i18n="fiesta.anadirAyuda">Escribe una canción de tu biblioteca y se añade a la cola de la fiesta.</p>
+          <div class="fila">
+            <input class="ancho" id="fiesta-cancion" data-i18n-ph="fiesta.cancionPh"
+                   placeholder="Canción o artista" autocomplete="off" spellcheck="false">
+            <button class="ancho" id="fiesta-anadir" data-i18n="fiesta.anadir">Añadir</button>
+          </div>
+          <div id="fiesta-lista"></div>
+          <button class="ancho peligro" id="fiesta-salir" data-i18n="fiesta.salir">Salir de la fiesta</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 data-i18n="junts.mezclar">Mezcla de gustos</h3>
+        <p class="ayuda" data-i18n="junts.mezclarAyuda">Escribe el nombre de otra persona de la casa y se arma una lista con lo que os gusta a los dos.</p>
+        <input class="ancho" id="junts-mezcla" data-i18n-ph="junts.mezclaPh"
+               placeholder="Nombre" autocomplete="off" spellcheck="false">
+        <button class="ancho" id="junts-mezclar" data-i18n="junts.mezclarBoton">Armar la mezcla</button>
+      </div>
+
+      <div class="panel">
+        <h3 data-i18n="junts.unir">Unirse a una sala</h3>
+        <p class="ayuda" data-i18n="junts.unirAyuda">Pide el c&oacute;digo a quien la ha creado. Son 5 letras.</p>
+        <input class="ancho" id="junts-codigo" maxlength="5" placeholder="ABC12"
+               data-i18n-ph="junts.codigoPh" autocomplete="off" autocapitalize="characters"
+               spellcheck="false" inputmode="text">
+        <button class="ancho" id="junts-unir" data-i18n="junts.unirBoton">Unirse</button>
+      </div>
+    </section>
+
+    <!-- Etiqueta flotante: se ve en todas las pantallas mientras haya sala -->
+    <div id="junts-badge" class="junts-badge" hidden>
+      <span class="junts-punto" aria-hidden="true"></span>
+      <span id="junts-badge-txt"></span>
+      <button id="junts-salir" class="junts-cerrar" data-i18n-title="junts.salir"
+              aria-label="Salir">&#10005;</button>
+    </div>
+
+    <style>
+      .ola-lienzo{position:absolute;left:0;right:0;top:0;bottom:0;width:100%;height:100%;
+        opacity:.55;pointer-events:none;z-index:0}
+      .player-progreso{z-index:1}
+      /* Letra palabra por palabra: la que toca se canta, las pasadas se
+         apagan y las que vienen se quedan atenuadas. */
+      #esc-letra span{transition:color .12s linear,opacity .12s linear;opacity:.45}
+      #esc-letra span.vista{opacity:1}
+      #esc-letra span.dicha{opacity:.55;color:var(--texto-suave)}
+      #esc-letra span.canta{color:var(--acento);font-weight:700;opacity:1}
+      #fiesta-lista .fila{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--borde,#333)}
+      #fiesta-lista .fila-t{font-size:13px}
+      #fiesta-lista .fila-s{font-size:11px;color:var(--texto-suave)}
+      .fila{display:flex;gap:8px;align-items:center}
+      .fila .ancho{flex:1}
+      .junts-badge{position:fixed;left:10px;right:10px;max-width:520px;margin:0 auto;
+        bottom:calc(var(--nav-alto) + 62px + env(safe-area-inset-bottom));z-index:60;display:flex;
+        align-items:center;gap:8px;padding:7px 10px;border-radius:12px;
+        background:color-mix(in srgb,var(--tarjeta,#1c1c26) 88%,transparent);
+        border:1px solid var(--borde,#333);box-shadow:0 6px 18px #0006;
+        font-size:12.5px;color:var(--texto,#eee);backdrop-filter:blur(8px)}
+      .junts-punto{width:8px;height:8px;border-radius:50%;background:#3ddc84;flex:none;
+        animation:junts-pulso 1.6s ease-in-out infinite}
+      @keyframes junts-pulso{0%,100%{opacity:.35}50%{opacity:1}}
+      #junts-badge-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .junts-cerrar{background:none;border:0;color:var(--suave,#999);font-size:13px;
+        padding:4px 6px;cursor:pointer}
+    </style>
+  </main>
+
+  <!-- ============ REPRODUCTOR ============ -->
+  <div id="player" class="player">
+    <div class="player-info">
+      <img class="player-caratula abrir" id="p-caratula" src="img/sin-caratula.svg" alt="" width="44" height="44" data-i18n-title="ayuda.abrirEscucha">
+      <div class="player-texto abrir" id="p-texto" data-i18n-title="ayuda.abrirEscucha">
+        <div class="player-titulo" id="p-titulo">—</div>
+        <div class="player-artista" id="p-artista">—</div>
+        <!-- Ambiente de Experience que está activo, para que se vea desde
+             cualquier pestaña y se sepa con qué actividad suena la música. -->
+        <div class="player-actividad" id="player-actividad" hidden></div>
+      </div>
+      <div class="player-controles">
+        <button class="player-btn" id="p-menos" data-i18n-title="ayuda.atras10" aria-label="10 segundos atras"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.2 3.6v3.6h3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+        <button class="player-btn" id="p-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.4v13.2a1 1 0 0 1-1.55.83l-9.1-6.6a1 1 0 0 1 0-1.66l9.1-6.6A1 1 0 0 1 19 5.4z"/></svg></button>
+        <button class="player-btn player-play" id="p-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
+        <button class="player-btn" id="p-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM5 5.4v13.2a1 1 0 0 0 1.55.83l9.1-6.6a1 1 0 0 0 0-1.66l-9.1-6.6A1 1 0 0 0 5 5.4z"/></svg></button>
+        <button class="player-btn" id="p-mas" data-i18n-title="ayuda.adelante10" aria-label="10 segundos adelante"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 3.6v3.6h-3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+      </div>
+    </div>
+    <div class="player-barra" id="p-barra" data-i18n-title="ayuda.barra" role="slider" aria-label="Progreso"><canvas id="p-ola" class="ola-lienzo" aria-hidden="true"></canvas><div class="player-progreso" id="p-progreso"></div></div>
+      <p class="player-tiempo" id="p-tiempo">0:00 / 0:00</p>
+      <div class="siguiente-info" id="p-siguiente-info" data-i18n-title="ayuda.verCola" hidden></div>
+  </div>
+
+  <!-- ============ BARRA INFERIOR ============
+     Cinco destinos, ni uno más: Inicio, Buscar, Tu música (centro, la marca),
+     Biblioteca y «+». El resto de secciones vive en la hoja que abre el «+»
+     (#mas), que es el pataje que usa Spotify: la barra no se llena y cada
+     sección conserva su nombre y su explicación.
+     Antes había nueve botones aquí y las etiquetas se comían unas a otras. -->
+  <nav id="nav">
+    <button class="nav-btn activo" data-ir="inicio"><span class="nav-ico">⌂</span><span data-i18n="nav.inicio">Inicio</span></button>
+    <button class="nav-btn" data-ir="buscar"><span class="nav-ico">⌕</span><span data-i18n="nav.buscar">Buscar</span></button>
+    <button class="nav-btn nav-centro" data-ir="tumusica"><span class="nav-ico nav-marca"><img src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS"></span><span data-i18n="nav.tumusica">Tu música</span></button>
+    <button class="nav-btn" data-ir="biblioteca"><span class="nav-ico">♬</span><span data-i18n="nav.biblio">Biblioteca</span></button>
+    <button class="nav-btn nav-mas" id="nav-mas" aria-expanded="false" aria-controls="mas"><span class="nav-ico" id="nav-mas-ico">+</span><span data-i18n="nav.mas">Más</span></button>
+  </nav>
+
+  <!-- ============ HOJA «+»: el resto de secciones ============ -->
+  <div id="mas" class="capa mas-capa" hidden>
+    <div class="mas-hoja" role="dialog" aria-modal="true" aria-labelledby="mas-titulo">
+      <header class="mas-cab">
+        <div class="mas-cab-txt">
+          <h2 id="mas-titulo" data-i18n="mas.titulo">Más secciones</h2>
+          <p class="ayuda" data-i18n="mas.sub">Todo lo demás de SoundDS, sin llenar la barra de abajo.</p>
+        </div>
+        <button class="cerrar" id="mas-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+
+      <div class="mas-lista">
+        <button class="mas-fila" data-ir="junts">
+          <span class="mas-ico">&#129309;</span>
+          <span class="mas-txt"><strong data-i18n="nav.junts">Amb els teus</strong><em data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="experience">
+          <span class="mas-ico">✦</span>
+          <span class="mas-txt"><strong data-i18n="nav.experience">Experience</strong><em data-i18n="ayuda.experience">Elige lo que estás haciendo y SoundDS lo tendrá en cuenta con la música que suene.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="resumen-musical">
+          <span class="mas-ico"><svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13.2" stroke="currentColor" stroke-width="2.1" opacity=".55"/><circle cx="16" cy="16" r="5.6" fill="currentColor" opacity=".18"/><circle cx="13.1" cy="20.6" r="3.5" fill="currentColor"/><path d="M16.6 20.6V8.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M16.6 8.6c2.9.7 5 2.4 5.2 5.2-1.6-1.9-3.2-2.6-5.2-2.7" fill="currentColor"/></svg></span>
+          <span class="mas-txt"><strong data-i18n="nav.resumen">Resumen musical</strong><em data-i18n="ayuda.resumen">Tu mes y tu año en música: lo que más has escuchado, tus descubrimientos y tu radar.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="hitos">
+          <span class="mas-ico">🏆</span>
+          <span class="mas-txt"><strong data-i18n="nav.hitos">Hitos</strong><em data-i18n="ayuda.hitos">Tus logros y tu calendario musical. Solo lo que se puede afirmar con lo que has escuchado.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="listas">
+          <span class="mas-ico">≡</span>
+          <span class="mas-txt"><strong data-i18n="nav.listas">Listas</strong><em data-i18n="ayuda.listas">Tus listas y las de casa. Guardan canciones, nunca el audio.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="favoritos" id="mas-favoritos" hidden>
+          <span class="mas-ico">♥</span>
+          <span class="mas-txt"><strong data-i18n="nav.fav">Favoritos</strong><em data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</em></span>
+        </button>
+        <!-- Solo para administradores: igual que el botón de la cabecera. -->
+        <button class="mas-fila mas-admin" data-ir="admin" id="mas-admin" hidden>
+          <span class="mas-ico">⚙️</span>
+          <span class="mas-txt"><strong data-i18n="ayuda.bAdmin">Administración</strong><em data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</em></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CONFIGURACIÓN (cuenta propia) ============ -->
+  <div id="config" class="capa" hidden>
+    <div class="caja-admin caja-config">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="config.titulo">Configuración</h2>
+          <p class="ayuda" data-i18n="ayuda.configPropia">Tu cuenta: contraseña, idioma y vista. Esto es solo tuyo; el panel de Admin es para quien administra la casa.</p>
+        </div>
+        <button class="cerrar" id="config-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="config-cuerpo">
+        <div class="panel">
+          <h2 id="perfil-nombre">—</h2>
+          <p class="suave" id="perfil-rol"></p>
+          <p class="ayuda" data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
+          <button class="ancho" id="perfil-clave" data-i18n-title="ayuda.cambiarClave" data-i18n="perfil.cambiarClave">Cambiar contraseña</button>
+          <button class="ancho" id="perfil-idioma" data-i18n-title="ayuda.idiomaPanel" data-i18n="perfil.idioma">Idioma: Español</button>
+          <label class="ancho config-etiqueta" for="perfil-bloqueo" data-i18n="perfil.bloqueo">Botones con la pantalla bloqueada</label>
+          <!-- «Saltar 10 segundos» se ha quitado (incidencia del 29/11/2026):
+               iOS se quedaba con ese juego de botones y no había forma de
+               cambiarlo en caliente. Solo queda el que funciona.
+               Para recuperarlo: devolver la opción «saltos» y el bloque
+               correspondiente en js/app.js (publicarMediaSession). -->
+          <select class="ancho" id="perfil-bloqueo" data-i18n-title="ayuda.bloqueo">
+            <option value="canciones" data-i18n="perfil.bloqueoCanciones">Canción anterior y siguiente</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.bloqueoAyuda">El móvil solo puede mostrar un juego de botones. Si eliges la canción, por dentro de la app siguen estando los de ±10 s.</p>
+          <label class="ancho config-etiqueta" for="perfil-notif" data-i18n="perfil.notif">Botones extra en la notificación</label>
+          <select class="ancho" id="perfil-notif" data-i18n-title="ayuda.notifAyuda">
+            <option value="0" data-i18n="comun.no">No</option>
+            <option value="1" data-i18n="comun.si">Sí</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.notifAyuda">Además de los botones del sistema, una notificación con tres acciones: marcarla como favorita, arrancar el DJ y pasar a la siguiente. Tu eliges si quieres verla.</p>
+          <label class="ancho config-etiqueta" for="perfil-experiencia" data-i18n="perfil.experiencia">Guardar mi actividad musical</label>
+          <select class="ancho" id="perfil-experiencia" data-i18n-title="ayuda.experienciaAyuda">
+            <option value="1" data-i18n="comun.si">Sí</option>
+            <option value="0" data-i18n="comun.no">No</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.experienciaAyuda">Con Experience, SoundDS guarda en tu cuenta qué actividad eliges y qué canciones suenan con ella. Sirve para recomendarte mejor más adelante. Si dices que no, no se guarda nada y Experience sigue funcionando igual.</p>
+          <label class="ancho config-etiqueta" for="perfil-captura" data-i18n="perfil.captura">Registrar mi actividad musical general</label>
+          <select class="ancho" id="perfil-captura" data-i18n-title="ayuda.capturaAyuda">
+            <option value="1" data-i18n="comun.si">Sí</option>
+            <option value="0" data-i18n="comun.no">No</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.capturaAyuda">Si lo activas, SoundDS guarda qué canciones suenan, cuánto tiempo, de dónde vinieron (búsqueda, lista, aleatoria, recomendación…) y qué buscas. Es independiente de Experience y sirve para construir tu perfil musical. Si dices que no, no se registra nada de tu actividad general.</p>
+        </div>
+        <div class="panel">
+          <h2 data-i18n="config.misListas">Mis listas</h2>
+          <p class="ayuda" data-i18n="ayuda.misListas">Elige con quién compartes cada lista tuya. Quien esté marcado la ve; si marcas también «puede cambiarla», podrá añadir y quitar canciones.</p>
+          <div id="config-listas" class="config-listas"></div>
+        </div>
+        <div class="panel">
+          <h2 data-i18n="config.privacidad">Privacidad y mis datos</h2>
+          <p class="ayuda" data-i18n="ayuda.privacidad">Para qué usas tus datos y cómo bajarlos. El servicio necesita lo mínimo para funcionar; lo demás lo decides tú y puedes cambiarlo cuando quieras.</p>
+          <div id="config-consentimientos"></div>
+          <button class="ancho" id="perfil-descargar-datos" data-i18n="perfil.descargarDatos">Descargar mis datos</button>
+          <p class="ayuda" data-i18n="ayuda.descargarDatos">Te bajas un fichero con todo lo que SoundDS guarda de tu cuenta: tus datos, tus listas, tu historial y tus decisiones de privacidad. Sin contraseñas.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==== enviar un correo a los usuarios (desde Admin) ==== -->
+      <div id="correo-masivo" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="cm.titulo">Enviar un correo</h2>
+              <p class="ayuda" data-i18n="ayuda.cm">Sale en CCO: nadie ve el correo de los demás. Los usuarios sin correo se descuentan solos.</p>
+            </div>
+            <button class="cerrar" id="cm-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+          </header>
+          <div class="admin-form">
+            <label data-i18n="cm.remitente">Nombre del remitente</label>
+            <input type="text" id="cm-remitente" value="SoundDS" maxlength="40">
+            <p class="ayuda" data-i18n="ayuda.cmRemitente">El correo de salida es el configurado en la pestaña Correo. Aquí solo se elige el nombre que verán.</p>
+            <label data-i18n="cm.idiomaCorreo">Idioma del correo</label>
+            <select id="cm-idioma">
+              <option value="es" data-i18n="cm.idiomaEs">Castellano</option>
+              <option value="ca" data-i18n="cm.idiomaCa">Català</option>
+            </select>
+            <p class="ayuda" data-i18n="ayuda.cmIdioma">El asunto y el texto se cargan en ese idioma. Puedes editarlos antes de enviar.</p>
+            <label data-i18n="cm.aQuien">A quién</label>
+            <select id="cm-a">
+              <option value="todos" data-i18n="cm.aTodos">A todos (con correo)</option>
+              <option value="uno" data-i18n="cm.aUno">A uno</option>
+              <option value="seleccionados" data-i18n="cm.aSeleccionados">A varios concretos</option>
+              <option value="segmento" data-i18n="cm.aSegmento">A un grupo (segmento)</option>
+            </select>
+            <!-- Segmentos: quién cumple unas condiciones. No adivina nada:
+                 usa el rol, el idioma y si ha escuchado música de verdad. -->
+            <div id="cm-segmento" hidden>
+              <div class="admin-form-fila">
+                <div>
+                  <label for="cm-seg-rol" data-i18n="cm.segRol">Rol</label>
+                  <select id="cm-seg-rol">
+                    <option value="" data-i18n="cm.segCualquiera">Cualquiera</option>
+                    <option value="admin" data-i18n="cm.segAdmin">Administración</option>
+                    <option value="pro" data-i18n="cm.segFamiliar">Pro</option>
+                    <option value="free" data-i18n="cm.segFree">Free</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="cm-seg-idioma" data-i18n="cm.segIdioma">Idioma</label>
+                  <select id="cm-seg-idioma">
+                    <option value="" data-i18n="cm.segCualquiera">Cualquiera</option>
+                    <option value="es" data-i18n="cm.idiomaEs">Castellano</option>
+                    <option value="ca" data-i18n="cm.idiomaCa">Català</option>
+                  </select>
+                </div>
+              </div>
+              <label for="cm-seg-actividad" data-i18n="cm.segActividad">Actividad</label>
+              <select id="cm-seg-actividad">
+                <option value="" data-i18n="cm.segCualquiera">Cualquiera</option>
+                <option value="activos_7d" data-i18n="cm.segActivos7">Con música en los últimos 7 días</option>
+                <option value="activos_30d" data-i18n="cm.segActivos30">Con música en los últimos 30 días</option>
+                <option value="inactivos" data-i18n="cm.segInactivos">Sin música en 90 días</option>
+              </select>
+              <p class="ayuda" data-i18n="ayuda.cmSegmento">El grupo se calcula con datos reales de cada cuenta (rol, idioma y si ha escuchado música), nunca con suposiciones.</p>
+            </div>
+            <div id="cm-elegir" hidden>
+              <p class="ayuda" data-i18n="cm.marcaCasillas">Marca a quien quieras escribirle:</p>
+              <div id="cm-lista-usuarios" class="config-compartir"></div>
+            </div>
+            <label data-i18n="cm.asunto">Asunto</label>
+            <select id="cm-plantilla">
+              <option value="novedades" data-i18n="cm.plNovedades">Novedades</option>
+              <option value="errores" data-i18n="cm.plErrores">Errores o caídas de la app</option>
+              <option value="reinicios" data-i18n="cm.plReinicios">Reinicios programados</option>
+              <option value="libre" data-i18n="cm.plLibre">Lo que yo escriba</option>
+            </select>
+            <!-- REGLA DE LA CASA: todos los avisos van a TODOS los usuarios
+                 (novedades, errores, reinicios o lo que se escriba a mano).
+                 Lo único que se aparta en «Novedades» son las viñetas de
+                 arreglos internos. -->
+            <p class="ayuda" data-i18n="ayuda.cmFamiliares">Todos los avisos van a todos los usuarios: novedades, errores, reinicios o lo que escribas a mano. En «Novedades» se omiten las viñetas de arreglos internos.</p>
+            <!-- Las horas del reinicio: se rellenan aquí y van al texto, no a
+                 mano dentro del cuerpo. Solo se ven con esa plantilla. -->
+            <div id="cm-horas" hidden>
+              <div class="admin-form-fila">
+                <div>
+                  <label for="cm-hora-inicio" data-i18n="cm.horaInicio">Hora de inicio</label>
+                  <input type="text" id="cm-hora-inicio" placeholder="22:00" maxlength="5" inputmode="numeric">
+                </div>
+                <div>
+                  <label for="cm-hora-fin" data-i18n="cm.horaFin">Hora de fin</label>
+                  <input type="text" id="cm-hora-fin" placeholder="22:20" maxlength="5" inputmode="numeric">
+                </div>
+              </div>
+              <label for="cm-zona" data-i18n="cm.zona">Zona horaria</label>
+              <input type="text" id="cm-zona" placeholder="hora peninsular" maxlength="30">
+              <p class="ayuda" data-i18n="ayuda.cmHoras">Estos tres valores se meten solos en el texto. Si los dejas vacíos, se avisa antes de enviar.</p>
+            </div>
+            <input type="text" id="cm-asunto" data-i18n-ph="cm.phAsunto" placeholder="Asunto del correo">
+            <label data-i18n="cm.cuerpo">Cuerpo del mensaje</label>
+            <textarea id="cm-cuerpo" rows="14" spellcheck="false"
+              data-i18n-ph="cm.phCuerpo" placeholder="Escribe el mensaje"></textarea>
+            <p class="ayuda" data-i18n="ayuda.cmCuerpo">La plantilla se puede editar entera antes de enviar. El logo y el nombre de SoundDS se añaden arriba en todos los envíos.</p>
+            <div class="admin-form-fila">
+              <button class="ancho" id="cm-previa" data-i18n-title="ayuda.cmPrevia" data-i18n="cm.previa">Vista previa</button>
+              <button class="ancho peligro" id="cm-enviar" data-i18n="cm.enviar">Enviar</button>
+            </div>
+            <label class="ancho config-etiqueta" for="cm-simular">
+              <input type="checkbox" id="cm-simular">
+              <span data-i18n="cm.simular">Simular el envío (no sale ningún correo)</span>
+            </label>
+            <p class="ayuda" data-i18n="ayuda.cmSimular">Recorre el flujo entero —destinatarios, idioma, plantilla, enlace de baja— pero no toca el correo. Sirve para probarlo sin proveedor.</p>
+            <p class="ayuda" data-i18n="ayuda.cmPrevia">Abre el correo tal cual quedaría, con el pie de baja incluido, sin enviar nada a nadie.</p>
+            <p class="ayuda" id="cm-estado" hidden></p>
+            <hr>
+            <h3 data-i18n="cm.programarTitulo">O programarlo para más tarde</h3>
+            <p class="ayuda" data-i18n="ayuda.cmProgramar">Se guarda y sale sola cuando llegue la hora. Hasta entonces puedes cancelarla. El servidor tiene que estar encendido a esa hora: si está apagado, saldrá al arrancar.</p>
+            <div class="admin-form-fila">
+              <input type="datetime-local" id="cm-fecha" aria-labelledby="cm.programarTitulo">
+              <button class="ancho" id="cm-programar" data-i18n="cm.programar">Programar</button>
+            </div>
+            <p class="ayuda" id="cm-programar-estado" hidden></p>
+            <h3 data-i18n="cm.campanasTitulo">Campañas programadas</h3>
+            <div id="cm-campanas" class="admin-tabla-caja"></div>
+            <hr>
+            <h3 data-i18n="cm.historial">Últimos envíos</h3>
+            <div id="cm-historial" class="admin-tabla-caja"></div>
+            <hr>
+            <h3 data-i18n="cm.bajasTitulo">Usuarios que no quieren recibir correos</h3>
+            <p class="ayuda" data-i18n="ayuda.cmBajas">Estas personas se dieron de baja con el enlace que lleva cada correo. Se excluyen solas de los envíos. Desde aquí puedes volver a activarles los avisos.</p>
+            <div id="cm-bajas-lista"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA PREVIA DEL CORREO: se ve igual que lo recibirá la persona.
+           Se abre con el botón «Vista previa» de la ventana de correo. -->
+      <div id="cm-previa-capa" class="capa" hidden>
+        <div class="caja-admin">
+          <header class="caja-cab">
+            <div class="caja-cab-tit">
+              <h2 data-i18n="cm.previaTitulo">Vista previa del correo</h2>
+              <p class="ayuda" data-i18n="ayuda.cmPreviaCapa">Así lo verá quien lo reciba. No se envía nada al abrir esta vista.</p>
+            </div>
+            <button class="cerrar" id="cm-previa-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+          </header>
+          <p class="ayuda"><b data-i18n="cm.asunto">Asunto</b>: <span id="cm-previa-asunto"></span></p>
+          <iframe id="cm-previa-marco" title="Vista previa del correo" sandbox=""
+            style="width:100%;height:62vh;border:1px solid var(--borde);border-radius:12px;background:#fff"></iframe>
+        </div>
+      </div>
+
+      <!-- ============ PANEL DE ADMINISTRACIÓN ============ -->
+  <div id="admin" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="admin.titulo">Configuración</h2>
+          <p class="ayuda" data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</p>
+        </div>
+        <button class="cerrar" id="admin-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+
+      <div id="admin-aviso-movil">
+        <strong data-i18n="admin.avisoMovilTitulo">La administración se hace desde un ordenador</strong>
+        <span data-i18n="admin.avisoMovil">En el móvil puedes consultar, pero para gestionar cuentas, propuestas o campañas entra desde un ordenador. Esta pantalla es solo un aviso: los permisos los comprueba el servidor.</span>
+      </div>
+
+      <div class="admin-acciones-arriba">
+        <button class="primario" id="btn-abrir-correo-masivo"
+                data-i18n="cm.abrir">Escribir a los usuarios</button>
+      </div>
+
+      <nav class="admin-pestanas">
+        <button data-pan="novedades" data-i18n-title="ayuda.tabNovedades" data-i18n="admin.novedades">Novedades</button>
+        <button class="activo" data-pan="usuarios" data-i18n-title="ayuda.tabUsuarios" data-i18n="admin.usuarios">Usuarios</button>
+        <button data-pan="musica" data-i18n-title="ayuda.tabMusica" data-i18n="admin.musica">Música</button>
+        <button data-pan="correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
+        <button data-pan="visual" data-i18n-title="ayuda.tabVisual" data-i18n="admin.visual">Visual</button>
+        <button data-pan="sistema" data-i18n-title="ayuda.tabSistema" data-i18n="admin.sistema">Sistema</button>
+      </nav>
+
+      <section class="admin-pan" data-pan="musica">
+        <p class="ayuda" data-i18n="ayuda.musica">Aquí se sube la música de la casa. SoundDS no la busca en ningún sitio: lo que se ve en la app es lo que hayas subido tú (o copiado en datos/musica).</p>
+
+        <div class="musica-subida" id="musica-zona">
+          <input type="file" id="musica-input" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" multiple hidden>
+          <button class="ancho" id="musica-elegir" data-i18n="admin.musicaElegir">Elegir ficheros de música</button>
+          <p class="ayuda" data-i18n="ayuda.musicaSoltar">También puedes soltarlos aquí. Mp3, m4a, ogg, wav o flac, hasta 400 MB cada uno.</p>
+        </div>
+
+        <form id="form-musica" class="admin-form">
+          <label data-i18n="admin.musicaTitulo">Título</label>
+          <input type="text" id="mu-titulo" data-i18n-title="ayuda.musicaTitulo" placeholder="Como en el disco">
+          <label data-i18n="admin.musicaArtista">Artista</label>
+          <input type="text" id="mu-artista" data-i18n-title="ayuda.musicaArtista" placeholder="Madonna, por ejemplo">
+          <label data-i18n="admin.musicaAlbum">Álbum</label>
+          <input type="text" id="mu-album" data-i18n-title="ayuda.musicaAlbum" placeholder="Opcional">
+          <p class="ayuda" data-i18n="ayuda.musicaCampos">Si el fichero se llama «Artista - Título.mp3», se rellenan solos estos campos. Siempre se pueden corregir después.</p>
+          <button class="primario" id="musica-subir" data-i18n="admin.musicaSubir">Subir</button>
+          <p class="ayuda" id="musica-progreso" hidden></p>
+        </form>
+
+        <div class="admin-form">
+          <label data-i18n="admin.musicaCarpeta">Música copiada a mano</label>
+          <button class="ancho" id="musica-detectar" data-i18n-title="ayuda.musicaDetectar" data-i18n="admin.musicaDetectar">Detectar música nueva</button>
+          <p class="ayuda" data-i18n="ayuda.musicaDetectar">Si has copiado ficheros en datos/musica (por FTP o compartiendo ficheros), aquí se registran. Los nombres «Artista - Título.mp3» se separan solos.</p>
+        </div>
+
+        <div class="musica-lista" id="musica-lista"></div>
+      </section>
+
+      <section class="admin-pan" data-pan="novedades">
+        <p class="ayuda" data-i18n="ayuda.novedades">El aviso flotante aparece una sola vez por persona y versión, justo después de una actualización. Desde aquí decides si se publica, cuánto dura y qué dice cada versión.</p>
+        <div class="admin-form">
+          <label class="interruptor" for="nov-activas">
+            <input type="checkbox" id="nov-activas">
+            <span class="interruptor-caja" aria-hidden="true"></span>
+            <span data-i18n="novedades.publicar">Publicar novedades</span>
+          </label>
+          <label data-i18n="novedades.duracion">Duración del aviso (segundos)</label>
+          <input type="number" id="nov-segundos" min="0" max="300" value="10">
+          <p class="ayuda" data-i18n="ayuda.novDuracion">Cambiar la duración NO vuelve a mostrar avisos que alguien ya haya visto.</p>
+          <label data-i18n="novedades.contenido">Contenido de la versión actual</label>
+          <p class="ayuda" data-i18n="ayuda.novIdioma">Escribe las novedades en los dos idiomas: quien reciba el correo en catalán verá estas, y quien lo reciba en castellano verá las otras.</p>
+          <select id="nov-idioma">
+            <option value="es" data-i18n="novedades.idiomaEs">Castellano</option>
+            <option value="ca" data-i18n="novedades.idiomaCa">Català</option>
+          </select>
+          <textarea id="nov-contenido" rows="7" spellcheck="false"
+            data-i18n-ph="admin.novContenidoPh" placeholder="Mejoras: una por línea&#10;Funciones: una por línea&#10;Correcciones: una por línea"></textarea>
+          <p class="ayuda" data-i18n="ayuda.novContenido">Escribe en lenguaje cotidiano. Empieza cada bloque con «Mejoras:», «Funciones:» o «Correcciones:».</p>
+          <div class="admin-form-linea">
+            <button class="mini" id="nov-changelog" data-i18n-title="ayuda.novChangelog" data-i18n="admin.novChangelog">Traer del CHANGELOG</button>
+            <button class="primario" id="nov-guardar" data-i18n="admin.guardar">Guardar</button>
+          </div>
+          <p class="ayuda" id="nov-changelog-estado" hidden></p>
+          <p class="ayuda" id="nov-estado"></p>
+        </div>
+        <h4 data-i18n="novedades.historial">Versiones publicadas</h4>
+        <div id="nov-historial" class="nov-historial"></div>
+      </section>
+
+      <section class="admin-pan activo" data-pan="usuarios">
+        <p class="ayuda" data-i18n="ayuda.usuarios">Crea cuentas, cambia su rol y bloquea a quien ya no deba entrar. La contraseña inicial la genera el servidor y se muestra una sola vez.</p>
+        <form id="form-nuevo-usuario" class="admin-fila-form">
+          <input type="text" id="nu-usuario" data-i18n-ph="admin.nuUsuario" data-i18n-title="ayuda.nuUsuario" placeholder="Usuario" required>
+          <input type="text" id="nu-clave" data-i18n-ph="admin.nuClave" data-i18n-title="ayuda.nuClave" placeholder="Contraseña" autocomplete="off">
+          <input type="email" id="nu-correo" data-i18n-ph="admin.nuCorreo" data-i18n-title="ayuda.nuCorreo" placeholder="Correo">
+          <select id="nu-rol" data-i18n-title="ayuda.nuRol"><option value="pro" data-i18n="admin.rolPro">Pro</option><option value="admin" data-i18n="admin.rolAdmin">Administrador</option></select>
+          <button class="primario" data-i18n="admin.anadir">Añadir</button>
+        </form>
+        <p class="ayuda" data-i18n="ayuda.nuAyuda">El correo es opcional, pero sin él esa persona no podrá recuperar su contraseña sola. Si no pones contraseña, el servidor genera una y se muestra una sola vez.</p>
+        <div class="tabla-scroll">
+        <table class="admin-tabla"><thead><tr>
+          <th data-i18n="admin.thUsuario">Usuario</th><th data-i18n="admin.thCorreo">Correo</th>
+          <th data-i18n="admin.thRol">Rol</th><th data-i18n="admin.thEstado">Estado</th><th></th>
+        </tr></thead><tbody id="admin-usuarios"></tbody></table>
+        </div>
+        <p class="ayuda" data-i18n="ayuda.tablaAyuda">Bloquear no borra la cuenta: solo impide entrar. Un administrador no se puede bloquear a sí mismo.</p>
+      </section>
+
+
+      <section class="admin-pan" data-pan="visual">
+        <p class="ayuda" data-i18n="ayuda.visual">Valores con los que arranca cada cuenta nueva. Cada persona puede cambiarlos después desde su perfil.</p>
+        <div class="admin-form">
+          <label data-i18n="admin.idiomaDef">Idioma por defecto</label>
+          <select id="admin-idioma" data-i18n-title="ayuda.idiomaDef"><option value="es">Español</option><option value="ca">Català</option></select>
+          <p class="ayuda" data-i18n="ayuda.idiomaDefAyuda">Español o Català. No cambia cómo estén escritas las canciones.</p>
+          <label data-i18n="admin.vistaDef">Vista de biblioteca</label>
+          <select id="admin-vista" data-i18n-title="ayuda.vistaDef"><option value="iconos">Iconos</option><option value="lista">Lista</option></select>
+          <p class="ayuda" data-i18n="ayuda.vistaDefAyuda">Iconos: carátulas grandes. Lista: una fila por canción, mejor con mucha música.</p>
+          <button class="primario" data-i18n="admin.guardar">Guardar</button>
+        </div>
+      </section>
+
+      <section class="admin-pan" data-pan="sistema">
+        <div class="admin-form">
+          <p class="version-fila"><span data-i18n="admin.version">Versión</span>: <b id="sistema-version">—</b></p>
+          <p class="suave" data-i18n="admin.sistemaAyuda">SoundDS mantiene sus datos separados de SkateDS.</p>
+          <p class="ayuda" data-i18n="ayuda.sistema">Ninguna de estas acciones borra tu música ni tus favoritos.</p>
+          <label class="interruptor" for="admin-letras">
+            <input type="checkbox" id="admin-letras">
+            <span class="interruptor-caja" aria-hidden="true"></span>
+            <span data-i18n="admin.letrasInternet">Buscar letras en internet</span>
+          </label>
+          <p class="ayuda" data-i18n="ayuda.letrasInternet">Si una canción no tiene letra, se busca una vez por su título, artista y duración en lrclib.net (servicio libre y gratuito) y se guarda en el equipo. No viaja el nombre de ningún usuario ni su correo. Desactívalo si prefieres que nada salga de casa.</p>
+          <button type="button" id="admin-resembrar" data-i18n-title="ayuda.resembrar" data-i18n="admin.resembrar">Recargar biblioteca de ejemplo</button>
+          <p class="ayuda" data-i18n="ayuda.resembrarAyuda">Vuelve a añadir los tres temas de prueba si faltan. No toca lo que hayas subido.</p>
+          <button type="button" id="admin-probar-correo" data-i18n-title="ayuda.probarCorreo" data-i18n="admin.probarCorreo">Enviar correo de prueba</button>
+          <p class="ayuda" data-i18n="ayuda.probarCorreoAyuda">Comprueba que el SMTP está bien escrito antes de que alguien necesite recuperar su contraseña.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ AYUDA ============ -->
+  <!-- ============ JUEGO: ADIVINA LA CANCIÓN ============ -->
+  <div id="juego" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="juego.titulo">Adivina la canción</h2>
+          <p class="ayuda" data-i18n="juego.sub">Suenan unos segundos de una canción tuya. ¿Sabes cuál es?</p>
+        </div>
+        <button class="cerrar" id="juego-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="admin-form">
+        <div class="x-kar-marcador" id="juego-marcador">
+          <div class="x-kar-puntos"><span id="juego-puntos">0</span>
+            <small data-i18n="juego.puntos">puntos</small></div>
+          <div class="x-kar-datos">
+            <span><b id="juego-racha">0</b><small data-i18n="juego.racha">racha</small></span>
+            <span><b id="juego-aciertos">0/0</b><small data-i18n="juego.aciertos">aciertos</small></span>
+          </div>
+        </div>
+        <p class="ayuda" id="juego-estado" data-i18n="juego.escuchando">Escucha…</p>
+        <div class="juego-opciones" id="juego-opciones"></div>
+        <div class="juego-botones">
+          <button class="primario" id="juego-empezar" data-i18n="juego.empezar">Jugar</button>
+          <button class="mini" id="juego-otra" data-i18n="juego.otra" hidden>Otra ronda</button>
+          <button class="mini peligro" id="juego-reiniciar" data-i18n="juego.reiniciar" hidden>Empezar de cero</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ayuda" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="ayuda.titulo">Ayuda</h2>
+          <p class="ayuda" data-i18n="ayuda.intro">Qué hace cada cosa de SoundDS.</p>
+        </div>
+        <button class="cerrar" id="ayuda-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="ayuda-cuerpo">
+        <h3 data-i18n="nav.inicio">Inicio</h3>
+        <p data-i18n="ayuda.inicio">Toca una canción para empezar. Se guarda por dónde ibas, así que puedes seguir en otro aparato.</p>
+        <h3 data-i18n="nav.buscar">Buscar</h3>
+        <p data-i18n="ayuda.buscar">Escribe al menos dos letras. Busca por título, artista y álbum a la vez.</p>
+        <h3 data-i18n="nav.biblio">Biblioteca</h3>
+        <p data-i18n="ayuda.biblioteca">Cambia entre carátulas grandes o una lista compacta. Tu elección se guarda para la próxima vez.</p>
+        <h3 data-i18n="mas.titulo">Más secciones</h3>
+        <p data-i18n="ayuda.mas">La barra de abajo tiene cinco destinos para que quepan bien. El resto —Experience, Resumen musical, Hitos, Listas y Favoritos— está en el botón «+».</p>
+        <h3 data-i18n="nav.listas">Listas</h3>
+        <p data-i18n="ayuda.listas">Las listas guardan canciones de la biblioteca, nunca el audio. Tus listas son solo tuyas; las familiares las ve y las completa todo el que quiera.</p>
+        <h3 data-i18n="nav.fav">Favoritos</h3>
+        <p data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</p>
+        <h3 data-i18n="nav.experience">Experience</h3>
+        <p data-i18n="ayuda.experience">Elige lo que estás haciendo y SoundDS lo tendrá en cuenta con la música que suene. Puedes cambiarlo cuando quieras.</p>
+        <h3 data-i18n="nav.resumen">Resumen musical</h3>
+        <p data-i18n="ayuda.resumen">Tu mes y tu año en música: lo que más has escuchado, tus descubrimientos y tu radar. Solo con lo que has oído de verdad, y solo tú lo ves.</p>
+        <h3 data-i18n="nav.hitos">Hitos</h3>
+        <p data-i18n="ayuda.hitos">Solo aquello que se puede afirmar con lo que has escuchado de verdad. Si no hay datos suficientes, te lo decimos en vez de inventar nada.</p>
+        <h3 data-i18n="ayuda.bReproductor">Reproductor</h3>
+        <p data-i18n="ayuda.player">Toca la línea para saltar a otro punto de la canción. ⏮ y ⏭ cambian de tema. En el móvil también mandan los controles de la pantalla de bloqueo.</p>
+        <h3 data-i18n="ayuda.bPerfil">Tu cuenta</h3>
+        <p data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
+        <!-- Administración: estos dos bloques van con `hidden` puesto en el
+             HTML y solo se muestran si la sesión es de administrador
+             (app.js, junto a donde se enseña el botón del menú). La ayuda no
+             puede contar lo que el resto de la aplicación no enseña. -->
+        <h3 id="ayuda-admin-tit" data-i18n="ayuda.bAdmin" hidden>Administración</h3>
+        <p id="ayuda-admin-txt" data-i18n="ayuda.configIntro" hidden>Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</p>
+        <h3 data-i18n="ayuda.bIdioma">Idioma</h3>
+        <p data-i18n="ayuda.bIdiomaTxt">Cambia la interfaz entre Español y Català. La elección se guarda en tu cuenta.</p>
+        <p class="ayuda version-pie" id="ayuda-version">SoundDS</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL CAMBIO DE CONTRASEÑA ============ -->
+  <div id="modal-clave" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="perfil.cambiarClave">Cambiar contraseña</h2>
+          <p class="ayuda" data-i18n="ayuda.cambiarClave">Se pide la actual por seguridad. Al guardar, los demás aparatos tendrán que entrar de nuevo.</p>
+        </div>
+        <button class="cerrar" id="mc-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <form id="form-cambiar-clave" class="admin-form">
+        <input type="text" id="mc-usuario" autocomplete="username" class="solo-a11y">
+        <label data-i18n="perfil.claveActual">Contraseña actual</label><input type="password" id="mc-actual" autocomplete="current-password" required>
+        <label data-i18n="perfil.claveNueva">Contraseña nueva</label><input type="password" id="mc-nueva" autocomplete="new-password" required>
+        <p class="acceso-error" id="error-clave" hidden></p>
+        <button class="primario" data-i18n="admin.guardar">Guardar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ COLA DE REPRODUCCIÓN ============ -->
+  <div id="cola" class="capa" hidden>
+    <div class="caja-admin caja-cola">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="cola.titulo">Cola de reproducción</h2>
+          <p class="ayuda" data-i18n="ayuda.cola">Lo que va a sonar. Sube o baja las canciones para cambiar el orden y quítalas con la ✕.</p>
+        </div>
+        <button class="cerrar" id="cola-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="cola-cuerpo" id="cola-cuerpo"></div>
+    </div>
+  </div>
+
+  <!-- ============ PONER LA LETRA A MANO ============ -->
+  <div id="letra-editar" class="capa" hidden>
+    <div class="caja-admin">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="esc.ponerLetra">Poner la letra</h2>
+          <p class="ayuda" data-i18n="ayuda.ponerLetra">Pega la letra con sus tiempos, en formato LRC (por ejemplo [00:12.50]esta línea). Si no tienes los tiempos, funciona igual: el karaoke irá señalando verso a verso.</p>
+        </div>
+        <button class="cerrar" id="letra-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="admin-form" style="padding:16px">
+        <label data-i18n="esc.letraActual">Letra actual</label>
+        <textarea id="letra-texto" rows="10" spellcheck="false"
+          placeholder="[00:00.00]Primera línea…"></textarea>
+        <p class="ayuda" data-i18n="ayuda.letraInfo">Guardar la letra la deja en el equipo: no se vuelve a buscar en internet.</p>
+        <button class="primario" id="letra-guardar" data-i18n="admin.guardar">Guardar</button>
+        <p class="acceso-error" id="letra-error" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AÑADIR UNA CANCIÓN A UNA LISTA ============ -->
+  <div id="elegir-lista" class="capa" hidden>
+    <div class="caja-admin caja-listas">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="listas.anadirA">Añadir a una lista</h2>
+          <p class="ayuda" data-i18n="ayuda.anadirALista">Elige una de tus listas (o una familiar). Guarda la canción en la biblioteca como referencia, no el audio.</p>
+        </div>
+        <button class="cerrar" id="el-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="elegir-cuerpo" id="el-cuerpo"></div>
+    </div>
+  </div>
+
+  <!-- ============ ELEGIR EL ORDEN DE UNA LISTA ============ -->
+  <div id="orden-lista" class="capa" hidden>
+    <div class="caja-admin caja-orden">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="listas.opcionesReproduccion">¿Cómo quieres reproducir la lista?</h2>
+          <p class="ayuda" data-i18n="listas.eligeOrden">Elige el orden de reproducción:</p>
+        </div>
+        <button class="cerrar" id="orden-lista-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="orden-cuerpo" id="orden-cuerpo">
+        <button class="orden-opcion" data-orden="normal">
+          <span class="orden-ico" aria-hidden="true">↑</span>
+          <span class="orden-txt">
+            <b data-i18n="listas.ordenNormal">Orden normal</b>
+            <i data-i18n="listas.ordenNormalAyuda">Como está guardada: de la primera a la última</i>
+          </span>
+        </button>
+        <button class="orden-opcion" data-orden="inverso">
+          <span class="orden-ico" aria-hidden="true">↓</span>
+          <span class="orden-txt">
+            <b data-i18n="listas.ordenInverso">Orden inverso</b>
+            <i data-i18n="listas.ordenInversoAyuda">De la última a la primera</i>
+          </span>
+        </button>
+        <button class="orden-opcion" data-orden="azar">
+          <span class="orden-ico" aria-hidden="true">🔀</span>
+          <span class="orden-txt">
+            <b data-i18n="listas.azar">Aleatorio</b>
+            <i data-i18n="listas.azarAyuda">Mezcladas, para que no suene siempre igual</i>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ELEGIR CANCIONES PARA UNA LISTA ============ -->
+  <div id="elegir" class="capa" hidden>
+    <div class="caja-admin caja-elegir">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="listas.anadirCanciones">Añadir canciones</h2>
+          <p class="ayuda" data-i18n="ayuda.anadirCanciones">Se guarda la referencia a la canción: no se descarga nada.</p>
+        </div>
+        <button class="cerrar" id="elegir-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="elegir-cuerpo" id="elegir-cuerpo"></div>
+    </div>
+  </div>
+
+  <!-- ============ VISTA DE ESCUCHA ============ -->
+  <div id="escucha" class="capa capa-escucha" hidden>
+    <div class="caja-escucha">
+      <header class="caja-cab x-esc-cab">
+        <div class="x-esc-cab-izq">
+          <button class="x-esc-icono" id="esc-cerrar" data-i18n-title="ayuda.cerrar"
+                  aria-label="Cerrar">‹</button>
+        </div>
+        <div class="x-esc-cab-tit">
+          <span class="x-esc-etiqueta" data-i18n="esc.suenaAhora">Suena ahora</span>
+          <div class="x-esc-nombre">
+            <span id="esc-titulo">—</span>
+            <span class="x-esc-artista" id="esc-artista"></span>
+          </div>
+        </div>
+        <div class="x-esc-cab-der">
+          <button class="x-esc-icono" id="esc-fav" data-i18n-title="nav.fav"
+                  aria-label="Favoritos">♥</button>
+          <button class="x-esc-icono" id="esc-mas-opciones" data-i18n-title="esc.masOpciones"
+                  aria-label="Más opciones" aria-haspopup="menu"
+                  aria-expanded="false">⋯</button>
+        </div>
+      </header>
+
+      <!-- El menú del «⋯»: dos cosas, las opciones de siempre y «Conoce esta
+           canción». Está en el HTML (no se fabrica en JS) para que se pueda
+           navegar con el teclado y marcar «Opciones» como pulsado. -->
+      <div class="x-menu" id="esc-menu" role="menu" hidden>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-opciones"
+                data-i18n="esc.opciones">Opciones</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-album" data-i18n="esc.mVerAlbum">Ver álbum</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-artista" data-i18n="esc.mVerArtista">Ver artista</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-parecida" data-i18n="esc.mParecida">Escuchar música parecida</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-contexto" data-i18n="ctx.titulo">Conoce esta canción</button>
+      </div>
+
+      <nav class="esc-modos">
+        <button class="activo" data-modo="caratula" data-i18n-title="ayuda.escCaratula" data-i18n="esc.caratula">Carátula</button>
+        <button data-modo="ecualizador" data-i18n-title="ayuda.escEcualizador" data-i18n="esc.ecualizador">Ecualizador</button>
+        <button data-modo="karaoke" data-i18n-title="ayuda.escKaraoke" data-i18n="esc.karaoke">Karaoke</button>
+        <button data-modo="disco" data-i18n-title="ayuda.escDisco" data-i18n="esc.disco">Disco</button>
+        <button data-modo="analisis" data-i18n-title="ayuda.escAnalisis" data-i18n="esc.analisis">Análisis</button>
+      </nav>
+
+      <div class="esc-cuerpo">
+        <div class="esc-panel activo" data-modo="caratula">
+          <img id="esc-caratula" src="img/sin-caratula.svg" alt="">
+        </div>
+
+        <!-- «Conoce esta canción»: lo que SoundDS sabe de verdad de la que
+             suena. Se abre desde el «⋯» de la cabecera. -->
+        <div class="x-ctx" id="esc-contexto" hidden>
+          <div class="x-ctx-cab">
+            <h3 data-i18n="ctx.titulo">Conoce esta canción</h3>
+            <button class="x-ctx-cerrar" id="esc-contexto-cerrar"
+                    data-i18n-title="ayuda.cerrar">
+              <span aria-hidden="true">‹</span>
+              <span data-i18n="comun.volver">Volver</span>
+            </button>
+          </div>
+          <div id="esc-contexto-cuerpo"></div>
+        </div>
+
+        <!-- Modo disco (experiencia 1.x): la LAVA. Seis escenas dibujadas con
+             el sonido de verdad; el clic dentro cambia de escena. La carátula
+             se mantiene como referencia para el anillo. -->
+        <div class="esc-panel" data-modo="disco">
+          <div class="x-disco">
+            <!-- El anillo de progreso con la carátula dentro. Su tamaño lo
+                 calcula el JS (xDiscoMedir) según el alto REAL del panel. -->
+            <div class="x-disco-anillo" id="x-disco-anillo">
+              <img class="x-disco-cara" id="x-disco-cara" src="img/sin-caratula.svg"
+                alt="">
+            </div>
+            <p class="x-disco-tit" id="x-disco-tit"></p>
+            <p class="x-disco-art" id="x-disco-art"></p>
+            <!-- La lava: ocupa el sitio que sobra del panel y responde al
+                 sonido de verdad. Tocar dentro cambia de vista. -->
+            <canvas class="x-lava-lona" id="x-lava-lona" role="img"
+              aria-label="Visualización de la música que está sonando"></canvas>
+            <div class="x-disco-ondas" id="x-disco-ondas" aria-hidden="true"></div>
+            <p class="x-lava-nombre" id="x-lava-nombre" data-i18n="lava.anillo">Anillo de lava</p>
+            <p class="x-lava-pista" data-i18n="esc.lavaPista">Toca dentro para cambiar de vista</p>
+          </div>
+        </div>
+
+        <div class="esc-panel" data-modo="ecualizador">
+          <canvas id="esc-canvas" width="640" height="340"></canvas>
+          <p class="ayuda" data-i18n="ayuda.ecualizador">Las barras dibujan el sonido real de la pista que está sonando ahora: cambian con la música, no son una animación fija.</p>
+        </div>
+
+        <!-- Modo análisis: lo que se puede MEDIR de verdad del sonido que está
+             sonando ahora (energía, brillo, graves/medios/agudos y el pulso
+             estimado). Nada de esto sale de una base de datos ni se inventa:
+             se calcula sobre el audio de este momento. -->
+        <div class="esc-panel" data-modo="analisis">
+          <div class="x-an">
+            <canvas class="x-an-lona" id="x-an-lona" role="img"
+              aria-label="Espectro del sonido que está sonando"></canvas>
+            <dl class="x-an-datos" id="x-an-datos">
+              <div><dt data-i18n="an.energia">Energía</dt><dd id="x-an-energia">—</dd></div>
+              <div><dt data-i18n="an.brillo">Brillo</dt><dd id="x-an-brillo">—</dd></div>
+              <div><dt data-i18n="an.graves">Graves</dt><dd id="x-an-graves">—</dd></div>
+              <div><dt data-i18n="an.medios">Medios</dt><dd id="x-an-medios">—</dd></div>
+              <div><dt data-i18n="an.agudos">Agudos</dt><dd id="x-an-agudos">—</dd></div>
+              <div><dt data-i18n="an.pulso">Pulso</dt><dd id="x-an-pulso">—</dd></div>
+            </dl>
+            <p class="ayuda" id="x-an-nota" data-i18n="an.nota"></p>
+          </div>
+        </div>
+
+        <div class="esc-panel" data-modo="karaoke">
+          <!-- La carátula, muy tenue, por detrás de la letra. Decoración:
+               no se pulsa y los lectores de pantalla la ignoran. -->
+          <div class="kar-fondo" id="kar-fondo" aria-hidden="true"></div>
+          <div id="esc-letra" class="letra"><p class="ayuda" data-i18n="esc.cargando">Cargando letra…</p></div>
+          <p class="ayuda" id="esc-letra-nota"></p>
+          <!-- Karaoke puntuado: cantas y se te dice cómo has afinado. -->
+          <div class="x-kar" id="x-kar" hidden>
+            <div class="x-kar-marcador">
+              <div class="x-kar-puntos"><span id="x-kar-puntos">0</span>
+                <small data-i18n="kar.puntos">puntos</small></div>
+              <div class="x-kar-datos">
+                <span><b id="x-kar-afinacion">—</b><small data-i18n="kar.afinacion">afinación</small></span>
+                <span><b id="x-kar-frases">0</b><small data-i18n="kar.frases">frases</small></span>
+                <span><b id="x-kar-racha">0</b><small data-i18n="kar.racha">racha</small></span>
+              </div>
+            </div>
+            <!-- El afinador: la aguja dice si vas grave o agudo. -->
+            <div class="x-kar-afinador" id="x-kar-afinador" data-estado="silencio">
+              <span class="x-kar-aguja" id="x-kar-aguja"></span>
+              <span class="x-kar-centro"></span>
+              <p class="x-kar-pista" id="x-kar-pista" data-i18n="kar.canta">Canta junto a la letra</p>
+            </div>
+            <div class="x-kar-botones">
+              <button class="mini peligro" id="x-kar-parar" data-i18n="kar.parar">Terminar y ver nota</button>
+            </div>
+          </div>
+          <button class="mini esc-letra-btn" id="esc-karaoke-jugar" data-i18n-title="ayuda.karaokeJugar" data-i18n="kar.jugar">Canta y puntúa</button>
+          <button class="mini esc-letra-btn" id="esc-poner-letra" data-i18n-title="ayuda.ponerLetra" data-i18n="esc.ponerLetra">Poner la letra</button>
+        </div>
+      </div>
+
+      <div class="esc-controles">
+        <!-- Ecualizador de verdad: 10 bandas, presets y ajuste POR CANCIÓN. -->
+        <div class="esc-eq" id="esc-eq" hidden>
+          <div class="esc-eq-cab">
+            <label class="interruptor" for="eq-activo">
+              <input type="checkbox" id="eq-activo" checked>
+              <span class="interruptor-caja" aria-hidden="true"></span>
+              <span data-i18n="eq.titulo">Ecualizador</span>
+            </label>
+            <span class="ayuda" id="eq-guardado"></span>
+          </div>
+          <div class="esc-eq-presets" id="eq-presets"></div>
+          <div class="esc-eq-bandas" id="eq-bandas"></div>
+          <p class="ayuda" id="eq-nota" data-i18n="eq.nota">El ajuste se guarda para esta canción y te sigue a cualquier aparato.</p>
+        </div>
+        <button class="mini" id="esc-ecualizador" data-i18n-title="ayuda.ecualizadorBtn" data-i18n="eq.abrir">Ecualizador</button>
+        <button class="mini esc-radio" id="esc-radio" data-i18n-title="ayuda.radio" data-i18n="radio.empezar">Radio de este artista</button>
+        <button class="mini esc-dj" id="esc-dj" data-i18n-title="ayuda.dj" data-i18n="dj.empezar">DJ de la casa</button>
+        <button class="mini esc-muestras" id="esc-muestras" data-i18n-title="ayuda.muestras" data-i18n="muestras.boton">Muestras de 10 segundos</button>
+        <div class="esc-velocidad" id="esc-velocidad">
+          <span class="ayuda" id="vel-actual" data-i18n="vel.normal">Normal</span>
+          <span class="esc-vel-botones" id="esc-vel-botones"></span>
+          <label class="interruptor" for="esc-tono" id="tono-caja">
+            <input type="checkbox" id="esc-tono" checked>
+            <span class="interruptor-caja" aria-hidden="true"></span>
+            <span data-i18n="vel.tono">Mantener el tono</span>
+          </label>
+        </div>
+        <button class="mini esc-descarga" id="esc-descarga" data-i18n-title="ayuda.offline" data-i18n="descargas.usar">Usar sin conexión</button>
+      </div>
+      <div class="esc-controles esc-controles-principales">
+        <div class="player-controles">
+        <button class="player-btn" id="esc-menos" data-i18n-title="ayuda.atras10" aria-label="10 segundos atras"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.2 3.6v3.6h3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+        <button class="player-btn" id="esc-prior" data-i18n-title="ayuda.anterior" aria-label="Anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.4v13.2a1 1 0 0 1-1.55.83l-9.1-6.6a1 1 0 0 1 0-1.66l9.1-6.6A1 1 0 0 1 19 5.4z"/></svg></button>
+        <button class="player-btn player-play" id="esc-play" data-i18n-title="ayuda.play" aria-label="Reproducir">▶</button>
+        <button class="player-btn" id="esc-siguiente" data-i18n-title="ayuda.siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM5 5.4v13.2a1 1 0 0 0 1.55.83l9.1-6.6a1 1 0 0 0 0-1.66l-9.1-6.6A1 1 0 0 0 5 5.4z"/></svg></button>
+        <button class="player-btn" id="esc-mas" data-i18n-title="ayuda.adelante10" aria-label="10 segundos adelante"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 3.6v3.6h-3.6"/><text x="12" y="15.6" font-size="8.4" font-family="system-ui,sans-serif" font-weight="700" stroke="none" fill="currentColor" text-anchor="middle">10</text></svg></button>
+      </div>
+      </div>
+      <div class="player-barra" id="esc-barra" data-i18n-title="ayuda.barra"><canvas id="esc-ola" class="ola-lienzo" aria-hidden="true"></canvas><div class="player-progreso" id="esc-progreso"></div></div>
+      <p class="player-tiempo" id="esc-tiempo">0:00 / 0:00</p>
+      <p class="ayuda esc-ayuda" data-i18n="ayuda.escAyuda">Las pestañas cambian la vista, y también la cambias tocando la carátula o el ecualizador. En el karaoke, toca una línea para saltar justo a ese punto.</p>
+    </div>
+  </div>
+
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<!-- El «puente» del automix: carga la siguiente canción para fundirse con la que acaba. Nunca suena solo: su volumen lo gobierna el cruce. -->
+<audio id="audio-puente" preload="auto" hidden></audio>
+<div id="aviso" class="aviso" hidden></div>
+
+<!-- Aviso flotante de novedades: aparece una vez por versión, por encima del
+     reproductor y de la barra de abajo (z-index 96). Sin esto, el panel que
+     prepara el servidor no tiene dónde pintarse. -->
+<div id="novedades-panel" class="novedades-panel" hidden>
+  <div class="novedades-cabecera">
+    <h3 data-i18n="novedades.titulo">Novedades de SoundDS</h3>
+    <button class="cerrar" id="novedades-cerrar" data-i18n-title="comun.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+  </div>
+  <p class="novedades-intro" data-i18n="novedades.intro">¡SoundDS se ha actualizado!</p>
+  <div class="novedades-cuerpo" id="novedades-cuerpo"></div>
+  <div class="novedades-pie">
+    <span class="novedades-cuenta" id="novedades-cuenta">0</span>
+    <span data-i18n="novedades.segundos">segundos</span>
+    <button class="mini" id="novedades-ver" data-i18n="novedades.verTodas">Ver todas las novedades</button>
+  </div>
+</div>
+
+<footer class="app-footer">
+  <span data-i18n="pie.created">created by</span>
+  <a class="pie-detectstudio" href="mailto:detect.studio.pro@gmail.com" data-i18n="pie.detectstudio">DetectStudio</a>
+</footer>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+<!-- Sincronizador de letra y karaoke puntuado: se cargan como scripts
+     normales y dejan el objeto en window; js/app.js los usa. -->
+<script src="js/alinear-letra.js?v=__VERSION__"></script>
+<script src="js/karaoke-puntos.js?v=__VERSION__"></script>
+<script src="js/ecualizador.js?v=__VERSION__"></script>
+<script src="js/color-portada.js?v=__VERSION__"></script>
+<script src="js/reconocer.js?v=__VERSION__"></script>
+<script src="js/juego-adivina.js?v=__VERSION__"></script>
+<script type="module" src="js/app.js?v=__VERSION__"></script>
+</body>
+</html>

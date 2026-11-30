@@ -1,0 +1,232 @@
+/* SoundDS — escritorio y pantallas grandes
+ *
+ * REGLA: el móvil no se toca. Todo lo de aquí vive dentro de
+ * `@media (min-width: 1024px)`, así que por debajo de ese ancho la app
+ * sigue siendo la de siempre (columna cómoda, barra abajo).
+ *
+ * A partir de 1024 px la app deja de parecer un móvil estirado:
+ *   · la barra de abajo se convierte en una barra LATERAL fija,
+ *   · el contenido pasa a la zona amplia de la derecha,
+ *   · las rejillas y las listas usan VARIAS columnas,
+ *   · el reproductor es una barra ancha de verdad (arriba de todo),
+ *   · la vista de escucha se parte en dos: Carátula/Letra y controles.
+ *
+ * Tabletas (768-1023 px): se mantiene la barra de abajo pero con rejillas de
+ * tres columnas y algo más de aire: ni móvil ni escritorio, lo que toque. */
+
+/* ============ MÓVIL Y TABLET: CINCO destinos en la barra de abajo ============
+ * Inicio · Buscar · Tu música · Biblioteca · «+». El resto de secciones
+ * (Experience, Resumen musical, Hitos, Listas, Favoritos y, si toca,
+ * Administración) vive en la hoja que abre el «+» (#mas): antes había nueve
+ * botones aquí y las etiquetas se comían unas a otras en pantallas estrechas.
+ * En el escritorio la barra pasa a la izquierda y la hoja se coloca a su
+ * lado, con el mismo contenido. */
+@media (max-width: 1023.98px) {
+  /* Nada que ocultar aquí: «Favoritos» ya no está en la barra, está en la
+     hoja del «+» y lo muestra el JS solo cuando hay alguno. */
+}
+
+/* ============ TABLET: más colas, misma barra de abajo ============ */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  #app { max-width: 760px; padding-bottom: calc(var(--nav-alto) + var(--player-alto) + 20px); }
+  .rejilla { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .lista { columns: 2; column-gap: 24px; }
+  .lista .fila { break-inside: avoid; }
+  .experience-rejilla { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .tm-botones { gap: 10px; }
+}
+
+/* ============ ESCRITORIO ============ */
+@media (min-width: 1024px) {
+  :root { --lateral: 236px; }
+
+  /* --- 1. la barra de abajo pasa a la izquierda --- */
+  #nav {
+    left: 0; top: 0; bottom: 0;
+    width: var(--lateral);
+    height: 100vh; height: 100dvh;
+    max-width: none; margin: 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: calc(16px + env(safe-area-inset-top)) 12px 16px;
+    padding-bottom: 16px;
+    border-top: 0;
+    border-right: 1px solid var(--borde);
+    background: rgba(18, 18, 18, .92);
+    overflow-y: auto;
+    z-index: 25;
+  }
+  /* la marca, arriba del todo de la barra lateral */
+  #nav::before {
+    content: "";
+    display: block;
+    height: 40px;
+    margin: 0 6px 14px;
+    background: url("../img/onda-logo.gif?v=__VERSION__") left center / 30px 30px no-repeat;
+  }
+  .nav-btn {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    text-align: left;
+    transition: background .15s ease, color .15s ease;
+  }
+  .nav-ico { font-size: 19px; height: auto; width: 22px; }
+  .nav-marca { display: block; width: 22px; }
+  .nav-marca img { width: 22px; height: 22px; transform: none; }
+  .nav-btn > span:last-child { height: auto; justify-content: flex-start; text-align: left; }
+  .nav-btn:hover { background: var(--fondo-alto); color: var(--texto); }
+  .nav-btn.activo {
+    background: var(--acento-claro);
+    color: var(--acento);
+  }
+
+  /* --- 2b. la hoja del «+» se coloca JUNTO a la barra lateral ---
+     En el móvil sube desde abajo; aquí hay sitio a la izquierda, así que se
+     abre como una tarjeta al lado del lateral y no tapa el contenido. */
+  .mas-capa {
+    align-items: flex-start;
+    justify-items: start;
+    padding: 28px 20px 28px calc(var(--lateral) + 22px);
+  }
+  .mas-hoja {
+    max-width: 430px;
+    border: 1px solid var(--borde);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  }
+
+  /* --- 2. el contenido se va a la derecha --- */
+  #app {
+    max-width: none;
+    margin: 0;
+    padding: 0 28px calc(var(--player-alto) + 34px) 28px;
+    padding-left: calc(var(--lateral) + 28px);
+    background: linear-gradient(180deg, var(--fondo) 0%, var(--fondo-alto) 100%);
+  }
+  #cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 -28px 6px;
+    padding: 14px 28px 12px;
+    background: rgba(11, 11, 18, .82);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--borde);
+  }
+  #vistas { padding-top: 6px; }
+  .vista-tit { font-size: 30px; letter-spacing: -.6px; margin: 10px 0 4px; }
+  .vista-sub { font-size: 15px; }
+
+  /* --- 3. rejillas y listas a lo ancho --- */
+  .rejilla {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 22px;
+  }
+  .tarjeta img { border-radius: 12px; }
+  .lista { columns: 2; column-gap: 28px; }
+  .lista .fila { break-inside: avoid; padding: 9px 8px; }
+  .lista .fila:hover { background: var(--fondo-alto); }
+  .tm-lista { columns: 2; column-gap: 28px; }
+  .tm-lista .fila { break-inside: avoid; }
+  .experience-rejilla { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .act-boton img { aspect-ratio: 16 / 10; }
+  .exp-fila { grid-template-columns: 1fr 260px 70px; }
+  .ayuda { max-width: 70ch; }
+
+  /* --- 4. el reproductor, barra ancha abajo ---
+     * La estructura es la misma que en el móvil (carátula, texto y controles
+     * en una línea; debajo, la barra de progreso), pero a lo ancho de todo
+     * el espacio que queda a la derecha de la barra lateral. */
+  .player {
+    left: var(--lateral);
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    padding: 0 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 18px;
+  }
+  .player-info {
+    flex: 1 1 340px;
+    min-width: 0;
+    gap: 14px;
+    padding: 10px 0 8px;
+  }
+  .player-texto { flex: 1 1 auto; min-width: 0; }
+  .player-titulo { font-size: 14.5px; }
+  .player-controles { margin-left: auto; flex: 0 0 auto; }
+  .player-barra {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+    margin-top: 2px;
+  }
+  .player-tiempo {
+    order: 4;
+    position: static;
+    flex: 0 0 auto;
+    margin: 0 0 8px auto;
+    font-variant-numeric: tabular-nums;
+  }
+  #p-siguiente-info {
+    order: 2;
+    flex: 0 1 220px;
+    max-width: 240px;
+    text-align: right;
+    color: var(--texto-suave);
+    font-size: 12px;
+  }
+
+  /* --- 5. la vista de escucha, con forma de ventana --- */
+  .capa-escucha {
+    padding: 30px 22px;
+    align-items: center;
+  }
+  .caja-escucha {
+    max-width: 780px;
+    height: auto;
+    max-height: 86dvh;
+    margin: 0 auto;
+    border-radius: 24px;
+    border: 1px solid var(--borde);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  }
+  #esc-caratula,
+  #esc-canvas { max-width: 440px; margin: 0 auto; }
+  .letra { max-width: 640px; margin: 0 auto; max-height: 46dvh; }
+  .esc-cuerpo { padding-top: 6px; }
+
+  /* --- 6. las ventanas flotantes, más amplias --- */
+  .caja-admin { max-width: 720px; }
+  .admin-form { max-width: none; }
+  .config-listas { columns: 2; column-gap: 24px; }
+  .config-compartir-fila { break-inside: avoid; }
+
+  /* --- 7. scroll y foco, propios de ratón --- */
+  .caja-admin { max-height: 82vh; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  .fila, .tarjeta, .act-boton { user-select: none; }
+}
+
+/* Pantallas muy anchas: que el contenido no se estire sin límite. */
+@media (min-width: 1600px) {
+  :root { --lateral: 264px; }
+  #app { padding-left: calc(var(--lateral) + 40px); padding-right: 40px; }
+  .rejilla { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .experience-rejilla { grid-template-columns: repeat(3, 1fr); }
+  .vista-tit { font-size: 34px; }
+}
+</content>
+</invoke>

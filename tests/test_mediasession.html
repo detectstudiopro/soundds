@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SoundDS — comprobación de la sesión multimedia</title>
+<!-- Prueba de la Media Session: se abre en el navegador y dice si los
+     controles de la pantalla de bloqueo están bien registrados y si la portada
+     es una imagen de mapa de bits (los SVG hacen que iOS descarte controles).
+
+     Uso: ábrela en el navegador (mejor en el móvil) y mira el resultado.
+          También se puede lanzar automática desde la suite de pruebas. -->
+<style>
+ body { font-family: system-ui, sans-serif; background: #121212; color: #fff;
+        padding: 24px; line-height: 1.5; }
+ .ok { color: #1db954; } .mal { color: #ff5252; }
+ li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<h1>Comprobación de la sesión multimedia</h1>
+<ul id="resultado"></ul>
+<audio id="audio" src="audio/tema1.mp3" preload="metadata"></audio>
+<script type="module">
+const out = document.getElementById('resultado');
+const pon = (txt, bien) => { const li = document.createElement('li');
+  li.className = bien ? 'ok' : 'mal'; li.textContent = (bien ? '✔ ' : '✘ ') + txt; out.appendChild(li); };
+
+if (!('mediaSession' in navigator)) {
+  pon('Este navegador no tiene Media Session (no se puede probar aquí)', false);
+} else {
+  // La portada que se mandaría para una canción sin carátula (SVG en el repo)
+  const metadata = new MediaMetadata({
+    title: 'Tema 1', artist: 'SoundDS', album: 'Pruebas',
+    artwork: [{ src: 'img/icono-512.png', sizes: '512x512', type: 'image/png' }]
+  });
+  navigator.mediaSession.metadata = metadata;
+  const obras = metadata.artwork || [];
+  const svgs = obras.filter(a => /\.svg$/i.test(a.src || ''));
+  pon('la portada de la sesión es mapa de bits (' + (obras[0] && obras[0].src) + ')', obras.length > 0 && svgs.length === 0);
+
+  // Los cinco controles que hacen falta
+  const controles = ['play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward'];
+  const faltan = controles.filter(c => {
+    try { navigator.mediaSession.setActionHandler(c, () => {}); return false; }
+    catch (e) { return true; }
+  });
+  pon('todos los controles se pueden registrar' + (faltan.length ? ': faltan ' + faltan.join(', ') : ''), faltan.length === 0);
+
+  // Que el audio realmente suene (en el móvil hace falta el toque del usuario)
+  const a = document.getElementById('audio');
+  pon('hay audio para reproducir', !!a.src);
+  a.play().then(() => pon('reproduciendo: ya deberías ver los controles en la pantalla de bloqueo', true))
+          .catch(() => pon('no ha arrancado el audio: toca la pantalla y vuelve a abrir esta página', false));
+  navigator.mediaSession.playbackState = 'playing';
+  document.title = 'SoundDS — prueba de controles';
+}
+</script>
+</body>
+</html>

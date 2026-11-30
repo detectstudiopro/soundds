@@ -1,0 +1,226 @@
+/* SoundDS — Experience (fase 1)
+ *
+ * Botones grandes con fotografía para elegir ambiente. Cada botón es una
+ * foto de verdad (img/experience/*.jpg) con el nombre y una línea corta
+ * encima. Al elegirlo se marca y aparece la barra de «estás en…».
+ *
+ * Se adapta solo: en el móvil va a una columna (o dos si cabe), en el
+ * escritorio a tres o más, aprovechando el ancho. */
+
+.experience-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.act-boton {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.act-boton:active { transform: scale(.985); }
+.act-boton img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;                 /* la foto llena el botón, sin deformarse */
+  background: var(--fondo-alto);
+}
+.act-boton .act-nombre,
+.act-boton .act-texto {
+  display: block;
+  padding: 0 14px;
+}
+.act-boton .act-nombre {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.2px;
+}
+.act-boton .act-texto {
+  margin: 3px 0 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--texto-suave);
+}
+/* El ambiente elegido se marca con el color de acento y un borde más vivo. */
+.act-boton.activa {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 2px var(--acento-oscuro), 0 14px 34px rgba(0, 0, 0, .45);
+}
+.act-boton.activa::after {
+  /* marca de «elegido»: un punto con el color de la casa */
+  content: "✓";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+
+/* ---- barra de «estás en…» ---- */
+.experience-activa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--acento-oscuro);
+  border-radius: 16px;
+  background: var(--acento-claro);
+  font-size: 13.5px;
+}
+.experience-punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--acento);
+  box-shadow: 0 0 0 4px var(--acento-oscuro);
+}
+.experience-tiempo {
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+.experience-activa .mini { margin-left: auto; }
+/* IMPRESCINDIBLE: `.experience-activa` pone `display:flex`, y el estilo del
+   autor gana siempre al `[hidden]` del navegador. Sin esta línea la barra de
+   «estás en…» no se ocultaba al darle a «Terminar» y se quedaba en pantalla. */
+.experience-activa[hidden] { display: none; }
+
+/* ---- resumen: minutos escuchados con cada ambiente ---- */
+.experience-resumen { margin-top: 10px; }
+/* El nombre de la actividad. Sin regla propia la columna de la rejilla se lo
+   comía cuando el nombre era largo («Estudiar concentrado», en catalán) y el
+   texto se salía de la fila. */
+.exp-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exp-fila {
+  display: grid;
+  grid-template-columns: 1fr 120px 62px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.exp-barra {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--fondo-alto);
+  overflow: hidden;
+}
+.exp-barra i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--acento) 0%, var(--acento-osc) 100%);
+}
+.exp-min {
+  text-align: right;
+  color: var(--texto-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El ambiente activo también se ve en el reproductor, desde cualquier
+   pestaña: para qué actividad está sonando la música. */
+.player-actividad {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--acento-oscuro);
+  color: var(--acento);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: .2px;
+}
+.player-actividad[hidden] { display: none; }
+
+/* ================= AJUSTES DE EXPERIENCE =================
+ * Panel rápido para ajustar la música sin reiniciar la sesión. */
+.experience-ajustes {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--tarjeta);
+}
+.experience-ajustes h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--texto);
+}
+.ajustes-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ajuste-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .1s ease;
+}
+.ajuste-btn:active { transform: scale(.97); }
+.ajuste-btn.activa {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 2px var(--acento-oscuro);
+}
+.ajuste-btn.texto { font-size: 10px; color: var(--texto-suave); text-align: center; }
+.ajuste-peticion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--borde-suave);
+  padding-top: 10px;
+}
+.ajuste-peticion label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto);
+}
+.ajuste-peticion input {
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 13px;
+  font-family: inherit;
+}
+.ajuste-peticion input::placeholder { color: var(--texto-suave); }

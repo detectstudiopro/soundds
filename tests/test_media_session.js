@@ -1,0 +1,93 @@
+/* Prueba REAL de los controles multimedia (pantalla de bloqueo y coche).
+
+   Extrae `publicarMediaSession` de js/app.js y la EJECUTA contra un
+   `navigator.mediaSession` de mentira que apunta qué acciones se registran.
+   Comprueba las que necesita Android (stop, seekto) y las de iOS.
+
+   Uso: node tests/test_media_session.js   (desde la raíz de soundds/) */
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const BASE = path.dirname(path.dirname(__filename));
+const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'UTF8');
+
+let fallos = 0;
+function comprueba(que, cond, extra) {
+  if (cond) console.log('  OK  ' + que);
+  else { console.log('  FALLA ' + que + (extra ? ' → ' + extra : '')); fallos++; }
+}
+
+function montar(pref) {
+  const caja = { acciones: [], metas: [], estado: 'none', posicion: null };
+  const sandbox = {
+    _caja: caja,
+    console: console,
+    navigator: {
+      mediaSession: {
+        set metadata(v) { caja.metas.push(v); },
+        get metadata() { return caja.metas[caja.metas.length - 1]; },
+        set playbackState(v) { caja.estado = v; },
+        get playbackState() { return caja.estado; },
+        setActionHandler: function (n) { caja.acciones.push(n); },
+        setPositionState: function (p) { caja.posicion = p; }
+      }
+    },
+    MediaMetadata: function (d) { Object.assign(this, d); },
+    usuario: pref ? { pref: { bloqueo: pref } } : null,
+    audio: { duration: 200, currentTime: 30 },
+    player: { resume: function () {} },
+    pausarYGuardar: function () {},
+    pararSonido: function () {},
+    saltar: function () {},
+    anterior: function () {},
+    siguiente: function () {},
+    obraMediaSession: function () { return []; },
+    t: function (c) { return c; },
+    /* La notificación la manda el service worker: aquí no hay, y no pasa
+       nada. Si no está definida, cada publicación de sesión petaría. */
+    notifMostrar: function () { sandbox._notifs = (sandbox._notifs || 0) + 1; },
+    notifListaActual: ''
+  };
+  const i = APP.indexOf('function publicarMediaSession(c) {');
+  if (i < 0) { console.error('no encuentro publicarMediaSession'); process.exit(2); }
+  const j = APP.indexOf('\n}\n', i) + 3;
+  const src = APP.slice(i, j);
+  const llamada = 'publicarMediaSession({ titulo: "Tema A", artista: "Artista A", album: "Disco" });';
+  const devuelta = 'return this._caja;';
+  const fn = new Function('with (this) { ' + src + llamada + devuelta + ' }');
+  return fn.call(sandbox);
+}
+
+console.log('controles del sistema (por omisión: canciones):');
+const r = montar(null);
+const tiene = function (n) { return r.acciones.indexOf(n) >= 0; };
+comprueba('play', tiene('play'), r.acciones.join(','));
+comprueba('pause', tiene('pause'), r.acciones.join(','));
+comprueba('stop (Android Auto / bloqueo Android)', tiene('stop'), r.acciones.join(','));
+comprueba('seekto (barra del coche)', tiene('seekto'), r.acciones.join(','));
+comprueba('nexttrack', tiene('nexttrack'), r.acciones.join(','));
+comprueba('previoustrack', tiene('previoustrack'), r.acciones.join(','));
+comprueba('por omisión NO manda los ±10 s',
+          !tiene('seekbackward') && !tiene('seekforward'), r.acciones.join(','));
+comprueba('marca el estado como playing', r.estado === 'playing', r.estado);
+comprueba('publica título y artista',
+          r.metas.length && r.metas[0].title === 'Tema A' && r.metas[0].artist === 'Artista A',
+          JSON.stringify(r.metas));
+comprueba('publica la posición (duración y dónde estamos)',
+          r.posicion && r.posicion.duration === 200 &&
+          Math.abs(r.posicion.position - 30) < 1, JSON.stringify(r.posicion));
+/* La notificación extra cuelga de la misma publicación: si el ajuste está en
+   «No» (por omisión) no debe pedir nada al service worker. */
+comprueba('la notificación extra no se muestra si no se pide',
+          (r._notifs || 0) === 0, String(r._notifs));
+
+console.log('\npreferencia «saltos» (iOS muestra UN juego de botones):');
+const r2 = montar('saltos');
+const tiene2 = function (n) { return r2.acciones.indexOf(n) >= 0; };
+comprueba('registra seekbackward/seekforward',
+          tiene2('seekbackward') && tiene2('seekforward'), r2.acciones.join(','));
+comprueba('y NO las canciones', !tiene2('nexttrack'), r2.acciones.join(','));
+
+console.log('\n' + (fallos === 0 ? 'OK los controles multimedia' : fallos + ' FALLOS'));
+process.exit(fallos === 0 ? 0 : 1);

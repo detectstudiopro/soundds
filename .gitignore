@@ -1,0 +1,18 @@
+# Datos personales: usuarios, claves hasheadas, códigos y letras descargadas.
+datos/
+motor/yt_dlp/    # yt-dlp empaquetado (15 MB): se copia al desplegar, no al repo
+
+__pycache__/
+*.pyc
+.DS_Store
+# Paquetes de despliegue (23 MB cada uno): se construyen al subir, no al repo.
+despliegue/*.tar.gz
+despliegue/copias-de-seguridad/*.tar.gz
+
+# Audio de verdad: nunca se publica música con derechos de autor.
+audio/
+
+# Copias de seguridad que se dejan por el árbol al parchear a mano.
+*.backup-*
+*.antes-*
+*.orig

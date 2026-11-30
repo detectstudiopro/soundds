@@ -1,0 +1,6 @@
+# Quien mantiene esto. Los pull requests se revisan por aqui.
+#
+# El asterisco significa "cualquier fichero": todas las mejoras pasan por
+# esta revision. Se pone en la configuracion del repo (Settings -> Code
+# owners) y GitHub lo aplica solo.
+* @TU-USUARIO

@@ -1,0 +1,962 @@
+/* ============================================================
+   SoundDS 1.x — sistema de diseño
+   ============================================================
+   La base visual de la nueva etapa. No sustituye a soundds.css:
+   se carga DESPUÉS y solo cambia lo que la experiencia 1.x usa,
+   con los mismos nombres de variable para que nada se rompa.
+
+   Referencias: composición oscura con acentos neón, carátulas
+   grandes y protagonistas, tarjetas de cristal con esquinas muy
+   redondeadas, tipografía grande y segura, y controles claros.
+
+   Reglas de aquí:
+     · una cosa por pantalla, la carátula manda;
+     · los botones grandes son de color, los pequeños de cristal;
+     · nada de texto gris claro sobre blanco: contraste comprobado.
+   ============================================================ */
+
+:root {
+  /* ---- color ---- */
+  --x-fondo: #07070e;
+  --x-fondo-2: #0d0d18;
+  --x-superficie: rgba(255, 255, 255, .045);
+  --x-superficie-2: rgba(255, 255, 255, .075);
+  --x-borde: rgba(255, 255, 255, .09);
+  --x-borde-fuego: rgba(255, 255, 255, .16);
+
+  --x-texto: #f3f4fa;
+  --x-texto-suave: #a6a9c0;
+  --x-texto-sordo: #6f7390;
+
+  --x-neon: #ff2e63;          /* rosa/rojo: el acento principal */
+  --x-neon-2: #b14dff;        /* violeta: el segundo acento */
+  --x-cian: #1fe3bd;          /* verde agua: aciertos y «en vivo» */
+  --x-ambar: #ffab3d;         /* ámbar: avisos y pruebas */
+
+  --x-degradado: linear-gradient(135deg, var(--x-neon) 0%, var(--x-neon-2) 100%);
+  --x-degradado-suave: linear-gradient(135deg,
+      rgba(255, 46, 99, .18) 0%, rgba(177, 77, 255, .18) 100%);
+
+  /* ---- forma ---- */
+  --x-radio: 26px;
+  --x-radio-md: 18px;
+  --x-radio-sm: 12px;
+  --x-pildora: 999px;
+
+  /* ---- sombras y brillos ---- */
+  --x-sombra: 0 18px 40px rgba(0, 0, 0, .55);
+  --x-brillo: 0 10px 30px rgba(255, 46, 99, .35);
+
+  /* ---- tipografía ---- */
+  --x-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+            "Helvetica Neue", sans-serif;
+  --x-display: 700 clamp(26px, 7vw, 34px) / 1.1 var(--x-sans);
+  --x-titulo: 700 19px/1.25 var(--x-sans);
+  --x-cuerpo: 400 15px/1.5 var(--x-sans);
+  --x-micro: 700 10.5px/1 var(--x-sans);
+}
+
+/* La app entera adopta el fondo nuevo sin tocar el resto del CSS. */
+body {
+  background:
+    radial-gradient(120% 80% at 85% -10%, rgba(177, 77, 255, .16), transparent 60%),
+    radial-gradient(90% 60% at -10% 0%, rgba(255, 46, 99, .12), transparent 55%),
+    var(--x-fondo);
+  color: var(--x-texto);
+  font-family: var(--x-sans);
+}
+
+/* ============================================================
+   1. Zona superior: saludo + filtros
+   ============================================================ */
+.x-cab {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px 6px;
+}
+.x-saludo { flex: 1; min-width: 0; }
+.x-saludo-hola {
+  margin: 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--x-texto-sordo); font-weight: 700;
+}
+.x-saludo-nombre {
+  margin: 2px 0 0; font-size: clamp(20px, 5.5vw, 26px); font-weight: 800;
+  letter-spacing: -.4px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
+}
+.x-avatar {
+  width: 44px; height: 44px; border-radius: var(--x-pildora); flex: none;
+  display: grid; place-items: center; font-weight: 800; font-size: 17px;
+  color: #fff; background: var(--x-degradado); box-shadow: var(--x-brillo);
+}
+.x-campana {
+  width: 44px; height: 44px; border-radius: var(--x-pildora); flex: none;
+  border: 1px solid var(--x-borde); background: var(--x-superficie);
+  color: var(--x-texto); font-size: 17px; cursor: pointer;
+}
+.x-campana:active { background: var(--x-superficie-2); }
+
+/* Los filtros son pastillas: la activa va rellena. */
+.x-filtros {
+  display: flex; gap: 8px; padding: 8px 16px 14px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.x-filtros::-webkit-scrollbar { display: none; }
+.x-pastilla {
+  flex: none; border: 1px solid var(--x-borde); background: var(--x-superficie);
+  color: var(--x-texto-suave); border-radius: var(--x-pildora);
+  padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.x-pastilla[aria-pressed="true"] {
+  background: var(--x-degradado); color: #fff; border-color: transparent;
+  box-shadow: var(--x-brillo);
+}
+
+/* ============================================================
+   2. Secciones y listas
+   ============================================================ */
+.x-seccion { padding: 4px 16px 8px; }
+.x-seccion-cab {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; margin: 14px 2px 10px;
+}
+.x-seccion-tit { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.x-seccion-ver {
+  font-size: 12px; font-weight: 700; color: var(--x-texto-suave);
+  background: none; border: 0; cursor: pointer; padding: 4px 2px;
+}
+.x-vacio {
+  border: 1px dashed var(--x-borde); border-radius: var(--x-radio-md);
+  padding: 22px 16px; text-align: center; color: var(--x-texto-suave);
+  font-size: 14px;
+}
+
+/* Fila de canción/lista: carátula redonda + texto + botón de jugar. */
+.x-fila {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 9px 10px; border: 0; border-radius: var(--x-radio-md);
+  background: none; color: inherit; cursor: pointer; text-align: left;
+}
+.x-fila:active { background: var(--x-superficie); }
+.x-fila-cara {
+  width: 54px; height: 54px; border-radius: var(--x-pildora); flex: none;
+  object-fit: cover; background: var(--x-superficie-2);
+  border: 1px solid var(--x-borde);
+}
+.x-fila-info { flex: 1; min-width: 0; }
+.x-fila-tit {
+  font-size: 15px; font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.x-fila-sub {
+  font-size: 12.5px; color: var(--x-texto-suave); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
+}
+.x-fila-jugar {
+  width: 42px; height: 42px; border-radius: var(--x-pildora); flex: none;
+  border: 0; cursor: pointer; color: #fff; font-size: 14px;
+  background: var(--x-degradado); box-shadow: var(--x-brillo);
+  display: grid; place-items: center;
+}
+.x-fila-jugar:active { transform: scale(.94); }
+.x-fila-corazon {
+  width: 38px; height: 38px; border-radius: var(--x-pildora); flex: none;
+  border: 1px solid var(--x-borde); background: var(--x-superficie);
+  color: var(--x-texto-suave); cursor: pointer; font-size: 15px;
+}
+.x-fila-corazon[aria-pressed="true"] { color: var(--x-neon); border-color: rgba(255,46,99,.45); }
+
+/* ============================================================
+   3. La tarjeta grande (hero)
+   ============================================================ */
+.x-hero {
+  position: relative; border-radius: var(--x-radio); overflow: hidden;
+  border: 1px solid var(--x-borde); box-shadow: var(--x-sombra);
+  background: var(--x-fondo-2);
+}
+.x-hero-cara {
+  /* La carátula se ve ENTERA (contain), no recortada: las portadas de
+     internet son 16:9 o 4:3 y recortarlas a cuadrado cortaba el título que
+     traen dibujado. El fondo difuminado llena el hueco y queda bien. */
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain;
+}
+.x-hero-fondo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; filter: blur(26px) saturate(1.5) brightness(.75);
+  transform: scale(1.2); opacity: .8;
+}
+.x-hero-tapa {
+  position: absolute; inset: auto 0 0 0; padding: 18px 16px 16px;
+  background: linear-gradient(to top, rgba(4,4,10,.94) 0%, rgba(4,4,10,0) 100%);
+  display: flex; align-items: flex-end; gap: 12px;
+}
+.x-hero-info { flex: 1; min-width: 0; }
+.x-hero-tit {
+  font-size: 20px; font-weight: 800; letter-spacing: -.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.x-hero-sub { font-size: 12.5px; color: var(--x-texto-suave); margin-top: 3px; }
+.x-hero-jugar {
+  width: 56px; height: 56px; border-radius: var(--x-pildora); border: 0;
+  cursor: pointer; color: #fff; font-size: 19px; flex: none;
+  background: var(--x-degradado); box-shadow: var(--x-brillo);
+  display: grid; place-items: center;
+}
+.x-hero-corazon {
+  position: absolute; top: 12px; right: 12px; width: 40px; height: 40px;
+  border-radius: var(--x-pildora); border: 0; cursor: pointer;
+  background: rgba(8,8,16,.55); color: #fff; font-size: 16px;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.x-hero-corazon[aria-pressed="true"] { color: var(--x-neon); }
+
+/* ============================================================
+   4. Escritorio: la misma experiencia, a lo ancho
+   ============================================================ */
+@media (min-width: 900px) {
+  .x-cab, .x-filtros, .x-seccion { padding-left: 26px; padding-right: 26px; }
+  .x-rejilla-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px;
+    align-items: start;
+  }
+  .x-hero { max-width: 380px; }
+  .x-saludo-nombre { font-size: 30px; }
+}
+
+/* ============================================================
+   5. Respeto por quien pide menos movimiento
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .x-fila-jugar:active, .x-hero-jugar:active { transform: none; }
+}
+
+/* El reproductor y la barra de abajo van fijos: el inicio 1.x necesita su
+   sitio para que no tapen la última fila. */
+#inicio-1x { padding-bottom: calc(var(--nav-alto) + var(--player-alto) + 30px); }
+
+/* ============================================================
+   6. Pantalla de escucha, modo disco (1.x)
+   Carátula redonda con el anillo de progreso REAL y las barras
+   del sonido real debajo.
+   ============================================================ */
+.x-disco {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center;
+  gap: 14px; padding: 8px 0 4px;
+  min-height: 0; flex: 1 1 auto;
+}
+.x-disco-anillo {
+  position: relative;
+  /* El tamaño lo pone el JS (xDiscoMedir) según el alto REAL del panel: así
+     nunca se sale, ni en una ventana baja ni en una pantalla grande. Estos
+     valores son el punto de partida antes de medir. */
+  height: min(74vw, 42dvh); width: min(74vw, 42dvh); max-width: 100%;
+  aspect-ratio: 1 / 1; flex: none;
+  border-radius: 50%; padding: 15px;          /* la banda del anillo */
+  background:
+    conic-gradient(from -90deg,
+      var(--x-neon) 0turn,
+      var(--x-neon-2) calc(var(--x-progreso, 0) * 1turn),
+      rgba(255,255,255,.10) calc(var(--x-progreso, 0) * 1turn));
+  box-shadow: var(--x-sombra);
+  transition: background .2s linear;
+}
+.x-disco-anillo::after {                     /* el hueco interior */
+  content: ""; position: absolute; inset: 15px; border-radius: 50%;
+  background: var(--x-fondo);
+}
+.x-disco-cara {
+  /* Tamaño EXPLÍCITO: con «auto» la imagen se queda con su tamaño natural
+     (una portada de internet puede medir 1280 px) y se sale del anillo,
+     tapando los títulos de Carátula/Ecualizador/Karaoke. */
+  position: absolute; inset: 15px;
+  width: calc(100% - 30px); height: calc(100% - 30px);
+  border-radius: 50%; object-fit: cover; z-index: 1;
+  border: 1px solid var(--x-borde);
+}
+.x-disco-ondas {
+  display: flex; align-items: flex-end; gap: 5px; height: 46px;
+}
+.x-disco-ondas i {
+  display: block; width: 6px; border-radius: 4px; height: 5px;
+  background: var(--x-degradado); opacity: .9;
+}
+.x-disco-tit { font-size: 19px; font-weight: 800; text-align: center; }
+.x-disco-art { font-size: 13px; color: var(--x-texto-suave); text-align: center; }
+
+/* En pantalla grande el disco va a la izquierda y los controles al lado. */
+@media (min-width: 900px) {
+  .x-disco { padding: 18px 0; }
+  .x-disco-anillo { height: min(300px, 42dvh); }
+}
+
+/* ============================================================
+   7. Biblioteca y favoritos: carátulas grandes, sin marcos
+   La referencia manda la foto: la tarjeta es la carátula y el
+   texto va DEBAJO, no dentro de una caja gris.
+   ============================================================ */
+.rejilla {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+  padding: 4px 14px 8px;
+}
+.rejilla .tarjeta {
+  background: none;
+  border: 0;
+  border-radius: var(--x-radio);
+  box-shadow: none;
+  overflow: visible;
+}
+.rejilla .tarjeta:hover { transform: none; background: none; }
+.rejilla .tarjeta img {
+  border-radius: var(--x-radio);
+  border: 1px solid var(--x-borde);
+  box-shadow: var(--x-sombra);
+  background: var(--x-superficie);
+}
+.rejilla .tarjeta-cuerpo { padding: 9px 2px 0; }
+.rejilla .tarjeta-tit {
+  font-size: 14.5px; font-weight: 700; color: var(--x-texto);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; min-height: 2.6em;
+}
+.rejilla .tarjeta-sub { font-size: 12.5px; color: var(--x-texto-suave); }
+.rejilla .tarjeta-fav, .rejilla .tarjeta-lista {
+  position: absolute; top: 10px;
+  width: 34px; height: 34px; border-radius: var(--x-pildora);
+  border: 0; background: rgba(8, 8, 16, .5); color: #fff;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  font-size: 15px; display: grid; place-items: center;
+}
+.rejilla .tarjeta-fav { right: 10px; }
+.rejilla .tarjeta-lista { right: 50px; }
+.rejilla .tarjeta-fav.on { color: var(--x-neon); }
+
+/* En escritorio, cuatro columnas: así se ven las carátulas de verdad. */
+@media (min-width: 900px) {
+  .rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 20px; padding: 4px 26px 8px; }
+}
+@media (min-width: 1300px) {
+  .rejilla { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* ---- la pantalla de escucha, cuando la ventana es baja ----
+   Los controles de debajo (radio, muestras, velocidad…) pueden ocupar mucho
+   en una ventana pequeña y dejaban el panel de la carátula en 70 px, con la
+   imagen saliéndose por arriba y tapando los títulos. Con sitio mínimo y los
+   controles envueltos, la carátula y el disco se ven enteros. */
+.esc-cuerpo { min-height: 32dvh; }
+.esc-controles { flex-wrap: wrap; row-gap: 10px; justify-content: center; }
+.esc-controles-principales { flex: none; }
+
+/* ---- que no haya que hacer scroll en los paneles de la escucha ----
+   El lienzo del ecualizador medía 640 px de ancho y su alto real se salía del
+   panel: el texto de debajo quedaba fuera y había que desplazar. Ahora el
+   lienzo cabe siempre y el texto va debajo, a la vista. */
+.esc-panel[data-modo="ecualizador"].activo { overflow: hidden; }
+#esc-canvas {
+  width: 100%; max-width: 520px; height: auto; max-height: 46dvh;
+  object-fit: contain; flex: none;
+}
+.esc-panel[data-modo="ecualizador"] .ayuda { flex: none; margin-top: 10px; }
+.esc-panel[data-modo="disco"].activo { overflow: hidden; }
+.x-disco-ondas, .x-disco-tit, .x-disco-art { flex: none; }
+
+/* ---- disco: capa de brillo, halo y giro ----
+   El anillo ya es un camino de progreso; esto le añade lo que hace que una
+   pantalla de «suena ahora» se vea viva: un halo detrás, un reflejo que gira
+   despacio mientras suena la música y la carátula con un escalado suave al
+   cambiar de canción. Con «prefers-reduced-motion» no se mueve nada. */
+.x-disco-anillo::before {
+  content: ""; position: absolute; inset: -14px; border-radius: 50%;
+  background: conic-gradient(from 0deg,
+    rgba(255, 46, 99, .55), rgba(177, 77, 255, .10), rgba(31, 227, 189, .35),
+    rgba(255, 46, 99, .55));
+  filter: blur(22px); opacity: .55; z-index: -1;
+  animation: x-giro 14s linear infinite;
+}
+.x-disco-anillo.sonando::before { opacity: .85; }
+.x-disco-cara { animation: x-entrar-cara .45s ease both; }
+.x-disco-anillo.sonando .x-disco-cara {
+  animation: x-giro-cara 22s linear infinite;
+}
+.x-disco-ondas i {
+  width: 6px; border-radius: 4px;
+  box-shadow: 0 0 12px rgba(255, 46, 99, .45);
+}
+@keyframes x-giro { to { transform: rotate(1turn); } }
+@keyframes x-giro-cara { to { transform: rotate(1turn); } }
+@keyframes x-entrar-cara {
+  from { opacity: 0; transform: scale(.9); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-disco-anillo::before, .x-disco-anillo.sonando::before,
+  .x-disco-anillo.sonando .x-disco-cara { animation: none; }
+}
+
+/* ---- modo disco a pantalla (casi) completa ----
+   En modo disco manda la música: los botones de debajo (radio, muestras,
+   velocidad, descarga) se apartan —siguen a un toque en las otras pestañas—
+   y el disco crece hasta llenar la pantalla. Así se ve lo espectacular, no
+   un sello en medio de una hoja. */
+.caja-escucha:has(.esc-panel[data-modo="disco"].activo)
+  .esc-controles:not(.esc-controles-principales) { display: none; }
+.caja-escucha:has(.esc-panel[data-modo="disco"].activo) .esc-cuerpo { min-height: 0; }
+/* En una pantalla muy baja el disco puede no caber entero: que se pueda
+   desplazar en vez de cortar la lava por abajo. */
+.esc-panel[data-modo="disco"] { overflow-y: auto; }
+.x-disco-anillo { box-shadow: 0 0 60px rgba(255, 46, 99, .28), var(--x-sombra); }
+
+/* ============================================================
+   8. La LAVA (modo disco 1.x)
+   La lona ocupa todo el panel. Tocar dentro cambia de escena.
+   ============================================================ */
+.x-disco { gap: 6px; }
+.x-lava-lona {
+  display: block; width: 100%; flex: 1 1 auto;
+  /* Nunca puede desaparecer: si el panel va justo de alto, la lona era lo
+     único flexible y se quedaba a CERO píxeles (la lava no se veía en el modo
+     disco, 29/11/2026). */
+  min-height: 90px;
+  border-radius: var(--x-radio);
+  cursor: pointer; touch-action: manipulation;
+  background: radial-gradient(120% 90% at 50% 40%, #10101c 0%, #07070e 70%);
+}
+.x-lava-nombre {
+  font-size: 12px; font-weight: 800; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--x-texto-suave);
+}
+.x-lava-pista { font-size: 11.5px; color: var(--x-texto-sordo); margin: 0; }
+
+/* ---- la ventana de «varias canciones posibles» va DELANTE ----
+   Es una duda que hay que resolver para poder seguir importando: si se queda
+   detrás de la ventana de importar, no hay manera de usarla. */
+#imp-lista-ambiguos { z-index: 120; }
+.amb-alt[aria-pressed="true"], .amb-ninguna[aria-pressed="true"] {
+  background: var(--x-degradado); color: #fff; border-color: transparent;
+  box-shadow: var(--x-brillo);
+}
+
+/* ============================================================
+   9. Reproductor y barra de abajo, con la identidad 1.x
+   Cristal, degradado en el botón de jugar y la barra de progreso
+   brillando. No cambia nada de cómo funcionan: solo se ven.
+   ============================================================ */
+.player {
+  background: rgba(12, 12, 22, .78);
+  border-top: 1px solid var(--x-borde);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .55);
+}
+.player-caratula { border-radius: var(--x-radio-sm); border: 1px solid var(--x-borde); }
+.player-titulo { font-weight: 700; letter-spacing: -.1px; }
+.player-artista { color: var(--x-texto-suave); }
+.player-play {
+  background: var(--x-degradado);
+  color: #fff;
+  box-shadow: var(--x-brillo);
+  border: 0;
+}
+.player-btn:active { transform: scale(.94); }
+.player-progreso {
+  background: linear-gradient(90deg, var(--x-neon), var(--x-neon-2));
+  box-shadow: 0 0 12px rgba(255, 46, 99, .55);
+}
+
+/* La barra de destinos: cristal y el activo con degradado. */
+#barra {
+  background: rgba(10, 10, 18, .92);
+  border-top: 1px solid var(--x-borde);
+}
+.nav-btn { color: var(--x-texto-sordo); }
+.nav-btn.activo { color: var(--x-texto); }
+.nav-btn.activo .nav-ico { color: var(--x-neon); }
+.nav-ico { font-size: 19px; line-height: 1; }
+
+/* ============================================================
+   10. Buscador y resultados
+   ============================================================ */
+.buscador input {
+  background: var(--x-superficie);
+  border: 1px solid var(--x-borde);
+  border-radius: var(--x-pildora);
+  color: var(--x-texto);
+  padding: 13px 18px;
+}
+.buscador input:focus { border-color: rgba(255, 46, 99, .5); outline: none; }
+
+/* ---- botones dentro de una FILA de formulario ----
+   Los botones de `admin-form-fila` se quedaban sin color: la regla vieja solo
+   cubre `admin-form button.primario`, así que el navegador les ponía su gris
+   por defecto y el texto claro no se leía (pasaba con «Continuar con lo
+   elegido» en la ventana de dudas). */
+.admin-form-fila button, .admin-fila-form button {
+  background: var(--x-superficie);
+  color: var(--x-texto);
+  border: 1px solid var(--x-borde);
+  border-radius: var(--x-pildora);
+  padding: 12px 18px;
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer; min-height: var(--tactil);
+}
+.admin-form-fila button.primario, .admin-fila-form button.primario {
+  background: var(--x-degradado);
+  color: #fff; border-color: transparent;
+  box-shadow: var(--x-brillo);
+}
+.admin-form-fila button:active, .admin-fila-form button:active { filter: brightness(1.1); }
+
+/* ============================================================
+   11. Pantalla «Tu música»
+   Títulos de sección con el número, y filas que ya usan el
+   lenguaje 1.x (carátula redonda, texto claro, botón de jugar).
+   ============================================================ */
+.tm-tit {
+  font-size: 17px; font-weight: 800; letter-spacing: -.2px;
+  color: var(--x-texto); margin: 20px 2px 10px;
+}
+.tm-botones { gap: 10px; margin: 6px 0 10px; }
+.tm-lista { gap: 2px; }
+.tm-fila {
+  border-radius: var(--x-radio-md); padding: 8px 10px;
+}
+.tm-fila:active { background: var(--x-superficie); }
+.tm-fila img {
+  border-radius: var(--x-pildora); border: 1px solid var(--x-borde);
+}
+.fila-lista img { border-radius: var(--x-radio-sm) !important; }
+
+/* ============================================================
+   12. Pantalla «Listas»
+   Formulario en cristal, listas con carátula cuadrada y acciones
+   claras. La estructura y los manejadores no se tocan: solo el aspecto.
+   ============================================================ */
+.lista-nueva {
+  background: var(--x-superficie);
+  border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.lista-nueva input[type="text"] {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio-sm);
+  color: var(--x-texto);
+  padding: 13px 14px; font-size: 15px; font-family: inherit;
+}
+.lista-nueva input[type="text"]:focus {
+  border-color: rgba(255, 46, 99, .5); outline: none;
+}
+.lista-nueva button.primario {
+  background: var(--x-degradado); color: #fff; border: 0;
+  border-radius: var(--x-pildora); padding: 14px; font-size: 15px;
+  font-weight: 800; box-shadow: var(--x-brillo);
+  width: 100%; cursor: pointer; font-family: inherit;
+}
+.lista-inteligente {
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio); padding: 4px 14px; margin-top: 10px;
+}
+.lista-inteligente summary {
+  font-weight: 700; padding: 12px 0; cursor: pointer; list-style: none;
+}
+.lista-inteligente summary::before { content: "▸ "; color: var(--x-neon); }
+.lista-inteligente[open] summary::before { content: "▾ "; }
+
+/* Las filas de lista del panel: carátula cuadrada redondeada. */
+.lista-fila {
+  border-radius: var(--x-radio-md);
+  padding: 10px;
+}
+.lista-fila:active { background: var(--x-superficie); }
+.lista-fila .fila-tit { font-size: 15.5px; font-weight: 700; }
+.lista-fila .fila-sub { color: var(--x-texto-suave); font-size: 12.5px; }
+
+/* La hoja del «+»: cristal y filas grandes. */
+.mas-fila {
+  border-radius: var(--x-radio-md); padding: 12px 10px;
+  color: var(--x-texto); font-size: 14.5px; font-weight: 600;
+}
+.mas-fila.activo { background: var(--x-degradado-suave); color: var(--x-texto); }
+
+/* ============================================================
+   13. Fichas de artista y álbum
+   Cabecera con el nombre en grande, los álbumes como carátulas
+   en cuadrícula y las canciones en lista compacta.
+   ============================================================ */
+#ficha-cabecera .vista-tit, #ficha-cabecera-b .vista-tit {
+  font-size: clamp(28px, 8vw, 40px); font-weight: 800; letter-spacing: -.8px;
+  margin: 8px 0 2px;
+}
+#ficha-cabecera .ayuda, #ficha-cabecera-b .ayuda { color: var(--x-texto-suave); }
+.vista .vista-sub { font-size: 17px; font-weight: 800; color: var(--x-texto); }
+#ficha-volver, #ficha-volver-b {
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  color: var(--x-texto); border-radius: var(--x-pildora);
+  padding: 9px 16px; font-weight: 700; font-size: 13px;
+  margin-bottom: 10px; cursor: pointer;
+}
+/* Álbumes: carátulas grandes sin marco. */
+#artista-contenido .rejilla .tarjeta, #album-contenido .rejilla .tarjeta {
+  background: none; border: 0; box-shadow: none; overflow: visible;
+}
+#artista-contenido .tarjeta img, #album-contenido .tarjeta img {
+  border-radius: var(--x-radio); border: 1px solid var(--x-borde);
+}
+#artista-contenido .tarjeta-tit, #album-contenido .tarjeta-tit {
+  font-size: 14.5px; font-weight: 700; color: var(--x-texto);
+}
+/* Lo de fuera (discografía de MusicBrainz), discretito pero legible. */
+#artista-contenido ul.ayuda li { color: var(--x-texto-suave); font-size: 13px; padding: 3px 0; }
+
+/* ============================================================
+   14. El resto de pantallas, con el mismo lenguaje
+   Experience, Resumen musical, Hitos y Favoritos: títulos de
+   sección grandes, tarjetas de cristal y KPIs legibles.
+   ============================================================ */
+.vista .vista-sub { font-size: 17px; font-weight: 800; margin: 20px 0 8px; }
+.vista .ayuda { color: var(--x-texto-suave); }
+
+/* Tarjetas de «dato»: número grande, etiqueta pequeña. */
+.hitos-lista, .exp-lista, .res-bloque {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.hito, .exp-fila, .res-fila, .kpi {
+  background: var(--x-superficie);
+  border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio-md);
+  padding: 12px 14px;
+}
+
+/* Los interruptores y selectores, con el mismo cristal. */
+.interruptor-caja {
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid var(--x-borde);
+}
+.interruptor input:checked + .interruptor-caja {
+  background: var(--x-degradado);
+  border-color: transparent;
+}
+select {
+  background: var(--x-superficie); color: var(--x-texto);
+  border: 1px solid var(--x-borde); border-radius: var(--x-radio-sm);
+  padding: 12px 14px; font-family: inherit; font-size: 14px;
+}
+.vistas-toggle .toggle {
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  color: var(--x-texto-suave); border-radius: var(--x-pildora);
+  font-weight: 700;
+}
+.vistas-toggle .toggle.activo {
+  background: var(--x-degradado); color: #fff; border-color: transparent;
+}
+
+/* ============================================================
+   15. Pantalla de escucha a pantalla completa (1.x)
+   Cabecera mínima («Suena ahora» + ♥ + ⋯), las opciones de debajo
+   se pliegan para que la lava y la carátula manden.
+   ============================================================ */
+.caja-escucha .caja-cab { align-items: center; gap: 10px; padding: 10px 14px 6px; }
+.x-esc-cab { display: flex; align-items: center; gap: 10px; }
+.x-esc-cab-izq, .x-esc-cab-der { display: flex; gap: 6px; flex: none; }
+.x-esc-icono {
+  width: 40px; height: 40px; border-radius: var(--x-pildora);
+  border: 1px solid var(--x-borde); background: var(--x-superficie);
+  color: var(--x-texto); font-size: 19px; font-weight: 700;
+  display: grid; place-items: center; cursor: pointer; flex: none;
+}
+.x-esc-icono#esc-cerrar { font-size: 26px; line-height: 1; padding-bottom: 4px; }
+.x-esc-icono[aria-pressed="true"] { color: var(--x-neon); border-color: rgba(255,46,99,.45); }
+.x-esc-cab-tit { flex: 1; min-width: 0; text-align: center; }
+.x-esc-etiqueta {
+  display: block; font-size: 10px; font-weight: 800; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--x-texto-sordo);
+}
+.x-esc-nombre { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.x-esc-nombre #esc-titulo {
+  font-size: 16px; font-weight: 800; letter-spacing: -.2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.x-esc-artista {
+  font-size: 12.5px; color: var(--x-texto-suave);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Las opciones de debajo, plegadas de entrada: la lava manda. */
+.caja-escucha > .esc-controles:not(.esc-controles-principales) { display: none; }
+.caja-escucha > .esc-controles:not(.esc-controles-principales):not([hidden]) { display: flex; }
+
+/* ============================================================
+   16. «Conoce esta canción» y el menú del «⋯»
+   ============================================================ */
+/* El panel tiene que medirse contra su contenedor, no contra la ventana: si
+   no, tapa TODA la app (cabecera incluida) y su botón de volver acaba bajo el
+   notch del iPhone, donde no se ve ni se puede pulsar. */
+.caja-escucha { position: relative; }
+.x-ctx {
+  position: absolute; inset: 0; z-index: 5;
+  background: rgba(8, 8, 16, .97);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  /* El hueco del notch arriba: sin esto, el botón de volver queda debajo de
+     la barra de estado del iPhone. */
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(12px + env(safe-area-inset-top)) 16px
+           calc(24px + env(safe-area-inset-bottom));
+}
+/* Botón de volver GRANDE y con texto: «‹» solo se confunde con el de la
+   cabecera y en una pantalla pequeña no se ve. */
+.x-ctx-cerrar {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 8px 14px 8px 10px;
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: var(--x-pildora); color: var(--x-texto);
+  font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.x-ctx-cerrar:active { background: var(--x-superficie-2); }
+.x-ctx-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.x-ctx-cab h3 { flex: 1; margin: 0; font-size: 17px; font-weight: 800; }
+#esc-contexto-cuerpo h4 { font-size: 13px; margin: 16px 0 6px; color: var(--x-texto-suave); }
+.x-ctx-datos { margin: 0; display: grid; gap: 6px; }
+.x-ctx-datos > div { display: flex; gap: 10px; align-items: baseline; }
+.x-ctx-datos dt {
+  flex: none; min-width: 84px; font-size: 11px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--x-texto-sordo);
+}
+.x-ctx-datos dd { margin: 0; font-size: 14.5px; font-weight: 600; }
+.x-ctx-bloque { font-size: 14px; color: var(--x-texto); margin: 10px 0 0; }
+.x-ctx-bloque strong { color: var(--x-neon); }
+.x-ctx-lista { display: flex; flex-direction: column; gap: 4px; }
+.x-ctx-fila {
+  display: flex; flex-direction: column; gap: 1px; text-align: left;
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio-sm); padding: 9px 12px; cursor: pointer;
+  color: var(--x-texto); font-family: inherit;
+}
+.x-ctx-tit { font-size: 14px; font-weight: 600; }
+.x-ctx-sub { font-size: 11.5px; color: var(--x-texto-suave); }
+
+/* El menú del «⋯» */
+.x-menu {
+  position: absolute; top: 64px; right: 14px; z-index: 6;
+  min-width: 210px; padding: 6px;
+  background: rgba(14, 14, 24, .97);
+  border: 1px solid var(--x-borde); border-radius: var(--x-radio-md);
+  box-shadow: var(--x-sombra);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.x-menu-fila {
+  text-align: left; background: none; border: 0; color: var(--x-texto);
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  padding: 11px 12px; border-radius: var(--x-radio-sm); cursor: pointer;
+}
+.x-menu-fila:active { background: var(--x-superficie-2); }
+
+/* El botón de escribir a los usuarios, arriba del todo de la administración. */
+.admin-acciones-arriba { display: flex; justify-content: flex-end; margin: 2px 0 8px; }
+.admin-acciones-arriba button {
+  background: var(--x-degradado); color: #fff; border: 0;
+  border-radius: var(--x-pildora); padding: 12px 20px;
+  font-family: inherit; font-size: 14px; font-weight: 800;
+  cursor: pointer; box-shadow: var(--x-brillo);
+}
+
+/* ============================================================
+   17. Modo «Análisis»: lo que se puede medir del sonido
+   ============================================================ */
+.x-an { display: flex; flex-direction: column; gap: 10px; padding: 2px; }
+.x-an-lona {
+  width: 100%; height: clamp(120px, 26vh, 190px);
+  background: radial-gradient(120% 120% at 50% 100%,
+              rgba(56,224,178,.10), rgba(143,116,255,.06) 60%, transparent);
+  border: 1px solid var(--x-borde); border-radius: var(--x-radio-md);
+}
+.x-an-datos {
+  margin: 0; display: grid; gap: 6px 10px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.x-an-datos > div {
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio-sm); padding: 8px 10px;
+}
+.x-an-datos dt {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--x-texto-sordo); margin: 0 0 3px;
+}
+.x-an-datos dd {
+  margin: 0; font-size: 20px; font-weight: 800;
+  font-variant-numeric: tabular-nums; color: var(--x-texto);
+}
+#x-an-pulso { color: var(--x-neon); }
+.x-an-datos dd:empty::before { content: '—'; color: var(--x-texto-sordo); }
+
+/* El panel de análisis tiene que PODERSE desplazar: con la lona, las seis
+   cifras y los controles de debajo, en una pantalla de móvil no entra todo y
+   se quedaban las últimas opciones cortadas y sin forma de llegar a ellas. */
+.esc-panel[data-modo="analisis"].activo {
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  justify-content: flex-start;
+}
+.x-an { width: 100%; max-width: 520px; }
+.x-an-lona { flex: none; height: clamp(96px, 18dvh, 150px); }
+.x-an-datos { flex: none; width: 100%; }
+.x-an .ayuda { flex: none; }
+
+/* El botón del DJ, junto al de radio, con su color para que se distinga. */
+.esc-dj {
+  border-color: rgba(56,224,178,.45) !important;
+  color: var(--x-neon) !important;
+}
+
+/* ============================================================
+   18. Secciones del inicio 1.x (lo que pide el modo Spotify)
+   ============================================================ */
+/* Las pastillas de artistas y de ambientes. */
+.x-pastillas {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.x-artista, .x-ambiente {
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 130px; max-width: 220px; text-align: left;
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: var(--x-radio-md); padding: 10px 12px;
+  color: var(--x-texto); font-family: inherit; cursor: pointer;
+}
+.x-artista:active, .x-ambiente:active { background: var(--x-superficie-2); }
+.x-artista-nombre, .x-ambiente-nombre {
+  font-size: 14px; font-weight: 800;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.x-artista-n { font-size: 11.5px; color: var(--x-texto-sordo); }
+.x-ambiente-texto {
+  font-size: 11.5px; color: var(--x-texto-suave);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Nota bajo una sección (la del karaoke). */
+.x-nota { margin: 8px 4px 0; }
+
+/* La tarjeta grande, cuando lo que suena es de verdad lo que suena. */
+.x-hero-jugar { font-size: 18px; min-width: 52px; min-height: 52px; }
+.x-hero-jugar[data-x-estado="sonando"] {
+  background: var(--x-degradado); color: #fff;
+}
+
+/* ============================================================
+   9. Karaoke puntuado
+   Cantas y la app te dice cómo vas: marcador, afinador y la nota
+   final. Todo se calcula en el navegador con el micrófono.
+   ============================================================ */
+.x-kar { margin: 10px 2px 4px; }
+.x-kar[hidden] { display: none; }
+.x-kar-marcador {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: 16px; padding: 10px 14px;
+}
+.x-kar-puntos { display: flex; align-items: baseline; gap: 5px; }
+.x-kar-puntos span {
+  font-size: 30px; font-weight: 850; line-height: 1;
+  background: var(--x-degradado); -webkit-background-clip: text;
+  background-clip: text; color: transparent;
+}
+.x-kar-puntos small, .x-kar-datos small {
+  font-size: 10px; color: var(--x-texto-suave); display: block;
+}
+.x-kar-datos { display: flex; gap: 16px; margin-left: auto; }
+.x-kar-datos span { text-align: center; }
+.x-kar-datos b { font-size: 17px; font-weight: 800; }
+/* El afinador: una pista con la aguja en el medio. */
+.x-kar-afinador {
+  position: relative; height: 12px; margin: 12px 0 6px;
+  background: var(--x-superficie-2); border-radius: 999px; overflow: hidden;
+}
+.x-kar-centro {
+  position: absolute; left: 50%; top: -4px; width: 2px; height: 20px;
+  background: var(--x-acento); transform: translateX(-50%); opacity: .8;
+}
+.x-kar-aguja {
+  position: absolute; left: 50%; top: -6px; width: 4px; height: 24px;
+  border-radius: 999px; background: var(--x-neon);
+  transform: translateX(-50%); transition: left .09s linear, background .2s;
+}
+.x-kar-afinador[data-estado="perfecto"] .x-kar-aguja { background: #31e3bd; }
+.x-kar-afinador[data-estado="bien"] .x-kar-aguja { background: var(--x-neon); }
+.x-kar-afinador[data-estado="regular"] .x-kar-aguja { background: #ffb03a; }
+.x-kar-afinador[data-estado="desafinado"] .x-kar-aguja,
+.x-kar-afinador[data-estado="bajo"] .x-kar-aguja,
+.x-kar-afinador[data-estado="alto"] .x-kar-aguja { background: #ff4d6d; }
+.x-kar-pista {
+  text-align: center; font-size: 12.5px; color: var(--x-texto-suave);
+  margin: 4px 0 0;
+}
+.x-kar-botones { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+/* La nota final, en grande, cuando terminas de cantar. */
+.x-kar-nota {
+  text-align: center; padding: 16px 10px 6px;
+}
+.x-kar-nota-num {
+  font-size: 56px; font-weight: 850; line-height: 1;
+  background: var(--x-degradado); -webkit-background-clip: text;
+  background-clip: text; color: transparent;
+}
+.x-kar-nota-txt { font-size: 14px; color: var(--x-texto); margin-top: 6px; }
+.x-kar-nota-detalle {
+  display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  margin-top: 10px; font-size: 12px; color: var(--x-texto-suave);
+}
+.x-kar-nota-detalle b { color: var(--x-texto); }
+
+/* ============================================================
+   10. Memoria musical viva (sección del inicio)
+   Cifras grandes, lo que has descubierto, tu hora y la máquina
+   del tiempo.
+   ============================================================ */
+.x-mem-cuerpo { display: flex; flex-direction: column; gap: 10px; }
+.x-mem-cifras { display: flex; gap: 10px; }
+.x-mem-cifra {
+  flex: 1; text-align: center; background: var(--x-superficie);
+  border: 1px solid var(--x-borde); border-radius: 14px; padding: 12px 8px;
+}
+.x-mem-cifra b {
+  display: block; font-size: 26px; font-weight: 850; line-height: 1.1;
+  background: var(--x-degradado); -webkit-background-clip: text;
+  background-clip: text; color: transparent;
+}
+.x-mem-cifra span { font-size: 11.5px; color: var(--x-texto-suave); }
+.x-mem-cifra i { font-style: normal; opacity: .7; }
+.x-mem-desc, .x-mem-top, .x-mem-hora {
+  margin: 0; font-size: 13px; color: var(--x-texto-suave);
+}
+.x-mem-desc b, .x-mem-top b, .x-mem-hora b { color: var(--x-texto); }
+.x-mem-cuerpo .mini { align-self: flex-start; }
+
+/* ============================================================
+   11. Ecualizador por canción (pantalla de escucha)
+   ============================================================ */
+.esc-eq { margin: 6px 0 10px; padding: 10px 12px 6px;
+          border: 1px solid var(--x-borde); border-radius: 14px;
+          background: var(--x-superficie); }
+.esc-eq[hidden] { display: none; }
+.esc-eq-cab { display: flex; align-items: center; gap: 10px; }
+.esc-eq-cab .ayuda { margin-left: auto; font-size: 11.5px; }
+.esc-eq-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.esc-eq-presets button {
+  font-size: 12px; font-weight: 700; padding: 7px 12px; min-height: 34px;
+  border-radius: 999px; border: 1px solid var(--x-borde);
+  background: var(--x-superficie-2); color: var(--x-texto-suave);
+}
+.esc-eq-presets button.activo {
+  background: var(--x-degradado); color: #fff; border-color: transparent;
+}
+.esc-eq-bandas { display: flex; gap: 4px; align-items: flex-end; height: 118px;
+                 margin-top: 8px; }
+.esc-eq-banda { flex: 1; display: flex; flex-direction: column; align-items: center;
+                gap: 4px; height: 100%; }
+.esc-eq-banda input[type="range"] {
+  writing-mode: vertical-lr; direction: rtl;   /* vertical, de abajo a arriba */
+  width: 22px; height: 84px; accent-color: var(--x-acento);
+}
+.esc-eq-banda b { font-size: 9.5px; color: var(--x-texto-suave); font-weight: 700; }
+.esc-eq-banda i { font-size: 9px; color: var(--x-acento); font-style: normal;
+                  min-height: 11px; }
+#eq-nota { margin: 6px 0 0; font-size: 11.5px; }
