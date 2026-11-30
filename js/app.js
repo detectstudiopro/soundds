@@ -7014,10 +7014,18 @@ function djVoces() {
 
 function djElegirVoz() {
   const voces = djVoces();
-  // una voz en catalán o castellano si la hay; si no, la del sistema
-  return voces.find(v => /^ca/.test(v.lang)) ||
-         voces.find(v => /^es/.test(v.lang)) ||
-         voces[0] || null;
+  if (!voces.length) return null;
+  // 1) primero las voces en catalán o castellano, que es el idioma de la app
+  const enIdioma = voces.filter(v => /^(ca|es)/.test(v.lang));
+  // 2) de esas, las «de verdad» (las voces remotas/neuronales suenan mucho
+  //    mejor que la local robótica que viene de fábrica)
+  const buenas = enIdioma.filter(v => v.localService === false);
+  const grupo = buenas.length ? buenas : (enIdioma.length ? enIdioma : voces);
+  // 3) dentro del grupo, español peninsular antes del genérico
+  return grupo.find(v => /^(es-ES|ca-ES)/.test(v.lang)) ||
+         grupo.find(v => /^es/.test(v.lang)) ||
+         grupo.find(v => /^ca/.test(v.lang)) ||
+         grupo[0] || null;
 }
 
 function djHablar(texto) {
@@ -7026,7 +7034,9 @@ function djHablar(texto) {
     window.speechSynthesis.cancel();          // no se amontonan
     const u = new SpeechSynthesisUtterance(texto);
     u.voice = DJ.voz || djElegirVoz();
-    u.rate = 1.05; u.pitch = 1.0;
+    /* Velocidad y tono más calmados: con 1,05 de velocidad la voz del
+       navegador suena metida con prisa y más robótica. */
+    u.rate = 0.95; u.pitch = 0.95;
     u.volume = 0.9;
     window.speechSynthesis.speak(u);
   } catch (e) { /* si el navegador no puede hablar, no pasa nada */ }

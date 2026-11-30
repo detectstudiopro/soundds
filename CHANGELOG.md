@@ -1,5 +1,26 @@
 # SoundDS — registro de cambios
 
+## 1.6.3 — Las pestañas y la voz del DJ
+
+- **Pestañas de la pantalla de escucha**: ya caben todas («Cassette» incluida);
+  la barra se desliza en horizontal, como en cualquier app. Antes, con seis
+  pestañas, la última quedaba **recortada** y no se podía usar.
+- **Voz del DJ**: menos robótica. Se elige la buena voz del sistema (la
+  neural, no la local de mentira) y se habla algo más despacio y grave.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Las pestañas de la pantalla de escucha se deslizan; la voz del DJ suena mejor
+Correcciones: La pestaña «Cassette» quedaba cortada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Les pestanyes de la pantalla d'escolta es llisquen; la veu del DJ sona millor
+Correccions: La pestanya «Cassette» quedava tallada
+```
+
+
 ## 1.6.2 — El DJ de casa ahora sí habla
 
 Arreglo: había dos funciones «DJ» pisándose el mismo botón y el de casa (el

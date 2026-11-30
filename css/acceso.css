@@ -428,9 +428,16 @@ button.proveedor[hidden] { display: none; }
 .esc-modos {
   display: flex; gap: 6px; padding: 12px 16px;
   border-bottom: 1px solid var(--borde);
+  /* Las pestañas se han ido multiplicando (carátula, ecualizador, karaoke,
+     disco, análisis, cassette…): si no, ya no caben y quedan recortadas.
+     En el móvil se deslizan en horizontal, como en cualquier app. */
+  overflow-x: auto; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.esc-modos::-webkit-scrollbar { display: none; }
 .esc-modos button {
-  flex: 1; background: var(--tarjeta); border: 1px solid var(--borde);
+  flex: 0 0 auto; scroll-snap-align: center;
+  background: var(--tarjeta); border: 1px solid var(--borde);
   color: var(--texto-suave); border-radius: 999px; padding: 12px 6px;
   font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
   min-height: var(--tactil); touch-action: manipulation;
