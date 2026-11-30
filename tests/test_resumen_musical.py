@@ -394,6 +394,32 @@ class PruebasResumenMusical(unittest.TestCase):
         estado, _ = anon.get("/api/musica/graficas")
         self.assertEqual(estado, 401)
 
+    def test_el_ranking_lleva_portada(self):
+        """La carátula de cada canción del resumen TIENE que viajar: sin
+        ella, el mini-reproduct y las tarjetas enseñan el icono de la app en
+        vez de la portada de la canción. Es lo que vio Albert en su móvil."""
+        # un usuario con canción escuchada, como en el resto de la suite
+        nom, c = crear_usuario(self.admin, Cliente(self.puerto), self.nombre(),
+                               captura=True)
+        cid = subir_cancion(self.admin, "Cancion Ranking", "Artista Ranking",
+                            "Album Ranking", "Pop", 2020)
+        # el ranking sale de los eventos de escucha detallada, que es lo que
+        # guarda la app de verdad al terminar una canción
+        c.post("/api/musica/evento", {"cancion": cid, "tipo": "fin",
+                                      "segundos": 200})
+        estado, js = c.get("/api/musica/memoria")
+        self.assertEqual(estado, 200, js)
+        memoria = js["memoria"]
+        # el ranking de lo más escuchado va en memoria.canciones
+        ranking = memoria.get("canciones") or []
+        if not ranking:
+            self.skipTest("sin historial sembrado: no hay ranking que mirar")
+        for c in ranking:
+            self.assertIn("portada", c,
+                          "una canción del ranking llega sin portada: %s" % c)
+            self.assertIn("album", c, "llega sin álbum: %s" % c)
+            self.assertIn("duracion", c, "llega sin duración: %s" % c)
+
 
 if __name__ == "__main__":
     unittest.main()

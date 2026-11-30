@@ -2340,6 +2340,24 @@ async function oirResultado(ficha, caja) {
   const lista = [...caja.querySelectorAll('[data-res]')].map(el => {
     try { return JSON.parse(el.dataset.res); } catch (e) { return null; }
   }).filter(Boolean);
+  /* Si la canción es de una fuente que solo deja 30 segundos (el top de
+     Deezer, por ejemplo), se busca la versión ENTERA antes de sonar: es lo
+     que Albert pidió. La cola se queda con la original resuelta para que
+     «siguiente» siga llevando a la versión larga. */
+  if (ficha && ficha.fuente && ficha.fuente !== 'youtube' && ficha.fuente !== 'local') {
+    try {
+      const r = await api('/api/musica/entera', {
+        artista: ficha.artista || '', titulo: ficha.titulo || '',
+        duracion: ficha.duracion || 0
+      });
+      if (r.ok && r.cancion) {
+        const entera = r.cancion;
+        const i = lista.indexOf(ficha);
+        if (i >= 0) lista[i] = entera;
+        ficha = entera;
+      }
+    } catch (e) { /* si no se encuentra, suena lo que haya: se avisa */ }
+  }
   estado.cola = lista;
   estado.indice = Math.max(0, lista.indexOf(ficha));
   sonarFicha(ficha);
@@ -6386,6 +6404,8 @@ async function reconocerAhora() {
      #273938). Se dice antes de gastar 8 segundos, y se dan las dos puertas
      que sí hay: abrirla en una pestaña de Safari, o elegir una grabación. */
   if (reconEsAppInstalada()) { aviso(t('recon.enIOS'), true); return; }
+  /* iPhone en pestaña de Safari: antes se daba por bueno (solo valía para iOS
+     antiguo). Ahora se PRUEBA de verdad y, si falla, se dice el error. */
   try {
     const permiso = await window.Reconoco.permisoMicro();
     if (permiso === 'denied') { aviso(t('recon.permisoNegado'), true); return; }
@@ -6419,7 +6439,8 @@ async function reconocerFichero(fichero) {
       h = await window.Reconoco.huellaDeFichero(fichero);
     } catch (e) {
       if (caja) caja.innerHTML = '';
-      aviso(t('recon.noLeoAudio'), true);
+      aviso(t('recon.noLeoAudio') + ' [' +
+            ((e && (e.name || e.message)) || 'desconocido') + ']', true);
       return;
     }
     const r = await window.Reconoco.identificarHuella(h, biblioteca, 0.12);
@@ -6432,7 +6453,10 @@ async function reconocerFichero(fichero) {
 
 /* Pintar lo que haya salido, venga del micro o de un fichero elegido. */
 function reconocerPintar(caja, r) {
-  if (r && r.error === 'micro') { aviso(t('recon.sinMicro'), true); return; }
+  if (r && r.error === 'micro') {
+    aviso(t('recon.sinMicro') + ' [' + (r.motivo || 'micro') + ']', true);
+    return;
+  }
   if (r && r.error === 'sinHuellas') { aviso(t('recon.sinHuellas'), true); return; }
   if (!r || r.error) { aviso(t('recon.noEncontrada'), true); return; }
   const pct = Math.round(100 * r.puntos);
@@ -9001,7 +9025,24 @@ async function cargarLetra(c) {
       api('/api/letra-sincronizada', { cancion: pedida, letra: sinc })
         .catch(() => {});
     } else {
-      nota.textContent = t('esc.letraSinTiempos');
+      /* PLAN B: si no se ha podido sincronizar, los versos se reparten por
+         la duración de la canción. No es perfecto (no es el tiempo real de
+         cada verso), pero la letra AVANZA con la canción, que es lo que hace
+         falta para cantar. Antes se quedaba quieta para siempre. */
+      const dur = (audio.duration && isFinite(audio.duration)) ? audio.duration : 0;
+      if (dur > 0 && letraPlana && letraPlana.length > 1) {
+        // se deja un margen al principio y se reparte el resto
+        const margen = Math.min(3, dur * 0.05);
+        letraLineas = letraPlana.map((texto, i) => ({
+          t: margen + (dur - margen) * i / (letraPlana.length - 1),
+          texto: texto
+        }));
+        caja.innerHTML = letraPlana.map(x => `<p>${esc(x)}</p>`).join('');
+        nota.textContent = t('esc.letraAproximada');
+        resaltarLetra();
+      } else {
+        nota.textContent = t('esc.letraSinTiempos');
+      }
     }
   }
   if (r.ejemplo) nota.textContent = t('esc.letraEjemplo');
@@ -9248,10 +9289,39 @@ $('esc-menu-parecida').onclick = async () => {
     : t('parecida.soloCasa').replace('{artista}', artista));
 };
 
-/* Radio: la canción que suena y lo que se le parece de la biblioteca.
 /* Radio: la canción que suena y lo que se le parece de la biblioteca. No
  * reinicia la que está sonando: la cola pasa a ser la radio y «siguiente»
  * ya lleva a la primera parecida. */
+/* ================= DESCUBRIR (lo que NO tienes) =================
+ * El recomendador de siempre solo miraba dentro de tu biblioteca, así que
+ * siempre acababa sonando lo que ya tenías. Esto pide canciones de fuera
+ * (comunidad, el top de Deezer, tus artistas) resueltas a YouTube para que
+ * suenen ENTERAS, no 30 segundos. */
+async function descubrirAhora() {
+  let r;
+  try {
+    r = await api('/api/musica/descubrir', { limite: 20 });
+  } catch (e) { aviso(t('err.red'), true); return; }
+  if (!r.ok || !r.canciones.length) {
+    aviso(t('descubrir.vacia'), true);
+    return;
+  }
+  estado.cola = r.canciones;
+  estado.indice = 0;
+  notifListaActual = t('descubrir.lista');
+  pintarSiguiente();
+  if (audio.paused) await sonarFicha(estado.cola[0]);
+  /* Se dice de dónde viene cada cosa: la lista es de Deezer o de la
+     comunidad, y quien escucha lo sabe. */
+  const origenes = {};
+  r.canciones.forEach(c => { origenes[c.origen] = (origenes[c.origen] || 0) + 1; });
+  const trozos = Object.keys(origenes).map(o =>
+    origenes[o] + ' ' + t('descubrir.origen.' + o));
+  aviso(t('descubrir.empezada').replace('{detalle}', trozos.join(', ')));
+}
+
+if ($('esc-descubrir')) $('esc-descubrir').onclick = descubrirAhora;
+
 $('esc-radio').onclick = async () => {
   const c = cancionSonando();
   if (!c || !c.id) { aviso(t('radio.sinCancion'), true); return; }

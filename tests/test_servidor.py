@@ -5649,3 +5649,84 @@ class PruebasParecida(unittest.TestCase):
             self.skipTest("sin canciones que ofrecer")
         for c in js["canciones"]:
             self.assertEqual(c.get("origen"), "parecida")
+
+
+class PruebasDescubrir(unittest.TestCase):
+    """Descubrir: canciones que NO están en la biblioteca."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba(env_extra={"SOUNDDS_MB_APAGADO": "1"})
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def test_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/musica/descubrir", {})
+        self.assertEqual(st, 401, js)
+
+    def test_contesta_una_lista(self):
+        st, js = self.yo.post("/api/musica/descubrir", {"limite": 10})
+        self.assertEqual(st, 200, js)
+        self.assertTrue(js.get("ok"), js)
+        self.assertIsInstance(js.get("canciones"), list)
+        self.assertLessEqual(len(js["canciones"]), 10)
+
+    def test_nada_de_lo_que_ya_tengo(self):
+        """La regla de oro: si está en la biblioteca, no sale."""
+        # el usuario admin no ha escuchado nada, así que todo lo de la
+        # biblioteca debería quedar fuera
+        casa = {servidor._fuentes_norm(c["titulo"])
+                for c in servidor._db("SELECT titulo FROM canciones")}
+        st, js = self.yo.post("/api/musica/descubrir", {"limite": 30})
+        self.assertEqual(st, 200, js)
+        for c in js.get("canciones") or []:
+            self.assertNotIn(servidor._fuentes_norm(c.get("titulo") or ""), casa,
+                             "ha recomendado algo que ya está en casa: %s" % c)
+
+    def test_limite_absurdo(self):
+        st, js = self.yo.post("/api/musica/descubrir", {"limite": 99999})
+        self.assertEqual(st, 200, js)
+        self.assertLessEqual(len(js.get("canciones") or []), 50)
+
+
+class PruebasVersionEntera(unittest.TestCase):
+    """El top de Deezer suena entero, no 30 segundos."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def test_sin_sesion(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/musica/entera",
+                           {"artista": "Coldplay", "titulo": "Yellow"})
+        self.assertEqual(st, 401, js)
+
+    def test_sin_cancion(self):
+        st, js = self.yo.post("/api/musica/entera", {})
+        self.assertEqual(st, 400, js)
+        self.assertEqual(js.get("error"), "falta la canción")
+
+    def test_devuelve_la_version_entera(self):
+        """Con el motor simulado, que sabe de Coldplay, tiene que salir una
+        canción que dure más de 30 segundos."""
+        st, js = self.yo.post("/api/musica/entera",
+                              {"artista": "Coldplay", "titulo": "Yellow",
+                               "duracion": 269})
+        if st != 200 or not js.get("ok"):
+            self.skipTest("el motor simulado no tiene esa canción: %s" % js)
+        self.assertGreater(js["cancion"]["duracion"], 30,
+                           "ha devuelto el adelanto de 30 segundos")

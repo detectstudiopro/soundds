@@ -298,6 +298,10 @@ class MemoriaMusical:
                 "artista": c.get("artista", ""),
                 "album": c.get("album", ""),
                 "genero": c.get("genero", ""),
+                # Sin la portada, el reproductor y las tarjetas enseñaban el
+                # icono de la app en vez de la carátula de la canción.
+                "portada": c.get("portada", ""),
+                "duracion": c.get("duracion", 0),
                 "veces": veces,
                 "segundos": round(segundos_por_cancion[cid], 1),
             })

@@ -6342,6 +6342,70 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # ---- Evento detallado de escucha (fase 3: memoria musical) ----
         # Registra lo que el reproductor reportó de verdad: tipo, segundos,
         # duración, porcentaje, origen, dispositivo, sesión.
+        if ruta == "/api/musica/descubrir":
+            """DESCUBRIR: canciones que NO están en tu biblioteca.
+
+            De dónde salen (y en este orden de idea):
+              · comunidad — lo que más escuchan los demás usuarios de esta
+                SoundDS, SIN decir de quién;
+              · deezer    — el top del día, resuelto a YouTube para que suene
+                entero en vez de 30 segundos;
+              · artistas  — tus artistas de siempre, con canciones suyas que
+                no tienes.
+
+            Si una canción no se puede resolver a algo que suene entero, no
+            sale: no se inventa nada."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                limite = max(1, min(int(cuerpo.get("limite") or 20), 50))
+            except Exception:
+                limite = 20
+            incluir = cuerpo.get("fuentes") or ["comunidad", "deezer", "artistas"]
+            if isinstance(incluir, str):
+                incluir = [incluir]
+            try:
+                from motor.descubrir import descubrir
+                lista = descubrir(_db, fuentes, u["id"], limite=limite,
+                                  incluir=tuple(incluir))
+                self._json({"ok": True, "canciones": lista,
+                            "total": len(lista)})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta == "/api/musica/entera":
+            """La MISMA canción, pero sonando entera.
+
+            Deezer e iTunes solo dejan oír 30 segundos. Con esto, cuando la
+            persona toca una canción de esas, se busca la versión completa en
+            YouTube y es la que suena. Si no se encuentra, se dice: nunca se
+            hace sonar un adelanto como si fuera la canción."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            artista = str(cuerpo.get("artista") or "").strip()
+            titulo = str(cuerpo.get("titulo") or "").strip()
+            if not artista and not titulo:
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+            try:
+                duracion = float(cuerpo.get("duracion") or 0)
+            except Exception:
+                duracion = 0.0
+            try:
+                from motor.descubrir import resolver_entera
+                ficha = resolver_entera({"artista": artista, "titulo": titulo,
+                                         "duracion": duracion}, fuentes)
+                if ficha:
+                    self._json({"ok": True, "cancion": ficha})
+                else:
+                    self._json({"ok": False, "error": "sin_version_entera"})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+            return
+
         if ruta == "/api/musica/evento":
             if not u:
                 self._json({"ok": False, "error": "sesión no válida"}, 401)

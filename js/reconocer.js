@@ -199,6 +199,8 @@
                  Promise.reject(new Error('sin scriptprocessor'));
         }
         return new Promise(function (res, rej) {
+          /* Igual que con el fichero: sin contexto en marcha, no hay audio. */
+          if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
           setTimeout(function () {
             flujo.getAudioTracks().forEach(function (t) { t.stop(); });
             try { src.disconnect(); proc.disconnect(); } catch (e) {}
@@ -228,11 +230,20 @@
     var ctx = new (window.AudioContext || window.webkitAudioContext)();
     var lector = new FileReader();
     return new Promise(function (res, rej) {
-      lector.onload = function () {
-        ctx.decodeAudioData(lector.result).then(function (buf) {
+      function decodificar(trozos) {
+        // En el iPhone el AudioContext arranca SUSPENDIDO si no se ha
+        // creado con un gesto del usuario, y decodificar entonces FALLA.
+        // Se le da al play antes y ya funciona. (Esto es lo que hacía que
+        // «elegir una grabación» no funcionara en el iPhone.)
+        var listo = ctx.state === 'suspended' && ctx.resume
+          ? ctx.resume() : Promise.resolve();
+        listo.then(function () {
+          return ctx.decodeAudioData(trozos);
+        }).then(function (buf) {
           res(huellaDeBuffer(buf));
         }).catch(function (e) { rej(e); });
-      };
+      }
+      lector.onload = function () { decodificar(lector.result); };
       lector.onerror = function () { rej(lector.error); };
       lector.readAsArrayBuffer(fichero);
     });
@@ -265,7 +276,9 @@
      huella como pueda. Misma forma de responder siempre. */
   async function identificarHuella(escuchada, biblioteca, umbral) {
     umbral = umbral || 0.12;
-    if (!escuchada || !escuchada.length) return { error: 'micro' };
+    if (!escuchada || !escuchada.length) {
+      return { error: 'micro', motivo: 'sin audio' };
+    }
     var guardadas;
     try { guardadas = await api1.leerTodas(); } catch (e) { guardadas = []; }
     if (!guardadas.length) return { error: 'sinHuellas' };
@@ -284,9 +297,16 @@
 
   async function entreLasBiblioteca(biblioteca, umbral) {
     umbral = umbral || 0.12;
-    var escuchada = null;
-    try { escuchada = await api1.escucharMicro(8); } catch (e) { escuchada = null; }
-    if (!escuchada) return { error: 'micro' };
+    var escuchada = null, porQue = '';
+    try { escuchada = await api1.escucharMicro(8); }
+    catch (e) {
+      escuchada = null;
+      /* El nombre si es un error de verdad (NotAllowedError, NotFoundError…);
+         si es un Error genérico, se usa su mensaje: es donde está el dato. */
+      var nom = e && e.name && e.name !== 'Error' ? e.name : '';
+      porQue = nom || (e && e.message) || 'rechazado';
+    }
+    if (!escuchada) return { error: 'micro', motivo: porQue };
     return identificarHuella(escuchada, biblioteca, umbral);
   }
 

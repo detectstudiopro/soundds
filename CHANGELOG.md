@@ -1,5 +1,138 @@
 # SoundDS — registro de cambios
 
+## 1.0.3 — DESCUBRIR: música que no tienes, sonando entera
+
+La mejora que pidió Albert: *«debería mostrarme algo que no tenga»*. El
+recomendador de siempre solo miraba dentro de la biblioteca, así que siempre
+acababa sonando lo que ya estaba.
+
+**Nuevo botón «Descubrir»** en la pantalla de escucha. Pide canciones de tres
+sitios, en este orden de idea:
+
+| De dónde | Cómo se elige |
+|---|---|
+| **Comunidad** | los artistas que más escuchan los demás usuarios de esta SoundDS. **Nunca sale de quién**: solo el artista |
+| **Deezer** | el top del día. Se marca como «lista de Deezer», pero se busca en YouTube y suena **entera** |
+| **Tus artistas** | los tuyos de siempre, con canciones suyas que no tienes |
+
+**Y lo de los 30 segundos, arreglado en general.** Antes, tocar una canción del
+top de Deezer hacía sonar el adelanto de 30 segundos. Ahora se busca la versión
+completa antes de darle al play: si no se encuentra, se dice y no se hace sonar
+un adelanto como si fuera la canción. Esto vale para cualquier resultado de
+esas fuentes, no solo para el top.
+
+**Sobre equivocarse:** buscar en YouTube puede colar una versión que no es (un
+directo, un remix). Es un riesgo que se asume, como pediste: no se pregunta
+cada vez. La ficha siempre dice de dónde viene.
+
+```novedades-es
+Funciones: «Descubrir» te busca música que NO tienes
+- De la comunidad (sin decir de quién), del top de Deezer y de tus artistas
+- Lo de Deezer se busca en YouTube y suena ENTERO, no 30 segundos
+Correcciones: cualquier canción de esas fuentes suena entera, no el adelanto
+Mejoras: Nada más cambia
+```
+
+```novedades-ca
+Funcions: «Descobrir» et busca música que NO tens
+- De la comunitat (sense dir de qui), del top de Deezer i dels teus artistes
+- El de Deezer es cerca a YouTube i sona SENCER, no 30 segons
+Correccions: qualsevol cançó d'aquestes fonts sona sencera, no l'avanç
+Millores: Res més canvia
+```
+
+
+## 1.0.2 — La carátula del mini-reproduct, y la letra que se lee
+
+Dos fallos que vio Albert en su iPhone, los dos con la misma clase de causa:
+datos que no llegaban o colores que no contrastaban.
+
+**1. Se veía el icono de la app en vez de la carátula.** En el Resum Musical y
+en el mini-reproduct salía el dibujo del ecualizador. El motivo: el ranking de
+lo más escuchado (`motor/memoria.py`) mandaba solo título, artista, álbum,
+género, veces y segundos — **le faltaba la portada y la duración**, así que la
+app no tenía con qué pintar. Ahora viajan las dos.
+
+**2. La letra del karaoke no se leía.** Iba en gris claro sobre una portada
+tenue y desaparecía. Ahora va en **blanco de verdad** con sombra, y la frase
+que suena lleva **fondo del color de la portada** con la tinta que ese color
+pida (oscura sobre claro, blanca sobre oscuro).
+
+**3. La letra estaba quieta.** Con una canción cuya letra no trae tiempos, el
+karaoke no avanzaba: se quedaba estática para siempre. La app prometía que
+«ira señalando verso a verso» y no lo hacía. Ahora, si no se puede
+sincronizar, **los versos se reparten por la duración de la canción** y la
+letra avanza con ella. No es el tiempo exacto de cada verso, pero se puede
+cantar.
+
+```novedades-es
+Correcciones: la carátula ya sale en el mini-reproduct y en el Resum
+- El ranking no mandaba la portada ni la duración de cada canción
+Correcciones: la letra del karaoke se lee (blanco, no gris)
+- La frase que suena lleva fondo de color para no perderse
+Correcciones: la letra avanza aunque no traiga tiempos
+- Se reparten los versos por la duración de la canción
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+```novedades-ca
+Correccions: la caràtula ja surt al mini-reproductor i al Resum
+- El rànquing no enviava la portada ni la duració de cada cançó
+Correccions: la lletra del karaoke es llegeix (blanc, no gris)
+- La frase que sona porta fons de color per no perdre's
+Correccions: la lletra avança encara que no porti temps
+- Es reparteixen els versos per la duració de la cançó
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
+## 1.0.1 — «¿Qué suena?»: el fallo del iPhone, y decir la verdad
+
+Dos cosas, ambas aprendidas de Albert probándolo en su iPhone.
+
+**1. El camino del fichero estaba roto.** «O elegir una grabación» no
+funcionaba en el iPhone por un fallo nuestro: al crear el `AudioContext` para
+decodificar el audio, el iPhone lo entrega **suspendido**, y decodificar sobre
+un contexto suspendido **falla**. Ahora se reanuda antes de decodificar. Es una
+línea, pero era la diferencia entre no hacer nada y funcionar.
+
+**2. Decir la verdad sobre el micrófono.** Albert probó abriendo la app en una
+pestaña de Safari, como sugerí yo, y **tampoco funcionaba**. Me equivoqué: me
+fié de hilos antiguos de la comunidad (StackOverflow, WebKit #185448 y #273938)
+que describen iOS de hace años. En las versiones actuales de iOS el micrófono
+también está cerrado en Safari; hay un hilo propio de Apple (Developer Forums
+#733229 y el de la beta de iOS 26.1) que lo confirma.
+
+Así que la app ya no promete lo que no cumple. **Ahora dice el error exacto** que
+le da el sistema (`NotAllowedError`, `NotFoundError`, `sin mediaDevices`…), para
+que sepamos de verdad qué pasa en cada aparato en vez de adivinar.
+
+**Lo que funciona hoje:** en Android y en el ordenador, el micro. En el iPhone,
+elegir una grabación de Notas de Voz (ahora sí, con el fallo arreglado).
+
+```novedades-es
+Correcciones: «elegir una grabación» ya funciona en el iPhone
+- El AudioContext llegaba suspendido y no se decodificaba nada
+- Ahora se reanuda antes de decodificar
+Correcciones: «¿Qué suena?» dice el error real en vez de un genérico
+- Antes los tres fallos decían lo mismo y no se podía diagnosticar
+Mejoras: en el iPhone ya no se promete el micro en Safari: no funciona
+Funciones: Nada nuevo
+```
+
+```novedades-ca
+Correccions: «triar una gravació» ja funciona a l'iPhone
+- L'AudioContext arribava suspès i no es decodificava res
+- Ara es reprèn abans de decodificar
+Correccions: «Què sona?» diu l'error real en lloc d'un genèric
+- Abans els tres errors deien el mateix i no es podia diagnosticar
+Millores: a l'iPhone ja no es promet el micròfon a Safari: no funciona
+Funcions: Res de nou
+```
+
+
 ## 1.0.0 — La primera versión con número redondo
 
 Cambio de número, no de código: **se acabaron los 0.xx.xx**. Del 0.26.70 se

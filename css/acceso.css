@@ -502,15 +502,26 @@ button.proveedor[hidden] { display: none; }
 }
 /* Cada línea es un botón que salta a su punto de la canción: 40 px de alto
  * como mínimo para que el dedo acierta sin ampliar la pantalla. */
+/* La letra TIENE que leerse: con la portada tenue por detrás, el gris claro
+   desaparecía. Blanco de verdad, y la frase de turno con FONDO DE COLOR para
+   que no se pierda entre la onda y el texto. */
 .letra p {
   margin: 0 0 8px; font-size: 17px; line-height: 1.45;
-  min-height: 40px; padding: 6px 4px;
+  min-height: 40px; padding: 6px 10px;
   display: flex; align-items: center;
-  color: var(--texto-suave); transition: color .18s, font-size .18s;
+  color: #f4f4fa; transition: color .18s, font-size .18s, background .18s;
   touch-action: manipulation;
+  border-radius: 10px;
+  text-shadow: 0 1px 4px rgba(0,0,0,.9);
 }
-.letra p.on { color: var(--acento); font-weight: 750; font-size: 19.5px; }
-.letra p.pasada { opacity: .38; }
+/* La que suena: fondo del color de la portada y la tinta que ese color pida
+   (oscura sobre claro, blanca sobre oscuro: lo calcula js/color-portada.js). */
+.letra p.on {
+  background: var(--acento); color: var(--acento-texto, #fff);
+  font-weight: 750; font-size: 19.5px;
+  box-shadow: 0 2px 14px rgba(0,0,0,.45);
+}
+.letra p.pasada { opacity: .5; }
 .letra .vacio { text-align: center; padding: 30px 10px; }
 
 /* ============ MÓVIL: PANTALLAS ESTRECHAS Y APARTADAS ============ */
