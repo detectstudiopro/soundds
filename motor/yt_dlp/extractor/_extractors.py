@@ -1711,10 +1711,6 @@ from .seznamzpravy import (
     SeznamZpravyArticleIE,
     SeznamZpravyIE,
 )
-from .shahid import (
-    ShahidIE,
-    ShahidShowIE,
-)
 from .sharepoint import SharePointIE
 from .shemaroome import ShemarooMeIE
 from .shiey import ShieyIE
