@@ -6019,3 +6019,92 @@ class PruebasEditarCuenta(unittest.TestCase):
         st, js = self.yo.post("/api/admin/usuario-editar",
                               {"usuario": "beta3", "email": "nuevo@ejemplo.com"})
         self.assertEqual(st, 200, js)
+
+
+class PruebasPestanaInvitaciones(unittest.TestCase):
+    """La pestaña de Invitaciones está en el panel de Admin que se VE.
+
+    Hay dos paneles de Administración: la vista amplia (`.vista`) y la ventana
+    modal (`#admin`, la que se abre desde el engranaje). La invitación apareció
+    en la vista, que no es la que se usa, y durante un día entero nadie pudo
+    llegar a ella. Estas pruebas lo impiden."""
+
+    @staticmethod
+    def _modal():
+        """El HTML del modal de administración, y solo el de él.
+
+        Con un parser de verdad: buscar a pelo el siguiente `<div id=` se
+        corta en el primer div ANIDADO y se queda con 500 caracteres."""
+        from html.parser import HTMLParser
+
+        class Buscador(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.dentro = 0
+                self.trozo = []
+                self.listo = False
+
+            # Etiquetas que se cierran solas: si se cuentan como abiertas, la
+            # profundidad no baja nunca y el modal «no termina».
+            VACIAS = ("img", "input", "br", "meta", "link", "hr", "source",
+                      "area", "base", "col", "embed", "param", "track", "wbr")
+
+            def handle_starttag(self, tag, attrs):
+                d = dict(attrs)
+                si_vacia = tag in self.VACIAS
+                if self.dentro:
+                    if not si_vacia:
+                        self.dentro += 1
+                    self.trozo.append(self.get_starttag_text())
+                elif d.get("id") == "admin":
+                    self.dentro = 1
+                    self.trozo.append(self.get_starttag_text())
+
+            def handle_endtag(self, tag):
+                if self.dentro:
+                    self.dentro -= 1
+                    if self.dentro == 0:
+                        self.listo = True
+                    else:
+                        self.trozo.append("</%s>" % tag)
+
+            def handle_data(self, datos):
+                if self.dentro:
+                    self.trozo.append(datos)
+
+        with open(os.path.join(BASE, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        b = Buscador()
+        b.feed(html)
+        assert b.listo, "no encontré el modal de administración completo"
+        return "".join(b.trozo)
+
+    def test_la_pestaña_esta_en_el_modal(self):
+        trozo = self._modal()
+        self.assertIn('data-pan="invitaciones"', trozo,
+                      "la pestaña de Invitaciones no está en el modal que se ve")
+
+    def test_el_panel_esta_en_el_modal(self):
+        trozo = self._modal()
+        self.assertIn('id="inv-crear"', trozo,
+                      "el panel de Invitaciones no está en el modal que se ve")
+        self.assertIn('id="inv-activo"', trozo)
+        self.assertIn('id="inv-lista"', trozo)
+
+    def test_no_hay_dos_pestanas_de_invitaciones(self):
+        """El mismo panel no puede estar en los dos sitios: si se deja, el
+        mismo panel aparece en dos pantallas y se lía."""
+        with open(os.path.join(BASE, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        self.assertEqual(html.count('<button data-pan="invitaciones"') +
+                         html.count('class="admin-tab" data-pan="invitaciones"'), 1,
+                         "la pestaña de Invitaciones está duplicada")
+
+    def test_el_js_carga_las_invitaciones_al_abrir_la_pestana(self):
+        with open(os.path.join(BASE, "js", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        i = js.find("admin-pestanas button")
+        self.assertGreater(i, 0, "no encuentro el listener de pestañas del modal")
+        trozo = js[i:i + 700]
+        self.assertIn("invCargar()", trozo,
+                      "el modal no carga las invitaciones al abrir la pestaña")

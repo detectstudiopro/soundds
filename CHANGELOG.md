@@ -1,5 +1,43 @@
 # SoundDS — registro de cambios
 
+## 1.4.1 — La pestaña de Invitaciones estaba en el panel equivocado
+
+**Fallaron mis pruebas esta vez, no las de Albert.** Él entró con su usuario, yo
+abrí Administración y busqué la pestaña «Convitats»… y **no estaba**.
+
+**Qué pasó.** SoundDS tiene **dos** paneles de Administración: la vista amplia
+(de la que se entra desde el menú del +) y la **ventana modal** (la del
+engranaje, que es la que se usa de verdad). Yo metí la pestaña nueva en la
+vista amplia, que nadie abre. Durante un día entero el botón de «Crear código»
+no existió para nadie.
+
+Las pruebas que había escrito solo miraban el **servidor** (que funciona: crear,
+gastar, revocar, borrar…todo en verde). Ninguna miraba **dónde acababa el
+botón en la pantalla**. Esa era la falta.
+
+**Ahora:** la pestaña y el panel están en el modal que se ve, junto a
+«Usuarios», y hay **cuatro pruebas nuevas** que comprueban que siguen ahí: una
+mira que el botón esté dentro del modal, otra que el panel esté, otra que no
+haya duplicados en los dos paneles, y otra que al abrir la pestaña se cargue la
+lista de códigos.
+
+```novedades-es
+Correcciones: la pestaña «Invitaciones» ya se ve en Administración
+- Estaba en el panel amplio, que no es el que se abre: no había forma de llegar
+- Ahora está junto a «Usuarios», en la ventana que se usa
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+```novedades-ca
+Correccions: la pestanya «Convitats» ja es veu a Administració
+- Era al panell ampli, que no és el que s'obre: no hi havia forma d'arribar
+- Ara és al costat de «Usuaris», a la finestra que es fa servir
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
 ## 1.4.0 — Editar una cuenta sinprompts, y roles que no se inventan
 
 Pregunta de Albert: *«¿puedo cambiar un usuario beta a usuario pro o admin?»*

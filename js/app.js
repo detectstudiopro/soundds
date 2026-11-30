@@ -6409,12 +6409,7 @@ $('inv-activo').onchange = async () => {
   aviso(puesto ? t('admin.invAhoraSi') : t('admin.invAhoraNo'));
 };
 
-/* La lista se carga cuando se abre la pestaña, como el resto del panel. */
-const _pestanasAdmin = document.querySelectorAll('.admin-tab');
-_pestanasAdmin.forEach(b => {
-  b.addEventListener('click', () => {
-    if (b.dataset.pan === 'invitaciones') invCargar();
-  });
+
 });
 
 /* ================= NOVEDADES: música nueva para todos =================
@@ -8103,6 +8098,7 @@ document.querySelectorAll('.admin-pestanas button').forEach(b => {
     const caja = b.closest('.capa') || document;
     document.querySelectorAll('.admin-pestanas button').forEach(x => x.classList.toggle('activo', x === b));
     caja.querySelectorAll('.admin-pan').forEach(p => p.classList.toggle('activo', p.dataset.pan === b.dataset.pan));
+    if (b.dataset.pan === 'invitaciones') invCargar();
   };
 });
 
