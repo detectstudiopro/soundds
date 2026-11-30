@@ -1,5 +1,47 @@
 # SoundDS — registro de cambios
 
+## 1.5.2 — Documentado el fallo para que no se repita
+
+Nada que instalar: esta versión es **documentación**, que es lo que Albert pidió
+al ver lo que costó encontrar el fallo del reconocimiento.
+
+Está en dos sitios:
+
+- **`docs/LECCIONES-INTEGRACIONES.md`** — la historia entera: los dos fallos,
+  por qué pasaron, y el rodeo que se dio para poder mirar (respuesta cruda,
+  proxy de audio, SFTP, `node --check` en modo módulo).
+- **`CONTRIBUTING.md`** — las **seis reglas** para la próxima función que hable
+  con un servicio de fuera. Cortas, para que se lean:
+
+| # | Regla |
+|---|---|
+| 1 | Los valores del protocolo se copian tal cuales |
+| 2 | Los errores se distinguen, no se aplastan |
+| 3 | Se prueba con datos reales |
+| 4 | Se registra la respuesta cruda cuando algo va mal |
+| 5 | El JS se comprueba como script **y** como módulo |
+| 6 | El botón se abre en el navegador y se mira |
+
+La sexta no es de servicios externos, pero pasó el mismo día: el botón de
+Invitaciones se quedó en un panel que nadie abre, con el servidor verde.
+
+```novedades-es
+Mejoras: documentado el fallo del reconocimiento para que no se repita
+- docs/LECCIONES-INTEGRACIONES.md: la historia y el cómo se depura
+- CONTRIBUTING.md: seis reglas para funciones con servicios externos
+Correcciones: Nada que corregir
+Funciones: Nada nuevo
+```
+
+```novedades-ca
+Millores: documentat el fall del reconeixement perquè no es repeteixi
+- docs/LECCIONES-INTEGRACIONES.md: la història i com es depura
+- CONTRIBUTING.md: sis regles per a funcions amb serveis externs
+Correccions: Res a corregir
+Funcions: Res de nou
+```
+
+
 ## 1.5.1 — «¿Qué suena?» reconoce de verdad (y por qué no lo hacía)
 
 Probado con Albert en el Mac y en el iPhone: no reconocía ni *Hung Up* de

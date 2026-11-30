@@ -51,6 +51,31 @@ Dicho en serio, que no es por quedar bien:
 - **Documentación.** Cómo se instala en un servidor de verdad, cómo se monta
   un karaoke, cómo se recupera una copia de seguridad.
 
+## Si la función habla con un servicio de fuera
+
+SoundDS depende de servicios públicos y gratuitos (Deezer, iTunes, MusicBrainz,
+YouTube, Shazam). Cada vez que alguien añade uno, se siguen estas seis. Están
+escritas después de una noche entera depurando un fallo que se podía haber
+evitado en diez minutos:
+
+1. **Los valores del protocolo se copian tal cuales.** Frecuencia de muestreo,
+   formato, URL, cabeceras, parámetros. Si algo se «mejora», se pregunta antes.
+   (Cambiar 16 000 Hz por 44 100 Hz hizo que no reconociera ni una canción.)
+2. **Los errores se distinguen.** «No lo encuentro», «el servicio no contesta» y
+   «me has mandado un dato ilegible» son tres cosas distintas. Si no, nadie
+   puede arreglar nada.
+3. **Se prueba con datos reales.** Un tono sintético no demuestra que un
+   reconocedor funcione; una canción de verdad, sí.
+4. **Se registra la respuesta cruda** cuando algo va mal, para poder leerla
+   después.
+5. **El JS se comprueba de las dos formas:** `node --check fichero.js` y
+   `node --input-type=module --check < fichero.js`. La segunda es la estricta,
+   y es la que carga de verdad.
+6. **El botón se abre en el navegador y se mira.** Que el servidor responda bien
+   no es tenerlo hecho: puede estar en una pantalla que nadie abre.
+
+La historia completa está en `docs/LECCIONES-INTEGRACIONES.md`.
+
 ## Las reglas del código
 
 - **Nada de dependencias nuevas** si se puede escribir a mano. SoundDS usa
