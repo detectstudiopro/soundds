@@ -3687,3 +3687,6 @@ sal por usuario, cookie httpOnly de 30 días), registro, recuperación por
 código de un solo uso, cambio de contraseña, Español/Català en toda la
 interfaz, reproductor con la máquina de estados validada del laboratorio,
 favoritos, historial, portada de reserva y panel de administración.
+## 1.0.1 — prueba del mando de publicar
+
+Linea de prueba: si esto aparece en GitHub, el camino funciona entero.
