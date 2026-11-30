@@ -5347,7 +5347,10 @@ $('ver-clave').onclick = () => {
   i.type = i.type === 'password' ? 'text' : 'password';
 };
 
-$('ir-registro').onclick = () => { $('acceso').hidden = true; $('registro').hidden = false; };
+$('ir-registro').onclick = () => {
+  $('acceso').hidden = true; $('registro').hidden = false;
+  registroPreparar();          // por si hace falta código de invitación
+};
 $('reg-volver').onclick = () => { $('registro').hidden = true; $('acceso').hidden = false; };
 $('ir-recordar').onclick = () => { $('acceso').hidden = true; $('recordar').hidden = false; };
 $('rec-volver').onclick = () => { $('recordar').hidden = true; $('acceso').hidden = false; };
@@ -5416,12 +5419,37 @@ function manejarResultadoAuthExterno() {
 }
 
 /* ================= REGISTRO ================= */
+/* Beta privada: si el registro es por invitación, aparece el campo del
+   código y se avisa. Si no, se oculta y nadie se líia. */
+async function registroPreparar() {
+  const caja = $('reg-invitacion-caja');
+  if (!caja) return;
+  let r;
+  try { r = await api('/api/invitacion-comprobar', { codigo: '' }); }
+  catch (e) { r = null; }
+  if (r && r.necesario) {
+    caja.hidden = false;
+    const pie = $('reg-invitacion-pie');
+    if (pie) pie.hidden = false;
+    const campo = $('reg-invitacion');
+    if (campo) campo.required = true;
+  } else {
+    caja.hidden = true;
+    const pie = $('reg-invitacion-pie');
+    if (pie) pie.hidden = true;
+    const campo = $('reg-invitacion');
+    if (campo) campo.required = false;
+  }
+}
+
 $('form-registro').onsubmit = async (ev) => {
   ev.preventDefault();
   const err = $('error-registro'); err.hidden = true;
   try {
     const r = await api('/api/registrar', {
-      usuario: $('reg-usuario').value, correo: $('reg-correo').value, clave: $('reg-clave').value
+      usuario: $('reg-usuario').value, correo: $('reg-correo').value,
+      clave: $('reg-clave').value,
+      invitacion: $('reg-invitacion') ? $('reg-invitacion').value : ''
     });
     if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
     aviso(t('reg.cuentaCreada'));
@@ -6276,6 +6304,82 @@ audio.addEventListener('emptied', () => {
   if (AUTOMIX.cruzando) return;         /* en pleno cruce: no tocar */
   automixPararPuente();
   try { audio.volume = 1; } catch (e) {}
+});
+
+/* ================= INVITACIONES (beta privada) =================
+ * Panel de administración: crear códigos, ver quién los ha usado y apagar o
+ * encender el registro por invitación. */
+async function invCargar() {
+  let r;
+  try { r = await api('/api/admin/invitaciones', { accion: 'listar' }); }
+  catch (e) { return; }
+  if (!r.ok) return;
+  $('inv-activo').checked = !!r.activo;
+  const caja = $('inv-lista');
+  if (!r.invitaciones.length) {
+    caja.innerHTML = `<tr><td colspan="6" class="ayuda">${t('admin.invVacias')}</td></tr>`;
+    return;
+  }
+  caja.innerHTML = r.invitaciones.map(i => {
+    const gastado = (i.usos || 0) >= (i.usos_max || 1);
+    const revocada = !!i.revocada;
+    return `<tr${(gastado || revocada) ? ' class="pasada"' : ''}>
+      <td><code>${esc(i.codigo)}</code>${revocada ? ' ⛔' : ''}</td>
+      <td>${esc((i.creada || '').slice(0, 16))}</td>
+      <td>${i.usos || 0} / ${i.usos_max || 1}</td>
+      <td>${esc(i.ultimo_usuario || '—')}</td>
+      <td>${esc(i.nota || '')}</td>
+      <td>
+        ${revocada ? '' : `<button class="mini" data-inv-revocar="${esc(i.codigo)}"
+              data-i18n="admin.invRevocar">Revocar</button>`}
+        <button class="mini peligro" data-inv-borrar="${esc(i.codigo)}"
+                data-i18n="admin.invBorrar">Borrar</button>
+      </td>
+    </tr>`;
+  }).join('');
+  caja.querySelectorAll('[data-inv-borrar]').forEach(b => {
+    b.onclick = async () => {
+      await api('/api/admin/invitaciones',
+                { accion: 'borrar', codigo: b.dataset.invBorrar });
+      invCargar();
+    };
+  });
+  caja.querySelectorAll('[data-inv-revocar]').forEach(b => {
+    b.onclick = async () => {
+      await api('/api/admin/invitaciones',
+                { accion: 'revocar', codigo: b.dataset.invRevocar });
+      aviso(t('admin.invRevocada'));
+      invCargar();
+    };
+  });
+}
+
+$('inv-crear').onclick = async () => {
+  const nota = $('inv-nota').value.trim();
+  const usos = parseInt($('inv-usos').value, 10) || 1;
+  let r;
+  try { r = await api('/api/admin/invitaciones', { accion: 'crear', nota, usos }); }
+  catch (e) { r = null; }
+  if (!r || !r.ok) { aviso(t('err.red'), true); return; }
+  const caja = $('inv-nuevo');
+  caja.hidden = false;
+  caja.innerHTML = t('admin.invCreado').replace('{codigo}', r.codigo);
+  $('inv-nota').value = '';
+  invCargar();
+};
+
+$('inv-activo').onchange = async () => {
+  const puesto = $('inv-activo').checked;
+  await api('/api/admin/config', { registro_por_invitacion: puesto });
+  aviso(puesto ? t('admin.invAhoraSi') : t('admin.invAhoraNo'));
+};
+
+/* La lista se carga cuando se abre la pestaña, como el resto del panel. */
+const _pestanasAdmin = document.querySelectorAll('.admin-tab');
+_pestanasAdmin.forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.dataset.pan === 'invitaciones') invCargar();
+  });
 });
 
 /* ================= NOVEDADES: música nueva para todos =================

@@ -137,6 +137,13 @@
       <input type="email" id="reg-correo" autocomplete="email" required>
       <label data-i18n="acceso.clave">Contraseña</label>
       <input type="password" id="reg-clave" autocomplete="new-password" required>
+      <!-- Beta privada: el código de invitación, si está activado. -->
+      <div id="reg-invitacion-caja" hidden>
+        <label for="reg-invitacion" data-i18n="reg.invitacion">Código de invitación</label>
+        <input type="text" id="reg-invitacion" autocomplete="off" maxlength="16"
+               placeholder="XXXXXXXX" style="text-transform:uppercase">
+        <p class="ayuda" id="reg-invitacion-pie" hidden data-i18n="ayuda.regInvitacion">Para crear cuenta hace falta un código. Te lo da quien administra SoundDS.</p>
+      </div>
       <p class="acceso-error" id="error-registro" hidden></p>
       <button type="submit" class="primario" data-i18n="registro.crear">Crear cuenta</button>
     </form>
@@ -613,6 +620,7 @@
         <button class="admin-tab" data-pan="diagnostico" data-i18n="admin.tabDiagnostico">Diagnóstico</button>
         <button class="admin-tab" data-pan="graficas" data-i18n="admin.tabGraficas">Gráficas</button>
         <button class="admin-tab" data-pan="propuestas" data-i18n="admin.tabPropuestas">Propuestas</button>
+        <button class="admin-tab" data-pan="invitaciones" data-i18n="admin.tabInvitaciones">Invitaciones</button>
         <button class="admin-tab" data-pan="fichas" data-i18n="admin.tabFichas">Ficha de usuario</button>
         <button class="admin-tab" data-pan="oauth" data-i18n="admin.tabOauth">Google y Microsoft</button>
         <button class="admin-tab" data-pan="pruebas" data-i18n="admin.tabPruebas">Pruebas y auditoría</button>
@@ -764,6 +772,36 @@
       </section>
 
       <!-- Diagnóstico -->
+      <section class="admin-pan" data-pan="invitaciones">
+        <h2 data-i18n="admin.invTitulo">Invitaciones (beta privada)</h2>
+        <p class="ayuda" data-i18n="admin.invAyuda">Con el registro por invitación puesto, para crear cuenta hace falta un código. Genera uno, dáselo a quien quieras y se gastará al usarlo.</p>
+        <div class="fila">
+          <label class="interruptor" for="inv-activo">
+            <input type="checkbox" id="inv-activo">
+            <span class="interruptor-caja" aria-hidden="true"></span>
+            <span data-i18n="admin.invActivo">Registro por invitación</span>
+          </label>
+          <input type="text" id="inv-nota" maxlength="80" data-i18n-ph="admin.invNotaPh" placeholder="Para quién es (opcional)">
+          <label class="inv-usos">
+            <span data-i18n="admin.invUsos">Usos</span>
+            <input type="number" id="inv-usos" min="1" max="50" value="1">
+          </label>
+          <button class="primario" id="inv-crear" data-i18n="admin.invCrear">Crear código</button>
+        </div>
+        <p class="ayuda" id="inv-nuevo" hidden></p>
+        <table class="admin-tabla">
+          <thead><tr>
+            <th data-i18n="admin.invThCodigo">Código</th>
+            <th data-i18n="admin.invThCreado">Creado</th>
+            <th data-i18n="admin.invThUsos">Usos</th>
+            <th data-i18n="admin.invThUltimo">Último</th>
+            <th data-i18n="admin.invThNota">Nota</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="inv-lista"></tbody>
+        </table>
+      </section>
+
       <section class="admin-pan" data-pan="diagnostico">
         <h2 data-i18n="admin.diagTitulo">Diagnóstico del sistema</h2>
         <div class="admin-grid">

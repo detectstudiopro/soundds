@@ -1,5 +1,52 @@
 # SoundDS — registro de cambios
 
+## 1.3.0 — Beta privada: nadie entra sin invitación
+
+La capa 2, la que pediste. **Para crear cuenta hace falta un código de
+invitación**, como las claves Pro de SkateDS: las genera el administrador, son
+de un solo uso (o de los que tú digas) y quedan anotadas.
+
+**Dónde está:** Administración → pestaña **Invitaciones**.
+
+| Se puede | Cómo |
+|---|---|
+| **Crear código** | eliges cuántos usos (1 por defecto) y una nota («para Marta») |
+| **Revocar** | el código deja de valer al instante, aunque queden usos |
+| **Borrar** | desaparece de la lista |
+| **Apagar la beta** | un interruptor: con él, cualquiera puede crear cuenta como antes |
+
+**Detalles que importan:**
+
+- El código se genera con el **generador de secretos del sistema**: no hay
+  «1234» ni nada que se pueda adivinar.
+- La pantalla de registro **pregunta antes** si hace falta código, y solo
+  enseña el campo cuando sí. Si la beta está apagada, nadie ve el campo.
+- El código **solo se gasta si la cuenta se crea de verdad**: un registro
+  fallido no lo consume.
+- Cuando se gasta, queda anotado **quién** lo usó. Quien administra ve la
+  lista completa.
+- Revocado, gastado o borrado: el servidor lo dice con su error, no con un
+  «no se puede» genérico.
+
+```novedades-es
+Funciones: registro por invitación (beta privada)
+- Códigos de un solo uso o de varios, con nota de para quién son
+- Se pueden revocar y borrar; queda anotado quién usó cada uno
+- Un interruptor en Administración apaga o enciende la beta
+Mejoras: el campo del código solo aparece cuando hace falta
+Correcciones: Nada que corregir
+```
+
+```novedades-ca
+Funcions: registre per convitació (beta privada)
+- Codis d'un sol ús o de diversos, amb nota de per a qui són
+- Es poden revocar i esborrar; queda anotat qui va fer servir cada un
+- Un interruptor a Administració apaga o encén la beta
+Millores: el camp del codi només apareix quan cal
+Correccions: Res a corregir
+```
+
+
 ## 1.2.0 — Radar semanal, «nunca has oído a…» y la puerta pública
 
 Tres cosas que pediste tras ver la sección Novedades.

@@ -4015,6 +4015,15 @@ def _db_init():
       usuario_id TEXT, cancion_id TEXT, actividad TEXT, cuando TEXT,
       segundos REAL, tipo TEXT
     );
+    CREATE TABLE IF NOT EXISTS invitaciones (
+      codigo TEXT PRIMARY KEY,
+      creada TEXT, nota TEXT,
+      usos_max INTEGER DEFAULT 1, usos INTEGER DEFAULT 0,
+      dispositivo TEXT DEFAULT '', activa_en TEXT DEFAULT '',
+      revocada INTEGER DEFAULT 0,
+      ultimo_usuario TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS novedades_vistas (
       usuario_id TEXT, version TEXT, cuando TEXT,
       PRIMARY KEY (usuario_id, version)
@@ -4310,6 +4319,9 @@ CONFIG_POR_DEFECTO = {
     # Si está activo, cuando una canción no tenga letra se busca en internet
     # por título, artista y duración. Solo viajan esos tres datos.
     "letras_internet": True,
+    # Beta privada: con esto puesto, para crear cuenta hace falta un código
+    # de invitación. Los códigos se generan desde el panel de administración.
+    "registro_por_invitacion": True,
     # Sistema de novedades (panel flotante al entrar tras una actualización).
     "novedades_activas": True,
     "novedades_segundos": 10,
@@ -5314,14 +5326,63 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True})
             return
 
+        if ruta == "/api/invitacion-comprobar":
+            """¿Sirve este código? Lo pregunta la pantalla de registro antes de
+            dejar terminar. No gasta el código: solo dice si vale."""
+            if not config_leer().get("registro_por_invitacion"):
+                self._json({"ok": True, "necesario": False})
+                return
+            cod = re.sub(r"[^A-Za-z0-9]", "", str(cuerpo.get("codigo") or "")).upper()
+            if not cod:
+                self._json({"ok": False, "error": "falta_codigo"}, 400)
+                return
+            filas = _db("SELECT * FROM invitaciones WHERE codigo=?", (cod,))
+            if not filas:
+                self._json({"ok": False, "error": "codigo_inexistente"}, 404)
+                return
+            inv = dict(filas[0])
+            if inv.get("revocada"):
+                self._json({"ok": False, "error": "codigo_revocado"}, 403)
+                return
+            if (inv.get("usos") or 0) >= (inv.get("usos_max") or 1):
+                self._json({"ok": False, "error": "codigo_gastado"}, 409)
+                return
+            self._json({"ok": True, "necesario": True,
+                        "usos": inv.get("usos") or 0,
+                        "usos_max": inv.get("usos_max") or 1,
+                        "nota": inv.get("nota") or ""})
+            return
+
         if ruta == "/api/registrar":
             # El registro es público: el rol llega en el cuerpo de la petición,
             # así que NO se respeta. Si se respetara, cualquiera podría pedir
             # {"rol": "admin"} y crearse una cuenta de administrador. Solo el
             # panel de Admin puede dar ese rol.
+            if config_leer().get("registro_por_invitacion"):
+                cod = re.sub(r"[^A-Za-z0-9]", "",
+                             str(cuerpo.get("invitacion") or "")).upper()
+                if not cod:
+                    self._json({"ok": False, "error": "falta_invitacion"}, 400)
+                    return
+                filas = _db("SELECT * FROM invitaciones WHERE codigo=?", (cod,))
+                if not filas:
+                    self._json({"ok": False, "error": "invitacion_inexistente"}, 404)
+                    return
+                inv = dict(filas[0])
+                if inv.get("revocada"):
+                    self._json({"ok": False, "error": "invitacion_revocada"}, 403)
+                    return
+                if (inv.get("usos") or 0) >= (inv.get("usos_max") or 1):
+                    self._json({"ok": False, "error": "invitacion_gastada"}, 409)
+                    return
             nuevo, err = crear_usuario(cuerpo.get("usuario"), cuerpo.get("clave"),
                                        cuerpo.get("email"), "pro",
                                        cuerpo.get("modalidad") or "pro")
+            if not err and config_leer().get("registro_por_invitacion"):
+                # Solo se gasta si la cuenta se ha creado de verdad.
+                _db("UPDATE invitaciones SET usos=?, ultimo_usuario=? "
+                    "WHERE codigo=?", ((inv.get("usos") or 0) + 1,
+                                       nuevo["usuario"], cod))
             if err:
                 self._json({"ok": False, "error": err}, 400)
                 return
@@ -8977,10 +9038,56 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True, "proveedores": oauth_estado_todos()})
             return
 
+        if ruta == "/api/admin/invitaciones":
+            """Códigos de invitación: crear, listar y borrar. Solo admin."""
+            if not u or u.get("rol") != "admin":
+                self._json({"ok": False, "error": "solo administración"}, 403)
+                return
+            accion = (cuerpo.get("accion") or "listar").strip()
+            if accion == "crear":
+                nota = str(cuerpo.get("nota") or "")[:80]
+                try:
+                    usos = max(1, min(int(cuerpo.get("usos") or 1), 50))
+                except Exception:
+                    usos = 1
+                # El código se genera aquí, con el generador de secretos del
+                # sistema: nada de "1234" ni de nada que se pueda adivinar.
+                cod = secrets.token_hex(4).upper()
+                _db("INSERT OR REPLACE INTO invitaciones "
+                    "(codigo, creada, nota, usos_max, usos, ultimo_usuario) "
+                    "VALUES (?,?,?,?,0,'')",
+                    (cod, time.strftime("%Y-%m-%d %H:%M:%S"), nota, usos))
+                self._json({"ok": True, "codigo": cod, "usos_max": usos})
+                return
+            if accion == "revocar":
+                cod = re.sub(r"[^A-Za-z0-9]", "",
+                             str(cuerpo.get("codigo") or "")).upper()
+                if not cod:
+                    self._json({"ok": False, "error": "falta_codigo"}, 400)
+                    return
+                _db("UPDATE invitaciones SET revocada=1 WHERE codigo=?", (cod,))
+                self._json({"ok": True})
+                return
+            if accion == "borrar":
+                cod = re.sub(r"[^A-Za-z0-9]", "",
+                             str(cuerpo.get("codigo") or "")).upper()
+                if not cod:
+                    self._json({"ok": False, "error": "falta_codigo"}, 400)
+                    return
+                _db("DELETE FROM invitaciones WHERE codigo=?", (cod,))
+                self._json({"ok": True})
+                return
+            filas = _db("SELECT * FROM invitaciones ORDER BY creada DESC LIMIT 200")
+            self._json({"ok": True,
+                        "invitaciones": [dict(f) for f in filas],
+                        "activo": bool(config_leer().get("registro_por_invitacion"))})
+            return
+
         if ruta == "/api/admin/config":
             if self._solo_admin(u, ruta):
                 return
-            cambios = {k: bool(cuerpo[k]) for k in ("letras_internet",)
+            cambios = {k: bool(cuerpo[k])
+                       for k in ("letras_internet", "registro_por_invitacion")
                        if k in cuerpo}
             if cambios:
                 config_guardar(cambios)

@@ -5847,3 +5847,120 @@ class PruebasRadar(unittest.TestCase):
         self.assertEqual(st, 200, js)
         self.assertTrue(js.get("ok"), js)
         self.assertIsInstance(js.get("canciones"), list)
+
+
+class PruebasInvitaciones(unittest.TestCase):
+    """Beta privada: sin código no entra nadie nuevo."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ServidorDePrueba()
+        cls.yo = Cliente(cls.srv.puerto)
+        st, js = cls.yo.entrar("admin", cls.srv.clave_admin)
+        assert st == 200, "no se pudo entrar: %s" % js
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.parar()
+
+    def _registrar(self, nombre, invitacion=""):
+        anon = Cliente(self.srv.puerto)
+        return anon.post("/api/registrar", {
+            "usuario": nombre, "clave": "clave-inicial-1",
+            "email": nombre + "@ejemplo.com", "invitacion": invitacion})
+
+    def test_por_defecto_el_registro_es_por_invitacion(self):
+        st, js = self.yo.get("/api/admin/config")
+        if st != 200:
+            self.skipTest("sin config accesible: %s" % js)
+        cfg = js.get("cfg") or js
+        self.assertTrue(cfg.get("registro_por_invitacion"),
+                        "la beta privada debería venir activada por defecto")
+
+    def test_sin_invitacion_no_se_registra(self):
+        st, js = self._registrar("sinInv1", "")
+        self.assertEqual(st, 400, js)
+        self.assertEqual(js.get("error"), "falta_invitacion")
+
+    def test_invitacion_que_no_existe(self):
+        st, js = self._registrar("invMal1", "NOEXISTE")
+        self.assertEqual(st, 404, js)
+        self.assertIn(js.get("error"), ("invitacion_inexistente",))
+
+    def test_crear_y_usar_una_invitacion(self):
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "crear", "nota": "prueba", "usos": 1})
+        self.assertEqual(st, 200, js)
+        cod = js["codigo"]
+        self.assertTrue(cod, "no ha devuelto código")
+        # comprobar antes de usarla
+        st, js = self.yo.post("/api/invitacion-comprobar", {"codigo": cod})
+        self.assertEqual(st, 200, js)
+        self.assertTrue(js.get("ok"))
+        self.assertTrue(js.get("necesario"))
+        # registrar con ella
+        st, js = self._registrar("conInv1", cod)
+        self.assertEqual(st, 200, js)
+
+    def test_la_invitacion_se_gasta(self):
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "crear", "usos": 1})
+        cod = js["codigo"]
+        self._registrar("gasto1", cod)
+        # una segunda vez, el mismo código ya no vale
+        st, js = self._registrar("gasto2", cod)
+        self.assertEqual(st, 409, js)
+        self.assertEqual(js.get("error"), "invitacion_gastada")
+
+    def test_invitacion_de_varios_usos(self):
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "crear", "usos": 3})
+        cod = js["codigo"]
+        for i in range(3):
+            st, js = self._registrar("multi%d" % i, cod)
+            self.assertEqual(st, 200, "uso %d: %s" % (i, js))
+
+    def test_revocar_una_invitacion(self):
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "crear", "usos": 5})
+        cod = js["codigo"]
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "revocar", "codigo": cod})
+        self.assertEqual(st, 200, js)
+        st, js = self._registrar("revocado1", cod)
+        self.assertEqual(st, 403, js)
+        self.assertEqual(js.get("error"), "invitacion_revocada")
+
+    def test_solo_admin_crea_invitaciones(self):
+        anon = Cliente(self.srv.puerto)
+        st, js = anon.post("/api/admin/invitaciones", {"accion": "crear"})
+        self.assertIn(st, (401, 403), js)
+
+    def test_borrar_una_invitacion(self):
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "crear", "usos": 1})
+        cod = js["codigo"]
+        st, js = self.yo.post("/api/admin/invitaciones",
+                              {"accion": "borrar", "codigo": cod})
+        self.assertEqual(st, 200, js)
+        st, js = self._registrar("borrado1", cod)
+        self.assertEqual(st, 404, js)
+
+    def test_apagar_la_beta_deja_registrar_libre(self):
+        """Con el interruptor apagado, cualquiera puede crear cuenta."""
+        self.yo.post("/api/admin/config", {"registro_por_invitacion": False})
+        try:
+            st, js = self._registrar("libre1", "")
+            self.assertEqual(st, 200, js)
+        finally:
+            self.yo.post("/api/admin/config", {"registro_por_invitacion": True})
+
+    def test_el_codigo_no_se_puede_adivinar(self):
+        """Los códigos se generan con el generador de secretos del sistema:
+        nada de «1234» ni de secuencias."""
+        for _ in range(5):
+            st, js = self.yo.post("/api/admin/invitaciones",
+                                  {"accion": "crear", "usos": 1})
+            cod = js["codigo"]
+            self.assertGreaterEqual(len(cod), 6, "código demasiado corto")
+            self.assertNotIn(cod, ("1234", "0000", "123456", "ADMIN"))
