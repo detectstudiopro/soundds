@@ -3735,7 +3735,19 @@ def _parecido(a, b):
     tb = set(_fuentes_tokens(b))
     if not ta or not tb:
         return 0.0
-    return len(ta & tb) / max(len(ta), len(tb))
+    base = len(ta & tb) / max(len(ta), len(tb))
+    # Si lo de fuera es «lo de casa + un añadido entre paréntesis o tras un
+    # guión» —subtítulo, versión, «Cap.1: Augurio»—, es la misma cosa.
+    # MusicBrainz titula así muchas canciones y sin esto «Malamente» se quedaba
+    # en 0,33 frente a «MALAMENTE (Cap.1: Augurio)» y se descartaba.
+    # OJO: dos palabras sueltas distintas NO cuentan; «Alfa» y «Alfa Beta» no
+    # son la misma canción.
+    if ta.issubset(tb):
+        sin_parentesis = re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", b or "")
+        sin_parentesis = re.split(r"\s+[-–—]\s+", sin_parentesis)[0]
+        if set(_fuentes_tokens(sin_parentesis)) == ta:
+            return max(base, 0.85)
+    return base
 
 
 def _fuentes_tokens(texto):
@@ -8061,17 +8073,28 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # que distingue «Abbey Road» de un recopilatorio de 54 pistas: sin
             # esto, The Beatles devolvía «Alphabessential», que es otra cosa.
             edicion = None
-            for e in limpios[:4]:
+            for e in limpios[:7]:
                 if not e.get("id"):
                     continue
                 rel = _mb_json("release/%s?inc=recordings&fmt=json" % quote(e["id"]))
                 if not isinstance(rel, dict):
                     continue
                 pistas_rel = []
+                artistas_rel = set()
                 for m in (rel.get("media") or []):
                     for tr in (m.get("tracks") or []):
                         pistas_rel.append((tr.get("title") or "").strip())
-                if not (8 <= len(pistas_rel) <= 22):
+                        for ac in (tr.get("artist-credit") or []):
+                            n = ((ac.get("artist") or {}).get("name")
+                                 or "").strip().lower()
+                            if n:
+                                artistas_rel.add(n)
+                if not (9 <= len(pistas_rel) <= 20):
+                    continue
+                # Un álbum de verdad es de uno (o dos) artistas. Si hay más,
+                # es un recopilatorio disfrazado: los hay a decenas y no se
+                # declaran como tales.
+                if len(artistas_rel) > 2:
                     continue
                 if max([_parecido(titulo, p) for p in pistas_rel] or [0]) < 0.6:
                     continue
@@ -8080,7 +8103,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if edicion is None:
                 # Ninguna cumple: la de menos pistas entre las miradas.
                 mejor_n, edicion = 0, None
-                for e in limpios[:4]:
+                for e in limpios[:7]:
                     if not e.get("id"):
                         continue
                     rel = _mb_json("release/%s?inc=recordings&fmt=json" % quote(e["id"]))

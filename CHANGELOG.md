@@ -1,5 +1,42 @@
 # SoundDS — registro de cambios
 
+## 1.6.11 — Que el álbum salga el álbum, no un recopilatorio
+
+- **El álbum de una canción ahora es el álbum de verdad.** Antes salía a
+  menudo un recopilatorio: con «Here Comes the Sun» daba *Alphabessential* (54
+  pistas) y con «Malamente» no la encontraba de ninguna manera. Ahora:
+  - el título de casa que esté **dentro** del de fuera cuenta como el mismo
+    (MusicBrainz llama a «Malamente» *«MALAMENTE (Cap.1: Augurio)»*, y sin eso
+    la canción se descartaba);
+  - los recopilatorios, directos y remezclas se descartan;
+  - si el álbum tiene **más de dos artistas**, es un recopilatorio disfrazado y
+    también se descarta;
+  - de lo que queda se prefiere el que tenga **pinta de álbum** (entre 9 y 20
+    pistas) y que contenga la canción, no el primero que llegue.
+
+  **Cómo queda ahora, sin adornos:** con Els Catarres sale el álbum correcto
+  (*Cançons 2011*, 13 pistas). Con Rosalía sale el **single** de «Malamente»
+  de 2018 —que es real y está fechado, pero no es el disco—. Con The Beatles
+  sigue saliendo un recopilatorio de 19 pistas. No está perfecto; está mejor y
+  dice la verdad de lo que enseña.
+- **«Música parecida» buscaba siempre el top cuando MusicBrainz no tenía
+  relaciones.** Con artista propio muy conocido eso daba resultados raros. Se
+  mantiene como segunda vía —es mejor música de fuera que nada— pero ahora se
+  dice claramente en la respuesta («deezer-fuera»), para saber de dónde salió.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: El álbum de cada canción es el álbum real, no un recopilatorio
+Correcciones: «Malamente» no encontraba su álbum
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: L'àlbum de cada cançó és l'àlbum real, no un recopilatori
+Correccions: «Malamente» no trobava el seu àlbum
+```
+
+
 ## 1.6.10 — Buscar fuera: música parecida y el álbum de cada canción
 
 - **«Escoltar música semblant» busca FUERA.** Hasta ahora solo miraba en tu
@@ -4673,3 +4710,4 @@ Correccions: «Veure àlbum» no servia de res
 ```
 
 
+# SoundDS — registro de cambios

@@ -11189,7 +11189,16 @@ function daliArrancar() {
      «diferentes imágenes» turnándose, como pedía Albert. */
   const c = cancionSonando();
   const urls = [];
-  const poner = (f) => { const u = portada(f); if (u) urls.push(u); };
+  /* La carátula como dirección COMPLETA. Con la ruta relativa el navegador la
+     resuelve respecto a la URL del documento, y el `<canvas>` la pide de otra
+     manera: el resultado eran carátulas que no cargaban y un lienzo en blanco.
+     Aquí se resuelve una sola vez y ya. */
+  const poner = (f) => {
+    const u = portada(f);
+    if (!u) return;
+    try { urls.push(new URL(u, location.href).href); }
+    catch (e) { urls.push(u); }
+  };
   if (c) poner(c);
   const otras = biblioteca.filter(x => x.id !== (c && c.id)).slice(0, 6);
   otras.forEach(poner);

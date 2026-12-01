@@ -55,7 +55,7 @@ comprueba("mira el crédito entero del artista",
 comprueba("descarta recopilatorios, directos y remezclas",
           '"compilation", "live", "remix", "dj-mix"' in alb)
 comprueba("prefiere la edición con pinta de álbum (8 a 22 pistas)",
-          "8 <= len(pistas_rel) <= 22" in alb)
+          "9 <= len(pistas_rel) <= 20" in alb)
 comprueba("y que contenga la canción que buscamos",
           "_parecido(titulo, p)" in alb)
 

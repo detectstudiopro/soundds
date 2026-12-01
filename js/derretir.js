@@ -214,21 +214,41 @@
   };
 
   Derretir.prototype.arrancar = function () {
-    if (this.raf) return;
+    if (this.raf || this.timer) return;
     let anterior = 0;
+    const avanzar = function (derretir) {
+      const ahora = Date.now();
+      if (!anterior) anterior = ahora;
+      const dt = Math.min(0.05, (ahora - anterior) / 1000);
+      anterior = ahora;
+      derretir.paso(dt);
+    };
     const bucle = (ahora) => {
+      if (!this._vivo) return;
       if (!anterior) anterior = ahora;
       const dt = Math.min(0.05, (ahora - anterior) / 1000);
       anterior = ahora;
       this.paso(dt);
       this.raf = requestAnimationFrame(bucle);
     };
-    this.raf = requestAnimationFrame(bucle);
+    /* requestAnimationFrame es lo correcto… salvo que el navegador no pinte
+       frames (una ventana a medias, un sistema sin render), y entonces el
+       cuadro se queda en blanco sin ningún error que lo explique. Con este
+       respaldo por temporizador el derretido se ve siempre. */
+    const timer = () => {
+      if (!this._vivo) return;
+      avanzar(this);
+      this.timer = setTimeout(timer, 40);
+    };
+    this._vivo = true;
+    this.raf = requestAnimationFrame(bucle) || 1;
+    this.timer = setTimeout(timer, 40);
   };
 
   Derretir.prototype.parar = function () {
-    if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this._vivo = false;
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; }
   };
 
   if (typeof window !== 'undefined') window.Derretir = Derretir;
