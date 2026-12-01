@@ -134,3 +134,37 @@ if (fallos) {
 }
 console.log('\nOK ▶ reproduce la lista directa, el salto no se pierde');
 console.log('OK y el audio no se corta con la pantalla bloqueada');
+
+/* ---------- 6) «Descobrir» se entiende y «Ràdio» no pide permiso ---------- */
+console.log('Descobrir y Ràdio (claridad):');
+const iDesc = APP.indexOf('async function descubrirAhora');
+const iFinDesc = APP.indexOf('\n}\n', iDesc);
+const desc2 = APP.slice(iDesc, iFinDesc);
+comprueba('Descobrir avisa de que está buscando',
+  /descubrir\.preparando/.test(desc2));
+comprueba('y ABRE la cola para ver qué va a sonar',
+  /abrirCola\(\)/.test(desc2));
+
+const iRa = APP.indexOf("$('esc-radio').onclick");
+const iFinRa = APP.indexOf('\n};\n', iRa);
+const rad = APP.slice(iRa, iFinRa);
+comprueba('se encuentra el manejador de Ràdio', rad.includes('esc-radio'));
+comprueba('sin canción sonando NO se rinde: coge una semilla',
+  /radio\.sinCancionCoge/.test(rad));
+comprueba('la semilla sale de la biblioteca (favoritos primero)',
+  /biblioteca\.find\(c => favoritos\.has\(c\.id\)\)/.test(rad));
+comprueba('y avisa de con cuál empieza',
+  /aviso\(t\('radio\.sinCancionCoge'\)/.test(rad));
+comprueba('también abre la cola', /abrirCola\(\)/.test(rad));
+
+console.log('la cola se titula con lo que suena:');
+comprueba('abrirCola pone el nombre de la lista en el título',
+  /notifListaActual \|\| t\('cola\.siguientes'\)/.test(APP));
+
+if (fallos) {
+  console.log('\nFALLAS: ' + fallos);
+  process.exit(1);
+}
+console.log('\nOK ▶ reproduce la lista directa, el salto no se pierde');
+console.log('OK el audio no se corta con la pantalla bloqueada');
+console.log('OK y «Descobrir»/«Ràdio» se entienden sin adivinar');

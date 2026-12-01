@@ -1,5 +1,46 @@
 # SoundDS — registro de cambios
 
+## 1.6.9 — Lo que se veía mal, y los botones que no explicaban nada
+
+- **El texto de ayuda de la pantalla de escucha se cortaba.** En una ventana
+  baja la caja no se podía desplazar y el último párrafo —dos líneas— se
+  quedaba fuera, sin poder llegar a leerlo. Ahora se desplaza.
+- **Los filtros del Inicio no hacían nada visible.** De las catorce secciones
+  que tiene el Inicio, solo cuatro se filtraban: las otras diez salían
+  siempre, así que darle a «Popular» o «Tendencias» no cambiaba la pantalla.
+  Ahora cada filtro enseña lo suyo:
+  - **Todo** — todas las secciones.
+  - **Popular** — lo que suena, lo más escuchado, artistas que te gustan y más
+    del artista de turno.
+  - **Tendencias** — lo que suena, lo que retomas y las canciones que hace
+    tiempo no suenan.
+  - **Novedades** — lo que se ha añadido últimamente a la biblioteca y lo que
+    todavía no has escuchado. Antes «Novedades» enseñaba los favoritos, que no
+    es lo que dice su nombre.
+- **«Descobrir» ahora se ve lo que hace.** Se abre la cola con la lista de
+  canciones que van a sonar —que no se borra a los tres segundos como el aviso
+  flotante— y mientras busca dice que está buscando. Antaño no quedaba claro
+  si la música empezaría al terminar la canción actual o ya.
+- **«Ràdio d'aquest artista» ya no pide tener algo sonando.** Si no suena nada
+  él mismo coge una canción para empezar y dice con cuál. Antes se negaba con
+  «primer posa alguna cosa a sonar», que es justo lo que la radio tendría que
+  evitar.
+- **La ventana de la cola se titula con lo que suena**, no con un título
+  genérico: así se entiende de dónde ha salido esa lista.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Los filtros del Inicio ya se notan; «Descobrir» y «Ràdio» se entienden
+Correcciones: El texto de ayuda se cortaba en una ventana baja
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Els filtres de l'Inici ja es noten; «Descobrir» i «Ràdio» s'entenen
+Correccions: El text d'ajuda es tallava en una finestra baixa
+```
+
+
 ## 1.6.8 — El disco sin cortar, y buscar fuera cuando en casa no hay
 
 ### Lo que arregla esta versión (todo comprobado en producción, con el móvil)

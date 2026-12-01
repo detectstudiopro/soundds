@@ -1453,6 +1453,11 @@ function filaTopHTML(c, i) {
 function abrirCola() {
   const caja = $('cola-cuerpo');
   $('cola').hidden = false;
+  /* El título dice de qué lista se trata. Sin esto la ventana se abría con un
+     título genérico y no se entendía qué acababa de pasar. */
+  const titulo = notifListaActual || t('cola.siguientes');
+  const h2 = document.querySelector('#cola .caja-cab-tit h2');
+  if (h2) h2.textContent = titulo;
   if (!estado.cola.length) {
     caja.innerHTML = `<div class="vacio">${t('cola.vacia')}</div>`;
     return;
@@ -10292,6 +10297,11 @@ async function descubrirAhora() {
   try {
     r = await api('/api/musica/descubrir', { limite: 20 });
   } catch (e) { aviso(t('err.red'), true); return; }
+  /* Se ve la cola ENTERA y se queda abierta. El aviso flotante se borra en
+     3 segundos y no explica nada: Albert no sabía si la música empezaría al
+     terminar la canción actual o ya (01/12/2026: «no queda claro, debería
+     ponerme algo como... las siguientes canciones que sonarán»). */
+  aviso(t('descubrir.preparando'), true);
   if (!r.ok || !r.canciones.length) {
     /* Si descubrir no encuentra nada —recién llegado, sin nada en la
        biblioteca, las tres fuentes sin candidatos— se prueba NOVEDADES antes
@@ -10309,6 +10319,9 @@ async function descubrirAhora() {
   notifListaActual = t('descubrir.lista');
   pintarSiguiente();
   if (audio.paused) await sonarFicha(estado.cola[0]);
+  /* La cola ABIERTA: se ve la lista de «las siguientes canciones que sonarán»
+     y no se borra. Es la diferencia entre «ha pasado algo» y «no me entero». */
+  abrirCola();
   /* Se dice de dónde viene cada cosa: la lista es de Deezer o de la
      comunidad, y quien escucha lo sabe. */
   const origenes = {};
@@ -10334,8 +10347,19 @@ if ($('esc-dj')) $('esc-dj').onclick = () => {
 };
 
 $('esc-radio').onclick = async () => {
-  const c = cancionSonando();
-  if (!c || !c.id) { aviso(t('radio.sinCancion'), true); return; }
+  let c = cancionSonando();
+  /* Sin nada sonando, la radio NO se niega: se busca una semilla. Antes decía
+     «primer posa alguna cosa a sonar» y había que ir a buscar una canción a
+     mano, que es justo lo que la radio tendría que evitar (Albert, 01/12).
+     Se toma la primera de la biblioteca —o la que más se ha escuchado, si se
+     sabe— y se dice cuál es. */
+  if (!c || !c.id) {
+    const semilla = biblioteca.find(c => favoritos.has(c.id)) || biblioteca[0];
+    if (!semilla || !semilla.id) { aviso(t('radio.sinCancion'), true); return; }
+    c = semilla;
+    aviso(t('radio.sinCancionCoge')
+      .replace('{titulo}', semilla.titulo || ''), false);
+  }
   let r;
   try {
     r = await api('/api/radio?cancion=' + encodeURIComponent(c.id));
@@ -10349,6 +10373,7 @@ $('esc-radio').onclick = async () => {
      parecida). Si NO había nada, la radio tiene que SONAR: poner la cola en
      silencio es lo que hacía que pareciera que el botón no hacía nada. */
   if (audio.paused) await sonarFicha(estado.cola[0]);
+  abrirCola();          // se ve la lista, no solo un aviso de 3 segundos
   aviso(t('radio.empezada').replace('{artista}', r.canciones[0].artista || ''));
 };
 
@@ -10744,9 +10769,11 @@ async function pintarInicio1x() {
       xHeroHTML(hero, etiqueta, ahora)));
   }
 
-  /* ---------- Memoria musical viva: tus cifras de verdad ---------- */
+  /* ---------- Memoria musical viva: tus cifras de verdad ----------
+     Solo en «Todo»: es un resumen general, y dejarlo siempre hacía que los
+     otros filtros no se notaran (Albert, 01/12/2026: «no veo cambios»). */
   const mem = xMemoriaHTML(xMemoria);
-  if (mem) bloques.push(mem);
+  if (mem && quiere('todo')) bloques.push(mem);
 
   /* ---------- «Empezar a escuchar»: el número 1 de la semana ---------- */
   const numUno = (masEscuchadas.filter(c => biblioteca.some(x => x.id === c.id))
@@ -10784,7 +10811,7 @@ async function pintarInicio1x() {
   recientes.slice(0, 3).forEach(c => {
     if (!paraTi.some(x => x.id === c.id)) paraTi.push(c);
   });
-  if (paraTi.length) {
+  if (paraTi.length && (quiere('todo') || quiere('novedad'))) {
     bloques.push(xSeccionHTML(
       t('inicio.hechoPara').replace('{nombre}', nombre || t('inicio.tu')),
       'tumusica',
@@ -10793,7 +10820,7 @@ async function pintarInicio1x() {
 
   /* ---------- «Más como… [artista]» ---------- */
   const artistaBase = (hero && hero.artista) || (numUno && numUno.artista);
-  if (artistaBase) {
+  if (artistaBase && (quiere('todo') || quiere('popular'))) {
     const delMismo = biblioteca.filter(c => c.artista === artistaBase
                                         && c.id !== (hero && hero.id));
     if (delMismo.length) {
@@ -10811,7 +10838,7 @@ async function pintarInicio1x() {
   });
   const artistas = Object.keys(cuantos).sort((a, b) => cuantos[b] - cuantos[a])
     .slice(0, 12);
-  if (artistas.length) {
+  if (artistas.length && (quiere('todo') || quiere('popular'))) {
     bloques.push(xSeccionHTML(t('inicio.artistasQueTeGustan'), 'biblioteca',
       `<div class="x-pastillas">${artistas.map(a =>
         `<button class="x-artista" data-x-artista="${esc(a)}">
@@ -10826,7 +10853,7 @@ async function pintarInicio1x() {
   const nostalgia = (antiguas.length > 8 ? antiguas.slice(4) : antiguas)
     .filter((c, i, arr) => arr.findIndex(x => x.id === c.id) === i)
     .slice(-6).reverse();
-  if (nostalgia.length) {
+  if (nostalgia.length && (quiere('todo') || quiere('tendencia'))) {
     bloques.push(xSeccionHTML(t('inicio.nostalgia'), 'tumusica',
       `<div class="x-lista">${nostalgia.map(c => xFilaHTML(c, {
         sub: t('inicio.haceTiempo') })).join('')}</div>`));
@@ -10834,7 +10861,7 @@ async function pintarInicio1x() {
 
   /* ---------- «Prueba otras cosas»: lo que no has escuchado ---------- */
   const porProbar = otras.slice(0, 6);
-  if (porProbar.length) {
+  if (porProbar.length && (quiere('todo') || quiere('novedad'))) {
     bloques.push(xSeccionHTML(t('inicio.pruebaOtras'), 'biblioteca',
       `<div class="x-lista">${porProbar.map(c => xFilaHTML(c, {
         sub: t('inicio.nuncaEscuchada') })).join('')}</div>`));
@@ -10842,7 +10869,7 @@ async function pintarInicio1x() {
 
   /* ---------- «Canta tú también» (karaoke) ---------- */
   const paraCantar = favoritosBib.concat(biblioteca).slice(0, 6);
-  if (paraCantar.length) {
+  if (paraCantar.length && quiere('todo')) {
     bloques.push(xSeccionHTML(t('inicio.cantaTu'), 'experience',
       `<div class="x-lista">${paraCantar.slice(0, 5).map(c => xFilaHTML(c, {
         sub: t('inicio.karaoke'), jugar: true })).join('')}
@@ -10850,7 +10877,7 @@ async function pintarInicio1x() {
   }
 
   /* ---------- Juego: adivina la canción ---------- */
-  if (biblioteca.length >= 4) {
+  if (biblioteca.length >= 4 && quiere('todo')) {
     bloques.push(xSeccionHTML(t('juego.titulo'), null,
       `<div class="x-lista">
          <p class="ayuda x-nota">${esc(t('juego.sub'))}</p>
@@ -10859,7 +10886,7 @@ async function pintarInicio1x() {
   }
 
   /* ---------- Ambientes: relax, fiesta, concentración… ---------- */
-  if (typeof ACTIVIDADES !== 'undefined' && ACTIVIDADES.length) {
+  if (typeof ACTIVIDADES !== 'undefined' && ACTIVIDADES.length && quiere('todo')) {
     bloques.push(xSeccionHTML(t('inicio.ambientes'), 'experience',
       `<div class="x-pastillas">${ACTIVIDADES.map(a =>
         `<button class="x-ambiente" data-x-ambiente="${a.id}">
@@ -10874,7 +10901,11 @@ async function pintarInicio1x() {
   const btTiempo = $('x-mem-tiempo');
   if (btTiempo) btTiempo.onclick = () => xMemoriaMaquinaDelTiempo();
 
-  const quiere = (id) => xFiltro === 'todo' || xFiltro === id;
+  /* Es `function` y no `const` a propósito: se usa más arriba, para la memoria,
+   y así se puede llamar desde los dos sitios. */
+function quiere(id) { return xFiltro === 'todo' || xFiltro === id; }
+  /* «Suena ahora» está en TODOS los filtros: es lo que está sonando, y es lo
+     primero que quieres ver entres por donde entres. */
   if (quiere('popular') && masEscuchadas.length) {
     const filas = masEscuchadas.filter(c => biblioteca.some(x => x.id === c.id)).slice(0, 6);
     if (filas.length) {
@@ -10902,7 +10933,21 @@ async function pintarInicio1x() {
     }).join('');
     bloques.push(xSeccionHTML(t('nav.listas'), 'listas', `<div class="x-lista">${filas}</div>`));
   }
-  if (quiere('novedad') && favoritosBib.length) {
+  /* «Novedad» es lo que se ha añadido últimamente a la biblioteca, no los
+     favoritos: se llama Novedad y tiene que traer música nueva. */
+  if (quiere('novedad')) {
+    const nuevas = biblioteca
+      .filter(c => c.anadido)
+      .slice()
+      .sort((a, b) => (b.anadido || '').localeCompare(a.anadido || ''))
+      .slice(0, 6);
+    if (nuevas.length) {
+      bloques.push(xSeccionHTML(t('x.filtroNovedad'), 'tumusica',
+        `<div class="x-lista">${nuevas.map(c => xFilaHTML(c, { sub: t('inicio.nuevoAqui') })).join('')}</div>`));
+    }
+  }
+  /* Los favoritos y las listas son del «Todo». */
+  if (quiere('todo') && favoritosBib.length) {
     bloques.push(xSeccionHTML(t('nav.fav'), 'favoritos',
       `<div class="x-lista">${favoritosBib.slice(0, 6).map(c => xFilaHTML(c)).join('')}</div>`));
   }

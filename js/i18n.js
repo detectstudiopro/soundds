@@ -499,6 +499,10 @@ export const TEXTOS = {
        oportunidad. */
     'descubrir.novedades': 'de las novedades de fuera',
     'descubrir.empezada': 'Suena música nueva: {detalle}',
+    /* Mientras se buscan las canciones: el aviso tiene que decir qué pasa. */
+    'descubrir.preparando': 'Buscando música nueva que no tengas…',
+    /* Título de la cola cuando se abre sola: dice QUÉ es esa lista. */
+    'cola.siguientes': 'Las siguientes canciones que sonarán',
     'descubrir.origen.comunidad': 'de la comunidad SoundDS',
     'descubrir.origen.deezer': 'del top de Deezer de hoy',
     'descubrir.origen.artistas': 'de tus artistas',
@@ -514,6 +518,8 @@ export const TEXTOS = {
     'radio.empezada': 'Radio de {artista}',
     'radio.vacia': 'No hay más canciones parecidas en la biblioteca.',
     'radio.sinCancion': 'Primero pon algo a sonar.',
+    /* Cuando la radio coge una semilla ella sola porque no sonaba nada. */
+    'radio.sinCancionCoge': 'No sonaba nada: empezamos con «{titulo}».',
     'fichas.verArtista': 'Ver la ficha de este artista',
     'fichas.verAlbum': 'Ver la ficha de este álbum',
     'fichas.canciones': 'Canciones del artista',
@@ -660,6 +666,8 @@ export const TEXTOS = {
     'recordar.enviado': 'Si el correo existe, te hemos enviado un código.',
     'recordar.cambiar': 'Cambiar contraseña',
     'inicio.sub': 'Sigue escuchando',
+    /* Etiqueta de las filas de «Novedad» en el Inicio. */
+    'inicio.nuevoAqui': 'Nuevo en tu biblioteca',
     'buscar.ph': 'Canciones, artistas, álbumes…',
     'inicio.toda': 'Ver toda la biblioteca',
     'inicio.reanudar': 'Seguir desde',
@@ -2075,6 +2083,8 @@ export const TEXTOS = {
     'descubrir.vacia': 'No trobo res nou que no tinguis ja.',
     'descubrir.novedades': 'de les novetats de fora',
     'descubrir.empezada': 'Sona música nova: {detalle}',
+    'descubrir.preparando': 'Buscant música nova que no tinguis…',
+    'cola.siguientes': 'Les següents cançons que sonaran',
     'descubrir.origen.comunidad': 'de la comunitat SoundDS',
     'descubrir.origen.deezer': "del top de Deezer d'avui",
     'descubrir.origen.artistas': 'dels teus artistes',
@@ -2090,6 +2100,7 @@ export const TEXTOS = {
     'radio.empezada': 'Ràdio de {artista}',
     'radio.vacia': 'No hi ha més cançons semblants a la biblioteca.',
     'radio.sinCancion': 'Primer posa alguna cosa a sonar.',
+    'radio.sinCancionCoge': 'No sonava res: comencem amb «{titulo}».',
     'fichas.verArtista': 'Veure la fitxa d’aquest artista',
     'fichas.verAlbum': 'Veure la fitxa d’aquest àlbum',
     'fichas.canciones': 'Cançons de l’artista',
@@ -2234,6 +2245,7 @@ export const TEXTOS = {
     'recordar.enviado': 'Si el correu existeix, t’hem enviat un codi.',
     'recordar.cambiar': 'Canviar contrasenya',
     'inicio.sub': 'Segueix escoltant',
+    'inicio.nuevoAqui': 'Nou a la teva biblioteca',
     'buscar.ph': 'Cançons, artistes, àlbums…',
     'inicio.toda': 'Veure tota la biblioteca',
     'inicio.reanudar': 'Continuar des de',
