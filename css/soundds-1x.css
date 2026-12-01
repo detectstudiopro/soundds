@@ -1024,7 +1024,16 @@ select {
   display: block; width: 100%; height: 100%;
   background: #07070e;
   -webkit-tap-highlight-color: transparent;
+  /* ES EL ENTORNO, NO EL PROTAGONISTA. Con toda la opacidad tapaba el disco,
+     el título y las barras, y el modo disco se quedaba en una sola vista
+     (Albert, 01/12/2026: «aparece el derretido, pero ninguna vista más»). */
+  opacity: .55;
 }
 .x-disco { position: relative; }
+/* Todo lo del panel va POR ENCIMA del lienzo del derretido. El lienzo es
+   absoluto con z-index 0, y un absoluto con z-index gana a cualquier elemento
+   estático: sin esto, la lava y las escenas quedaban debajo y solo se veía el
+   derretido («aparece el derretido, pero ninguna vista más», 01/12/2026). */
 .x-disco-anillo, .x-disco-tit, .x-disco-art, .x-lava-nombre,
 .x-lava-pista, .x-disco-ondas { position: relative; z-index: 2; }
+.x-lava-lona { position: relative; z-index: 3; }

@@ -9235,8 +9235,12 @@ function xDiscoMedir() {
   let fijo = 0, cuantos = 0;
   if (caja) {
     for (const el of caja.children) {
+      /* El lienzo del derretido es el FONDO: mide el alto entero del panel y
+         es absoluto, así que no ocupa sitio en la fila. Contarlo aquí
+         desbarataba la medida y dejaba el anillo mal de tamaño (cortado por
+         arriba), que es justo lo que se quejó Albert el 01/12/2026. */
+      if (el === anillo || el === lona || el.id === 'dali-lona') continue;
       cuantos++;
-      if (el === anillo || el === lona) continue;
       fijo += el.offsetHeight;
     }
     fijo += Math.max(0, cuantos - 1) * 6;      /* los huecos entre hermanos */
@@ -11202,9 +11206,11 @@ function daliArrancar() {
     try { urls.push(new URL(u, location.href).href); }
     catch (e) { urls.push(u); }
   };
+  /* SOLO la que suena. Antes se turnaban con otras de la biblioteca, y el
+     derretido iba cambiando de canción por su cuenta mientras sonaba otra
+     (Albert, 01/12/2026: «va cambiando entre las carátulas de mi música, no
+     se queda en la que suena»). */
   if (c) poner(c);
-  const otras = biblioteca.filter(x => x.id !== (c && c.id)).slice(0, 6);
-  otras.forEach(poner);
   if (!urls.length) { urls.push(SIN_CARATULA); }
 
   if (!dali) {

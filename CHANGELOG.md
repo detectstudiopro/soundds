@@ -1,5 +1,36 @@
 # SoundDS — registro de cambios
 
+## 1.6.14 — El derretido como fondo, y el disco se ve entero
+
+Correcciones sobre la marcha, con lo que Albert fue viendo en su móvil:
+
+- **El derretido ya se queda con la carátula que suena.** Iba turnando con
+  otras de la biblioteca y cambiaba de canción por su cuenta. Ahora es la que
+  suena, sin más.
+- **El derretido ya no tapa el disco.** Es el fondo, no el protagonista: ha
+  bajado de opacidad, y la lava y las escenas han subido por encima de él (un
+  elemento absoluto con z-index gana a cualquiera que no lo tenga, y por eso
+  solo se veía el derretido y «ninguna vista más»).
+- **El aro ya no se ve cortado por arriba.** El lienzo nuevo medía el alto
+  ENTERO del panel y entraba en el cálculo del tamaño del anillo, que salía
+  desbaratado. Ahora se descuenta, como la lava.
+- **Las siete escenas del disco se ven otra vez** —disolución, anillo, vertido,
+  gota, **cubo**, **marcos** (la puerta) y **vinilo**— y se cambian tocando
+  dentro.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: El derretido es el fondo; el disco se ve entero con sus escenas
+Correcciones: La carátula cambiaba sola; el aro salía cortado
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: El derretiment és el fons; el disc es veu sencer amb les seves escenes
+Correccions: La caràtula canviava sola; l'arc sortia tallat
+```
+
+
 ## 1.6.13 — La carátula derritiéndose, en el modo Disco
 
 Albert pasó las imágenes de referencia y la dirección era clara: «la imagen de
@@ -4775,6 +4806,7 @@ Correccions: «Veure àlbum» no servia de res
 ```
 
 
+# SoundDS — registro de cambios
 # SoundDS — registro de cambios
 # SoundDS — registro de cambios
 # SoundDS — registro de cambios
