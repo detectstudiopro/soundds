@@ -2064,7 +2064,10 @@ if ('serviceWorker' in navigator) {
         tocándolo. -->
 <script>
 (function () {
+  var fallos = [];
   var aviso = function (texto) {
+    if (fallos.indexOf(texto) < 0) fallos.push(texto);      // sin repetir el mismo
+    if (fallos.length > 5) return;                          // que no crezca sin límite
     var b = document.getElementById('aviso-fatal');
     if (!b) {
       b = document.createElement('div');
@@ -2076,20 +2079,22 @@ if ('serviceWorker' in navigator) {
         'box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;';
       b.onclick = function () { b.remove(); };
       (document.body || document.documentElement).appendChild(b);
+      setTimeout(function () { if (b.parentNode) b.remove(); }, 60000);
     }
-    b.textContent = texto;
-    setTimeout(function () { if (b.parentNode) b.remove(); }, 15000);
+    /* Se pintan TODOS los que han pasado, no solo el primero: si hay dos
+       fallos distintos, ver uno solo lleva a arreglar medio problema. */
+    b.textContent = '⚠ SoundDS no va bien (' + fallos.length + '): '
+      + fallos.join(' · ') + ' (toca para cerrar)';
   };
 
   window.addEventListener('error', function (e) {
     if (!e.error) return;                 // una imagen o un fichero que no carga: no es esto
     var f = e.filename ? e.filename.split('/').pop().split('?')[0] : '';
-    aviso('⚠ SoundDS no ha arrancado del todo: ' + e.message +
-          (f ? ' — ' + f + ':' + (e.lineno || 0) : '') + ' (toca para cerrar)');
+    aviso('"' + e.message + '"' + (f ? ' en ' + f + ':' + (e.lineno || 0) : ''));
   }, true);
   window.addEventListener('unhandledrejection', function (e) {
     var r = e.reason;
-    aviso('⚠ Falla de SoundDS: ' + ((r && r.message) || r) + ' (toca para cerrar)');
+    aviso('"' + ((r && r.message) || r) + '"');
   });
 
   /* La versión que trae la PÁGINA. OJO: este guión va antes de la etiqueta

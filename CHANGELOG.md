@@ -1,5 +1,41 @@
 # SoundDS — registro de cambios
 
+## 1.6.5 — El error que dejaba la pantalla de escucha muda
+
+- **La pantalla de escucha se quedaba a medias en el iPhone** (carátula sin
+  pestañas, y «Radio de este artista», «Descubrir» y «Dormir» que no hacían
+  nada). La causa era UN carácter: `letraMarcada` estaba declarada con
+  `const` y `letraMarcarPalabra` la reasignaba. Reasignar una constante es un
+  error que Safari anuncia como *"Attempted to assign to readonly property"*
+  y que saltaba en **cada avance de la canción** que tuviera letra palabra por
+  palabra — o sea, en cuanto sonaba cualquier canción de verdad.
+- **La fila de pestañas ya no depende del scroll horizontal.** El cambio de
+  1.6.3 (`overflow-x: auto` + `scroll-snap`) hacía que en el iPhone la fila
+  ENTERA desapareciera. Ahora usa `flex-wrap: wrap`: la pestaña que no cabe
+  baja a la segunda fila y se ve, que es lo que importa.
+- **La app detecta cuando el navegador le da un `app.js` viejo.** Si el
+  service worker sirve código guardado de otra versión, se recarga sola (como
+  máximo dos veces, no entra en bucle) y, si sigue, avisa con un mensaje claro
+  en lugar de quedarse muda. Esto es lo que hizo que Albert viera un error de
+  una versión que ya estaba arreglada.
+- **Arreglo de raíz protegido con prueba**: `tests/test_arranque_costantes.js`
+  impide que una constante de nivel superior se pueda reasignar (Node no lo
+  ve: `node --check` solo mira sintaxis) y que la fila de pestañas vuelva a
+  depender del scroll.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: La app se da cuenta si el navegador le guarda una versión antigua y se arregla sola
+Correcciones: La pantalla de escucha se quedaba a medias y varios botones no hacían nada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: L'aplicació s'adona si el navegador li desa una versió antiga i s'arregla sola
+Correccions: La pantalla d'escolta es quedava a mitges i diversos botons no feien res
+```
+
+
 ## 1.6.4 — Karaoke legible, cassette de verdad y arranque vigilado
 
 - **Karaoke**: las palabras se pegaban («Vayvieneelsilencio»). La línea de la

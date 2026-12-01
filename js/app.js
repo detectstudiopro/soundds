@@ -16,6 +16,18 @@ import * as offline from './offline.js?v=__VERSION__';
 import { moverIndice, quitarIndice, siguienteMuestra } from './cola.js?v=__VERSION__';
 import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
+
+/* La versión que lleva ESTE fichero. El servidor sustituye `__VERSION__` al
+   servirlo, así que esta constante dice la versión del app.js que se está
+   EJECUTANDO de verdad, no la que la página pidió.
+
+   Hace falta porque el autocontrol de index.html solo mira la versión de la
+   página (el `?v=` de sus <link>). Cuando el service worker del navegador
+   sirve app.js GUARDADO de otra versión, la página parece correcta y el
+   código que corre es el viejo: fue lo que dejó a Albert con el TypeError de
+   `letraMarcada` (app.js:9685, que ya no existe en 1.6.5) viendo el aviso
+   rojo nuevo. */
+const VERSION_APP = '__VERSION__';
 /* El karaoke puntuado, el juego, el sincronizador y el ecualizador se cargan
    como scripts NORMALES (sin `type="module"`) y dejan su objeto en `window`.
    No se pueden importar de aquí: un `import` de un fichero que no tiene
@@ -191,7 +203,33 @@ function mostrarAcceso(motivo) {
 async function comprobarSesion() {
   try {
     const e = await api('/api/estado');
-    if (e.conectado) { usuario = e; entrar(); }
+    if (e.conectado) {
+      /* El código que corre no es el que toca: el navegador (suele ser el
+         service worker) está sirviendo un app.js GUARDADO de otra versión.
+         Entonces la interfaz sale a medias y ningún arreglo nuevo llega.
+         Se recarga UNA vez, como máximo dos por sesión, para no entrar en
+         bucle: si sigue pasando, se avisa de qué ocurre.
+
+         `VERSION_APP` es la constante que lleva ESTE fichero con la versión
+         que el servidor le puso al servirlo; `e.version` la del servidor
+         ahora mismo. Si el fichero se sirvió desde una caché vieja, la
+         constante dice la versión vieja y salta. */
+      if (e.version && VERSION_APP && VERSION_APP !== e.version) {
+        let recargas = 0;
+        try { recargas = Number(sessionStorage.getItem('soundds.recarga') || 0); } catch (x) {}
+        try {
+          if (recargas < 2) sessionStorage.setItem('soundds.recarga', String(recargas + 1));
+        } catch (x) {}
+        if (recargas < 2) { location.reload(); return; }
+        if ($('aviso')) {
+          $('aviso').textContent = t('comun.versionDispar');
+          $('aviso').hidden = false;
+          setTimeout(() => { $('aviso').hidden = true; }, 9000);
+        }
+        return;
+      }
+      usuario = e; entrar();
+    }
   } catch (err) {
     /* Solo se avisa cuando de verdad no hay conexión: si no, al abrir la
        página salía un segundo un «No se ha podido conectar con el servidor»
@@ -8935,6 +8973,14 @@ let escModo = 'caratula';
 let letraLineas = null;    // [{t, texto}] cuando la letra trae tiempos
 let letraPalabras = null; // [{t, texto, palabras:[{t,texto}]}] igual, con palabras
 let letraPlana = null;     // líneas sin tiempos
+/* La frase y la palabra que van marcadas ahora. OJO: es `let`, NO `const`.
+   Estaba declarado como `const` más abajo (línea de `letraMarcarPalabra`), y
+   esa función hace `letraMarcada = {i, j}`: reasignar una constante es un
+   TypeError («Attempted to assign to readonly property») que Safari lanza en
+   CADA timeupdate de una canción con letra palabra por palabra. Con el error
+   en el bucle de la canción, Albert vio la pantalla de escucha a medias
+   (30/11/2026, incidencia de Els Catarres). */
+let letraMarcada = { i: -1, j: -1 };
 let audioCtx = null, analizador = null, freq = null, rafEsc = 0;
 let salidaSilenciosa = null;   /* donde acaba el grafo cuando solo ANALIZA */
 
@@ -9695,7 +9741,6 @@ function letraMarcarPalabra() {
     }
   }
 }
-const letraMarcada = { i: -1, j: -1 };
 
 audio.addEventListener('timeupdate', letraMarcarPalabra);
 audio.addEventListener('seeked', letraMarcarPalabra);

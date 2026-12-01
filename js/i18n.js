@@ -11,6 +11,9 @@ export const TEXTOS = {
     'admin.avisoMovil': 'En el móvil puedes consultar, pero para gestionar cuentas, propuestas o campañas entra desde un ordenador. Esta pantalla es solo un aviso: los permisos los comprueba el servidor.',
     'comun.guardar': 'Guardar',
     'comun.cancelar': 'Cancelar',
+    /* El navegador está sirviendo un app.js guardado de otra versión: saldrá
+       cuando la app se haya recargado dos veces y siga ocurriendo. */
+    'comun.versionDispar': 'Esta app va con una versión antigua guardada en el navegador. Ciérrala del todo y vuelve a abrirla, o recarga la página.',
     'app.nombre': 'SoundDS',
     'comun.no': 'No',
     'nav.inicio': 'Inicio',
@@ -1422,6 +1425,7 @@ export const TEXTOS = {
     'admin.avisoMovil': 'En el mòbil pots consultar, però per gestionar comptes, propostes o campanyes entra des d\'un ordinador. Aquesta pantalla només és un avís: els permisos els comprova el servidor.',
     'comun.guardar': 'Desar',
     'comun.cancelar': 'Cancel·lar',
+    'comun.versionDispar': "Aquesta app va amb una versió antiga desada al navegador. Tanca-la del tot i torna a obrir-la, o recarrega la pàgina.",
     'app.nombre': 'SoundDS',
     'ayuda.atras10': "Retrocedir 10 segons",
     'ayuda.adelante10': "Avançar 10 segons",
