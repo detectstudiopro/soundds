@@ -1761,16 +1761,29 @@ async function ponerListaEnOrden(orden) {
     : t('listas.reproduciendoLista'));
 }
 
-/* Desde cada canción del desplegable se salta a la ventana del orden con la
- * lista ya elegida: así se puede poner la lista entera sin desplegar antes. */
+/* El botón ▶ de una lista la reproduce DIRECTAMENTE, en el orden en que está
+   guardada. Antes abría siempre la ventana de «¿cómo quieres reproducir?», y
+   para escuchar una lista había que pasar por ese diálogo cada vez (Albert,
+   01/12/2026: «debería ponerse automático, solo pongo en cola con el botón si
+   quiero un orden personalizado»).
+
+   Elegir el orden es la EXCEPCIÓN, no el camino: se hace desde su propio botón
+   en la lista abierta. */
 async function reproducirLista(listaId) {
-  let canciones = [];
+  let r;
   try {
-    const r = await api(`/api/lista?id=${encodeURIComponent(listaId)}`);
-    canciones = r.canciones || [];
+    r = await api(`/api/lista?id=${encodeURIComponent(listaId)}`);
   } catch (e) { aviso(t('err.red'), true); return; }
+  const canciones = r.canciones || [];
   if (!canciones.length) { aviso(t('listas.sinCanciones'), true); return; }
-  abrirOrdenLista(listaId);
+  estado.cola = canciones;
+  estado.indice = 0;
+  notifListaActual = (r.lista && r.lista.nombre) ? r.lista.nombre : '';
+  await sonarFicha(canciones[0]);
+  pintarSiguiente();
+  aviso((r.lista && r.lista.nombre
+    ? t('listas.reproduciendoLista') + ' · ' + r.lista.nombre
+    : t('listas.reproduciendoLista')));
 }
 
 /* La ventana del orden: cada opción pone la lista entera en ese orden. */
@@ -1822,6 +1835,7 @@ async function abrirLista(id) {
     </div>
     <div class="lista-acciones">
       <button class="mini" id="lista-anadir">+ ${t('listas.anadirCanciones')}</button>
+      <button class="mini" id="lista-orden">${t('listas.elegirOrden')}</button>
       <button class="mini" id="lista-importar">${t('listas.importar')}</button>
       <button class="mini" id="lista-renombrar">${t('listas.renombrar')}</button>
       <button class="mini peligro" id="lista-borrar">${t('listas.borrar')}</button>
@@ -1847,6 +1861,9 @@ async function abrirLista(id) {
   $('lista-volver').onclick = () => { listaAbierta = null; caja.hidden = true;
     $('listas-caja').hidden = false; pintarListas(); };
   $('lista-anadir').onclick = () => elegirCanciones(id);
+  /* Elegir el orden es la EXCEPCIÓN (lo normal es que ▶ la reproduzca tal
+     cual). Este botón abre la ventana del orden para esta lista. */
+  $('lista-orden').onclick = () => abrirOrdenLista(id);
 $('lista-importar').onclick = () => abrirImportarALista(id);
   $('lista-borrar').onclick = async () => {
     // Borrar una lista no se deshace: se pregunta siempre con el nombre.
@@ -2737,7 +2754,16 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) guardarProgreso();
 });
 
+/* Cuándo saltó por última vez: hay móviles (el iPhone con la pantalla
+   bloqueada) donde el «ended» no llega y la lista se quedaba en la misma
+   canción para siempre. Con el respaldo del «timeupdate» hay dos caminos que
+   pueden saltar casi a la vez: esta guarda hace que solo salte una vez. */
+let _ultimoSaltoAuto = 0;
+
 function siguienteAutomatico() {
+  const ahora = Date.now();
+  if (ahora - _ultimoSaltoAuto < 1500) return;        // ya se saltó hace poco
+  _ultimoSaltoAuto = ahora;
   if (estado.repeticion === 'una') {
     experienceCerrar('repeticion');       // la misma canción, otra vez
     musicaCerrar('repeticion', 'directo');
@@ -4785,7 +4811,7 @@ function eqQuitarMarcaPresets() {
 
 function eqAsegurar() {
   if (eqPuesto) return;
-  asegurarAnalizador();
+  asegurarAnalizador(true);          // el ecualizador se abre a mano
   /* La cadena va ENTRE la canción y los altavoces. Como el analizador ya
      estaba conectado a la salida, se inserta el ecualizador delante: así el
      medidor ve el sonido TAL CUAL se oye (con el ecualizador aplicado). */
@@ -5125,7 +5151,7 @@ async function karaokeArrancar() {
 
   // El analizador de la canción: el mismo que ya usa el ecualizador. Si aún
   // no está puesto, se pone ahora (hace falta que suene algo).
-  asegurarAnalizador();
+  asegurarAnalizador(true);          // «Canta y puntúa» se pulsa a mano
   const r = await KaraokePuntos.arrancar({
     audioCtx: audioCtx,
     analizadorCancion: analizador,
@@ -5222,7 +5248,9 @@ async function abrirNovedades() {
   const lista = r.historial.length ? r.historial : [{ version: r.version, ...r.actual }];
   $('ayuda').hidden = false;
   const cuerpo = document.querySelector('#ayuda .ayuda-cuerpo');
-  const previo = cuerpo.innerHTML;
+  /* Se guarda el contenido de antes en la variable del módulo (no en una local
+     del cierre): así, cerrar la Ayuda desde donde sea sabe devolverlo. */
+  if (_ayudaPrevio === null) _ayudaPrevio = cuerpo.innerHTML;
   cuerpo.innerHTML = `
     <h3>${t('novedades.titulo')} — ${r.version}</h3>
     ${lista.map(v => `
@@ -5233,7 +5261,10 @@ async function abrirNovedades() {
       </div>`).join('')}
     <button class="ancho" id="nov-volver">${t('comun.volver')}</button>`;
   $('nov-volver').onclick = () => { cuerpo.innerHTML = previo; aplicarTextos(); };
-  $('ayuda-cerrar').onclick = () => { cuerpo.innerHTML = previo; aplicarTextos(); $('ayuda').hidden = true; };
+  /* Se quita la asignación de `ayuda-cerrar` de aquí: había DOS (esta y la del
+     módulo) y la del módulo PISABA esta, así que al cerrar las novedades no se
+     devolvía el contenido de antes y la Ayuda se quedaba con las novedades
+     dentro para siempre. Ahora hay un solo manejador, compartido. */
 }
 
 /* El botón «Novedades» que va debajo del número de versión. */
@@ -5635,6 +5666,15 @@ audio.addEventListener('timeupdate', () => {
   }
   pintarTiempos();
   automixPreparar();          /* por si hay que ir cargando la siguiente */
+  /* RESPALDO DEL SALTO. En el iPhone con la pantalla bloqueada el evento
+     «ended» no siempre llega: la canción se paraba y la lista se quedaba en
+     esa para siempre (Albert, 01/12/2026). Si la canción está a menos de
+     medio segundo del final y sigue sonando, se pasa a la siguiente por aquí.
+     La guarda de `siguienteAutomatico` evita el doble salto. */
+  if (!audio.paused && audio.duration && isFinite(audio.duration)
+      && audio.currentTime >= audio.duration - 0.4) {
+    siguienteAutomatico();
+  }
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */
 });
@@ -7377,20 +7417,10 @@ function reconEsAppInstalada() {
 }
 
 
-/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */
-if ($('perfil-bloqueo')) {
-  const _abrirConfigOriginal = $('btn-perfil').onclick;
-  $('btn-perfil').onclick = async () => {
-    await _abrirConfigOriginal();
-    if (usuario && usuario.pref && usuario.pref.bloqueo) {
-      $('perfil-bloqueo').value = usuario.pref.bloqueo;
-    }
-    if (usuario && usuario.pref && usuario.pref.notif) {
-      $('perfil-notif').value = usuario.pref.notif === '1' ? '1' : '0';
-    }
-    await pintarConfigListas();
-  };
-}
+/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. Esto
+   se hacía con un «envoltorio» sobre el onclick original, y más abajo había
+   OTRA asignación a btn-perfil que pisaba el envoltorio: los desplegables no
+   se rellenaban nunca. Ahora hay UNA sola función para todo (va justo debajo). */
 
 $('form-cambiar-clave').onsubmit = async (ev) => {
   ev.preventDefault();
@@ -7419,8 +7449,18 @@ $('btn-salir').onclick = async () => {
   audio.load();
   mostrarAcceso();
 };
+/* Una sola función para abrir Config: rellena los desplegables con lo guardado,
+   pinta las listas y los consentimientos. */
 $('btn-perfil').onclick = async () => {
   $('config').hidden = false;
+  const bloqueo = $('perfil-bloqueo');
+  if (bloqueo && usuario && usuario.pref && usuario.pref.bloqueo) {
+    bloqueo.value = usuario.pref.bloqueo;
+  }
+  const notif = $('perfil-notif');
+  if (notif && usuario && usuario.pref && usuario.pref.notif) {
+    notif.value = usuario.pref.notif === '1' ? '1' : '0';
+  }
   await pintarConfigListas();
   pintarConsentimientos();
 };
@@ -8627,8 +8667,23 @@ $('btn-admin').onclick = async () => {
 $('admin-cerrar').onclick = () => { $('admin').hidden = true; };
 
 /* ---- Ayuda ---- */
+/* El contenido que había antes de abrir las Novedades, para devolverlo al
+   cerrar. Vive aquí (y no dentro de abrirNovedades) porque hay UN solo
+   manejador de cierre para las dos cosas. */
+let _ayudaPrevio = null;
 $('btn-ayuda').onclick = () => { $('ayuda').hidden = false; };
-$('ayuda-cerrar').onclick = () => { $('ayuda').hidden = true; };
+/* UN SOLO manejador para cerrar la Ayuda. Antaño había dos y el del módulo
+   pisaba el de «Novedades»: al cerrar las novedades no se devolvía el contenido
+   anterior y la Ayuda se quedaba mostrando las novedades para siempre. */
+$('ayuda-cerrar').onclick = () => {
+  if (_ayudaPrevio !== null) {
+    const cuerpo = document.querySelector('#ayuda .ayuda-cuerpo');
+    if (cuerpo) cuerpo.innerHTML = _ayudaPrevio;
+    _ayudaPrevio = null;
+    aplicarTextos();
+  }
+  $('ayuda').hidden = true;
+};
 
 /* Esc cierra la ventana que esté encima: en el ordenador es lo esperado y
  * en el móvil no estorba. */
@@ -9125,7 +9180,11 @@ function cambiarModoEscucha(m) {
   if (m === 'cinta') cintaArrancar(); else cintaParar();
   if (m === 'disco') {
     xDiscoPreparar();
-    arrancarEcualizador();          // el analizador: la lava lee sus datos
+    /* El analizador NO se fuerza aquí. En el iPhone meter el audio en el
+       grafo hace que iOS lo pare al bloquear la pantalla, y partir una lista
+       con la pantalla bloqueada es justo lo que no debe pasar. Si el navegador
+       puede copiar el sonido, se arranca igual que antes. */
+    if (sePuedeCopiar()) arrancarEcualizador();
     xLavaArrancar();
   } else {
     xLavaParar();
@@ -9251,8 +9310,26 @@ function xDiscoOndas() {
 
 /* El analizador lo comparten el ecualizador, la lava y el análisis: se crea
    una sola vez y no se cierra nunca (cerrarlo cortaría el sonido). */
-function asegurarAnalizador() {
+/* En el iPhone el audio NO puede pasar por el motor de WebAudio: si lo hace,
+   iOS suspende ese motor al bloquear la pantalla y la música SE CORTA. En
+   Chrome y Android se puede COPIAR el sonido (captureStream) y no pasa nada.
+
+   Regla: donde haga falta analizar, se analiza SOLO si se puede copiar el
+   sonido SIN meter el reproductor en el grafo. Donde no, el audio va directo a
+   los altavoces y no se corta NUNCA —que es lo que importa— y las barras se
+   quedan en reposo (Albert, 01/12/2026: «sobre todo que al tener bloqueo de
+   pantalla no se corte la reproducción, eso es vital»). */
+function sePuedeCopiar() {
+  return typeof audio.captureStream === 'function';
+}
+
+/* `pedido` = el usuario ha abierto a mano algo que necesita medir el sonido
+   (el ecualizador, el análisis, el karaoke puntuado). En ese caso se acepta el
+   compromiso y se avisa una vez. */
+let _avisoGrafo = false;
+function asegurarAnalizador(pedido) {
   if (analizador) return;
+  if (!sePuedeCopiar() && !pedido) return;     // ni se intenta
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -9311,7 +9388,13 @@ function asegurarAnalizador() {
 function arrancarEcualizador() {
   const cv = $('esc-canvas');
   if (!cv) return;
-  asegurarAnalizador();
+  asegurarAnalizador(true);          // el usuario lo ha pedido
+  /* Si no se puede medir sin romper la reproducción, se dice una vez: el
+     usuario decide si le compensan las barras. */
+  if (!analizador && !_avisoGrafo) {
+    _avisoGrafo = true;
+    aviso(t('an.sinAudio'), true);
+  }
 
   cancelAnimationFrame(rafEsc);
   const ctx = cv.getContext('2d');
@@ -9516,7 +9599,7 @@ function arrancarAnalisis() {
   pararEcualizador();
   /* El analizador lo crea el ecualizador (compartido con la lava): si no
      existe, no hay medida que hacer y se dice. */
-  asegurarAnalizador();
+  asegurarAnalizador(true);          // la pestaña Análisis se abre a mano
   if (!analizador) {
     dom.nota.textContent = t('an.sinAudio');
     return;
@@ -10003,6 +10086,29 @@ $('esc-menu-contexto').onclick = () => {
 /* «Conoce esta canción»: lo que SoundDS sabe de verdad de la que suena. */
 $('esc-contexto-cerrar').onclick = () => { $('esc-contexto').hidden = true; };
 
+/* Lo que SoundDS cuenta de la canción que suena: lo que hay en casa y, si se
+   puede, lo que hay FUERA (el resumen de la Wikipedia de su artista). Se
+   añade en las dos ramas —con datos y sin datos— porque Albert pidió
+   anécdotas, historia y año, y eso no está en la base de casa (01/12/2026). */
+async function ctxAnadirInternet(caja, artista) {
+  if (!artista) return;
+  let x = null;
+  try {
+    x = await api('/api/biografia?artista=' + encodeURIComponent(artista) +
+                  '&idioma=' + (idiomaActual ? idiomaActual() : 'es'));
+  } catch (e) { return; }
+  if (!x || !x.ok || !x.biografia || !x.biografia.resumen) return;
+  if ($('esc-contexto').hidden) return;          // se cerró mientras tanto
+  const b = x.biografia;
+  caja.insertAdjacentHTML('beforeend',
+    `<h4>${t('ctx.segunWiki')}</h4>
+     <p class="ayuda">${esc(b.resumen)}</p>` +
+    (b.wikipedia
+      ? `<p><a class="enlace" href="${esc(b.wikipedia)}" target="_blank"
+              rel="noopener">${t('ctx.seguirLeyendo')}</a></p>`
+      : ''));
+}
+
 async function abrirContextoCancion() {
   const c = estado.cola[estado.indice];
   if (!c) { aviso(t('ctx.sinCancion'), true); return; }
@@ -10012,15 +10118,27 @@ async function abrirContextoCancion() {
   let r;
   try { r = await api('/api/cancion-contexto', { id: c.id }); }
   catch (e) { caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`; return; }
+  const artista = (c.artista || '').trim();
   if (!r || !r.ok) {
-    caja.innerHTML = `<p class="ayuda">${t('ctx.sinDatos')}</p>`;
+    /* Sin datos en casa se BUSCA FUERA. Antes se dejaba la ventana en blanco
+       con una sola línea («No tinc dades») y parecía que la app se había
+       roto (Albert, 01/12/2026). Ahora se enseña lo que se sepa de la
+       canción que suena y, si se puede, el resumen de la Wikipedia de su
+       artista —que ya se consulta para las fichas— más un enlace para seguir
+       leyendo. Nunca se inventa: lo que no esté, no se pone. */
+    caja.innerHTML = `<h3>${esc(c.titulo || t('comun.sinTitulo'))}</h3>
+      <p class="ayuda">${esc(artista)}</p>
+      <p class="ayuda">${t('ctx.sinDatos')}</p>`;
+    await ctxAnadirInternet(caja, artista);
     return;
   }
   caja.innerHTML = xContextoHTML(r, c);
   enlazar(caja);
+  /* Lo de fuera también cuando SÍ hay datos en casa: es la parte que faltaba.
+     La Wikipedia tarda un poco: se añade cuando llegue, sin bloquear. */
+  ctxAnadirInternet(caja, (r.cancion || {}).artista || artista);
   /* Los datos de MusicBrainz van aparte: consultar tarda y no debe dejar la
      pantalla en «buscando…». Si no viene nada, no se añade nada. */
-  const artista = (r.cancion || {}).artista || c.artista;
   if (artista && !r.artistaFuera) {
     api('/api/cancion-contexto', { id: c.id, fuera: 1 }).then(x => {
       if (!x || !x.ok || !x.artistaFuera) return;
@@ -10175,8 +10293,16 @@ async function descubrirAhora() {
     r = await api('/api/musica/descubrir', { limite: 20 });
   } catch (e) { aviso(t('err.red'), true); return; }
   if (!r.ok || !r.canciones.length) {
-    aviso(t('descubrir.vacia'), true);
-    return;
+    /* Si descubrir no encuentra nada —recién llegado, sin nada en la
+       biblioteca, las tres fuentes sin candidatos— se prueba NOVEDADES antes
+       de rendirse: es otra puerta a lo mismo (música de fuera, que no está en
+       casa) y así nadie se queda con la sensación de que el botón no hace
+       nada (Albert, 01/12/2026). */
+    let r2 = null;
+    try { r2 = await api('/api/musica/novedades'); } catch (e) { r2 = null; }
+    const otras = (r2 && r2.ok) ? (r2.canciones || r2.tops || []) : [];
+    if (!otras.length) { aviso(t('descubrir.vacia'), true); return; }
+    r = { ok: true, canciones: otras };
   }
   estado.cola = r.canciones;
   estado.indice = 0;
@@ -10186,9 +10312,14 @@ async function descubrirAhora() {
   /* Se dice de dónde viene cada cosa: la lista es de Deezer o de la
      comunidad, y quien escucha lo sabe. */
   const origenes = {};
-  r.canciones.forEach(c => { origenes[c.origen] = (origenes[c.origen] || 0) + 1; });
+  r.canciones.forEach(c => {
+    const o = c.origen || 'novedades';
+    origenes[o] = (origenes[o] || 0) + 1;
+  });
   const trozos = Object.keys(origenes).map(o =>
-    origenes[o] + ' ' + t('descubrir.origen.' + o));
+    origenes[o] + ' ' + (o === 'novedades'
+      ? t('descubrir.novedades')
+      : t('descubrir.origen.' + o)));
   aviso(t('descubrir.empezada').replace('{detalle}', trozos.join(', ')));
 }
 

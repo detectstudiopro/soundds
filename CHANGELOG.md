@@ -1,5 +1,74 @@
 # SoundDS — registro de cambios
 
+## 1.6.8 — El disco sin cortar, y buscar fuera cuando en casa no hay
+
+### Lo que arregla esta versión (todo comprobado en producción, con el móvil)
+
+- **El botón ▶ de una lista la reproduce DIRECTA.** Antes abría siempre la
+  ventana de «¿cómo quieres reproducir la lista?» y había que pasar por ahí
+  cada vez. Eligir el orden es ahora la excepción, con su propio botón dentro
+  de la lista («Elegir orden»). *«Debería ponerse automático, solo pongo en
+  cola con el botón si quiero un orden personalizado.»*
+- **Una lista ya pasa sola a la siguiente canción, también con la pantalla
+  bloqueada.** En el iPhone el evento «ended» no siempre llega: la canción se
+  paraba y la lista se quedaba en esa para siempre. Ahora, si la canción está a
+  menos de medio segundo del final y sigue sonando, se pasa a la siguiente por
+  otro camino, sin que salte dos veces.
+- **La Ayuda se quedaba con las Novedades dentro.** El botón de cerrar estaba
+  asignado DOS veces y el segundo pisaba al primero: al cerrar las novedades no
+  se devolvía el contenido anterior, y al volver a abrir la Ayuda se seguían
+  viendo las novedades. Un solo cierre para las dos.
+- **La Configuración no rellenaba sus desplegables.** El mismo patrón: un
+  «envoltorio» sobre el botón de abrir, pisado por otra asignación más abajo.
+  Ahora es una sola función y los desplegables sí muestran lo guardado.
+- **Dos grises no llegaban al mínimo de legibilidad** (4,3:1 y 3,9:1, por
+  debajo del 4,5:1 que hace falta). Eran el color de los botones de navegación
+  de abajo y de las etiquetas pequeñas de los paneles. Aclarados a 5,1:1 y
+  5,8:1.
+- **Lo de 1.6.8 anterior, que no llegó a publicarse junto**: el modo Disc que
+  quedaba cortado por abajo, «Descobrir» buscando fuera aunque no tengas
+  biblioteca, y «Coneix aquesta cançó» con el resumen de la Wikipedia del
+  artista en lugar de una pantalla en blanco.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: ▶ reproduce la lista directa; «Conoce esta canción» te cuenta algo
+Correcciones: La lista no pasaba a la siguiente; la Ayuda se quedaba con las novedades
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: ▶ reprodueix la llista directa; «Coneix aquesta cançó» t'explica alguna cosa
+Correccions: La llista no passava a la següent; l'Ajuda es quedava amb les novetats
+```
+
+- **El modo Disc quedaba cortado por abajo.** El panel forzaba
+  `overflow: hidden` y esa regla, más específica, anulaba la de
+  `overflow-y: auto` que había justo debajo: en una ventana baja la lava y las
+  barras se quedaban fuera. Ahora se desplaza y no se corta nada.
+- **«Descobrir» funciona aunque no tengas nada en la biblioteca.** Si las tres
+  fuentes de siempre no dan candidatos, se tira de las novedades de fuera
+  (otra puerta a lo mismo) antes de decir que no hay nada.
+- **«Coneix aquesta cançó» ya no deja la pantalla en blanco.** Cuando la
+  canción no está en la base de casa, se enseña el título y el artista y, si
+  se puede, el resumen de la Wikipedia de ese artista con un enlace para
+  seguir leyendo. Antes salía una línea sola y parecía que la app se había
+  roto.
+- **Prueba nueva** (`tests/test_disc_descubrir.js`) para los tres.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: «Descubrir» busca aunque no tengas biblioteca; «Conoce esta canción» te cuenta algo
+Correcciones: La vista «Disco» quedaba cortada por abajo
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: «Descobrir» busca encara que no tinguis biblioteca; «Coneix aquesta cançó» t'explica alguna cosa
+Correccions: La vista «Disc» quedava tallada per avall
+```
+
+
 ## 1.6.7 — Lo que se veía mal en el móvil, arreglado
 
 Todo esto lo encontró Albert en el iPhone el 01/12/2026, uno por uno.

@@ -26,7 +26,9 @@
 
   --x-texto: #f3f4fa;
   --x-texto-suave: #a6a9c0;
-  --x-texto-sordo: #6f7390;
+  /* Antes #6f7390: 4,33:1 sobre el fondo, por debajo del mínimo de 4,5 que hace
+     falta para leer sin forzar la vista. Con este llega a 5,06:1. */
+  --x-texto-sordo: #7a7e9c;
 
   --x-neon: #ff2e63;          /* rosa/rojo: el acento principal */
   --x-neon-2: #b14dff;        /* violeta: el segundo acento */
@@ -359,7 +361,12 @@ body {
   object-fit: contain; flex: none;
 }
 .esc-panel[data-modo="ecualizador"] .ayuda { flex: none; margin-top: 10px; }
-.esc-panel[data-modo="disco"].activo { overflow: hidden; }
+/* El panel del disco SE DESPLAZA cuando no cabe. Antes ponía `overflow:
+   hidden`, que —al tener más especificidad que la regla de `overflow-y: auto`
+   de más abajo— la anulaba: en una ventana baja la lava y las barras
+   quedaban CORTADAS por abajo (Albert, 01/12/2026: «la pestaña disc, de las
+   vistas, queda medio cortada»). */
+.esc-panel[data-modo="disco"].activo { overflow-x: hidden; overflow-y: auto; }
 .x-disco-ondas, .x-disco-tit, .x-disco-art { flex: none; }
 
 /* ---- disco: capa de brillo, halo y giro ----

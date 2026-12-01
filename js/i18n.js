@@ -495,6 +495,9 @@ export const TEXTOS = {
     'ayuda.descubrir': 'Canciones que no tienes: de la comunidad, del top de Deezer y de tus artistas, sonando enteras.',
     'descubrir.lista': 'Descubrir',
     'descubrir.vacia': 'No encuentro nada nuevo que no tengas ya.',
+    /* Etiqueta del origen cuando «Descubrir» tira de Novedades como segunda
+       oportunidad. */
+    'descubrir.novedades': 'de las novedades de fuera',
     'descubrir.empezada': 'Suena música nueva: {detalle}',
     'descubrir.origen.comunidad': 'de la comunidad SoundDS',
     'descubrir.origen.deezer': 'del top de Deezer de hoy',
@@ -601,6 +604,9 @@ export const TEXTOS = {
     'listas.eligeOrden': 'Elige el orden de reproducción:',
     'listas.sinOrden': 'No se seleccionó un orden válido',
     'listas.reproduciendoLista': 'Reproduciendo lista',
+    /* El botón que abre la ventana del orden: lo normal es que ▶ reproduzca
+       tal cual, y elegir el orden sea la excepción. */
+    'listas.elegirOrden': 'Elegir orden',
     'listas.cancionNoEncontrada': 'Canción no encontrada en la lista',
     'listas.verContenido': 'Ver las canciones de la lista',
     'listas.ocultarContenido': 'Ocultar las canciones de la lista',
@@ -995,6 +1001,9 @@ export const TEXTOS = {
     'ctx.sinEscuchas': 'Todavía no la has escuchado aquí.',
     'ctx.sinCancion': 'No suena ninguna canción ahora.',
     'ctx.sinDatos': 'No tengo datos de esta canción.',
+    /* Cuando no hay nada en casa, se busca fuera: la Wikipedia del artista. */
+    'ctx.segunWiki': 'Según la Wikipedia',
+    'ctx.seguirLeyendo': 'Seguir leyendo',
     'ctx.delArtista': 'Más de {a}',
     'ctx.segunMB': 'Según MusicBrainz',
     'ctx.medidoTitulo': 'Medido al escucharla',
@@ -1550,7 +1559,8 @@ export const TEXTOS = {
     'ayuda.novDuracion': 'Canviar la durada NO torna a mostrar avisos que algú ja hagi vist.',
     'ayuda.novContenido': 'Escriu en llenguatge quotidià. Comença cada bloc amb «Millores:», «Funcions:» o «Correccions:».',
     'ayuda.novIdioma': "Escriu les novetats en els dos idiomes: qui rebi el correu en català veurà aquestes, i qui el rebi en castellà veurà les altres.",
-    'novedades.idiomaEs': "Castellà", "novedades.idiomaCa": "Català",
+    'novedades.idiomaEs': 'Castellà',
+    'novedades.idiomaCa': 'Català',
     /* Joc «Endivina la cançó». */
     'juego.titulo': 'Endivina la cançó',
     'juego.sub': 'Sonen uns segons d’una cançó teva. Saps quina és?',
@@ -2063,6 +2073,7 @@ export const TEXTOS = {
     'ayuda.descubrir': 'Cançons que no tens: de la comunitat, del top de Deezer i dels teus artistes, sonant senceres.',
     'descubrir.lista': 'Descobrir',
     'descubrir.vacia': 'No trobo res nou que no tinguis ja.',
+    'descubrir.novedades': 'de les novetats de fora',
     'descubrir.empezada': 'Sona música nova: {detalle}',
     'descubrir.origen.comunidad': 'de la comunitat SoundDS',
     'descubrir.origen.deezer': "del top de Deezer d'avui",
@@ -2169,6 +2180,7 @@ export const TEXTOS = {
     'listas.eligeOrden': 'Tria l’ordre de reproducció:',
     'listas.sinOrden': 'No s’ha seleccionat un ordre vàlid',
     'listas.reproduciendoLista': 'Reproduint llista',
+    'listas.elegirOrden': 'Triar ordre',
     'listas.cancionNoEncontrada': 'Cançó no trobada a la llista',
     'listas.verContenido': 'Veure les cançons de la llista',
     'listas.ocultarContenido': 'Amagar les cançons de la llista',
@@ -2558,6 +2570,8 @@ export const TEXTOS = {
     'ctx.sinEscuchas': 'Encara no l’has escoltada aquí.',
     'ctx.sinCancion': 'Ara no sona cap cançó.',
     'ctx.sinDatos': 'No tinc dades d’aquesta cançó.',
+    'ctx.segunWiki': 'Segons la Viquipèdia',
+    'ctx.seguirLeyendo': 'Seguir llegint',
     'ctx.delArtista': 'Més de {a}',
     'ctx.segunMB': 'Segons MusicBrainz',
     'ctx.medidoTitulo': 'Mesurat en escoltar-la',
