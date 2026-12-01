@@ -1,5 +1,33 @@
 # SoundDS — registro de cambios
 
+## 1.6.6 — Los diálogos y los avisos se ven otra vez
+
+- **«Dormir» y «Ràdio d'aquest artista» (y todas las demás ventanas) no se
+  veían desde la pantalla de escucha.** No es que no hicieran nada: la
+  pantalla de escucha es una capa a pantalla completa con `z-index: 95`, por
+  encima de la capa de los diálogos (90) y del mensaje flotante (80). Todo lo
+  que se abriera desde dentro —el reloj de «Dormir», «Ayuda», «Config», el
+  juego, la cola— nacía **detrás**. Ahora la escucha se apila en 60: sigue
+  tapando la app de detrás y deja ver los diálogos. Y el mensaje flotante
+  sube a 400, para que se lea desde cualquier pantalla.
+- **El mensaje flotante ya no se queda en el sitio del reproductor** cuando
+  la pantalla de escucha está abierta: baja abajo del todo.
+- **Prueba nueva** (`tests/test_capas.js`): vigila el orden de apilamiento
+  para que la pantalla de escucha no vuelva a tapar los diálogos.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Las ventanas y los avisos se ven otra vez desde la pantalla de escucha
+Correcciones: «Dormir» y «Ràdio de este artista» parecían no hacer nada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Les finestres i els avisos es veuen una altra vegada des de la pantalla d'escolta
+Correccions: «Dormir» i «Ràdio d'aquest artista» semblava que no feien res
+```
+
+
 ## 1.6.5 — El error que dejaba la pantalla de escucha muda
 
 - **La pantalla de escucha se quedaba a medias en el iPhone** (carátula sin

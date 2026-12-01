@@ -331,10 +331,17 @@ button.proveedor[hidden] { display: none; }
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--nav-alto) + var(--player-alto) + 16px);
   background: var(--tarjeta); border: 1px solid var(--borde);
-  border-radius: 11px; padding: 11px 16px; font-size: 13.5px; z-index: 80;
+  border-radius: 11px; padding: 11px 16px; font-size: 13.5px; z-index: 400;
   max-width: 88%; box-shadow: 0 8px 28px rgba(0,0,0,.4);
 }
 .aviso[hidden] { display: none; }
+/* Con la pantalla de escucha abierta, la barra de navegación y el
+   minirreproductor están tapados: el aviso se quedaba flotando donde ya no
+   hay nada. Bajarlo del todo (`:has()` está en iOS 15.4+; si un navegador no
+   lo entiende, simplemente sigue como antes). */
+body:has(#escucha:not([hidden])) .aviso {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
 
 /* ============ ICONOS DE CABECERA ============ */
 /* Con 17 px el dedo no acierta y el ojo no distingue el engranaje del resto.
@@ -415,7 +422,13 @@ button.proveedor[hidden] { display: none; }
 /* ============ VISTA DE ESCUCHA ============ */
 .abrir { cursor: pointer; }
 
-.capa-escucha { z-index: 95; padding: 0; align-items: stretch; }
+/* La pantalla de escucha tiene que tapar la app (navegación, minirreproductor)
+   pero NO los diálogos: con 95 quedaba POR ENCIMA de `.capa` (90) y de
+   `.aviso` (80), y cualquier ventana que se abriera desde dentro de la escucha
+   —«Dormir», «Ayuda», «Config», el juego, la cola…— aparecía detrás, sin
+   verse. Albert pulsaba «Dormir» y «Ràdio d'aquest artista» y no pasaba nada
+   visible (30/11/2026). Con 60 sigue tapando la app y deja ver los diálogos. */
+.capa-escucha { z-index: 60; padding: 0; align-items: stretch; }
 .caja-escucha {
   width: 100%; max-width: 560px; height: 100%; max-height: 100dvh;
   background: var(--fondo-alto); border: 0; border-radius: 0;
