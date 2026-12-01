@@ -2045,6 +2045,81 @@ if ('serviceWorker' in navigator) {
 <script src="js/ecualizador.js?v=__VERSION__"></script>
 <script src="js/color-portada.js?v=__VERSION__"></script>
 <script src="js/juego-adivina.js?v=__VERSION__"></script>
+
+<!-- Autocontrol de versión + aviso de fallo de arranque.
+     Estos dos guiones van ANTES del módulo y son scripts normales: se ejecutan
+     aunque js/app.js muera a mitad de carga, que es justo cuando hacen falta.
+
+     1) VERSIÓN. A veces el navegador sirve un index.html guardado de una
+        versión anterior. Entonces la página pide los archivos con un ?v= viejo
+        y la app arranca rota a medias —pestañas mudas, botones que no
+        responden— sin decir nada. Se compara lo que trae la PÁGINA con lo que
+        responde el servidor y, si no cuadra, se recarga una vez. Se usa
+        /api/salud (versión en memoria del proceso) y no /api/estado (version.txt
+        en disco): así solo se recarga de verdad cuando la página está vieja,
+        no cuando se acaba de subir un paquete sin reiniciar.
+
+     2) AVISO. Si el JavaScript se rompe, la pantalla queda muda y el usuario
+        no ve ningún mensaje. Aquí se pinta uno, 15 segundos y se cierra
+        tocándolo. -->
+<script>
+(function () {
+  var aviso = function (texto) {
+    var b = document.getElementById('aviso-fatal');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'aviso-fatal';
+      b.setAttribute('role', 'alert');
+      b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;' +
+        'background:#7a1024;color:#fff;border:1px solid #ff6b8a;border-radius:10px;' +
+        'padding:10px 12px;font:600 13px/1.45 system-ui,-apple-system,sans-serif;' +
+        'box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;';
+      b.onclick = function () { b.remove(); };
+      (document.body || document.documentElement).appendChild(b);
+    }
+    b.textContent = texto;
+    setTimeout(function () { if (b.parentNode) b.remove(); }, 15000);
+  };
+
+  window.addEventListener('error', function (e) {
+    if (!e.error) return;                 // una imagen o un fichero que no carga: no es esto
+    var f = e.filename ? e.filename.split('/').pop().split('?')[0] : '';
+    aviso('⚠ SoundDS no ha arrancado del todo: ' + e.message +
+          (f ? ' — ' + f + ':' + (e.lineno || 0) : '') + ' (toca para cerrar)');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    aviso('⚠ Falla de SoundDS: ' + ((r && r.message) || r) + ' (toca para cerrar)');
+  });
+
+  /* La versión que trae la PÁGINA. OJO: este guión va antes de la etiqueta
+     del módulo, así que todavía no existe en el árbol: se lee del enlace de
+     CSS de la cabecera, que lleva el MISMO ?v= sustituido al servirse. */
+  var mia = '';
+  try {
+    var l = document.querySelector('link[href*="css/acceso.css"]');
+    if (l) mia = new URL(l.href).searchParams.get('v') || '';
+    if (!mia) {
+      var s = document.querySelector('script[src*="js/app.js"]');
+      if (s) mia = new URL(s.src).searchParams.get('v') || '';
+    }
+  } catch (e) {}
+  if (!mia) return;
+  var ya = 0;
+  try { ya = Number(sessionStorage.getItem('soundds.recarga') || 0); } catch (e) {}
+  if (ya >= 2) return;                    // en bucle, jamás: como máximo dos
+  fetch('/api/salud', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      var su = d && d.version;
+      if (!su || su === mia) return;
+      try { sessionStorage.setItem('soundds.recarga', String(ya + 1)); } catch (e) {}
+      location.reload();
+    })
+    .catch(function () {});               // sin red no se recarga nada
+})();
+</script>
+
 <script type="module" src="js/app.js?v=__VERSION__"></script>
 </body>
 </html>

@@ -1,8 +1,11 @@
 from copy import copy
 from typing import Any, List, Optional
 
-from numpy import array as nparray
-from numpy import fft, hanning, log, maximum
+try:
+    from numpy import array as nparray
+    from numpy import fft, hanning, log, maximum
+except ImportError:                       # sin numpy no se puede firmar el audio
+    nparray = fft = hanning = log = maximum = None
 
 from .signature_format import (
     DecodedMessage,
@@ -10,7 +13,20 @@ from .signature_format import (
     FrequencyPeak,
 )
 
-HANNING_MATRIX = hanning(2050)[1:-1]  # Wipe trailing and leading zeroes
+# La ventana de Hann. Antes vivía AQUÍ, a nivel de módulo, así que si numpy no
+# estaba instalado el fichero ENTERO no cargaba y con él todo el motor de
+# reconocimiento. Ahora se calcula la primera vez que hace falta y solo
+# entonces: sin numpy el error sale claro desde donde se usa.
+HANNING_MATRIX = None
+
+
+def _hanning_matrix():
+    global HANNING_MATRIX
+    if HANNING_MATRIX is None:
+        if hanning is None:
+            raise ImportError("falta numpy: no se puede reconocer por Shazam")
+        HANNING_MATRIX = hanning(2050)[1:-1]  # sin ceros en los extremos
+    return HANNING_MATRIX
 
 
 class RingBuffer(list):  # noqa: WPS600
@@ -142,13 +158,13 @@ class SignatureGenerator(object):
         # function before the DFT (slighty rounded Hanning without zeros at
         # edges):
         fft_results: nparray = fft.rfft(
-            HANNING_MATRIX * excerpt_from_ring_buffer,
+            _hanning_matrix() * excerpt_from_ring_buffer,
         )
 
         if (
             len(fft_results) != 1025
             or len(excerpt_from_ring_buffer) != 2048
-            or len(HANNING_MATRIX) != 2048
+            or len(_hanning_matrix()) != 2048
         ):
             # TODO: need a better explanation?
             raise RuntimeError('Fast Fourier Transform gone horribly wrong')

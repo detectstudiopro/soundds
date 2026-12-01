@@ -1,5 +1,44 @@
 # SoundDS — registro de cambios
 
+## 1.6.4 — Karaoke legible, cassette de verdad y arranque vigilado
+
+- **Karaoke**: las palabras se pegaban («Vayvieneelsilencio»). La línea de la
+  letra es `display: flex` y en flex los espacios entre los `<span>` no se
+  pintan: ahora el hueco entre palabras es un `gap` y la letra se lee.
+- **Cassette**: antes solo se veía la foto y no hacía nada. El manejador del
+  modo vivía en su propio `onclick`, que la línea general de las pestañas
+  pisaba después, y la aguja del VU leía `window.analizarNivel`, una función
+  que no existe en ningún sitio. Ahora las bobinas giran, la cinta corre y la
+  aguja se mueve con el sonido de verdad, y todo se apaga al salir del modo o
+  de la pantalla de escucha.
+- **Arranque vigilado**: si el navegador sirve un `index.html` guardado de una
+  versión anterior, la página se recarga sola antes de que nada falle; y si el
+  JavaScript se rompe de todas formas, se pinta un aviso en pantalla con el
+  motivo (15 segundos, se cierra tocándolo) en lugar de dejar la app muda.
+- **«¿Qué suena?» ya no puede tumbar el servidor**: las tres bibliotecas que
+  usa el reconocimiento de Shazam (`requests`, `numpy`, `typing_extensions`)
+  se cargaban de forma obligatoria, así que si faltaba una, SoundDS no
+  arrancaba ENTERO. Ahora son opcionales y el reconocimiento dice «no lo
+  conozco» en lugar de dejar la app caída. Además `typing_extensions` sobraba
+  del todo (Python la tiene dentro).
+- **Pruebas**: test nuevo del cassette y la suite completa ya se ejecuta con
+  `tests/correr_suite.sh`, que corre un fichero de pruebas por proceso y ahora
+  también las de JavaScript. (Con `unittest discover` varios ficheros se
+  pisaban entre ellos y salían rojos sin estarlo.)
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: La app se recarga sola si el navegador la tenía guardada de una versión anterior
+Correcciones: La letra del karaoke salía pegada; la pestaña «Cassette» no hacía nada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: L'aplicació es recarrega sola si el navegador la tenia desada d'una versió anterior
+Correccions: La lletra del karaoke eixia enganxada; la pestanya «Cassette» no feia res
+```
+
+
 ## 1.6.3 — Las pestañas y la voz del DJ
 
 - **Pestañas de la pantalla de escucha**: ya caben todas («Cassette» incluida);

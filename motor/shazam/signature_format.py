@@ -7,10 +7,7 @@ from io import BytesIO
 from math import exp, sqrt
 from typing import Dict, List
 
-try:
-    from typing import Final  # noqa: WPS433
-except ImportError:
-    from typing_extensions import Final  # noqa: WPS433, WPS440
+from typing import Final       # Python >= 3.8: no hace falta typing_extensions
 
 
 DATA_URI_PREFIX: Final = 'data:audio/vnd.shazam.sig;base64,'

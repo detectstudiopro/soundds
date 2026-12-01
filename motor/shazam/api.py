@@ -13,7 +13,10 @@ import uuid
 from io import BytesIO
 from wave import open as wave_open
 
-import requests
+try:
+    import requests
+except ImportError:                       # sin requests no se puede preguntar
+    requests = None                       # a Shazam, pero nada más se rompe
 
 URL_TEMPLATE = (
     "https://amp.shazam.com/discovery/v5"
@@ -76,6 +79,11 @@ class Shazam:
         url = URL_TEMPLATE.format(lang=self.lang, region=self.region,
                                   uuid_a=str(uuid.uuid4()).upper(),
                                   uuid_b=str(uuid.uuid4()).upper())
+        if requests is None:
+            # Sin la librería no se puede preguntar a Shazam. Quien llama ya
+            # está dentro de un try/except: esto se convierte en «no lo
+            # conozco», nunca en el servidor caído.
+            raise ImportError("falta 'requests': no se puede reconocer por Shazam")
         r = requests.post(url, params=PARAMS, json=datos,
                           headers=dict(CABECERAS), timeout=timeout)
         try:

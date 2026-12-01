@@ -6531,11 +6531,15 @@ function cintaArrancar() {
   const paso = () => {
     ang = (ang + 2.2) % 360;
     cintaPintar(ang);
-    // El VU y las luces leen el analizador, como el ecualizador.
-    const vu = $('cinta-vu');
-    if (vu && window.__analizadorNivel !== undefined) {
-      const n = window.__analizadorNivel || 0;
-      vu.style.transform = `rotate(${-45 + n * 90}deg)`;
+    /* La aguja del VU: la amplitud REAL de lo que está sonando, la misma
+       que mide la ola. Antes leía `window.analizarNivel`, que no existe en
+       ningún sitio, así que la aguja no se movía nunca y el cassette parecía
+       una foto (30/11/2026). Se rota LA AGUJA, no la caja entera: la aguja
+       es la que tiene `transform-origin` en la base. */
+    const aguja = document.querySelector('#cinta-vu .cinta-aguja');
+    if (aguja) {
+      const n = Math.max(0, Math.min(1, olaAmplitud() * 3));
+      aguja.style.transform = `rotate(${-45 + n * 90}deg)`;
     }
     cintaRaf = requestAnimationFrame(paso);
   };
@@ -6545,28 +6549,6 @@ function cintaArrancar() {
 function cintaParar() {
   if (cintaRaf) { cancelAnimationFrame(cintaRaf); cintaRaf = 0; }
 }
-
-/* Se enciende al entrar en el modo y se apaga al salir. */
-if ($('esc-cinta')) {
-  $('esc-cinta').onclick = () => {
-    const puesto = !document.querySelector('.esc-panel[data-modo="cinta"].activo');
-    document.querySelectorAll('.esc-panel').forEach(p =>
-      p.classList.toggle('activo', p.dataset.modo === (puesto ? 'cinta' : '')));
-    if (puesto) cintaArrancar(); else cintaParar();
-  };
-}
-
-/* El nivel del sonido para el VU: se calcula donde ya se analiza el audio. */
-(function cintaNivel() {
-  const original = window.analizarNivel;
-  if (original) {
-    window.analizarNivel = function () {
-      const n = original.apply(this, arguments);
-      window.__analizadorNivel = n;
-      return n;
-    };
-  }
-})();
 
 /* ---- BIOGRAFÍA: quién es el artista, de la Wikipedia ---- */
 async function bioPoner(artista) {
@@ -8973,6 +8955,7 @@ function abrirEscucha() {
 function cerrarEscucha() {
   $('escucha').hidden = true;
   pararEcualizador();
+  cintaParar();                       // el cassette no sigue girando a escondidas
   if (xOndasTimer) { clearInterval(xOndasTimer); xOndasTimer = null; }
 }
 
@@ -9014,6 +8997,11 @@ function cambiarModoEscucha(m) {
   if (m === 'analisis') arrancarAnalisis();
   else pararAnalisis();
   if (m === 'karaoke') resaltarLetra();
+  /* El cassette se enciende al entrar en el modo y se apaga al salir. Antes
+     vivía en su propio onclick, que la línea de las pestañas de abajo pisaba,
+     así que tocar «Cassette» cambiaba de panel pero no arrancaba nada (se veía
+     la foto y punto, 30/11/2026). */
+  if (m === 'cinta') cintaArrancar(); else cintaParar();
   if (m === 'disco') {
     xDiscoPreparar();
     arrancarEcualizador();          // el analizador: la lava lee sus datos

@@ -545,6 +545,13 @@ button.proveedor[hidden] { display: none; }
   margin: 0 0 8px; font-size: 17px; line-height: 1.45;
   min-height: 40px; padding: 6px 10px;
   display: flex; align-items: center;
+  /* OJO: siendo flex, los ESPACIOS entre los spans de las palabras no se
+     pintan (los nodos de solo espacios no generan flex-item) y la letra se
+     veía pegada: «Vayvieneelsilencio». El hueco entre palabras es el gap. */
+  gap: .28em;
+  /* Y se envuelve: sin esto, una frase larga no parte y todas las palabras
+     se aplastan en una sola fila. */
+  flex-wrap: wrap;
   color: #f4f4fa; transition: color .18s, font-size .18s, background .18s;
   touch-action: manipulation;
   border-radius: 10px;
