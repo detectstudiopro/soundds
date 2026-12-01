@@ -1841,7 +1841,6 @@
         <button data-modo="disco" data-i18n-title="ayuda.escDisco" data-i18n="esc.disco">Disco</button>
         <button data-modo="analisis" data-i18n-title="ayuda.escAnalisis" data-i18n="esc.analisis">Análisis</button>
         <button data-modo="cinta" id="esc-cinta" data-i18n-title="ayuda.escCinta" data-i18n="cinta.modo">Cassette</button>
-        <button data-modo="dali" id="esc-dali" data-i18n-title="ayuda.escDali" data-i18n="dali.modo">Dalí</button>
       </nav>
 
       <div class="esc-cuerpo">
@@ -1868,6 +1867,12 @@
              se mantiene como referencia para el anillo. -->
         <div class="esc-panel" data-modo="disco">
           <div class="x-disco">
+            <!-- LA CARÁTULA DERRITIÉNDOSE. Es el fondo de todo el modo disco:
+                 la propia carátula fluye y gotea alrededor del anillo, como
+                 en las imágenes de referencia que pasó Albert. Lo dibuja
+                 js/derretir.js; el anillo con la carátula va ENCIMA. -->
+            <canvas class="dali-lona" id="dali-lona" role="img"
+                    aria-label="La carátula derritiéndose alrededor del disco"></canvas>
             <!-- El anillo de progreso con la carátula dentro. Su tamaño lo
                  calcula el JS (xDiscoMedir) según el alto REAL del panel. -->
             <div class="x-disco-anillo" id="x-disco-anillo">
@@ -1922,17 +1927,6 @@
               <div class="cinta-vu" id="cinta-vu"><span class="cinta-aguja"></span></div>
               <p class="ayuda" data-i18n="cinta.disfruta">Modo cassette: la misma música, con otra piel.</p>
             </div>
-          </div>
-        </div>
-
-        <!-- Modo Dalí: la carátula SE DESHACE. No es un fondo detrás ni delante:
-             es la propia carátula derritiéndose, como los relojes de Dalí.
-             Lo dibuja js/derretir.js sobre este lienzo. -->
-        <div class="esc-panel" data-modo="dali">
-          <div class="dali">
-            <canvas class="dali-lona" id="dali-lona" role="img"
-                    aria-label="La carátula derritiéndose"></canvas>
-            <p class="ayuda dali-pie" data-i18n="dali.pie">La carátula se derrite y va cambiando: es la misma música, con otra piel.</p>
           </div>
         </div>
 

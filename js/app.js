@@ -9185,7 +9185,10 @@ function cambiarModoEscucha(m) {
   if (m === 'cinta') cintaArrancar(); else cintaParar();
   /* Modo Dalí: la carátula se deshace. Se enciende al entrar y se apaga al
      salir, como el cassette. */
-  if (m === 'dali') daliArrancar(); else daliParar();
+  /* La carátula derritiéndose es el FONDO del modo disco: se enciende al
+     entrar y se apaga al salir. Antes vivía en una pestaña propia («Dalí»);
+     Albert pidió que fuera aquí, donde se ve de verdad (01/12/2026). */
+  if (m === 'disco') { daliArrancar(); } else { daliParar(); }
   if (m === 'disco') {
     xDiscoPreparar();
     /* El analizador NO se fuerza aquí. En el iPhone meter el audio en el

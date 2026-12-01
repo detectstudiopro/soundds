@@ -25,7 +25,7 @@
   const FRANJAS = 46;          /* cuántas tiras verticales: más = más suave */
   const GOTAS = 14;            /* gotas sueltas que caen */
   const CADA_IMAGEN = 6;        /* segundos que dura cada carátula */
-  const VEL_BASE = 26;         /* px/s de escurrido base */
+  const CICLO_SEGS = 4.5;       /* segundos que tarda un escurrido completo */
   const AMP_ONDA = 16;         /* cuánto sube y baja la onda */
   const VEL_ONDA = 0.55;       /* velocidad de la onda */
 
@@ -136,11 +136,17 @@
       /* El escurrido crece hacia ABAJO: (y/h)^2. */
       const empuje = 1 + (i / FRANJAS) * 1.6;
 
-      /* Se dibuja la franja estirada: se recorta un poco más de abajo y se
-         pega desplazada, así la imagen se «estira» como si pesara. */
+      /* El escurrido es un CICLO, no una caída sin fin: la franja se estira, se
+         «suelta», y vuelve a empezar.
+
+         NO se desplaza: se ESTIRA hacia abajo. Desplazarla dejaba la parte
+         de arriba vacía en cuanto avanzaba el ciclo, y un hueco negro en una
+         animación de pintura parece un fallo, no un efecto. */
+      const ciclo = (this.t % CICLO_SEGS) / CICLO_SEGS;      /* 0…1 */
+      const estirado = 1 + (0.45 * empuje * ciclo);     /* cuánto se alarga */
       const desde = i * ancho;
       const srcW = ancho + 1;                     /* +1: que no quede rendija */
-      const dy = (VEL_BASE * empuje * this.t * 0.35) + onda;
+      const dy = (h * 0.05 * empuje * ciclo) + onda;
 
       for (let cual = 0; cual < 2; cual++) {
         const img = par[cual];
@@ -155,22 +161,57 @@
         const sw = srcW / esc;
         const sh = h / esc;
         if (sw <= 0 || sx + sw < 0 || sx > img.width) continue;
-        this._cubrirFranja(ctx, img, sx, sw, sh, desde, dy, srcW, h);
+        this._cubrirFranja(ctx, img, sx, sw, sh, desde, dy, srcW, h, estirado);
       }
     }
     ctx.globalAlpha = 1;
 
+    /* ---- ONDAS DE ENERGÍA ----
+       Lo que separa «una mancha» de las imágenes de referencia: bandas de
+       color que fluyen por abajo y por los bordes, subiendo y bajando, con
+       los colores del acento de la app. No tapan la carátula: van con poca
+       opacidad por detrás y con más presencia por los bordes. */
+    this._ondas(w, h);
     /* Las gotas: círculos que caen desde el borde y se llevan un poco de la
        carátula con ellas. */
     this._gotas(par, w, h);
   };
 
+  /* Tres ondas de color, cada una con su fase y su color. */
+  Derretir.prototype._ondas = function (w, h) {
+    const ctx = this.ctx;
+    const colores = ['#ff2e63', '#b14dff', '#1fe3bd'];
+    const base = h * 0.78;                 /* de aquí hacia abajo */
+    for (let k = 0; k < colores.length; k++) {
+      const amp = h * (0.05 + k * 0.025);
+      const vel = 0.9 + k * 0.35;
+      const grosor = h * (0.16 + k * 0.10);
+      const fase = k * 2.1;
+      ctx.globalAlpha = 0.30 - k * 0.07;
+      ctx.fillStyle = colores[k];
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += Math.max(4, w / 60)) {
+        const y = base
+          + Math.sin((x / w) * Math.PI * 2 * (1 + k * 0.4) + this.t * vel + fase) * amp
+          + Math.sin((x / w) * Math.PI * 5 + this.t * 1.4 + fase) * (amp * 0.4);
+        ctx.lineTo(x, y - grosor / 2);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+
   /* Pinta UNA franja: recorta de la imagen y la pega estirada. */
   Derretir.prototype._cubrirFranja = function (ctx, img, sx, sw, sh,
-                                                dx, dy, dw, dh) {
+                                                dx, dy, dw, dh, estirado) {
     /* Se recorta la parte de arriba de la franja y se estira hacia abajo:
        el borde inferior «cuelga» más, que es la forma del derretido. */
-    const altoVisible = dh * 0.92;
+    /* La franja se ALARGA: la imagen se estira hacia abajo con el ciclo,
+       como pintura que pesa y se descuelga. */
+    const altoVisible = dh * 0.92 * (estirado || 1);
     try {
       ctx.drawImage(img,
                     Math.max(0, sx), 0, Math.min(sw, img.width - Math.max(0, sx)), sh,

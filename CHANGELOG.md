@@ -1,5 +1,43 @@
 # SoundDS — registro de cambios
 
+## 1.6.13 — La carátula derritiéndose, en el modo Disco
+
+Albert pasó las imágenes de referencia y la dirección era clara: «la imagen de
+la cabeza sería la carátula, el resto así. Pero no en una pestaña aparte que se
+llame Dalí: esto es lo que debe verse de forma DINÁMICA en la pestaña Disco».
+
+- **El efecto vive en el modo Disco.** Ya no hay una pestaña «Dalí»: la
+  carátula se derrite como **fondo de todo el panel**, y el anillo de progreso
+  con la carátula dentro va **encima**. Es la composición de la referencia:
+  arco, carátula dentro, y alrededor la pintura fluyendo.
+- **Ya no deja hueco arriba.** El escurrido *desplazaba* la imagen hacia abajo,
+  así que a los pocos segundos la parte de arriba se quedaba vacía y parecía un
+  fallo. Ahora la franja se **estira** hacia abajo, en un ciclo de 4,5 s: se
+  descuelga, se suelta y vuelve a empezar.
+- **Ondas de energía.** Tres bandas de color en los colores del acento de la
+  app que fluyen por abajo y por los bordes, subiendo y bajando. Es lo que
+  separa «una mancha» de las imágenes de referencia.
+- Relativo al alto del lienzo, no en píxeles: se ve igual en un móvil y en una
+  pantalla grande.
+
+**Honestidad:** no es un render 3D fotorrealista — eso no se hace en tiempo real
+en un navegador—. Es la carátula real estirándose y goteando, con ondas de
+color alrededor. Si al verlo quieres más o menos derretido, se cambia en cuatro
+números.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: La carátula se derrite en el modo Disco, como en las imágenes de referencia
+Correcciones: La vista dejaba huecos vacíos al escurrirse
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: La caràtula es derriteix al mode Disc, com a les imatges de referència
+Correccions: La vista deixava buits buits en relliscar
+```
+
+
 ## 1.6.12 — El Dalí ya se ve
 
 - **El modo Dalí no pintaba nada: la carátula salía de donde tenía que salir.**
@@ -4737,5 +4775,6 @@ Correccions: «Veure àlbum» no servia de res
 ```
 
 
+# SoundDS — registro de cambios
 # SoundDS — registro de cambios
 # SoundDS — registro de cambios

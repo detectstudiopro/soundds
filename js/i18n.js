@@ -464,9 +464,6 @@ export const TEXTOS = {
     'dormir.quitada': 'Temporizador quitado.',
     'cinta.modo': 'Cassette',
     /* Modo Dalí: la carátula se deshace. */
-    'dali.modo': 'Dalí',
-    'dali.pie': 'La carátula se derrite y va cambiando: es la misma música, con otra piel.',
-    'ayuda.escDali': 'La propia carátula se derrite, como un cuadro de Dalí, y va turnándose con otras.',
     'ayuda.escCinta': 'Modo retro: bobinas que giran y aguja que se mueve con la música.',
     'cinta.disfruta': 'Modo cassette: la misma música, con otra piel.',
     'bio.titulo': 'Sobre el artista',
@@ -2057,9 +2054,6 @@ export const TEXTOS = {
     'dormir.quitada': 'Temporitzador tret.',
     'cinta.modo': 'Cassette',
     /* Modo Dalí: la carátula se deshace. */
-    'dali.modo': 'Dalí',
-    'dali.pie': 'La caràtula es derriteix i va canviant: és la mateixa música, amb una altra pell.',
-    'ayuda.escDali': 'La pròpia caràtula es derriteix, com un quadre de Dalí, i es va tornant amb altres.',
     'ayuda.escCinta': 'Mode retro: bobines que giren i agulla que es mou amb la música.',
     'cinta.disfruta': 'Mode cassette: la mateixa música, amb una altra pell.',
     'bio.titulo': 'Sobre el artista',

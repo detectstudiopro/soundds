@@ -1015,15 +1015,16 @@ select {
 #juego .juego-botones #juego-empezar:active { filter: brightness(.94); }
 #juego .juego-botones #juego-empezar[hidden] { display: none; }
 
-/* ---- modo DALÍ: la carátula que se deshace ---- */
-.dali { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto;
-        min-height: 0; }
+/* ---- la carátula DERRITIÉNDOSE (fondo del modo disco) ----
+   No es una pestaña aparte: es lo que se ve en el modo Disco. El lienzo ocupa
+   todo el panel y el anillo con la carátula va encima, así la carátula se
+   reconoce dentro del arco y alrededor suya la pintura fluye y gotea. */
 .dali-lona {
-  display: block; width: 100%; flex: 1 1 auto; min-height: 180px;
-  border-radius: var(--x-radio, 18px);
-  border: 1px solid var(--x-borde, rgba(255,255,255,.1));
+  position: absolute; inset: 0; z-index: 0;
+  display: block; width: 100%; height: 100%;
   background: #07070e;
   -webkit-tap-highlight-color: transparent;
 }
-.dali-pie { flex: none; margin: 0; text-align: center; }
-.esc-panel[data-modo="dali"].activo { overflow: hidden; }
+.x-disco { position: relative; }
+.x-disco-anillo, .x-disco-tit, .x-disco-art, .x-lava-nombre,
+.x-lava-pista, .x-disco-ondas { position: relative; z-index: 2; }
