@@ -74,3 +74,37 @@ if (fallos) {
   process.exit(1);
 }
 console.log('\nOK los diálogos y los avisos se ven sobre la pantalla de escucha');
+/* ---------- El Dalí no debe quedarse en negro ----------
+ * El motor tiene dos caminos para avanzar (el requestAnimationFrame y un
+ * temporizador de respaldo). Si cada uno lee el reloj a su manera, la resta
+ * da un número absurdo y la franja se pinta fuera del lienzo: negro total,
+ * sin error. */
+'use strict';
+const fs2 = require('fs');
+const path2 = require('path');
+const DER = fs2.readFileSync(path2.join(path2.dirname(module.filename),
+                                        '..', 'js', 'derretir.js'), 'utf8');
+
+console.log('motor del Dalí:');
+// sin comentarios: si no, el que EXPLICA el fallo cuenta como fallo otra vez
+const soloBucle = DER.slice(DER.indexOf('Derretir.prototype.arrancar'),
+                            DER.indexOf('Derretir.prototype.parar'))
+                     .replace(/\/\*[\s\S]*?\*\//g, '')
+                     .replace(/\/\/[^\n]*/g, '');
+comprueba('hay UNA sola lectura de reloj, compartida por los dos caminos',
+  (soloBucle.match(/performance\.now\(\)/g) || []).length === 1 &&
+  !/Date\.now\(\)/.test(soloBucle),
+  'los caminos leen el reloj cada uno por su cuenta');
+comprueba('el bucle y el temporizador pasan por la misma función',
+  (soloBucle.match(/darPaso\(this\)/g) || []).length === 2,
+  'no comparten el avance del tiempo');
+comprueba('el salto de tiempo está acotado (ni negativo ni exagerado)',
+  /Math\.max\(0, Math\.min\(0\.05/.test(DER));
+comprueba('el tiempo solo arranca cuando hay una medida anterior',
+  /anterior < 0 \? 0/.test(DER));
+
+if (fallos) {
+  console.log('\nFALLAS: ' + fallos);
+  process.exit(1);
+}
+console.log('\nOK el Dalí usa un solo reloj y no se sale del lienzo');

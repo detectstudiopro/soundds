@@ -215,20 +215,24 @@
 
   Derretir.prototype.arrancar = function () {
     if (this.raf || this.timer) return;
-    let anterior = 0;
-    const avanzar = function (derretir) {
-      const ahora = Date.now();
-      if (!anterior) anterior = ahora;
-      const dt = Math.min(0.05, (ahora - anterior) / 1000);
+    /* UNA sola fuente de tiempo para los dos caminos. `requestAnimationFrame`
+       da un `performance.now()` (segundos desde que se abrió la página) y
+       `Date.now()` da la época: RESTARLOS devuelve un número de millones, y
+       multiplicado por la velocidad del derretido la franja salía disparada
+       FUERA del lienzo: el lienzo se quedaba en blanco sin ningún error
+       (Albert, 01/12/2026: «Dalí no se ve»). */
+    let anterior = -1;
+    const darPaso = (derretir) => {
+      const ahora = performance.now();
+      const crudo = anterior < 0 ? 0 : (ahora - anterior) / 1000;
       anterior = ahora;
+      // acotado: ni negativo ni un salto grande
+      const dt = Math.max(0, Math.min(0.05, crudo));
       derretir.paso(dt);
     };
     const bucle = (ahora) => {
       if (!this._vivo) return;
-      if (!anterior) anterior = ahora;
-      const dt = Math.min(0.05, (ahora - anterior) / 1000);
-      anterior = ahora;
-      this.paso(dt);
+      darPaso(this);
       this.raf = requestAnimationFrame(bucle);
     };
     /* requestAnimationFrame es lo correcto… salvo que el navegador no pinte
@@ -237,7 +241,7 @@
        respaldo por temporizador el derretido se ve siempre. */
     const timer = () => {
       if (!this._vivo) return;
-      avanzar(this);
+      darPaso(this);
       this.timer = setTimeout(timer, 40);
     };
     this._vivo = true;

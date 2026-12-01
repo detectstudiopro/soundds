@@ -1,5 +1,32 @@
 # SoundDS — registro de cambios
 
+## 1.6.12 — El Dalí ya se ve
+
+- **El modo Dalí no pintaba nada: la carátula salía de donde tenía que salir.**
+  El motor tenía dos caminos para avanzar el tiempo —`requestAnimationFrame` y
+  un temporizador de respaldo— y cada uno leía el reloj a su manera: uno da
+  los segundos desde que se abrió la página y el otro la fecha completa. Al
+  restarlos salía un número de millones, y multiplicado por la velocidad del
+  derretido la franja se dibujaba **miles de píxeles más abajo**, fuera del
+  lienzo. El lienzo se quedaba negro sin mostrar ningún error, que es lo peor
+  que le puede pasar a una animación.
+- **Ahora los dos caminos usan el mismo reloj y el salto de tiempo está
+  acotado** (ni negativo ni exagerado). Verificado: el tiempo se mantiene
+  sano y el lienzo pinta de verdad.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: El modo Dalí ya funciona
+Correcciones: La vista Dalí se quedaba en negro
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: El mode Dalí ja funciona
+Correccions: La vista Dalí es quedava en negre
+```
+
+
 ## 1.6.11 — Que el álbum salga el álbum, no un recopilatorio
 
 - **El álbum de una canción ahora es el álbum de verdad.** Antes salía a
@@ -4710,4 +4737,5 @@ Correccions: «Veure àlbum» no servia de res
 ```
 
 
+# SoundDS — registro de cambios
 # SoundDS — registro de cambios
