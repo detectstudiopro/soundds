@@ -356,6 +356,8 @@ export const TEXTOS = {
     'graf.calendario': 'Tu calendario de escucha',
     'graf.calendarioSub': 'Cada cuadradito es un día: más oscuro, más segundos de música. Las últimas 8 semanas.',
     'graf.calendarioLeyenda': '{dias} días sin música en estas 8 semanas.',
+    /* Nombre accesible del calendario: un RESUMIO, no los 56 días uno a uno. */
+    'graf.calendarioAccesible': 'Calendario de escucha de {dias} días, de {desde} a {hasta}. El día de más música llega a {min} minutos. Cada casilla se explica con su fecha, sus minutos y sus reproducciones.',
     'graf.sinDatos': 'Todavía no hay datos suficientes para dibujar esto. Cuando escuches más música, se rellenará solo.',
     'graf.rep': 'canciones',
     'graf.habitos': 'Tus hábitos',
@@ -1912,6 +1914,7 @@ export const TEXTOS = {
     'graf.calendario': "El teu calendari d'escolta",
     'graf.calendarioSub': "Cada quadrat és un dia: més fosc, més segons de música. Les últimes 8 setmanes.",
     'graf.calendarioLeyenda': '{dias} dies sense música en aquestes 8 setmanes.',
+    'graf.calendarioAccesible': "Calendari d'escolta de {dias} dies, del {desde} al {hasta}. El dia amb més música arriba a {min} minuts. Cada casella s'explica amb la seva data, els seus minuts i les seves reproduccions.",
     'graf.sinDatos': "Encara no hi ha prou dades per dibuixar això. Quan escoltis més música, s'omplirà sol.",
     'graf.rep': 'cançons',
     'graf.habitos': "Els teus hàbits",

@@ -939,6 +939,18 @@ select {
 .esc-eq[hidden] { display: none; }
 .esc-eq-cab { display: flex; align-items: center; gap: 10px; }
 .esc-eq-cab .ayuda { margin-left: auto; font-size: 11.5px; }
+/* La ✕ para quitar el ecualizador. Sin ella no había forma de cerrarlo: el
+   botón que lo abre queda debajo del panel y fuera de la vista. */
+.esc-eq-cerrar {
+  margin-left: auto; flex: 0 0 auto;
+  width: 34px; height: 34px; min-height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; line-height: 1; font-weight: 700;
+  border-radius: 999px; border: 1px solid var(--x-borde);
+  background: var(--x-superficie-2); color: var(--x-texto-suave);
+  cursor: pointer; touch-action: manipulation;
+}
+.esc-eq-cerrar:active { border-color: var(--x-acento); color: var(--x-texto); }
 .esc-eq-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .esc-eq-presets button {
   font-size: 12px; font-weight: 700; padding: 7px 12px; min-height: 34px;
@@ -960,3 +972,38 @@ select {
 .esc-eq-banda i { font-size: 9px; color: var(--x-acento); font-style: normal;
                   min-height: 11px; }
 #eq-nota { margin: 6px 0 0; font-size: 11.5px; }
+
+/* ---- JUEGO: adivinar la canción ----
+   El juego no tenía CSS propio: el botón «Jugar» se quedaba con el estilo
+   que el navegador le pone de fábrica y, con el fondo oscuro de SoundDS, el
+   texto en blanco sobre gris casi no se leía (Albert, 01/12/2026: «no se lee,
+   se ve el texto en blanco casi igual que el fondo del botón»). Aquí se le da
+   el mismo aspecto que el resto de la app. */
+#juego .juego-opciones { display: flex; flex-direction: column; gap: 8px;
+                         margin: 4px 0 10px; }
+#juego .juego-opciones button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  width: 100%; min-height: 52px; padding: 10px 14px; text-align: left;
+  font: 700 15px/1.25 inherit; cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--x-borde); border-radius: 12px;
+  background: var(--x-superficie); color: var(--x-texto);
+}
+#juego .juego-opciones button:active { background: var(--x-superficie-2); }
+#juego .juego-opciones button small {
+  font-size: 11.5px; font-weight: 600; color: var(--x-texto-suave);
+}
+#juego .juego-opciones button.acierto { border-color: var(--x-exito, #3ddc97); }
+#juego .juego-opciones button.fallo { border-color: var(--x-peligro, #ff4d6d);
+                                      opacity: .6; }
+#juego .juego-opciones button:disabled { opacity: .55; }
+#juego .juego-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+/* «Jugar»: el botón principal, con el degradado de la app y texto blanco
+   ENCARIMA, que es lo que no estaba. */
+#juego .juego-botones #juego-empezar {
+  flex: 1 1 auto; min-height: 48px; padding: 12px 18px;
+  font: 800 15.5px/1.2 inherit; cursor: pointer; touch-action: manipulation;
+  color: #fff; background: var(--x-degradado);
+  border: 0; border-radius: 999px; box-shadow: var(--x-brillo);
+}
+#juego .juego-botones #juego-empezar:active { filter: brightness(.94); }
+#juego .juego-botones #juego-empezar[hidden] { display: none; }

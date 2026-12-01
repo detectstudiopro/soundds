@@ -571,8 +571,19 @@ function pintarCalendario(b) {
             + ' ' + t('graf.rep'))}"></div>`;
   }).join('');
   if (etiqueta) {
-    etiqueta.textContent = dias.map(d =>
-      d.fecha + ': ' + Math.round((d.segundos || 0) / 60) + ' min').join(', ');
+    /* El nombre accesible del calendario. Antes eran los 56 días uno a uno
+       («2026-10-07: 0 min, 2026-10-08: 0 min…»): un párrafo larguísimo que,
+       como la clase `.sr` no estaba definida en ningún CSS, SE VEÍA en
+       pantalla y desbordaba la ventana (Albert, 01/12/2026). Un resumen dice
+       lo mismo y cabe. */
+    const primero = dias.length ? dias[0].fecha : '';
+    const ultimoD = dias.length ? dias[dias.length - 1].fecha : '';
+    const totalMin = Math.round((max || 0) / 60);
+    etiqueta.textContent = t('graf.calendarioAccesible')
+      .replace('{dias}', String(dias.length))
+      .replace('{desde}', primero)
+      .replace('{hasta}', ultimoD)
+      .replace('{min}', String(totalMin));
     etiqueta.hidden = false;
   }
   if (texto) texto.textContent = t('graf.calendarioLeyenda')
@@ -868,14 +879,30 @@ function _radarEtiqueta(i, n) {
           _RADAR.cy + radio * Math.sin(ang)];
 }
 
+/* OJO con el `||` de emergencia: `t()` NUNCA devuelve vacío ni falso. Si la
+   clave no está, devuelve la propia clave (`radar.eje.novedad`), así que
+   `t(A) || t(B)` se quedaba SIEMPRE con A y el radar de descubrimientos se
+   veía con las claves crudas en pantalla (Albert, 01/12/2026). Hay que
+   comparar con la clave pedida para saber si ha fallado. */
 function _radarNombreEje(clave) {
-  const n = t('radar.eje.' + clave) || t('radarDesc.eje.' + clave);
+  const a = 'radar.eje.' + clave;
+  let n = t(a);
+  if (n === a) {                       // no estaba: se prueba la otra familia
+    const b = 'radarDesc.eje.' + clave;
+    n = t(b);
+    if (n === b) return clave;         // tampoco: se muestra la clave
+  }
   return n || clave;
 }
 
 function _radarExplica(clave) {
-  const n = t('radar.eje.' + clave + '.explica')
-    || t('radarDesc.eje.' + clave + '.explica');
+  const a = 'radar.eje.' + clave + '.explica';
+  let n = t(a);
+  if (n === a) {
+    const b = 'radarDesc.eje.' + clave + '.explica';
+    n = t(b);
+    if (n === b) return '';
+  }
   return n || '';
 }
 
@@ -1175,7 +1202,11 @@ async function aplicarAjuste(ajuste) {
         const siguiente = r.recomendaciones[0];
         if (siguiente.id && siguiente.id !== actual.id) {
           estado.cola.splice(estado.indice + 1, 0, siguiente);
-          aviso(t('experience.ajuste.' + ajuste) || t('experience.ajuste.titulo'));
+          /* Igual que en el radar: `t()` no devuelve falso cuando la clave
+             falta, así que el `||` de emergencia no llegaba a saltar nunca. */
+          const kAj = 'experience.ajuste.' + ajuste;
+          const txtAj = t(kAj);
+          aviso(txtAj === kAj ? t('experience.ajuste.titulo') : txtAj);
         }
       }
     } catch (e) { /* silencioso: el ajuste se aplica visualmente */ }
@@ -4723,8 +4754,18 @@ function eqPintarBandas() {
 function eqPintarPresets() {
   const caja = $('eq-presets');
   if (!caja || !window.Ecualizador) return;
-  caja.innerHTML = window.Ecualizador.presets().map(p =>
-    `<button data-eq-preset="${p.clave}">${esc(t('eq.pre.' + p.clave))}</button>`
+  const lista = window.Ecualizador.presets();
+  const vals = window.Ecualizador.valoresActuales();
+  /* Al abrir el ecualizador no quedaba NINGÚN preset marcado, y daba la
+     sensación de que no había nada puesto (Albert, 01/12/2026: «x defecto no
+     te marca ninguno»). Ahora se marca el que coincida con lo que hay
+     aplicado; si no coincide ninguno, el «plano», que es el estándar. */
+  let marca = lista.find(p => p.valores.length === vals.length &&
+                              p.valores.every((v, i) => v === vals[i]));
+  if (!marca) marca = lista.find(p => p.clave === 'plano') || lista[0];
+  caja.innerHTML = lista.map(p =>
+    `<button data-eq-preset="${p.clave}" class="${p === marca ? 'activo' : ''}">`
+    + `${esc(t('eq.pre.' + p.clave))}</button>`
   ).join('');
   caja.querySelectorAll('[data-eq-preset]').forEach(b => {
     b.onclick = () => {
@@ -4804,6 +4845,13 @@ $('esc-ecualizador').onclick = async () => {
   eqPintarPresets();
   await eqCargar(cancionSonando());
   caja.hidden = false;
+};
+
+/* Cerrar el ecualizador con su propia ✕. El botón que lo abrió queda debajo
+   del panel y fuera de la vista, así que antes no había manera de quitarlo. */
+$('eq-cerrar').onclick = () => {
+  const caja = $('esc-eq');
+  if (caja) { caja.hidden = true; }
 };
 $('eq-activo').onchange = () => {
   if (window.Ecualizador) window.Ecualizador.activar($('eq-activo').checked);
@@ -7035,12 +7083,14 @@ function djVoces() {
 function djElegirVoz() {
   const voces = djVoces();
   if (!voces.length) return null;
-  // 1) primero las voces en catalán o castellano, que es el idioma de la app
+  // 1) las voces en catalán o castellano, que es el idioma de la app
   const enIdioma = voces.filter(v => /^(ca|es)/.test(v.lang));
-  // 2) de esas, las «de verdad» (las voces remotas/neuronales suenan mucho
-  //    mejor que la local robótica que viene de fábrica)
-  const buenas = enIdioma.filter(v => v.localService === false);
-  const grupo = buenas.length ? buenas : (enIdioma.length ? enIdioma : voces);
+  // 2) NUNCA se prefieren las de `localService === false`: en el iPhone son
+  //    las voces «mejoradas» que hay que descargar y speechSynthesis las
+  //    ignora EN SILENCIO —con ellas el DJ no decía nada (Albert, 01/12/2026:
+  //    «no muestra audio, ni el robótico horrible de antes»). Se prefiere la
+  //    local de siempre, que al menos suena.
+  const grupo = enIdioma.length ? enIdioma : voces;
   // 3) dentro del grupo, español peninsular antes del genérico
   return grupo.find(v => /^(es-ES|ca-ES)/.test(v.lang)) ||
          grupo.find(v => /^es/.test(v.lang)) ||
@@ -7052,13 +7102,38 @@ function djHablar(texto) {
   if (!DJ.activo || !texto || !window.speechSynthesis) return;
   try {
     window.speechSynthesis.cancel();          // no se amontonan
-    const u = new SpeechSynthesisUtterance(texto);
+    let u = new SpeechSynthesisUtterance(texto);
     u.voice = DJ.voz || djElegirVoz();
     /* Velocidad y tono más calmados: con 1,05 de velocidad la voz del
        navegador suena metida con prisa y más robótica. */
     u.rate = 0.95; u.pitch = 0.95;
     u.volume = 0.9;
     window.speechSynthesis.speak(u);
+    /* Red de seguridad: si en 500 ms la voz no ha EMPEZADO (algunas voces
+       del sistema, sobre todo en iOS, se aceptan y no suenan: el DJ se
+       quedaba mudo sin ningún error), se reintenta con la voz por defecto
+       del navegador, que siempre está. */
+    const reintento = setTimeout(() => {
+      try {
+        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+          let v = new SpeechSynthesisUtterance(texto);
+          v.voice = null;                  // la del sistema, sin elegir ninguna
+          v.rate = 0.95; v.pitch = 0.95; v.volume = 0.9;
+          window.speechSynthesis.speak(v);
+        }
+      } catch (e) { /* si el navegador no puede hablar, no pasa nada */ }
+    }, 500);
+    u.onstart = () => clearTimeout(reintento);
+    u.onerror = () => {
+      clearTimeout(reintento);
+      try {
+        window.speechSynthesis.cancel();
+        let v = new SpeechSynthesisUtterance(texto);
+        v.voice = null; v.rate = 0.95; v.pitch = 0.95; v.volume = 0.9;
+        window.speechSynthesis.speak(v);
+      } catch (e) {}
+    };
   } catch (e) { /* si el navegador no puede hablar, no pasa nada */ }
 }
 
@@ -9251,11 +9326,34 @@ function arrancarEcualizador() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    /* Las barras se cuentan, no se sacan del analizador: con fftSize 2048 hay
+       1024 bandas, y 1024 barras en un móvil son 0,2 px cada una: una masa
+       uniforme en la que no se ve NADA (Albert, 01/12/2026). Se agrupan en
+       BARRAS barras por media, así cada una se ve de verdad. */
+    const BARRAS = 40;
     if (analizador) analizador.getByteFrequencyData(freq);
-    const n = analizador ? freq.length : 40;
-    const br = w / n;
-    for (let i = 0; i < n; i++) {
-      const v = analizador ? freq[i] / 255 : 0.05;
+    const n = analizador ? freq.length : 0;
+    const br = w / BARRAS;
+    for (let i = 0; i < BARRAS; i++) {
+      let v;
+      if (analizador && n) {
+        /* Media de las bandas que agrupa esta barra (reparto lineal: las
+           altas, que es donde están los agudos y la voz, no se comen entre
+           ellas). */
+        const desde = Math.floor(n * i / BARRAS);
+        const hasta = Math.max(desde + 1, Math.floor(n * (i + 1) / BARRAS));
+        let suma = 0;
+        for (let k = desde; k < hasta; k++) suma += freq[k];
+        v = suma / (hasta - desde) / 255;
+        /* Sin sonido (o con música muy suave) las barras se quedaban en cero
+           y parecía que el ecualizador no funcionaba. Un suelo visible. */
+        v = Math.max(v, 0.06);
+      } else {
+        /* Sin analizador (todavía no suena nada) se dibuja el ecualizador
+           ESTÁNDAR: una campana que se ve de sobra para saber que ahí está,
+           y no un hueco vacío. */
+        v = 0.22 + 0.30 * Math.exp(-Math.pow((i - BARRAS * 0.32) / (BARRAS * 0.22), 2));
+      }
       const bh = Math.max(4, v * (h - 26));
       const bw = br * 0.62;
       const x = i * br + (br - bw) / 2;

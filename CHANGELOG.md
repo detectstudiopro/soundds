@@ -1,5 +1,53 @@
 # SoundDS — registro de cambios
 
+## 1.6.7 — Lo que se veía mal en el móvil, arreglado
+
+Todo esto lo encontró Albert en el iPhone el 01/12/2026, uno por uno.
+
+- **El radar se veía con las claves crudas** («radar.eje.novedad»,
+  «radar.eje.profundidad»…). No faltaban traducciones: el radar de
+  descubrimientos las tiene con otro prefijo (`radarDesc.eje.*`), pero el
+  código las pedía con `t('radar.eje.' + clave) || t('radarDesc.eje.' + clave)`
+  y ese `||` **nunca llegaba a funcionar**, porque `t()` cuando una clave no
+  existe devuelve la propia clave, no vacío. Ahora se compara el resultado con
+  la clave pedida para saber si ha fallado de verdad. El mismo patrón estaba
+  en los avisos de «Experience».
+- **La voz del DJ no se oía**. Desde 1.6.3 se preferían las voces «mejoradas»
+  del sistema (`localService === false`), y en el iPhone esas se aceptan y no
+  suenan: el DJ se quedaba mudo sin dar ningún error. Se vuelve a la voz local
+  de siempre y, por si acaso, si en medio segundo no ha empezado se reintenta
+  con la voz por defecto del navegador.
+- **El botón «Jugar» no se leía**: texto blanco sobre fondo gris del navegador.
+  El juego no tenía CSS propio. Ahora tiene el mismo aspecto que el resto de la
+  app, al igual que las cuatro opciones para elegir canción.
+- **El ecualizador no se podía cerrar**. Al abrirse el panel, el botón que lo
+  abría quedaba debajo y fuera de la vista. Lleva su propia ✕. Y de paso, al
+  abrirlo queda marcado el preset que corresponde (antes no había ninguno
+  marcado), el ecualizador en reposo se ve como un ecualizador de verdad y las
+  barras se cuentan de verdad: eran 1024 barras de 0,2 px, una masa uniforme.
+- **Desborde de pantalla en Inicio y en el resumen musical**. Dos causas: los
+  subtítulos de las filas no se truncaban, y el nombre accesible del
+  calendario —que lista los 56 días uno a uno— se veía en pantalla porque la
+  clase `.sr` que debía ocultarlo no estaba definida en ninguna hoja de
+  estilos. Ahora se trunca, la clase existe y el nombre accesible es un
+  resumen de una línea.
+- **Cuatro pruebas nuevas** para que nada de esto se vuelva a colar: la voz
+  del DJ y los botones, el radar y las claves crudas, y el nombre accesible
+  del calendario.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: El radar se lee con palabras; el ecualizador abre marcado y se cierra; el botón «Jugar» se lee
+Correcciones: La voz del DJ no sonaba; la pantalla se desbordaba con textos largos
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: El radar es llegeix amb paraules; l'equalitzador obre marcat i es tanca; el botó «Jugar» es llegeix
+Correccions: La veu del DJ no sonava; la pantalla es desbordava amb textos llargs
+```
+
+
 ## 1.6.6 — Los diálogos y los avisos se ven otra vez
 
 - **«Dormir» y «Ràdio d'aquest artista» (y todas las demás ventanas) no se

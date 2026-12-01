@@ -1966,6 +1966,14 @@
               <span data-i18n="eq.titulo">Ecualizador</span>
             </label>
             <span class="ayuda" id="eq-guardado"></span>
+            <!-- Cerrar el ecualizador. Hacía falta un botón de verdad: al
+                 abrirse el panel, el botón «Ecualizador» que lo abrió queda
+                 debajo de él, fuera de la vista, y no había forma de quitarlo
+                 (Albert, 01/12/2026: «si pongo el ecualizador, no puedo
+                 cerrarlo»). -->
+            <button type="button" class="esc-eq-cerrar" id="eq-cerrar"
+                    data-i18n-title="comun.cerrar" data-i18n="comun.cerrar"
+                    aria-label="Cerrar">✕</button>
           </div>
           <div class="esc-eq-presets" id="eq-presets"></div>
           <div class="esc-eq-bandas" id="eq-bandas"></div>

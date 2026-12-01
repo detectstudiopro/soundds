@@ -23,6 +23,12 @@
    cadena de padres tampoco): la lista «Viaje» se veía en negro en Inicio.
    No es un boton ni un detalle: es el texto de media aplicación. */
 body { color: var(--texto); }
+/* Red de seguridad contra el DESBORDE HORIZONTAL. Con un título largo (una
+   lista, un artista) la fila empujaba y la pantalla se podía desplazar hacia
+   los lados, dejando elementos a medio recortar fuera de la vista.
+   El arreglo de verdad es truncar el texto (`.fila-tit`, `.fila-sub`); esto
+   evita que se vuelva a notar aunque se cuele uno nuevo. */
+body { overflow-x: hidden; }
 /* Los BOTONES tampoco heredan el color: el navegador les aplica el suyo
    (negro) por defecto. Las tarjetas que son botones —«Viaje» y el resto de
    listas del Inicio— se veian en negro aunque `body` ya dijera lo contrario. */
@@ -399,7 +405,11 @@ a:focus-visible, [tabindex]:focus-visible {
 .fila img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--fondo-alto); }
 .fila-info { flex: 1; min-width: 0; }
 .fila-tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fila-sub { color: var(--texto-suave); font-size: 12.5px; margin-top: 1px; }
+/* El subtítulo también se trunca. Sin ello, un nombre largo de lista o de
+   artista («Lo Mejor del 2026 ✨ Top Éxitos Españ…») empujaba la fila y la
+   pantalla se desbordaba hacia los lados (Albert, 01/12/2026). */
+.fila-sub { color: var(--texto-suave); font-size: 12.5px; margin-top: 1px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-play { color: var(--acento); font-size: 20px; }
 /* Corazón de la lista compacta: mismo trato que el de las tarjetas. */
 .fila-fav {
@@ -1361,3 +1371,21 @@ svg .oculto { display: none; }
 .comp-delta.baja { color: var(--peligro-texto); }
 .comp-delta.igual { color: var(--texto-suave); }
 .comp-flecha { align-self: center; color: var(--texto-suave); }
+
+/* ---- texto solo para lectores de pantalla ----
+   La clase `.sr` se usaba en index.html (el nombre accesible del calendario)
+   pero NO estaba definida en ninguna hoja de estilo: al quitarle el `hidden`
+   al elemento se veía EN PANTALLA la lista entera de días («2026-10-07: 0 min,
+   2026-10-08: 0 min…»), larguísima, desbordando la pantalla (Albert, 01/12).
+   Este es el patrón estándar: se oye, no se ve. */
+.sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
