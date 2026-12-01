@@ -1,5 +1,41 @@
 # SoundDS — registro de cambios
 
+## 1.6.10 — Buscar fuera: música parecida y el álbum de cada canción
+
+- **«Escoltar música semblant» busca FUERA.** Hasta ahora solo miraba en tu
+  biblioteca, así que con un artista poco habitual la cola se quedaba en dos
+  canciones. Ahora, si en casa hay pocos, busca artistas parecidos y canciones
+  de verdad fuera y las resuelve enteras —como hace «Descobrir»—. Si
+  MusicBrainz no tiene relaciones para ese artista, se tira del top del día,
+  que siempre responde. Verificado: 30 canciones.
+- **«Veure àlbum» ya no está muerto.** De tus 110 canciones ninguna tenía
+  álbum guardado, así que el botón siempre decía «no té àlbum». Ahora, si la
+  canción no tiene álbum en casa, se pregunta fuera a qué álbum pertenece y se
+  muestran sus pistas con su número y su duración; tocando una se busca la
+  canción entera y suena. Verificado con «Jenifer» → *Cançons 2011*, 13 pistas.
+  Tiene límites, y están anotados abajo.
+- **MusicBrainz deja de rendirse a la primera.** Pide una consulta por segundo
+  y cuando te pasas contesta 503; con eso, funciones enteras se quedaban sin
+  datos y parecían no hacer nada. Ahora se reintenta dos veces con margen
+  creciente.
+- **Modo Dalí (en pruebas).** Una vista nueva en la pantalla de escucha donde
+  la propia carátula se derrite y se va turnando con otras, en el estilo de los
+  relojes de Dalí. **Está a medias**: el motor funciona pero la versión que
+  llega hoy no lo pinta; lo termino en la siguiente. No rompe nada más.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: «Música parecida» busca fuera; el álbum se busca desde la canción
+Correcciones: «Veure àlbum» no servía de nada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: «Música semblant» busca fora; l'àlbum es busca des de la cançó
+Correccions: «Veure àlbum» no servia de res
+```
+
+
 ## 1.6.9 — Lo que se veía mal, y los botones que no explicaban nada
 
 - **El texto de ayuda de la pantalla de escucha se cortaba.** En una ventana
@@ -4601,3 +4637,39 @@ sal por usuario, cookie httpOnly de 30 días), registro, recuperación por
 código de un solo uso, cambio de contraseña, Español/Català en toda la
 interfaz, reproductor con la máquina de estados validada del laboratorio,
 favoritos, historial, portada de reserva y panel de administración.
+## 1.6.10 — Buscar fuera: música parecida y el álbum de cada canción
+
+- **«Escoltar música semblant» busca FUERA.** Hasta ahora solo miraba en tu
+  biblioteca, así que con un artista poco habitual la cola se quedaba en dos
+  canciones. Ahora, si en casa hay pocos, busca artistas parecidos y canciones
+  de verdad fuera y las resuelve enteras —como hace «Descobrir»—. Si
+  MusicBrainz no tiene relaciones para ese artista, se tira del top del día,
+  que siempre responde. Verificado: 30 canciones.
+- **«Veure àlbum» ya no está muerto.** De tus 110 canciones ninguna tenía
+  álbum guardado, así que el botón siempre decía «no té àlbum». Ahora, si la
+  canción no tiene álbum en casa, se pregunta fuera a qué álbum pertenece y se
+  muestran sus pistas con su número y su duración; tocando una se busca la
+  canción entera y suena. Verificado con «Jenifer» → *Cançons 2011*, 13 pistas.
+  Tiene límites, y están anotados abajo.
+- **MusicBrainz deja de rendirse a la primera.** Pide una consulta por segundo
+  y cuando te pasas contesta 503; con eso, funciones enteras se quedaban sin
+  datos y parecían no hacer nada. Ahora se reintenta dos veces con margen
+  creciente.
+- **Modo Dalí (en pruebas).** Una vista nueva en la pantalla de escucha donde
+  la propia carátula se derrite y se va turnando con otras, en el estilo de los
+  relojes de Dalí. **Está a medias**: el motor funciona pero la versión que
+  llega hoy no lo pinta; lo termino en la siguiente. No rompe nada más.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: «Música parecida» busca fuera; el álbum se busca desde la canción
+Correcciones: «Veure àlbum» no servía de nada
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: «Música semblant» busca fora; l'àlbum es busca des de la cançó
+Correccions: «Veure àlbum» no servia de res
+```
+
+

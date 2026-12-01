@@ -1841,6 +1841,7 @@
         <button data-modo="disco" data-i18n-title="ayuda.escDisco" data-i18n="esc.disco">Disco</button>
         <button data-modo="analisis" data-i18n-title="ayuda.escAnalisis" data-i18n="esc.analisis">Análisis</button>
         <button data-modo="cinta" id="esc-cinta" data-i18n-title="ayuda.escCinta" data-i18n="cinta.modo">Cassette</button>
+        <button data-modo="dali" id="esc-dali" data-i18n-title="ayuda.escDali" data-i18n="dali.modo">Dalí</button>
       </nav>
 
       <div class="esc-cuerpo">
@@ -1921,6 +1922,17 @@
               <div class="cinta-vu" id="cinta-vu"><span class="cinta-aguja"></span></div>
               <p class="ayuda" data-i18n="cinta.disfruta">Modo cassette: la misma música, con otra piel.</p>
             </div>
+          </div>
+        </div>
+
+        <!-- Modo Dalí: la carátula SE DESHACE. No es un fondo detrás ni delante:
+             es la propia carátula derritiéndose, como los relojes de Dalí.
+             Lo dibuja js/derretir.js sobre este lienzo. -->
+        <div class="esc-panel" data-modo="dali">
+          <div class="dali">
+            <canvas class="dali-lona" id="dali-lona" role="img"
+                    aria-label="La carátula derritiéndose"></canvas>
+            <p class="ayuda dali-pie" data-i18n="dali.pie">La carátula se derrite y va cambiando: es la misma música, con otra piel.</p>
           </div>
         </div>
 
@@ -2053,6 +2065,8 @@ if ('serviceWorker' in navigator) {
 <script src="js/ecualizador.js?v=__VERSION__"></script>
 <script src="js/color-portada.js?v=__VERSION__"></script>
 <script src="js/juego-adivina.js?v=__VERSION__"></script>
+<!-- La carátula que se deshace (modo Dalí): canvas 2D, sin librerías. -->
+<script src="js/derretir.js?v=__VERSION__"></script>
 
 <!-- Autocontrol de versión + aviso de fallo de arranque.
      Estos dos guiones van ANTES del módulo y son scripts normales: se ejecutan

@@ -5619,11 +5619,19 @@ class PruebasEnlaces(unittest.TestCase):
 
 
 class PruebasParecida(unittest.TestCase):
-    """Música parecida: de MusicBrainz la IDEA, de casa las canciones.
+    """Música parecida: de casa si hay, y de fuera si en casa hay pocas.
 
     Con MusicBrainz apagado a propósito: la suite no depende de internet. Lo
-    que se comprueba es lo que de verdad importa, que sin red sigue
-    funcionando y dando canciones de casa.
+    que se comprueba es lo que de verdad importa —que sin red sigue
+    funcionando y no se inventa ninguna canción— y que el contrato nuevo
+    (01/12/2026, petición de Albert) se respeta.
+
+    Contrato:
+      · las canciones de casa son las que eran;
+      · si hay menos de 5 en casa, se buscan FUERA y se añaden (origen
+        «parecida», con «de_donde» diciendo de qué artista salieron);
+      · nunca se inventa una canción: si no suena entera, no entra;
+      · si no hay nada que ofrecer, se dice.
     """
 
     @classmethod
@@ -5646,20 +5654,29 @@ class PruebasParecida(unittest.TestCase):
         self.assertEqual(st, 400, js)
         self.assertEqual(js.get("error"), "falta el artista")
 
-    def test_contesta_y_solo_con_canciones_de_casa(self):
+    def test_contesta_y_nunca_inventa(self):
         st, js = self.yo.get("/api/parecida?artista=" +
                              urllib.parse.quote(self.artista))
         if st != 200:
             self.skipTest("sin datos sembrados: %s" % js)
         self.assertTrue(js.get("ok"), js)
         self.assertIsInstance(js.get("canciones"), list)
-        # Nunca una canción que no esté en la base de casa.
-        for c in js["canciones"]:
-            self.assertIn(c["id"], self.ids_casa,
-                          "ha colado una cancion de fuera: %s" % c)
-        # Sin red se dice de dónde sale, para no engañar a nadie.
-        self.assertEqual(js.get("origen"), "casa")
         self.assertLessEqual(len(js["canciones"]), 60)
+        for c in js["canciones"]:
+            # Toda canción, sea de casa o de fuera, tiene su origen: así la
+            # radio infinita sabe si puede seguir sola.
+            self.assertEqual(c.get("origen"), "parecida",
+                             "cancion sin origen: %s" % c.get("titulo"))
+            # Y nada se inventa: las de casa están en la base; las de fuera
+            # traen de dónde salieron.
+            if c.get("id") in self.ids_casa:
+                continue
+            self.assertTrue(c.get("de_donde"),
+                            "cancion de fuera sin de_donde: %s" % c)
+        # El origen de la respuesta dice la verdad sobre de dónde ha salido.
+        self.assertIn(js.get("origen"),
+                      ("casa", "musicbrainz", "musicbrainz-fuera",
+                       "deezer-fuera"))
 
     def test_no_repite_las_que_ya_estan_en_cola(self):
         artista = urllib.parse.quote(self.artista)
@@ -5667,11 +5684,15 @@ class PruebasParecida(unittest.TestCase):
         if not todas:
             self.skipTest("sin canciones que ofrecer")
         primero = todas[0]
+        # La clave estable es titulo+artista: las de fuera no tienen id de casa.
+        clave = (primero.get("titulo") or "", primero.get("artista") or "")
         st, js = self.yo.get("/api/parecida?artista=" + artista +
-                             "&salvo=" + urllib.parse.quote(str(primero["id"])))
+                             "&salvo=" + urllib.parse.quote(str(primero.get("id") or "")))
         self.assertEqual(st, 200, js)
-        self.assertNotIn(primero["id"], [c["id"] for c in js["canciones"]],
-                         "ha repetido una que ya estaba en la cola")
+        for c in js["canciones"]:
+            self.assertNotEqual((c.get("titulo") or "", c.get("artista") or ""),
+                                clave,
+                                "ha repetido una que ya estaba en la cola")
 
     def test_limite_absurdo_no_rompe(self):
         st, js = self.yo.get("/api/parecida?artista=" +

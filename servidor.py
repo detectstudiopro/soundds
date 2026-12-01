@@ -3683,7 +3683,7 @@ def _canciones_inteligentes(uid, criterio, limite=50):
 # consulta por segundo como máximo (si te pasas, deja de contestar un rato) y
 # un User-Agent que diga quién eres. Con eso es suficiente.
 MB_UA = "SoundDS/0.25 (https://soundds.duckdns.org; uso familiar privado)"
-MB_CADA = 1.05                     # segundos entre consultas (margen de seguridad)
+MB_CADA = 1.3                      # segundos entre consultas (margen de seguridad)
 _mb_estado = {"ultima": 0.0, "cerrojo": threading.Lock()}
 
 
@@ -3714,7 +3714,18 @@ def _mb_json(ruta):
         with urllib.request.urlopen(pet, timeout=10) as f:
             return json.loads(f.read().decode("utf-8"))
     except Exception:
-        return None
+        # MusicBrainz pide una consulta por segundo: si se pasa de listo
+        # contesta 503 y se queda sin datos. Se reintenta DOS veces, cada vez
+        # con más margen, antes de rendirse.
+        pass
+    for espera in (2.5, 5.0):
+        try:
+            time.sleep(espera)
+            with urllib.request.urlopen(pet, timeout=20) as f:
+                return json.loads(f.read().decode("utf-8"))
+        except Exception:
+            continue
+    return None
 
 
 def _parecido(a, b):
@@ -7888,11 +7899,224 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # La cola lleva el origen: así la radio infinita sabe que
                 # puede seguir alargándola sola.
                 f["origen"] = "parecida"
+            # --- SI EN CASA HAY POCOS, SE BUSCA FUERA ---
+            # MusicBrainz ya ha dicho qué artistas se le parecen. Hasta ahora
+            # esos nombres solo servían para mirar en la biblioteca propia, y
+            # con un artista poco habitual la cola se quedaba en 2 canciones
+            # (Albert, 01/12/2026: «debería buscar fuera, como Descobrir»).
+            # Ahora se buscan de verdad y se resuelven enteras, como Descobrir.
+            if len(filas) < 5:
+                from motor.descubrir import resolver_entera as _res_entera
+                # Vía 1: los artistas que MusicBrainz dice que se le parecen.
+                # Vía 2 (si MusicBrainz no tiene relaciones, que pasa mucho):
+                # el top del día, que es música de verdad de fuera y siempre
+                # responde. Se queda lo que no sea del propio artista.
+                if not parecidos:
+                    try:
+                        chart = fuentes.top10(limite=40) or []
+                    except Exception:
+                        chart = []
+                    parecidos = [{"nombre": c.get("artista") or ""}
+                                 for c in chart
+                                 if (c.get("artista") or "").strip()]
+                    # sin repetir, y sin el propio artista
+                    vistos, nuevos = set(), []
+                    propio = _fuentes_norm(artista)
+                    for p in parecidos:
+                        k = _fuentes_norm(p["nombre"])
+                        if not k or k == propio or k in vistos:
+                            continue
+                        vistos.add(k)
+                        nuevos.append(p)
+                    parecidos = nuevos
+                    top10 = True
+                else:
+                    top10 = False
+                try:
+                    ya = set()
+                    for f in filas:
+                        ya.add(_fuentes_norm((f.get("artista") or "") + "|" +
+                                             _fuentes_norm(f.get("titulo") or "")))
+                    for p in parecidos[:12]:
+                        if len(filas) >= limite:
+                            break
+                        try:
+                            sus = fuentes.buscar(p["nombre"], limite=6,
+                                                 incluir=("youtube", "deezer")) or []
+                        except Exception:
+                            sus = []
+                        for c in sus:
+                            if len(filas) >= limite:
+                                break
+                            k = _fuentes_norm((c.get("artista") or "") + "|" +
+                                              _fuentes_norm(c.get("titulo") or ""))
+                            if k in ya:
+                                continue
+                            ya.add(k)
+                            entera = _res_entera(c, fuentes)
+                            if not entera:
+                                continue        # no se inventa: 30 s no vale
+                            entera = dict(entera)
+                            entera["origen"] = "parecida"
+                            entera["de_donde"] = p["nombre"]
+                            filas.append(entera)
+                except Exception:
+                    pass                     # si fuera falla, queda lo de casa
             self._json({"ok": True, "artista": artista,
                         "canciones": filas,
                         "parecidos": [p["nombre"] for p in parecidos],
                         "en_casa": len(locales),
-                        "origen": "musicbrainz" if parecidos else "casa"})
+                        "origen": ("deezer-fuera"
+                                   if (top10 and any(f.get("de_donde") for f in filas))
+                                   else ("musicbrainz-fuera"
+                                         if any(f.get("de_donde") for f in filas)
+                                         else ("musicbrainz" if parecidos
+                                               else "casa")))})
+            return
+
+        if ruta == "/api/album-de-cancion":
+            """El álbum al que pertenece UNA canción, buscado FUERA.
+
+            Es lo que faltaba para que «Veure àlbum» sirva de algo: de las 110
+            canciones de Albert ninguna tenía álbum guardado, así que el botón
+            siempre decía «no té àlbum». Aquí se le pregunta a MusicBrainz a
+            qué álbum pertenece esa canción y se devuelven sus pistas, para
+            que se puedan tocar y buscar en YouTube.
+
+            Si no se encuentra con seguridad, se dice: nunca se inventa un
+            álbum que no es.
+            """
+            q = parse_qs(urlparse(self.path).query)
+            artista = (q.get("artista") or [""])[0].strip()
+            titulo = (q.get("titulo") or [""])[0].strip()
+            if not artista or not titulo:
+                self._json({"ok": False, "error": "falta artista o título"}, 400)
+                return
+            # 1) la canción en MusicBrainz
+            d = _mb_json("recording/?query=%s&inc=artists&fmt=json&limit=5" %
+                         quote('recording:(%s) AND artist:(%s)'
+                               % (titulo, artista)))
+            if not isinstance(d, dict):
+                self._json({"ok": False, "error": "sin_datos"}, 404)
+                return
+            mejor, mejor_val = None, 0.0
+            for rec in d.get("recordings", [])[:8]:
+                t = rec.get("title") or ""
+                # En esta consulta MusicBrainz NO suele traer
+                # «artist-credit-phrase» (viene a None), así que se mira
+                # también el crédito entero. Sin esto, toda canción se
+                # descartaba y el álbum nunca salía.
+                candidatos = []
+                for ac in (rec.get("artist-credit") or []):
+                    n = ((ac.get("artist") or {}).get("name") or "").strip()
+                    if n:
+                        candidatos.append(n)
+                frase = (rec.get("artist-credit-phrase") or "").strip()
+                if frase:
+                    candidatos.append(frase)
+                if not candidatos:
+                    continue
+                parecida = max(_coincidencia_artista(artista, a)
+                               for a in candidatos)
+                val = min(_parecido(titulo, t), parecida)
+                if val > mejor_val:
+                    mejor, mejor_val = rec, val
+            if not mejor or mejor_val < 0.75:
+                self._json({"ok": False, "error": "no_encontrado"}, 404)
+                return
+            # 2) sus ediciones: de ahí sale el álbum
+            ediciones = (mejor.get("releases") or [])
+            if not ediciones:
+                self._json({"ok": False, "error": "sin_album"}, 404)
+                return
+            # Se prefiere el álbum de ESTUDIO de verdad, no el recopilatorio ni el
+            # directo. Una canción muy conocida puede tener cincuenta ediciones
+            # («Alphabessential» salía antes, un recopilatorio con 54 pistas, en
+            # vez de «Abbey Road»). Se descartan recopilatorios, directos y
+            # remezclas, y de lo que queda se coge el MÁS ANTIGUO.
+            limpios = []
+            for e in ediciones:
+                rg = e.get("release-group") or {}
+                sec = [s.lower() for s in (rg.get("secondary-types") or [])]
+                if any(s in ("compilation", "live", "remix", "dj-mix")
+                       for s in sec):
+                    continue
+                if rg.get("primary-type") not in (None, "Album"):
+                    continue
+                limpios.append(e)
+            if not limpios:
+                limpios = [e for e in ediciones
+                           if (e.get("release-group") or {}).get("primary-type")
+                           in (None, "Album")]
+            if not limpios:
+                limpios = ediciones
+            # La más antigua conocida; si no hay fecha, la primera.
+            def _anio(e):
+                return ((e.get("release-group") or {}).get("first-release-date")
+                        or e.get("date") or "")
+            limpios.sort(key=lambda e: (_anio(e) or "9999"))
+
+            # De las candidatas, se mira cuál tiene pinta de ÁLBUM de verdad
+            # (entre 8 y 22 pistas) y contiene la canción que buscamos. Es lo
+            # que distingue «Abbey Road» de un recopilatorio de 54 pistas: sin
+            # esto, The Beatles devolvía «Alphabessential», que es otra cosa.
+            edicion = None
+            for e in limpios[:4]:
+                if not e.get("id"):
+                    continue
+                rel = _mb_json("release/%s?inc=recordings&fmt=json" % quote(e["id"]))
+                if not isinstance(rel, dict):
+                    continue
+                pistas_rel = []
+                for m in (rel.get("media") or []):
+                    for tr in (m.get("tracks") or []):
+                        pistas_rel.append((tr.get("title") or "").strip())
+                if not (8 <= len(pistas_rel) <= 22):
+                    continue
+                if max([_parecido(titulo, p) for p in pistas_rel] or [0]) < 0.6:
+                    continue
+                edicion = e
+                break
+            if edicion is None:
+                # Ninguna cumple: la de menos pistas entre las miradas.
+                mejor_n, edicion = 0, None
+                for e in limpios[:4]:
+                    if not e.get("id"):
+                        continue
+                    rel = _mb_json("release/%s?inc=recordings&fmt=json" % quote(e["id"]))
+                    if not isinstance(rel, dict):
+                        continue
+                    n = sum(len(x.get("tracks", [])) for x in (rel.get("media") or []))
+                    if not edicion or (n and (not mejor_n or n < mejor_n)):
+                        mejor_n, edicion = n, e
+            if edicion is None:
+                edicion = limpios[0]
+            mb_album = edicion.get("id")
+            tit_album = edicion.get("title") or ""
+            anio = (_anio(edicion) or "")[:4]
+            # 3) las pistas de ese álbum
+            pistas = []
+            rel = _mb_json("release/%s?inc=recordings&fmt=json" % quote(mb_album))
+            if isinstance(rel, dict):
+                for m in (rel.get("media") or []):
+                    for tr in (m.get("tracks") or []):
+                        pistas.append({
+                            "titulo": (tr.get("title") or "").strip(),
+                            "artista": artista,
+                            "duracion": (tr.get("length") or 0) // 1000,
+                            "pista": tr.get("position"),
+                            "mbid": (tr.get("recording") or {}).get("id") or "",
+                        })
+                if not tit_album:
+                    tit_album = rel.get("title") or tit_album
+            if not pistas:
+                self._json({"ok": False, "error": "sin_pistas"}, 404)
+                return
+            self._json({"ok": True, "artista": artista,
+                        "titulo_album": tit_album, "anio": anio,
+                        "portada": _mb_portada(mb_album) or "",
+                        "pistas": pistas,
+                        "confianza": round(mejor_val, 2)})
             return
 
         if ruta == "/api/album":

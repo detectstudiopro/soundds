@@ -9183,6 +9183,9 @@ function cambiarModoEscucha(m) {
      así que tocar «Cassette» cambiaba de panel pero no arrancaba nada (se veía
      la foto y punto, 30/11/2026). */
   if (m === 'cinta') cintaArrancar(); else cintaParar();
+  /* Modo Dalí: la carátula se deshace. Se enciende al entrar y se apaga al
+     salir, como el cassette. */
+  if (m === 'dali') daliArrancar(); else daliParar();
   if (m === 'disco') {
     xDiscoPreparar();
     /* El analizador NO se fuerza aquí. En el iPhone meter el audio en el
@@ -10246,11 +10249,60 @@ function cerrarMenuEscucha() {
 }
 
 /* --- Las tres acciones «pro» del menú «⋯» --- */
-$('esc-menu-album').onclick = () => {
+$('esc-menu-album').onclick = async () => {
   cerrarMenuEscucha();
   const c = cancionSonando();
-  if (c && c.album) abrirAlbum(c.artista || '', c.album);
-  else aviso(t('parecida.sinAlbum'), true);
+  if (!c) { aviso(t('ctx.sinCancion'), true); return; }
+  /* Si la canción tiene álbum en casa, se abre como siempre. Si NO —el caso
+     de casi todas, porque al importar no se guarda el álbum— se busca FUERA a
+     qué álbum pertenece y se muestran sus pistas, que se pueden tocar. */
+  if (c.album) { abrirAlbum(c.artista || '', c.album); return; }
+  if (!c.titulo || !c.artista) { aviso(t('parecida.sinAlbum'), true); return; }
+  const caja = $('ficha-contenido-b');
+  const cab = $('ficha-cabecera-b');
+  if (!caja || !cab) return;
+  caja.innerHTML = `<p class="ayuda">${t('buscar.buscando')}</p>`;
+  cab.innerHTML = '';
+  let r;
+  try {
+    r = await api('/api/album-de-cancion?artista=' +
+                  encodeURIComponent(c.artista) +
+                  '&titulo=' + encodeURIComponent(c.titulo));
+  } catch (e) { aviso(t('err.red'), true); return; }
+  if (!r || !r.ok) {
+    cab.innerHTML = `<h2 class="vista-tit">${esc(c.titulo)}</h2>`;
+    caja.innerHTML = `<p class="ayuda">${t('albumes.noEncontradoFuera')}</p>`;
+    return;
+  }
+  document.querySelector('#p-texto').click();
+  irA('album');
+  cab.innerHTML = `<h2 class="vista-tit">${esc(r.titulo_album)}</h2>
+    <p class="ayuda">${esc(r.artista)}${r.anio ? ' · ' + esc(r.anio) : ''} ·
+      ${t('albumes.de').replace('{cancion}', esc(c.titulo))}</p>`;
+  caja.innerHTML = `<div class="rejilla">${
+    r.pistas.map(p => `<button class="fila" data-album-fuera="${esc(p.titulo)}"
+        data-artista="${esc(p.artista)}">
+      <span class="fila-info">
+        <span class="fila-tit">${esc(p.titulo)}</span>
+        <span class="fila-sub">${p.duracion ? fmtTiempo(p.duracion) : ''}</span>
+      </span>
+      <span class="fila-play">▶</span>
+    </button>`).join('')}</div>`;
+  caja.querySelectorAll('[data-album-fuera]').forEach(b => {
+    b.onclick = async () => {
+      const titulo = b.dataset.albumFuera;
+      const artista = b.dataset.artista;
+      /* Se busca la canción ENTERA fuera, como hace Descobrir. */
+      const res = await api('/api/buscar', { texto: artista + ' ' + titulo })
+        .catch(() => null);
+      const fuera = res && res.ok
+        ? res.resultados.filter(x => x.fuente !== 'local')
+        : [];
+      if (!fuera.length) { aviso(t('buscar.sinResultados'), true); return; }
+      sonarFicha(fuera[0]);
+      irA('escucha');
+    };
+  });
 };
 
 $('esc-menu-artista').onclick = () => {
@@ -11119,3 +11171,45 @@ function xLavaParar() {
   if (lavaGL) lavaGL.parar();
 }
 
+
+/* ================= MODO DALÍ: LA CARÁTULA SE DESHACE =================
+ * Lo que pidió Albert (01/12/2026): «que se viera que la carátula se deshace,
+ * al estilo un cuadro de Dalí, en movimiento, con diferentes imágenes, como
+ * las que te pasé. No que se vea algo fijo y detrás o delante la carátula:
+ * que fuera la carátula dinámica que hace algo la PROPIA carátula».
+ *
+ * El motor está en js/derretir.js. Aquí solo se le da de comer: la carátula
+ * que suena y, si hay, otras de la biblioteca para que vayan turnándose. */
+let dali = null;
+
+function daliArrancar() {
+  const lona = $('dali-lona');
+  if (!lona || !window.Derretir) return;
+  /* Las carátulas: primero la que suena, después otras de casa. Así hay
+     «diferentes imágenes» turnándose, como pedía Albert. */
+  const c = cancionSonando();
+  const urls = [];
+  const poner = (f) => { const u = portada(f); if (u) urls.push(u); };
+  if (c) poner(c);
+  const otras = biblioteca.filter(x => x.id !== (c && c.id)).slice(0, 6);
+  otras.forEach(poner);
+  if (!urls.length) { urls.push(SIN_CARATULA); }
+
+  if (!dali) {
+    dali = new window.Derretir({ lona: lona });
+  } else {
+    dali.parar();
+  }
+  dali.lona = lona;
+  dali.ctx = lona.getContext('2d');
+  dali.cargar(urls);
+  dali.iActual = 0;
+  dali.iSiguiente = -1;
+  dali.t = 0;
+  dali.tMezcla = 0;
+  dali.arrancar();
+}
+
+function daliParar() {
+  if (dali) dali.parar();
+}

@@ -1014,3 +1014,16 @@ select {
 }
 #juego .juego-botones #juego-empezar:active { filter: brightness(.94); }
 #juego .juego-botones #juego-empezar[hidden] { display: none; }
+
+/* ---- modo DALÍ: la carátula que se deshace ---- */
+.dali { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto;
+        min-height: 0; }
+.dali-lona {
+  display: block; width: 100%; flex: 1 1 auto; min-height: 180px;
+  border-radius: var(--x-radio, 18px);
+  border: 1px solid var(--x-borde, rgba(255,255,255,.1));
+  background: #07070e;
+  -webkit-tap-highlight-color: transparent;
+}
+.dali-pie { flex: none; margin: 0; text-align: center; }
+.esc-panel[data-modo="dali"].activo { overflow: hidden; }
