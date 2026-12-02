@@ -6121,9 +6121,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                                 "error": "esa canción no está en tu biblioteca"}, 403)
                     return
             try:
-                self._json(fuentes.resolver(ficha))
+                res = fuentes.resolver(ficha)
             except Exception as e:
-                self._json({"ok": False, "error": str(e)[:200]})
+                res = {"ok": False, "error": str(e)[:200]}
+            # Si YouTube no ha dado audio, se apunta: la alarma del panel
+            # Detecta el estrangulamiento con eso (Albert, 02/12/2026).
+            try:
+                if (not res.get("ok")
+                        and str(ficha.get("fuente") or "") == "youtube"):
+                    from motor import vigia_ytdlp
+                    vigia_ytdlp.anotar_fallo()
+            except Exception:
+                pass
+            self._json(res)
             return
 
         if ruta == "/api/guardar":
@@ -8396,6 +8406,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         # ---- SOLICITUDES DE INGRESO: la puerta con cerradura ----
+        if ruta == "/api/admin/ytdlp-estado":
+            """La alarma del motor de resolución: ¿versión vieja o estrés?"""
+            if self._solo_admin(u, ruta):
+                return
+            q = parse_qs(urlparse(self.path).query)
+            forzar = (q.get("forzar") or [""])[0] == "1"
+            try:
+                from motor import vigia_ytdlp
+                est = vigia_ytdlp.estado()
+                if forzar:
+                    est["nueva"] = vigia_ytdlp.version_nueva(forzar=True)
+                    est["hay_nueva"] = vigia_ytdlp.hay_version_nueva()
+                    est["alarma"] = bool(est["hay_nueva"] or est["estrangulando"])
+                self._json({"ok": True, **est})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+            return
+
         if ruta == "/api/admin/solicitudes":
             """Las solicitudes de ingreso, para el panel del administrador."""
             if self._solo_admin(u, ruta):

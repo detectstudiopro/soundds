@@ -1,4 +1,67 @@
 # SoundDS — registro de cambios
+## 2.1.4 — yt-dlp al día, y una alarma para la próxima vez
+
+Dos cosas del mismo tema: el motor de resolución.
+
+**1. yt-dlp actualizado.** El que había era de agosto de 2026; YouTube rompe
+los extractores cada pocas semanas y con una IP de centro de datos estrangula
+más. Ahora va con la versión de noviembre de 2026 (1752 extractores). La copia
+vieja queda guardada por si hubiera que volver atrás.
+
+**2. La alarma (la «ficticia» que pidió Albert).** En el panel de
+administración hay una tarjeta nueva, **«Motor de resolución»**, que se pone
+ROJA y avisa cuando:
+
+- la versión publicada de yt-dlp es **más nueva** que la que llevamos (se
+  consulta cada 12 h, sin clave), o
+- **YouTube está estrangulando** la IP del servidor: 3 o más fallos de
+  resolución en la última hora.
+
+Así se actualiza cuando toca, no cuando ya no suena nada. Si no se puede
+consultar la red, no salta la alarma: no se inventa.
+
+```novedades-es
+Funciones: Alarma en el panel cuando yt-dlp se queda atrás o YouTube estrangula la IP
+Mejoras: Motor de resolución actualizado a noviembre de 2026 (1752 extractores)
+Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
+```
+
+```novedades-ca
+Funcions: Alarma al panell quan yt-dlp es queda enrere o YouTube estrangula la IP
+Millores: Motor de resolució actualitzat a novembre de 2026 (1752 extractors)
+Correccions: Cançons que deixaven de sonar per extractors antics de YouTube
+```
+
+
+## 2.1.4 — yt-dlp al día (de agosto a noviembre de 2026)
+
+El motor de resolución de YouTube iba con la versión de **agosto de 2026**, y
+YouTube rompe los extractores cada pocas semanas. Con una IP de centro de datos
+(la de tu servidor) estrangula aún más, así que las canciones empezaron a dar
+«no se ha podido resolver».
+
+**Actualizado a la versión de noviembre de 2026** (`2026.11.23`, 1752
+extractores). Comprobado de verdad antes de subirlo:
+
+- yt-dlp importa y resuelve (mismo vídeo de prueba de siempre).
+- El respaldo de la 2.1.3 (audición de Deezer/iTunes cuando YouTube no deja)
+  sigue funcionando con el motor nuevo.
+
+La copia vieja queda guardada por si hubiera que volver atrás.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Motor de resolución actualizado a noviembre de 2026 (1752 extractores)
+Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Motor de resolució actualitzat a novembre de 2026 (1752 extractors)
+Correccions: Cançons que deixaven de sonar per extractors antics de YouTube
+```
+
+
 ## 2.1.3 — Si YouTube no deja, la canción suena igual (30 s)
 
 Incidencia del 02/12/2026, en producción: de pronto todas las canciones daban

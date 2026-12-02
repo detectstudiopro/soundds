@@ -3798,6 +3798,44 @@ async function cargarAdminEstado() {
     $('admin-est-error').textContent = 'No se pudo cargar el estado.';
     console.error('admin estado:', e);
   }
+  cargarAlarmaYtdlp();
+}
+
+/* LA ALARMA del motor de resolución (yt-dlp). Si la versión que llevamos se
+   queda atrás de la publicada, o YouTube está estrangulando la IP del
+   servidor (varios fallos en la última hora), la tarjeta se pone ROJA y lo
+   dice. Es la «alarma ficticia» que pidió Albert el 02/12/2026: así se
+   actualiza cuando toca y no cuando ya no suena nada. */
+async function cargarAlarmaYtdlp() {
+  const carta = $('admin-card-ytdlp'), valor = $('admin-est-ytdlp'),
+        nota = $('admin-est-ytdlp-nota');
+  if (!carta || !valor) return;
+  let r = null;
+  try { r = await api('/api/admin/ytdlp-estado'); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    valor.textContent = t('ytdlp.sinRed');
+    carta.dataset.alarma = '';
+    return;
+  }
+  valor.textContent = r.alarma ? t('ytdlp.alarma') : t('ytdlp.ok');
+  carta.dataset.alarma = r.alarma ? '1' : '';
+  if (nota) {
+    let txt = '';
+    if (r.motivo === 'estrangulamiento') {
+      txt = t('ytdlp.notaEstrangulando').replace('{n}', String(r.fallos_hora));
+    } else if (r.motivo === 'version') {
+      txt = t('ytdlp.notaNueva').replace('{n}', r.nueva)
+                                .replace('{v}', r.vendida);
+    } else if (r.motivo === 'ambas cosas') {
+      txt = t('ytdlp.notaAmbas');
+    }
+    if (txt) {
+      nota.textContent = txt + ' (v' + r.vendida + ')';
+      nota.hidden = false;
+    } else {
+      nota.hidden = true;
+    }
+  }
 }
 
 async function cargarAdminDatos() {

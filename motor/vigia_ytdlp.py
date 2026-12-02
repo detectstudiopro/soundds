@@ -1,0 +1,137 @@
+"""SoundDS — VIGIA del motor de resolución (yt-dlp).
+
+Lo que pidió Albert (02/12/2026): «guarda en algún sitio que cada X tiempo
+comprobemos el tema del estrangulamiento, y si hay versiones nuevas que nos
+suene una alarma (ficticia), así lo vamos cambiando cuando haya versiones
+nuevas».
+
+Dos cosas, y las dos automáticas:
+
+  1. **Versión.** Se compara la versión de yt-dlp que llevamos vendida con la
+     última publicada. Si hay una más nueva, es señal de que los extractores
+     se nos están quedando atrás (YouTube los rompe cada pocas semanas).
+
+  2. **Estrangulamiento.** Se cuentan los fallos de resolución de YouTube de
+     la última hora. Varios fallos seguidos con una IP de centro de datos son
+     casi siempre estrangulamiento, no un fallo de la app.
+
+Con cualquiera de las dos cosas salta la ALARMA, que no es un sonido: es un
+aviso rojo en el panel de administración, para que quien administra lo vea y
+actualice cuando toca.
+
+Todo con caché de 12 horas: no se llama a la red en cada petición.
+"""
+
+import json
+import threading
+import time
+import urllib.request
+
+# Cada cuánto se vuelve a mirar la última versión publicada (12 h).
+CACHE_VERSION_SEG = 12 * 3600
+# Fallos de YouTube en una hora para considerar que está estrangulando.
+FALLOS_ALARMA = 3
+# Ventana que se mira (1 h).
+VENTANA_FALLOS = 3600
+
+_CANDADO = threading.Lock()
+_FALLOS = []                       # marcas de tiempo de los fallos recientes
+_ULTIMA = {"cuando": 0.0, "version": ""}
+
+
+# --------------------------------------------------------------- la versión
+def version_vendida():
+    """La versión de yt-dlp que llevamos dentro (motor/yt_dlp)."""
+    try:
+        from yt_dlp.version import __version__ as v      # noqa: PLC0415
+        return str(v)
+    except Exception:
+        return "?"
+
+
+def _version_remota():
+    """La última versión publicada en PyPI, o '' si no se puede saber.
+
+    No es clave de API ni cuenta: es la ficha pública del paquete."""
+    try:
+        r = urllib.request.Request(
+            "https://pypi.org/pypi/yt-dlp/json",
+            headers={"User-Agent": "SoundDS (uso propio)"})
+        with urllib.request.urlopen(r, timeout=10) as f:
+            d = json.loads(f.read().decode("utf-8", "replace"))
+        return str((d or {}).get("info", {}).get("version") or "")
+    except Exception:
+        return ""
+
+
+def version_nueva(forzar=False):
+    """La última versión publicada, con caché de 12 h."""
+    global _ULTIMA
+    with _CANDADO:
+        if forzar or time.time() - _ULTIMA["cuando"] > CACHE_VERSION_SEG:
+            v = _version_remota()
+            if v:
+                _ULTIMA = {"cuando": time.time(), "version": v}
+        return _ULTIMA["version"]
+
+
+def hay_version_nueva():
+    """¿Hay publicada una versión más nueva que la nuestra?"""
+    nueva = version_nueva()
+    if not nueva:
+        return False
+    return _mas_nuevo(nueva, version_vendida())
+
+
+def _mas_nuevo(a, b):
+    """Compara dos versiones «2026.11.23» sin depender de nadie.
+
+    Si falta cualquiera de las dos, no se puede comparar: se dice que NO hay
+    una más nueva (nunca se inventa una alarma con datos a medias)."""
+    if not a or not b:
+        return False
+
+    def trozos(v):
+        return [int(x) for x in str(v).split(".") if x.isdigit()]
+    return trozos(a) > trozos(b)
+
+
+# --------------------------------------------------------- los fallos
+def anotar_fallo():
+    """Apunta un fallo de resolución de YouTube (para detectar el estrés)."""
+    ahora = time.time()
+    with _CANDADO:
+        _FALLOS.append(ahora)
+        while _FALLOS and _FALLOS[0] < ahora - VENTANA_FALLOS:
+            _FALLOS.pop(0)
+
+
+def fallos_ultima_hora():
+    """Cuántos fallos de YouTube llevamos en la última hora."""
+    ahora = time.time()
+    with _CANDADO:
+        while _FALLOS and _FALLOS[0] < ahora - VENTANA_FALLOS:
+            _FALLOS.pop(0)
+        return len(_FALLOS)
+
+
+# ------------------------------------------------------------- el estado
+def estado():
+    """Todo lo que el panel necesita para decidir si salta la alarma."""
+    vendida = version_vendida()
+    nueva = version_nueva()
+    hay_nueva = _mas_nuevo(nueva, vendida) if nueva else False
+    fallos = fallos_ultima_hora()
+    estrangulando = fallos >= FALLOS_ALARMA
+    return {
+        "vendida": vendida,
+        "nueva": nueva,
+        "hay_nueva": bool(hay_nueva),
+        "fallos_hora": fallos,
+        "estrangulando": estrangulando,
+        "alarma": bool(hay_nueva or estrangulando),
+        "motivo": ("version" if hay_nueva and not estrangulando else
+                   "estrangulamiento" if estrangulando and not hay_nueva else
+                   "ambas cosas" if estrangulando and hay_nueva else ""),
+        "mirar_cada_horas": int(CACHE_VERSION_SEG // 3600),
+    }

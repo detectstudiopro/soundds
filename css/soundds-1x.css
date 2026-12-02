@@ -1085,3 +1085,12 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .letra .activa.afinada, .letra .karaoke-linea.afinada { text-shadow: none; }
 }
+
+/* La alarma del motor de resolución: la tarjeta se pone roja cuando yt-dlp se
+   queda atrás o YouTube estrangula la IP del servidor (Albert, 02/12/2026). */
+.admin-card[data-alarma="1"] {
+  border-color: var(--peligro, #ff4d6d);
+  box-shadow: 0 0 0 1px var(--peligro, #ff4d6d),
+              0 0 22px rgba(255, 77, 109, .35);
+}
+.admin-card[data-alarma="1"] .admin-card-valor { color: var(--peligro, #ff4d6d); }
