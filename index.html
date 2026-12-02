@@ -136,7 +136,9 @@
       <div class="acceso-ok" role="status">
         <h2 data-i18n="sol.enviadaTit">Solicitud enviada</h2>
         <p data-i18n="sol.enviadaTxt">Hemos recibido tu petición. Un administrador la revisará y te escribirá al correo que nos has dado. Gracias por la paciencia.</p>
-        <button type="button" class="primario" id="sol-volver" data-i18n="comun.volver">Volver</button>
+        <p class="ayuda" data-i18n="sol.enviadaNota">Puedes cerrar esta página: en cuanto la acepten, te llega un correo con todo lo que necesitas.</p>
+        <button type="button" class="primario" id="sol-volver"
+                data-i18n="comun.volver">Volver</button>
       </div>
     </div>
     <form id="form-registro" class="acceso-form">
@@ -146,6 +148,12 @@
       <input type="email" id="reg-correo" autocomplete="email" required>
       <label data-i18n="acceso.clave">Contraseña</label>
       <input type="password" id="reg-clave" autocomplete="new-password" required>
+      <!-- El idioma en el que quiere los correos (y la app). -->
+      <label for="reg-idioma" data-i18n="registro.idioma">Idioma</label>
+      <select id="reg-idioma" class="ancho">
+        <option value="es" data-i18n="comun.espanol">Español</option>
+        <option value="ca" data-i18n="comun.catalan">Catalán</option>
+      </select>
       <!-- Beta privada: el código de invitación, si está activado. -->
       <div id="reg-invitacion-caja" hidden>
         <label for="reg-invitacion" data-i18n="reg.invitacion">Código de invitación</label>
@@ -1437,9 +1445,13 @@
       <nav class="admin-pestanas">
         <button data-pan="novedades" data-i18n-title="ayuda.tabNovedades" data-i18n="admin.novedades">Novedades</button>
         <button class="activo" data-pan="usuarios" data-i18n-title="ayuda.tabUsuarios" data-i18n="admin.usuarios">Usuarios</button>
+        <!-- Solicitudes de ingreso: nadie entra sin que un admin lo autorice
+             (02/12/2026). El número en rojo es cuántas hay pendientes. -->
+        <button data-pan="solicitudes" data-i18n-title="ayuda.tabSolicitudes" data-i18n="admin.solicitudes">Solicitudes</button>
+        <button data-pan="pro-solicitudes" data-i18n-title="ayuda.tabProSolicitudes" data-i18n="admin.proSolicitudes">Cuentas Pro</button>
         <button data-pan="invitaciones" data-i18n-title="ayuda.tabInvitaciones" data-i18n="admin.tabInvitaciones">Invitaciones</button>
         <button data-pan="musica" data-i18n-title="ayuda.tabMusica" data-i18n="admin.musica">Música</button>
-        <button data-pan="correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
+        <button data-pan="correo" id="admin-tab-correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
         <button data-pan="visual" data-i18n-title="ayuda.tabVisual" data-i18n="admin.visual">Visual</button>
         <button data-pan="sistema" data-i18n-title="ayuda.tabSistema" data-i18n="admin.sistema">Sistema</button>
       </nav>

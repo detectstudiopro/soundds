@@ -5775,6 +5775,7 @@ $('form-registro').onsubmit = async (ev) => {
     const r = await api('/api/registrar', {
       usuario: $('reg-usuario').value, correo: $('reg-correo').value,
       clave: $('reg-clave').value,
+      idioma: $('reg-idioma') ? $('reg-idioma').value : 'es',
       invitacion: $('reg-invitacion') ? $('reg-invitacion').value : ''
     }, { sinAcceso: true });
     if (!r.ok) {
@@ -5784,20 +5785,32 @@ $('form-registro').onsubmit = async (ev) => {
     }
     /* Ahora registrar es PEDIR ENTRAR: nadie entra sin que un administrador
        lo autorice (Albert, 02/12/2026). En cuanto acepte, le llegará el
-       correo de bienvenida con el icono y lo que hace la app. */
+       correo de bienvenida con el icono y lo que hace la app.
+
+       OJO: la pantalla de «solicitud enviada» vive DENTRO del panel de
+       registro, así que NO se puede ocultar el panel entero (se quedaba la
+       pantalla en negro, que fue lo que vio Albert el 02/12/2026). Se
+       esconde solo el formulario. */
     $('form-registro').hidden = true;
+    /* Y el título «Crear cuenta» y el «Volver» de debajo del formulario
+       también: con la solicitud ya enviada, los dos despistan. */
+    const titulo = document.querySelector('#registro .acceso-tit');
+    if (titulo) titulo.hidden = true;
+    if ($('reg-volver')) $('reg-volver').hidden = true;
     aviso(t('solicitud.recibida'));
-    $('registro').hidden = true;
     $('solicitud-enviada').hidden = false;
   } catch (e) { err.textContent = t('err.red'); err.hidden = false; }
 };
 
-/* Volver del «solicitud enviada» al acceso, para dejar el formulario limpio
-   por si alguien más pide entrar desde el mismo aparato. */
+/* Volver del «solicitud enviada» al acceso, con el formulario limpio por si
+   alguien más pide entrar desde el mismo aparato. */
 $('sol-volver').onclick = () => {
   $('solicitud-enviada').hidden = true;
-  $('form-registro').hidden = true;
+  const titulo = document.querySelector('#registro .acceso-tit');
+  if (titulo) titulo.hidden = false;
+  if ($('reg-volver')) $('reg-volver').hidden = false;
   $('acceso').hidden = false;
+  $('form-registro').reset();
   setTimeout(() => { $('form-registro').hidden = false; }, 400);
 };
 
@@ -8957,6 +8970,24 @@ document.querySelectorAll('.admin-pestanas button').forEach(b => {
     document.querySelectorAll('.admin-pestanas button').forEach(x => x.classList.toggle('activo', x === b));
     caja.querySelectorAll('.admin-pan').forEach(p => p.classList.toggle('activo', p.dataset.pan === b.dataset.pan));
     if (b.dataset.pan === 'invitaciones') invCargar();
+    /* Las solicitudes se cargan al abrir SU pestaña: si no, la lista se
+       quedaba vacía y no había forma de gestionar una petición de ingreso
+       (Albert, 02/12/2026: «he creado una cuenta pero no sé dónde la
+       gestiono»). */
+    if (b.dataset.pan === 'solicitudes') { cargarSolicitudes(); }
+    if (b.dataset.pan === 'pro-solicitudes') { cargarProSolicitudes(); }
+    /* «Correo» no tiene panel propio: lo que se quiere al pulsarla es escribir
+       a los usuarios, que es un diálogo aparte. Antes la pestaña se quedaba en
+       blanco (Albert, 02/12/2026: «en correo no se despliega nada»). */
+    if (b.dataset.pan === 'correo') {
+      const pestaUsuarios = document.querySelector(
+        '.admin-pestanas [data-pan="usuarios"]');
+      if (pestaUsuarios) pestaUsuarios.classList.add('activo');
+      b.classList.remove('activo');
+      caja.querySelectorAll('.admin-pan').forEach(p =>
+        p.classList.toggle('activo', p.dataset.pan === 'usuarios'));
+      abrirCorreoMasivo();
+    }
   };
 });
 
@@ -9092,6 +9123,26 @@ async function decidirPropuesta(estado) {
 }
 
 /* ---- SOLICITUDES DE INGRESO (aceptar / denegar) ---- */
+/* El número de la pestaña «Solicitudes»: cuántas hay pendientes. Sin esto,
+   una petición de ingreso se queda escondida hasta que alguien mire (Albert,
+   02/12/2026: «he creado una cuenta de invitado pero no sé dónde la gestiono»).
+   También se pone en el título de la administración. */
+function solicitudesPendientesPintar(n) {
+  const pesta = document.querySelector('.admin-pestanas [data-pan="solicitudes"]');
+  if (!pesta) return;
+  let globo = pesta.querySelector('.sol-globo');
+  if (!n) {
+    if (globo) globo.remove();
+    return;
+  }
+  if (!globo) {
+    globo = document.createElement('span');
+    globo.className = 'sol-globo';
+    pesta.appendChild(globo);
+  }
+  globo.textContent = String(n);
+}
+
 async function cargarSolicitudes() {
   const caja = $('sol-lista');
   if (!caja) return;
@@ -9099,6 +9150,7 @@ async function cargarSolicitudes() {
   try { r = await api('/api/admin/solicitudes'); } catch (e) { r = null; }
   if (!r || !r.ok) { caja.innerHTML = `<p class="ayuda">${t('est.error')}</p>`; return; }
   const pendientes = (r.solicitudes || []).filter(x => x.estado === 'pendiente');
+  solicitudesPendientesPintar(pendientes.length);
   const resueltas = (r.solicitudes || []).filter(x => x.estado !== 'pendiente');
   if (!pendientes.length && !resueltas.length) {
     caja.innerHTML = `<p class="ayuda">${t('sol.vacia')}</p>`;
@@ -9110,6 +9162,7 @@ async function cargarSolicitudes() {
         <b>${esc(x.usuario)}</b>
         <span class="admin-correo">${esc(x.email || '—')}</span>
         <span class="sol-cuando">${esc(x.cuando || '')}</span>
+        <span class="sol-idioma">${x.idioma === 'ca' ? 'CA' : 'ES'}</span>
         ${pend ? '' : `<span class="etiqueta ${x.estado === 'aceptada' ? 'activo' : 'bloqueado'}">${
           x.estado === 'aceptada' ? t('sol.aceptada') : t('sol.denegada')}</span>`}
       </div>
@@ -9126,10 +9179,20 @@ async function cargarSolicitudes() {
       const cual = (r.solicitudes || []).find(x => String(x.id) === b.dataset.solOk);
       if (!cual || !confirm(t('sol.confirmarAceptar')
                               .replace('{u}', cual.usuario))) return;
+      /* La contraseña provisional: la pone quien acepta. Si la deja en
+         blanco, la genera el servidor y se manda en el correo. */
+      const clave = (prompt(t('sol.clavePrompt').replace('{u}', cual.usuario),
+                            '') || '').trim();
       const res = await api('/api/admin/solicitud-resolver',
-                            { id: cual.id, aceptar: true }).catch(() => null);
-      aviso(res && res.ok ? t(res.correo ? 'sol.aceptada' : 'sol.sinCorreo')
-                          : t('est.error'));
+                            { id: cual.id, aceptar: true,
+                              clave: clave }).catch(() => null);
+      if (res && res.ok) {
+        aviso(t(res.correo ? 'sol.aceptada' : 'sol.sinCorreo') +
+              (res.clave ? ' ' + t('sol.claveEnviada').replace('{c}', res.clave)
+                         : ''));
+      } else {
+        aviso(t('est.error'));
+      }
       await cargarSolicitudes();
       await cargarAdmin();
     };

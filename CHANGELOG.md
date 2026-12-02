@@ -1,4 +1,95 @@
 # SoundDS — registro de cambios
+## 2.1.6 — La pantalla negra al pedir entrar, el correo con la provisional, y la pestaña Correo
+
+Tres cosas que Albert vio el mismo día.
+
+**1. Pantalla negra al crear la cuenta.** La pantalla de «solicitud enviada»
+vive dentro del panel de registro y mi código ocultaba el panel entero: se
+quedaba la pantalla en negro. Ahora solo se esconde el formulario, y la
+pantalla se ve como una pantalla de verdad:logo, «Solicitud enviada», qué pasa
+a continuación y el botón «Volver». El título «Crear cuenta» y el «Volver» de
+debajo se apartan mientras tanto, que despistaban.
+
+**2. «No sé dónde gestiono la cuenta, desde admin».** Las secciones de
+solicitudes no tenían pestaña: existían pero no había forma de abrirlas.
+
+- Pestañas **«Solicitudes»** y **«Cuentas Pro»** en la fila de arriba.
+- La de Solicitudes lleva un **globo rojo con las pendientes**.
+- Se cargan al abrir su pestaña.
+
+**3. La pestaña «Correo» no abría nada.** El botón existe pero no tiene panel:
+se quedaba en blanco. Ahora abre el editor de correos, que es lo que se quiere
+al pulsarla.
+
+**4. El correo de bienvenida, completo.** Al aceptar una solicitud:
+
+- **Idioma**: quien pide entrar elige español o catalán en el registro, y el
+  correo sale en ese idioma.
+- **Contraseña provisional**: quien acepta la pone (o la genera el servidor) y
+  el correo la da diciendo que hay que cambiarla: *«Cámbiala cuando entres
+  (Ajustes → Contraseña): es tuya y nadie más la debe saber.»* La contraseña que
+  se escribió al registrarse ya no vale: es solo para pedir entrar.
+
+```novedades-es
+Funciones: Pestañas de Solicitudes y Cuentas Pro; el correo de bienvenida sale en español o catalán y con la contraseña provisional
+Mejoras: La pantalla de solicitud enviada se ve como una pantalla de verdad
+Correcciones: Pantalla negra al pedir entrar; la pestaña Correo no abría nada; el inicio se descoraba con títulos largos
+```
+
+```novedades-ca
+Funcions: Pestanyes de Sol·licituds i Comptes Pro; el correu de benvinguda surt en castellà o català i amb la contrasenya provisional
+Millores: La pantalla de sol·licitud enviada es veu com una pantalla de debò
+Correccions: Pantalla negra al demanar entrar; la pestanya Correu no obria res; l'inici s'escorava amb títols llargs
+```
+
+
+## 2.1.6 — La pantalla negra al pedir entrar, y el inicio que se descorra
+
+Dos cosas que Albert vio nada mismo, el 02/12/2026.
+
+**1. «Creo cuenta nueva, sale el mensaje de que un administrador revisará su
+solicitud y pantalla negra. Es poco profesional.»**
+
+La pantalla de «solicitud enviada» vive DENTRO del panel de registro, y mi
+código ocultaba el panel entero: se quedaba la pantalla en negro con el aviso
+flotante y nada más.
+
+- Ya no se oculta el panel, solo el formulario.
+- Y la pantalla se ve como debe:logo, «Solicitud enviada», las dos líneas de
+  qué pasa ahora y el botón «Volver». Nada de texto pelaje sobre negro.
+- Además, el título «Crear cuenta» y el «Volver» de debajo del formulario se
+  apartan mientras se muestra, que despistaban.
+
+**2. «He creado una cuenta de invitado pero no sé dónde la gestiono, desde
+admin.»**
+
+Las secciones nuevas de solicitudes no tenían **pestaña**: existían en el panel
+pero no había forma de abrirlas.
+
+- Pestañas **«Solicitudes»** y **«Cuentas Pro»** en la fila de arriba.
+- La de Solicitudes lleva un **globo rojo con el número** de peticiones
+  pendientes: una petición de ingreso ya no se queda escondida.
+- Se cargan al abrir su pestaña (la lista se quedaba vacía).
+
+**3. Y de paso, el inicio que se descoraba.** Con títulos de sección larguísimos
+(los nombres de las listas de Deezer), la pantalla se desplazaba de lado y las
+filas se veían cortadas por la izquierda con los botones fuera. Ahora los
+títulos se parten y ni el cuerpo ni la caja de la app se desplazan en
+horizontal.
+
+```novedades-es
+Funciones: Pestañas de Solicitudes y Cuentas Pro en el panel, con el número de pendientes
+Mejoras: La pantalla de solicitud enviada se ve como una pantalla de verdad
+Correcciones: Pantalla negra al pedir entrar; el inicio se descoraba y cortaba las filas
+```
+
+```novedades-ca
+Funcions: Pestanyes de Sol·licituds i Comptes Pro al panell, amb el nombre de pendents
+Millores: La pantalla de sol·licitud enviada es veu com una pantalla de debò
+Correccions: Pantalla negra al demanar entrar; l'inici s'escorava i tallava les files
+```
+
+
 ## 2.1.5 — La alarma vio un motor fantasma, y el panel familiar a tu gusto
 
 Dos cosas.

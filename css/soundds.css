@@ -146,6 +146,11 @@ a:focus-visible, [tabindex]:focus-visible {
   min-height: 100dvh;
   padding-bottom: calc(var(--nav-alto) + var(--player-alto) + env(safe-area-inset-bottom));
   position: relative;
+  /* Cinturón y tirantes: si algo se pasa de ancho (un título largo, una
+     tarjeta), la app NUNCA se desplaza de lado. Sin esto, un elemento
+     ancho dejaba el inicio escorado y las filas se veían cortadas por la
+     izquierda (Albert, 02/12/2026). */
+  overflow-x: hidden;
   background: linear-gradient(180deg, var(--fondo) 0%, var(--fondo-alto) 100%);
 }
 

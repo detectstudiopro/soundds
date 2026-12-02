@@ -4105,7 +4105,8 @@ def _db_init():
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       usuario TEXT, email TEXT, sal TEXT, hash TEXT,
       cuando TEXT, estado TEXT DEFAULT 'pendiente',
-      admin TEXT, resuelta TEXT, motivo TEXT
+      admin TEXT, resuelta TEXT, motivo TEXT,
+      idioma TEXT DEFAULT 'es'
     );
     CREATE TABLE IF NOT EXISTS karaoke_notas (
       usuario_id TEXT, cancion_id TEXT,
@@ -4927,13 +4928,19 @@ _ASUNTO_BIENVENIDA = {
     "ca": "🎧 Benvingut a SoundDS: posa la icona al mòbil i comença a escoltar",
 }
 
-# El correo de bienvenida, el mismo que se enseñó a Albert el 01/12/2026
-# (docs/correo-bienvenida.md). Se manda solo cuando un administrador ACEPTA
-# una solicitud de ingreso: nadie recibe nada sin que alguien lo autorice.
+# El correo de bienvenida: el que Albert aprobó el 01/12/2026 (docs/
+# correo-bienvenida.md). Lleva el icono en Android e iPhone, lo que hace la
+# app, y —desde el 02/12/2026— los datos de entrada con la contraseña
+# PROVISIONAL que pone quien acepta, avisando de que hay que cambiarla.
 _TEXTO_BIENVENIDA = {
     "es": """¡Hola! 👋
 
 Bienvenido a SoundDS: tu música, la de tu casa y la de internet, sin anuncios y sin pagar nada. Funciona en el móvil, en la tableta y en el ordenador, en castellano y en catalán.
+
+Tus datos de entrada
+Usuario: {usuario}
+Contraseña provisional: {clave}
+Cámbiala cuando entres (Ajustes → Contraseña): es tuya y nadie más la debe saber.
 
 📲 EL ICONO EN LA PANTALLA DE INICIO (1 minuto)
 
@@ -4968,14 +4975,19 @@ Instalada se abre a pantalla completa, como cualquier app, y sigue sonando aunqu
 • 📊 Resumen musical, descubrimientos y listas que se renuevan cada lunes.
 • 🌐 Gratis: 0 €, sin tarjeta y sin anuncios. En castellano y en catalán.
 
-Tu cuenta empieza con {dias} días de prueba. Si quieres seguir pasado ese tiempo, escríbenos y te contamos.
+Tu cuenta empieza con {dias} días de prueba. Si quieres seguir pasado ese tiempo, escríbenos y te lo contamos.
 
 Un saludo,
 El equipo de SoundDS
 Tu música, tus reglas. 🎵""",
     "ca": """Hola! 👋
 
-Benvingut a SoundDS: la teva música, la de casa i la d'internet, sense anuncis i sense pagar res. Funciona al mòbil, a la tauleta i a l'ordinador, en castellà i en català.
+Benvingut a SoundDS: la teva música, la de casa i la d'internet, sense anuncis i sense pagar res. Funciona al mòvil, a la tauleta i a l'ordinador, en castellà i en català.
+
+Les teves dades d'entrada
+Usuari: {usuario}
+Contrasenya provisional: {clave}
+Canvia-la quan entris (Ajustos → Contrasenya): és teva i ningú més l'ha de saber.
 
 📲 LA ICONA A LA PANTALLA D'INICI (1 minut)
 
@@ -4998,8 +5010,8 @@ SoundDS és una app de debò, però no es baixa de cap botiga: s'instal·la des 
 🎵 QUÈ POTS FER
 
 • 🎧 Escoltar: la teva biblioteca, les teves llistes, els teus favorits i la cua.
-• ▶️ Mode Disc: cinc vistes (la caràtula fent-se fon, un cub 3D, lava, la roda del temps i el cassette).
-• 🎤 Karaoke amb puntuació: cantes i et diu com has afinat.
+• ▶️ Mode Disc: cinc vistes (la caràtula fent-se fon, un cub 3D, lava, la roda del temps i el cassette). Toca dins per canviar.
+• 🎤 Karaoke amb puntuació: cantes i et diu com has afinat. La teva millor nota es guarda i hi ha rànquing de casa.
 • 🎚️ Ecualitzador de 10 bandes, amb ajustos ja fets i el teu propi.
 • 📻 Ràdio infinita d'un artista i cançons semblants.
 • 🔎 Cercador: cerca, o enganxa un enllaç de Spotify, YouTube o Deezer.
@@ -5013,8 +5025,11 @@ L'equip de SoundDS
 La teva música, les teves regles. 🎵""",
 }
 
-# Denegación: formal pero desenfadada, y SIN pie de baja (no es un aviso de
-# la app: es la respuesta a una persona que ha pedido entrar).
+_CONTACTO_ADMIN = "detect.studio.pro@gmail.com"
+
+# Denegación: formal pero desenfadada, y SIN pie de baja (no es un aviso de la
+# app: es la respuesta a una persona que ha pedido entrar). Texto que pidió
+# Albert el 02/12/2026.
 _ASUNTO_DENEGACION = {
     "es": "SoundDS — tu solicitud de ingreso",
     "ca": "SoundDS — la teva sol·licitud d'ingrés",
@@ -5034,7 +5049,7 @@ El equipo de SoundDS""",
 
 Ho sentim molt, però per polítiques de seguretat la teva sol·licitud d'ingrés a SoundDS no ha estat acceptada en aquesta ocasió.
 
-No res personal: SoundDS és una app de casa i l'accés s'obre compte a compte. Si creus que és un error, o vols saber-ne més, contesta a aquest correu o escriu a {contacto}: et responem i t'ho expliquem amb calma.
+No res personal: SoundDS és una app de casa i l'accés s'obre compte a compte. Si creus que és un error, o simplemente vols saber-ne més, contesta a aquest correu o escriu a {contacto}: et responem i t'ho expliquem amb calma.
 
 Gràcies pel teu interès.
 
@@ -5042,14 +5057,20 @@ Una salutació,
 L'equip de SoundDS""",
 }
 
-_CONTACTO_ADMIN = "detect.studio.pro@gmail.com"
 
+def _correo_bienvenida(destino, nombre, dias, idioma="es", clave=""):
+    """El correo de bienvenida, en el idioma que eligió quien pidió entrar.
 
-def _correo_bienvenida(destino, nombre, dias):
-    """El correo de bienvenida, tal cual se enseñó a Albert."""
-    idioma = "es"
-    texto = _TEXTO_BIENVENIDA[idioma].replace("{url}", "https://soundds.duckdns.org") \
-                                     .replace("{dias}", str(dias))
+    Lleva el usuario, la CONTRASEÑA PROVISIONAL y el aviso de cambiarla
+    (Albert, 02/12/2026: «darles la contraseña provisional que les pongo y
+    decirles que la tienen que cambiar»)."""
+    if idioma not in ("es", "ca"):
+        idioma = "es"
+    texto = (_TEXTO_BIENVENIDA[idioma]
+             .replace("{url}", "https://soundds.duckdns.org")
+             .replace("{dias}", str(dias))
+             .replace("{usuario}", nombre or "")
+             .replace("{clave}", clave or ""))
     return _ASUNTO_BIENVENIDA[idioma], texto
 
 
@@ -5634,6 +5655,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             nombre = str(cuerpo.get("usuario") or "").strip()
             email = str(cuerpo.get("email") or "").strip().lower()
             clave = str(cuerpo.get("clave") or "")
+            # El idioma en el que quieren los correos (y la app). Si no se
+            # elige, español.
+            idioma = str(cuerpo.get("idioma") or "").lower()[:2]
+            if idioma not in ("es", "ca"):
+                idioma = "es"
             if not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", nombre):
                 self._json({"ok": False,
                             "error": "el usuario debe tener 3-24 caracteres "
@@ -5700,9 +5726,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             sal = _salt()
             _db("INSERT INTO solicitudes_ingreso (usuario, email, sal, hash, "
-                "cuando, estado) VALUES (?,?,?,?,?,?)",
+                "cuando, estado, idioma) VALUES (?,?,?,?,?,?,?)",
                 (nombre, email, sal, hash_clave(clave, sal),
-                 time.strftime("%Y-%m-%d %H:%M:%S"), "pendiente"))
+                 time.strftime("%Y-%m-%d %H:%M:%S"), "pendiente", idioma))
             _auditar("solicitud-ingreso", nombre, "correo=" + email)
             self._json({"ok": True, "solicitud": True, "pendiente": True,
                         "mensaje": "solicitud.recibida"})
@@ -8464,6 +8490,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             sid = cuerpo.get("id")
             aceptar = bool(cuerpo.get("aceptar"))
             motivo = str(cuerpo.get("motivo") or "")[:200]
+            # La contraseña provisional: la pone quien acepta. Si la deja en
+            # blanco, la genera el servidor. Se manda en el correo de
+            # bienvenida diciendo que hay que cambiarla (Albert, 02/12/2026).
+            clave_puesta = str(cuerpo.get("clave") or "").strip()
             filas = _db("SELECT * FROM solicitudes_ingreso WHERE id=?", (sid,))
             if not filas or filas[0].get("estado") != "pendiente":
                 self._json({"ok": False, "error": "sol.noPendiente"}, 404)
@@ -8472,27 +8502,34 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             admin_nombre = u.get("usuario") or "admin"
             correo_ok = None
             if aceptar:
-                # Se crea con una clave temporal y acto seguido se pone la
-                # que la persona eligió al pedir entrar (su sal y su hash):
-                # así no viaja ninguna contraseña por el proceso.
-                nuevo, err = crear_usuario(sol["usuario"], "temporal-"
-                                           + secrets.token_hex(6), sol["email"],
-                                           "pro", "free",
+                # Contraseña provisional: la que ha puesto quien acepta, o una
+                # generada. Se guarda hasheada y se manda EN CLARO una sola
+                # vez, en el correo de bienvenida, diciendo que se cambie.
+                if clave_puesta:
+                    if len(clave_puesta) < MIN_CLAVE:
+                        self._json({"ok": False,
+                                    "error": "la clave necesita %d caracteres "
+                                             "o más" % MIN_CLAVE}, 400)
+                        return
+                    provisional = clave_puesta
+                else:
+                    provisional = secrets.token_urlsafe(9)
+                nuevo, err = crear_usuario(sol["usuario"], provisional,
+                                           sol["email"], "pro", "free",
                                            prueba_dias=PRUEBA_NUEVAS_DIAS)
                 if err:
                     self._json({"ok": False, "error": err}, 400)
                     return
-                # la clave se pone desde el hash guardado: así la cuenta nace
-                # con la que la persona eligió al pedir entrar
-                d = usuarios()
-                for x in d["usuarios"]:
-                    if x["id"] == nuevo["id"]:
-                        x["sal"] = sol["sal"]
-                        x["hash"] = sol["hash"]
-                _escribir_json(RUTA_USUARIOS, d)
-                asunto, texto = _correo_bienvenida(sol["email"], sol["usuario"],
-                                                   PRUEBA_NUEVAS_DIAS)
+                idioma = (sol.get("idioma") or "es").lower()
+                if idioma not in ("es", "ca"):
+                    idioma = "es"
+                asunto, texto = _correo_bienvenida(
+                    sol["email"], sol["usuario"], PRUEBA_NUEVAS_DIAS,
+                    idioma=idioma, clave=provisional)
                 correo_ok = enviar_correo(sol["email"], asunto, texto)
+                _auditar_admin("solicitud-aceptada", sol["usuario"],
+                               admin_nombre,
+                               "correo=%s idioma=%s" % (sol["email"], idioma))
                 _auditar_admin("solicitud-aceptada", sol["usuario"],
                                admin_nombre, "correo=%s" % sol["email"])
             else:
@@ -8507,7 +8544,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True,
                         "aceptada": aceptar,
                         "correo": bool(correo_ok),
-                        "mensaje": "sol.aceptada" if aceptar else "sol.denegada"})
+                        # la contraseña provisional, UNA sola vez, para que
+                        # quien acepta pueda decírsela por otro canal si hace
+                        # falta (no se vuelve a guardar en claro en ningún
+                        # sitio)
+                        "clave": provisional if aceptar else None,
+                        "mensaje": "sol.aceptada" if aceptar
+                                   else "sol.denegada"})
             return
 
         # ---- SOLICITUDES DE CUENTA PRO (15 €, 365 días) ----

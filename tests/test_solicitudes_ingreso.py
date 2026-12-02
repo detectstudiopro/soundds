@@ -52,7 +52,8 @@ class PruebasSolicitudes(unittest.TestCase):
         c = Cliente(self.puerto)
         st, js = c.post("/api/registrar", {"usuario": "quieroentrar",
                                            "email": "quiero@ejemplo.com",
-                                           "clave": "clave-larga-ya"})
+                                           "clave": "clave-larga-ya",
+                                           "idioma": "ca"})
         self.assertEqual(st, 200)
         self.assertTrue(js.get("ok"))
         self.assertTrue(js.get("solicitud"))
@@ -73,6 +74,47 @@ class PruebasSolicitudes(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertTrue(js.get("solicitud"))
 
+    def test_aceptar_con_contrasena_provisional(self):
+        """Quien acepta pone la contraseña provisional: se guarda hasheada,
+        se manda en el correo y se devuelve UNA vez para que quien acepta la
+        vea (Albert, 02/12/2026)."""
+        Cliente(self.puerto).post("/api/registrar",
+                                  {"usuario": "prov1",
+                                   "email": "prov1@ejemplo.com",
+                                   "clave": "clave-larga-ya", "idioma": "es"})
+        sol = [s for s in self.admin.get("/api/admin/solicitudes")[1]
+               ["solicitudes"] if s["usuario"] == "prov1"][0]
+        st, res = self.admin.post("/api/admin/solicitud-resolver",
+                                  {"id": sol["id"], "aceptar": True,
+                                   "clave": "Esclat-26"})
+        self.assertEqual(st, 200, res)
+        self.assertEqual(res["clave"], "Esclat-26")
+        # con esa provisional se entra
+        c = Cliente(self.puerto)
+        self.assertEqual(c.entrar("prov1", "Esclat-26")[0], 200)
+
+    def test_aceptar_sin_contrasena_genera_una(self):
+        Cliente(self.puerto).post("/api/registrar",
+                                  {"usuario": "prov2",
+                                   "email": "prov2@ejemplo.com",
+                                   "clave": "clave-larga-ya"})
+        sol = [s for s in self.admin.get("/api/admin/solicitudes")[1]
+               ["solicitudes"] if s["usuario"] == "prov2"][0]
+        st, res = self.admin.post("/api/admin/solicitud-resolver",
+                                  {"id": sol["id"], "aceptar": True})
+        self.assertEqual(st, 200, res)
+        self.assertTrue(res.get("clave") and len(res["clave"]) >= 8,
+                        "debe generar una contraseña provisional")
+
+    def test_el_idioma_queda_en_la_solicitud(self):
+        Cliente(self.puerto).post("/api/registrar",
+                                  {"usuario": "encatala",
+                                   "email": "encatala@ejemplo.com",
+                                   "clave": "clave-larga-ya", "idioma": "ca"})
+        sol = [s for s in self.admin.get("/api/admin/solicitudes")[1]
+               ["solicitudes"] if s["usuario"] == "encatala"][0]
+        self.assertEqual(sol.get("idioma"), "ca")
+
     def test_aceptar_crea_la_cuenta_con_7_dias(self):
         Cliente(self.puerto).post("/api/registrar",
                                   {"usuario": "probando7",
@@ -92,10 +134,13 @@ class PruebasSolicitudes(unittest.TestCase):
         # hay correo configurado, así que es False: la cuenta SE CREA igual)
         self.assertIn("correo", res)
 
-        # entra con la contraseña que ella eligió
+        # entra con la contraseña PROVISIONAL que se le ha puesto (la que
+        # eligió al registrarse ya no vale: eso es lo que pidió Albert,
+        # 02/12/2026 —«darles la contraseña provisional que les pongo»—)
+        self.assertTrue(res.get("clave"))
         c = Cliente(self.puerto)
-        st, entra = c.entrar("probando7", "clave-larga-ya")
-        self.assertEqual(st, 200, "debería entrar con su propia contraseña")
+        st, entra = c.entrar("probando7", res["clave"])
+        self.assertEqual(st, 200, "debería entrar con la provisional")
 
         # y la prueba son 7 días
         st, usuarios = self.admin.get("/api/admin/usuarios")
