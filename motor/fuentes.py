@@ -588,6 +588,39 @@ def resolver(ficha):
     return resultado
 
 
+def _parece_mismo_titulo(a, b):
+    """¿Son el mismo título? Comparación sin mirar mayúsculas ni adornos."""
+    return (a or "").strip().lower() == (b or "").strip().lower()
+
+
+def _audicion_de_respaldo(ficha):
+    """La audición de 30 segundos de la MISMA canción, de Deezer o iTunes.
+
+    No inventa nada: busca por título y artista en catálogos abiertos y
+    devuelve el fragmento de audición, que es lo que legalmente se puede oír
+    sin cuenta. Devuelve None si no se encuentra (y entonces el resolutor
+    dice la verdad: no se ha podido resolver)."""
+    titulo = (ficha.get("titulo") or "").strip()
+    if not titulo:
+        return None
+    artista = (ficha.get("artista") or "").strip()
+    busqueda = (artista + " " + titulo).strip()
+    for catalogo in (_deezer, _itunes):
+        try:
+            cands = catalogo(busqueda, 6)
+        except Exception:
+            cands = []
+        for c in cands:
+            if not getattr(c, "previa", ""):
+                continue
+            if _parece_mismo_titulo(titulo, getattr(c, "titulo", "")):
+                return {"ok": True, "tipo": "remoto", "url": c.previa,
+                        "mime": "audio/mpeg", "parcial": True,
+                        "nota": "Audición de 30 segundos: YouTube no ha dejado "
+                                "sacar el audio completo"}
+    return None
+
+
 def _resolver_sin_cache(ficha):
     """Devuelve de dónde sacar el audio para reproducir ESTA ficha.
 
@@ -621,7 +654,9 @@ def _resolver_sin_cache(ficha):
         # cliente de siempre frente a 14,5 MB/s con el cliente «android».
         # Se prueba «android» primero y, si ese falla, el de siempre.
         info = None
-        for cliente in ("android", None):
+        # Se prueban varios clientes: el que funciona hoy en YouTube puede no
+        # funcionar mañana, y las IP de centro de datos las estrangula más.
+        for cliente in ("android", "web", "tv", "mweb", None):
             opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
                         "socket_timeout": 25}
             if cliente:
@@ -635,6 +670,14 @@ def _resolver_sin_cache(ficha):
             except Exception:
                 info = None
         if not isinstance(info, dict):
+            # YouTube no ha dejado sacar el audio (con las IP de centro de
+            # datos pasa a menudo). Antes de rendirse se busca la MISMA canción
+            # en Deezer o iTunes y se ofrece su audición de 30 segundos: suena
+            # algo en lugar de nada (Albert, 02/12/2026: «necesito que
+            # funcione»).
+            respaldo = _audicion_de_respaldo(ficha)
+            if respaldo:
+                return respaldo
             return {"ok": False, "error": "no se ha podido resolver"}
         # el mejor formato de solo audio: m4a lo decodifica cualquier navegador
         formatos = [f for f in (info.get("formats") or [])

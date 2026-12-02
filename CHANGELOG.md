@@ -1,4 +1,33 @@
 # SoundDS — registro de cambios
+## 2.1.3 — Si YouTube no deja, la canción suena igual (30 s)
+
+Incidencia del 02/12/2026, en producción: de pronto todas las canciones daban
+«no se ha podido resolver». El servidor está en un centro de datos y **YouTube
+estrangula esas IPs**: `yt-dlp` se queda sin dirección de audio y la app no
+sonaba nada. Desde el móvil de Albert había funcionado toda la mañana.
+
+**Arreglado, en dos pasos:**
+
+1. `yt-dlp` se intenta con **más clientes** (android, web, tv, mweb) antes de
+   darse por vencido: el que funciona hoy en YouTube puede no funcionar mañana.
+2. Si aun así no se puede, se busca la **MISMA canción** en Deezer o iTunes
+   (catálogos abiertos, sin clave) y se ofrece su **audición de 30 segundos**,
+   diciéndolo con una nota. No se inventa nada: es el fragmento que legalmente
+   se puede oír. Suena algo en lugar de nada.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: La resolución de YouTube se reintenta con más clientes y, si falla, suena la audición de 30 s de la misma canción
+Correcciones: Las canciones dejaban de sonar con «no se ha podido resolver» cuando YouTube estrangula la IP del servidor
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: La resolució de YouTube es reintenta amb més clients i, si falla, sona l'audiència de 30 s de la mateixa cançó
+Correccions: Les cançons deixaven de sonar amb «no s'ha pogut resoldre» quan YouTube estrangula la IP del servidor
+```
+
+
 ## 2.1.2 — El fallo que dejó la app sin arrancar (cuentas Pro y admin)
 
 Lo vio Albert nada más reiniciar: «⚠ SoundDS no va bien (1): "null is not an
