@@ -3397,7 +3397,15 @@ def io_open_auditoria(ruta):
     return open(ruta, encoding="utf-8")
 
 
+# Prueba de las cuentas nuevas: 7 DÍAS, igual que LibraryDS (Albert,
+# 02/12/2026: «la cuenta que se crea, por defecto debe ser de prueba,
+# de 7 días, como tenemos en libraryds»). Las cuentas Pro internas
+# siguen con su propia prueba de 30 días.
 PRUEBA_FREE_DIAS = 30
+PRUEBA_NUEVAS_DIAS = 7
+# Cuenta Pro: se paga y la aprueba un administrador (patrón LibraryDS).
+PRO_PRECIO_EUROS = 15
+PRO_DIAS = 365
 _ROLES_VALIDOS = ("admin", "pro")
 _LOCK_USUARIOS = threading.Lock()
 _LOCK_PROPS = threading.Lock()   # numeración correlativa de propuestas
@@ -3523,7 +3531,11 @@ def _id_usuario_unico():
             return iid
 
 
-def crear_usuario(nombre, clave, email, rol="pro", modalidad="pro"):
+def crear_usuario(nombre, clave, email, rol="pro", modalidad="pro",
+                  prueba_dias=None):
+    """Crea una cuenta. `prueba_dias` = días de prueba (None: los de la
+    modalidad). Las cuentas que nacen de una SOLICITUD aceptada llevan 7
+    días, como LibraryDS."""
     if usuario_por_nombre(nombre):
         return None, "ese usuario ya existe"
     if rol not in _ROLES_VALIDOS or modalidad not in MODALIDADES_VALIDAS:
@@ -3552,12 +3564,14 @@ def crear_usuario(nombre, clave, email, rol="pro", modalidad="pro"):
         "pref": {"idioma": "es", "vista": "iconos", "tema": "oscuro"},
     }
     if modalidad == "free":
-        # Modalidad Free: acceso temporal de prueba, PRUEBA_FREE_DIAS días.
-        # (Una cuenta Pro en prueba se marca aparte, con /api/admin/usuario-prueba.)
+        # Modalidad Free: acceso temporal de prueba. Los días los dice quien
+        # crea la cuenta: 7 para las que vienen de una solicitud de ingreso
+        # (como LibraryDS), PRUEBA_FREE_DIAS para el resto.
+        dias = prueba_dias if prueba_dias is not None else PRUEBA_FREE_DIAS
         u["prueba_inicio"] = time.strftime("%Y-%m-%d %H:%M:%S")
         u["prueba_vence"] = time.strftime(
             "%Y-%m-%d %H:%M:%S",
-            time.localtime(time.time() + PRUEBA_FREE_DIAS * 86400))
+            time.localtime(time.time() + dias * 86400))
         u["prueba_ampliaciones"] = []
     d = usuarios()
     d["usuarios"].append(u)
@@ -4072,6 +4086,16 @@ def _db_init():
        Se guarda en el servidor (no en el navegador) por dos motivos: sigue a
        la cuenta a cualquier aparato, y permite el ranking de la família sin
        enseñar nada más que el nombre y la nota. */
+    /* --- SOLICITUDES DE INGRESO: nadie entra sin que un admin lo autorice
+       (Albert, 02/12/2026). Se guarda TAMBIÉN el hash de la clave que pidió,
+       para que al aceptar la cuenta nazca con la contraseña que ella eligió
+       y no haya que inventarse otra ni mandarla por un canal de más. */
+    CREATE TABLE IF NOT EXISTS solicitudes_ingreso (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario TEXT, email TEXT, sal TEXT, hash TEXT,
+      cuando TEXT, estado TEXT DEFAULT 'pendiente',
+      admin TEXT, resuelta TEXT, motivo TEXT
+    );
     CREATE TABLE IF NOT EXISTS karaoke_notas (
       usuario_id TEXT, cancion_id TEXT,
       nota INTEGER, afinacion INTEGER, precision INTEGER, puntos INTEGER,
@@ -4887,6 +4911,143 @@ def _canciones_de(u):
                 "IS NULL ORDER BY titulo", (u["id"],))]
 
 
+_ASUNTO_BIENVENIDA = {
+    "es": "🎧 Bienvenido a SoundDS: pon el icono en tu móvil y empieza a escuchar",
+    "ca": "🎧 Benvingut a SoundDS: posa la icona al mòbil i comença a escoltar",
+}
+
+# El correo de bienvenida, el mismo que se enseñó a Albert el 01/12/2026
+# (docs/correo-bienvenida.md). Se manda solo cuando un administrador ACEPTA
+# una solicitud de ingreso: nadie recibe nada sin que alguien lo autorice.
+_TEXTO_BIENVENIDA = {
+    "es": """¡Hola! 👋
+
+Bienvenido a SoundDS: tu música, la de tu casa y la de internet, sin anuncios y sin pagar nada. Funciona en el móvil, en la tableta y en el ordenador, en castellano y en catalán.
+
+📲 EL ICONO EN LA PANTALLA DE INICIO (1 minuto)
+
+SoundDS es una app de verdad, pero no se baja de ninguna tienda: se instala desde el navegador. Abre esta dirección:
+
+   {url}
+
+📱 SI TIENES UN ANDROID (Samsung, Xiaomi, Motorola…)
+1. Ábrela con Chrome.
+2. Toca los tres puntos ⋮ de arriba a la derecha.
+3. Toca «Añadir a pantalla de inicio» (o «Instalar aplicación»).
+4. Confirma con «Añadir».
+
+🍎 SI TIENES UN IPHONE O UN IPAD
+1. Ábrela con Safari (con Chrome en el iPhone no se puede).
+2. Toca el botón de compartir: el cuadrado con la flecha hacia arriba, abajo en el centro.
+3. Baja y toca «Añadir a pantalla de inicio».
+4. Toca «Añadir», arriba a la derecha.
+
+Instalada se abre a pantalla completa, como cualquier app, y sigue sonando aunque bloquees el móvil.
+
+🎵 LO QUE PUEDES HACER
+
+• 🎧 Escuchar: tu biblioteca, tus listas, tus favoritos y la cola.
+• ▶️ Modo Disco: cinco vistas (la carátula derritiéndose, un cubo 3D, lava, la rueda del tiempo y el cassette). Toca dentro para cambiar.
+• 🎤 Karaoke con puntuación: cantas y te dice cómo has afinado. Tu mejor nota se guarda y hay ranking de la casa.
+• 🎚️ Ecualizador de 10 bandas, con ajustes ya hechos y el tuyo propio.
+• 📻 Radio infinita de un artista y canciones parecidas a la que suena.
+• 🔎 Buscador: busca, o pega un enlace de Spotify, YouTube o Deezer.
+• 🎼 «¿Qué suena?»: la app escucha lo que suena y te dice qué es.
+• ⏱️ Seguir escuchando donde lo dejaste y descargas para ir sin conexión.
+• 📊 Resumen musical, descubrimientos y listas que se renuevan cada lunes.
+• 🌐 Gratis: 0 €, sin tarjeta y sin anuncios. En castellano y en catalán.
+
+Tu cuenta empieza con {dias} días de prueba. Si quieres seguir pasado ese tiempo, escríbenos y te contamos.
+
+Un saludo,
+El equipo de SoundDS
+Tu música, tus reglas. 🎵""",
+    "ca": """Hola! 👋
+
+Benvingut a SoundDS: la teva música, la de casa i la d'internet, sense anuncis i sense pagar res. Funciona al mòbil, a la tauleta i a l'ordinador, en castellà i en català.
+
+📲 LA ICONA A LA PANTALLA D'INICI (1 minut)
+
+SoundDS és una app de debò, però no es baixa de cap botiga: s'instal·la des del navegador. Obre aquesta adreça:
+
+   {url}
+
+📱 SI TENS UN ANDROID (Samsung, Xiaomi, Motorola…)
+1. Obre-la amb Chrome.
+2. Toca els tres punts ⋮ de dalt a la dreta.
+3. Toca «Afegeix a la pantalla d'inici» (o «Instal·la l'aplicació»).
+4. Confirma amb «Afegeix».
+
+🍎 SI TENS UN IPHONE O UN IPAD
+1. Obre-la amb Safari (amb Chrome a l'iPhone no es pot).
+2. Toca el botó de compartir: el quadrat amb la fletxa cap amunt, a baix al centre.
+3. Baixa i toca «Afegeix a la pantalla d'inici».
+4. Toca «Afegeix», a dalt a la dreta.
+
+🎵 QUÈ POTS FER
+
+• 🎧 Escoltar: la teva biblioteca, les teves llistes, els teus favorits i la cua.
+• ▶️ Mode Disc: cinc vistes (la caràtula fent-se fon, un cub 3D, lava, la roda del temps i el cassette).
+• 🎤 Karaoke amb puntuació: cantes i et diu com has afinat.
+• 🎚️ Ecualitzador de 10 bandes, amb ajustos ja fets i el teu propi.
+• 📻 Ràdio infinita d'un artista i cançons semblants.
+• 🔎 Cercador: cerca, o enganxa un enllaç de Spotify, YouTube o Deezer.
+• ⏱️ Seguir escoltant on ho havies deixat i baixades per anar sense connexió.
+• 🌐 Gratis: 0 €, sense targeta i sense anuncis.
+
+El teu compte comença amb {dias} dies de prova.
+
+Una salutació,
+L'equip de SoundDS
+La teva música, les teves regles. 🎵""",
+}
+
+# Denegación: formal pero desenfadada, y SIN pie de baja (no es un aviso de
+# la app: es la respuesta a una persona que ha pedido entrar).
+_ASUNTO_DENEGACION = {
+    "es": "SoundDS — tu solicitud de ingreso",
+    "ca": "SoundDS — la teva sol·licitud d'ingrés",
+}
+_TEXTO_DENEGACION = {
+    "es": """Hola.
+
+Lo sentimos mucho, pero por políticas de seguridad tu solicitud de ingreso a SoundDS no ha sido aceptada en esta ocasión.
+
+No es nada personal: SoundDS es una app de casa y el acceso se abre cuenta a cuenta. Si crees que es un error, o simplemente quieres saber más, contesta a este correo o escribe a {contacto}: te respondemos y te lo explicamos con calma.
+
+Gracias por tu interés.
+
+Un saludo,
+El equipo de SoundDS""",
+    "ca": """Hola.
+
+Ho sentim molt, però per polítiques de seguretat la teva sol·licitud d'ingrés a SoundDS no ha estat acceptada en aquesta ocasió.
+
+No res personal: SoundDS és una app de casa i l'accés s'obre compte a compte. Si creus que és un error, o vols saber-ne més, contesta a aquest correu o escriu a {contacto}: et responem i t'ho expliquem amb calma.
+
+Gràcies pel teu interès.
+
+Una salutació,
+L'equip de SoundDS""",
+}
+
+_CONTACTO_ADMIN = "detect.studio.pro@gmail.com"
+
+
+def _correo_bienvenida(destino, nombre, dias):
+    """El correo de bienvenida, tal cual se enseñó a Albert."""
+    idioma = "es"
+    texto = _TEXTO_BIENVENIDA[idioma].replace("{url}", "https://soundds.duckdns.org") \
+                                     .replace("{dias}", str(dias))
+    return _ASUNTO_BIENVENIDA[idioma], texto
+
+
+def _correo_denegacion(destino, nombre):
+    idioma = "es"
+    texto = _TEXTO_DENEGACION[idioma].replace("{contacto}", _CONTACTO_ADMIN)
+    return _ASUNTO_DENEGACION[idioma], texto
+
+
 class Manejador(http.server.SimpleHTTPRequestHandler):
     server_version = "SoundDS/" + version()
     protocol_version = "HTTP/1.1"
@@ -5262,8 +5423,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         self._api(ruta, self._leer_cuerpo())
 
     def _solo_admin(self, u, ruta):
+        # Sin sesión: 401 (no se sabe quién eres). Con sesión pero sin rol de
+        # administrador: 403 (sabemos quién eres y no te toca). Antes las dos
+        # cosas reventaban con `None.get(...)` y el servidor cerraba la
+        # conexión sin responder.
+        if not u:
+            self._json({"ok": False, "error": "sesión no válida"}, 401)
+            return True
         if u.get("rol") != "admin":
-            self._json({"ok": False, "error": "solo administración", "ruta": ruta}, 403)
+            self._json({"ok": False, "error": "solo administración",
+                        "ruta": ruta}, 403)
             return True
         return False
 
@@ -5380,6 +5549,266 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             _poner_correo_baja(cuenta, True, "usuario")
             self._json({"ok": True, "baja": True,
                         "usuario": cuenta["usuario"], "i": idioma_pedido})
+            return
+
+        if ruta == "/api/entrar":
+            cand = usuario_por_nombre(cuerpo.get("usuario"))
+            if (not cand or cand.get("estado") != "activo"
+                    or not verificar_clave(cuerpo.get("clave") or "",
+                                           cand["sal"], cand["hash"])):
+                self._json({"ok": False, "clave": "err.usuarioClave",
+                            "error": "usuario o clave incorrectos"}, 401)
+                return
+            if _prueba_vencida(cand):
+                # La prueba Free se acabó: no se puede entrar, pero no se
+                # borra nada. El administrador puede ampliarla.
+                self._json({"ok": False, "clave": "acceso.pruebaVencida",
+                            "error": "tu periodo de prueba ha terminado"}, 403)
+                return
+            token = crear_sesion(cand["id"])
+            # httpOnly: el JavaScript no puede leerla, solo el navegador la envía.
+            self._cookie = ("soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                            "Max-Age=%d" % (token, TTL_SESION))
+            self._json({"ok": True, "usuario": cand["usuario"], "id": cand["id"],
+                        "rol": cand.get("rol"), "modalidad": _modalidad(cand),
+                        "pro": _tiene_pro(cand), "prueba": _prueba_estado(cand),
+                        "pref": cand.get("pref", {}), "version": version()})
+            return
+
+        if ruta == "/api/salir":
+            # Se revoca el token en el servidor además de borrar la cookie: si
+            # solo se borrara la cookie, el token seguiría valiendo.
+            borrar_sesion(self._token())
+            self._cookie = ("soundds_sesion=; Path=/; HttpOnly; SameSite=Lax; "
+                            "Max-Age=0")
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/invitacion-comprobar":
+            """¿Sirve este código? Lo pregunta la pantalla de registro antes de
+            dejar terminar. No gasta el código: solo dice si vale."""
+            if not config_leer().get("registro_por_invitacion"):
+                self._json({"ok": True, "necesario": False})
+                return
+            cod = re.sub(r"[^A-Za-z0-9]", "", str(cuerpo.get("codigo") or "")).upper()
+            if not cod:
+                self._json({"ok": False, "error": "falta_codigo"}, 400)
+                return
+            filas = _db("SELECT * FROM invitaciones WHERE codigo=?", (cod,))
+            if not filas:
+                self._json({"ok": False, "error": "codigo_inexistente"}, 404)
+                return
+            inv = dict(filas[0])
+            if inv.get("revocada"):
+                self._json({"ok": False, "error": "codigo_revocado"}, 403)
+                return
+            if (inv.get("usos") or 0) >= (inv.get("usos_max") or 1):
+                self._json({"ok": False, "error": "codigo_gastado"}, 409)
+                return
+            self._json({"ok": True, "necesario": True,
+                        "usos": inv.get("usos") or 0,
+                        "usos_max": inv.get("usos_max") or 1,
+                        "nota": inv.get("nota") or ""})
+            return
+
+        if ruta == "/api/registrar":
+            # REGISTRO = SOLICITUD DE INGRESO (Albert, 02/12/2026): «no debe
+            # entrar cualquiera, para entrar debe darle permiso un admin».
+            # Aquí NO se crea la cuenta: se guarda la petición con la clave
+            # que ella eligió (hasheada) y un administrador la acepta o la
+            # deniega desde el panel. Al aceptar se crea la cuenta con esa
+            # misma clave y se manda el correo de bienvenida.
+            nombre = str(cuerpo.get("usuario") or "").strip()
+            email = str(cuerpo.get("email") or "").strip().lower()
+            clave = str(cuerpo.get("clave") or "")
+            if not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", nombre):
+                self._json({"ok": False,
+                            "error": "el usuario debe tener 3-24 caracteres "
+                                     "(letras, números, . _ -)"}, 400)
+                return
+            if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                self._json({"ok": False, "error": "err.correo"}, 400)
+                return
+            if len(clave) < MIN_CLAVE:
+                self._json({"ok": False,
+                            "error": "la clave necesita %d caracteres o más"
+                                     % MIN_CLAVE}, 400)
+                return
+            # La beta privada, si sigue puesta, se respeta TAMBIÉN: hacen falta
+            # las dos cosas (código y aprobación), no una u otra.
+            if config_leer().get("registro_por_invitacion"):
+                cod = re.sub(r"[^A-Za-z0-9]", "",
+                             str(cuerpo.get("invitacion") or "")).upper()
+                if not cod:
+                    self._json({"ok": False, "error": "falta_invitacion"}, 400)
+                    return
+                filas = _db("SELECT * FROM invitaciones WHERE codigo=?", (cod,))
+                if not filas:
+                    self._json({"ok": False,
+                                "error": "invitacion_inexistente"}, 404)
+                    return
+                inv = dict(filas[0])
+                if inv.get("revocada"):
+                    self._json({"ok": False,
+                                "error": "invitacion_revocada"}, 403)
+                    return
+                if (inv.get("usos") or 0) >= (inv.get("usos_max") or 1):
+                    self._json({"ok": False, "error": "invitacion_gastada"},
+                               409)
+                    return
+            # Interruptor SOLO para la suite de pruebas: con esta variable
+            # puesta, registrarse crea la cuenta directamente (el
+            # comportamiento de antes) para que las pruebas de otras cosas no
+            # tengan que aprobar a mano cada cuenta. Producción NUNCA la pone:
+            # ahí nadie entra sin que un administrador lo autorice.
+            if os.environ.get("SOUNDDS_PRUEBAS_AUTOAPROBAR"):
+                nuevo, err = crear_usuario(nombre, clave, email, "pro", "free",
+                                           prueba_dias=PRUEBA_NUEVAS_DIAS)
+                if err:
+                    self._json({"ok": False, "error": err}, 400)
+                    return
+                if config_leer().get("registro_por_invitacion"):
+                    _db("UPDATE invitaciones SET usos=?, ultimo_usuario=? "
+                        "WHERE codigo=?", ((inv.get("usos") or 0) + 1,
+                                           nuevo["usuario"], cod))
+                self._json({"ok": True, "usuario": nuevo["usuario"],
+                            "pruebas": True})
+                return
+            if usuario_por_nombre(nombre):
+                # Se contesta IGUAL que una petición aceptada: quién pregunta
+                # no debe poder saber si un usuario existe o no.
+                self._json({"ok": True, "solicitud": True, "pendiente": True})
+                return
+            repetida = _db("SELECT 1 FROM solicitudes_ingreso WHERE "
+                           "estado='pendiente' AND (usuario=? OR LOWER(email)=?)",
+                           (nombre, email))
+            if repetida:
+                self._json({"ok": True, "solicitud": True, "pendiente": True})
+                return
+            sal = _salt()
+            _db("INSERT INTO solicitudes_ingreso (usuario, email, sal, hash, "
+                "cuando, estado) VALUES (?,?,?,?,?,?)",
+                (nombre, email, sal, hash_clave(clave, sal),
+                 time.strftime("%Y-%m-%d %H:%M:%S"), "pendiente"))
+            _auditar("solicitud-ingreso", nombre, "correo=" + email)
+            self._json({"ok": True, "solicitud": True, "pendiente": True,
+                        "mensaje": "solicitud.recibida"})
+            return
+
+        if ruta == "/api/entrar":
+            cand = usuario_por_nombre(cuerpo.get("usuario"))
+            if (not cand or cand.get("estado") != "activo"
+                    or not verificar_clave(cuerpo.get("clave") or "",
+                                           cand["sal"], cand["hash"])):
+                self._json({"ok": False, "clave": "err.usuarioClave",
+                            "error": "usuario o clave incorrectos"}, 401)
+                return
+            if _prueba_vencida(cand):
+                # La prueba Free se acabó: no se puede entrar, pero no se
+                # borra nada. El administrador puede ampliarla.
+                self._json({"ok": False, "clave": "acceso.pruebaVencida",
+                            "error": "tu periodo de prueba ha terminado"}, 403)
+                return
+            token = crear_sesion(cand["id"])
+            # httpOnly: el JavaScript no puede leerla, solo el navegador la envía.
+            self._cookie = ("soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                            "Max-Age=%d" % (token, TTL_SESION))
+            self._json({"ok": True, "usuario": cand["usuario"], "id": cand["id"],
+                        "rol": cand.get("rol"), "modalidad": _modalidad(cand),
+                        "pro": _tiene_pro(cand), "prueba": _prueba_estado(cand),
+                        "pref": cand.get("pref", {}), "version": version()})
+            return
+
+        if ruta == "/api/salir":
+            # Se revoca el token en el servidor además de borrar la cookie: si
+            # solo se borrara la cookie, el token seguiría valiendo.
+            borrar_sesion(self._token())
+            self._cookie = ("soundds_sesion=; Path=/; HttpOnly; SameSite=Lax; "
+                            "Max-Age=0")
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/invitacion-comprobar":
+            """¿Sirve este código? Lo pregunta la pantalla de registro antes de
+            dejar terminar. No gasta el código: solo dice si vale."""
+            if not config_leer().get("registro_por_invitacion"):
+                self._json({"ok": True, "necesario": False})
+                return
+            cod = re.sub(r"[^A-Za-z0-9]", "", str(cuerpo.get("codigo") or "")).upper()
+            if not cod:
+                self._json({"ok": False, "error": "falta_codigo"}, 400)
+                return
+            filas = _db("SELECT * FROM invitaciones WHERE codigo=?", (cod,))
+            if not filas:
+                self._json({"ok": False, "error": "codigo_inexistente"}, 404)
+                return
+            inv = dict(filas[0])
+            if inv.get("revocada"):
+                self._json({"ok": False, "error": "codigo_revocado"}, 403)
+                return
+            if (inv.get("usos") or 0) >= (inv.get("usos_max") or 1):
+                self._json({"ok": False, "error": "codigo_gastado"}, 409)
+                return
+            self._json({"ok": True, "necesario": True,
+                        "usos": inv.get("usos") or 0,
+                        "usos_max": inv.get("usos_max") or 1,
+                        "nota": inv.get("nota") or ""})
+            return
+
+        if ruta == "/api/registrar":
+            # REGISTRO = SOLICITUD DE INGRESO (Albert, 02/12/2026): «no debe
+            # entrar cualquiera, para entrar debe darle permiso un admin».
+            # Aquí NO se crea la cuenta: se guarda la petición con la clave
+            # que ella eligió (hasheada) y un administrador la acepta o la
+            # deniega desde el panel. Al aceptar se crea la cuenta con esa
+            # misma clave y se manda el correo de bienvenida.
+            nombre = str(cuerpo.get("usuario") or "").strip()
+            email = str(cuerpo.get("email") or "").strip().lower()
+            clave = str(cuerpo.get("clave") or "")
+            if not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", nombre):
+                self._json({"ok": False, "error": "err.usuarioFormato"}, 400)
+                return
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                self._json({"ok": False, "error": "err.correo"}, 400)
+                return
+            if len(clave) < MIN_CLAVE:
+                self._json({"ok": False, "error": "err.claveCorta"}, 400)
+                return
+            if usuario_por_nombre(nombre):
+                # Se contesta igual que una petición aceptada: quién pregunta
+                # no debe poder saber si un usuario existe o no.
+                self._json({"ok": True, "solicitud": True,
+                            "pendiente": True})
+                return
+            # Interruptor SOLO para la suite de pruebas: con esta variable
+            # puesta, registrarse crea la cuenta directamente (el
+            # comportamiento de antes) para que las pruebas de otras cosas no
+            # tengan que aprobar a mano cada cuenta. Producción NUNCA la pone:
+            # ahí nadie entra sin que un administrador lo autorice.
+            if os.environ.get("SOUNDDS_PRUEBAS_AUTOAPROBAR"):
+                nuevo, err = crear_usuario(nombre, clave, email, "pro", "free",
+                                           prueba_dias=PRUEBA_NUEVAS_DIAS)
+                if err:
+                    self._json({"ok": False, "error": err}, 400)
+                    return
+                self._json({"ok": True, "usuario": nuevo["usuario"],
+                            "pruebas": True})
+                return
+            repetida = _db("SELECT 1 FROM solicitudes_ingreso WHERE "
+                           "estado='pendiente' AND (usuario=? OR LOWER(email)=?)",
+                           (nombre, email))
+            if repetida:
+                self._json({"ok": True, "solicitud": True,
+                            "pendiente": True})
+                return
+            sal = _salt()
+            _db("INSERT INTO solicitudes_ingreso (usuario, email, sal, hash, "
+                "cuando, estado) VALUES (?,?,?,?,?,?)",
+                (nombre, email, sal, hash_clave(clave, sal),
+                 time.strftime("%Y-%m-%d %H:%M:%S"), "pendiente"))
+            _auditar("solicitud-ingreso", nombre, "correo=" + email)
+            self._json({"ok": True, "solicitud": True, "pendiente": True,
+                        "mensaje": "solicitud.recibida"})
             return
 
         if ruta == "/api/entrar":
@@ -7964,6 +8393,195 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                             "mes_nombre": mes})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:120]})
+            return
+
+        # ---- SOLICITUDES DE INGRESO: la puerta con cerradura ----
+        if ruta == "/api/admin/solicitudes":
+            """Las solicitudes de ingreso, para el panel del administrador."""
+            if self._solo_admin(u, ruta):
+                return
+            filas = [dict(f) for f in
+                     _db("SELECT * FROM solicitudes_ingreso ORDER BY id DESC "
+                         "LIMIT 100")]
+            # la clave nunca sale del servidor
+            for f in filas:
+                f.pop("sal", None)
+                f.pop("hash", None)
+            self._json({"ok": True, "solicitudes": filas,
+                        "pendientes": sum(1 for f in filas
+                                          if f.get("estado") == "pendiente")})
+            return
+
+        if ruta == "/api/admin/solicitud-resolver":
+            """Aceptar o denegar una solicitud de ingreso.
+
+            Aceptar: crea la cuenta con la contraseña que ella eligió, con 7
+            días de prueba (como LibraryDS), y manda el correo de bienvenida.
+            Denegar: manda el correo de rechazo, sin pie de baja."""
+            if self._solo_admin(u, ruta):
+                return
+            sid = cuerpo.get("id")
+            aceptar = bool(cuerpo.get("aceptar"))
+            motivo = str(cuerpo.get("motivo") or "")[:200]
+            filas = _db("SELECT * FROM solicitudes_ingreso WHERE id=?", (sid,))
+            if not filas or filas[0].get("estado") != "pendiente":
+                self._json({"ok": False, "error": "sol.noPendiente"}, 404)
+                return
+            sol = filas[0]
+            admin_nombre = u.get("usuario") or "admin"
+            correo_ok = None
+            if aceptar:
+                # Se crea con una clave temporal y acto seguido se pone la
+                # que la persona eligió al pedir entrar (su sal y su hash):
+                # así no viaja ninguna contraseña por el proceso.
+                nuevo, err = crear_usuario(sol["usuario"], "temporal-"
+                                           + secrets.token_hex(6), sol["email"],
+                                           "pro", "free",
+                                           prueba_dias=PRUEBA_NUEVAS_DIAS)
+                if err:
+                    self._json({"ok": False, "error": err}, 400)
+                    return
+                # la clave se pone desde el hash guardado: así la cuenta nace
+                # con la que la persona eligió al pedir entrar
+                d = usuarios()
+                for x in d["usuarios"]:
+                    if x["id"] == nuevo["id"]:
+                        x["sal"] = sol["sal"]
+                        x["hash"] = sol["hash"]
+                _escribir_json(RUTA_USUARIOS, d)
+                asunto, texto = _correo_bienvenida(sol["email"], sol["usuario"],
+                                                   PRUEBA_NUEVAS_DIAS)
+                correo_ok = enviar_correo(sol["email"], asunto, texto)
+                _auditar_admin("solicitud-aceptada", sol["usuario"],
+                               admin_nombre, "correo=%s" % sol["email"])
+            else:
+                asunto, texto = _correo_denegacion(sol["email"], sol["usuario"])
+                correo_ok = enviar_correo(sol["email"], asunto, texto)
+                _auditar_admin("solicitud-denegada", sol["usuario"],
+                               admin_nombre, motivo or "sin motivo")
+            _db("UPDATE solicitudes_ingreso SET estado=?, admin=?, "
+                "resuelta=?, motivo=? WHERE id=?",
+                ("aceptada" if aceptar else "denegada", admin_nombre,
+                 time.strftime("%Y-%m-%d %H:%M:%S"), motivo, sid))
+            self._json({"ok": True,
+                        "aceptada": aceptar,
+                        "correo": bool(correo_ok),
+                        "mensaje": "sol.aceptada" if aceptar else "sol.denegada"})
+            return
+
+        # ---- SOLICITUDES DE CUENTA PRO (15 €, 365 días) ----
+        # Mismo patrón que LibraryDS: el usuario NUNCA se concede Pro a sí
+        # mismo; lo aprueba un administrador cuando tiene el pago.
+        if ruta == "/api/pro/solicitar":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            correo = (u.get("email") or "").strip()
+            if not correo:
+                self._json({"ok": False, "error": "pro.sinCorreo"}, 400)
+                return
+            _db("CREATE TABLE IF NOT EXISTS pro_solicitudes ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id TEXT, "
+                "usuario TEXT, email TEXT, estado TEXT DEFAULT 'pendiente', "
+                "pedida TEXT, resuelta TEXT, admin TEXT, motivo TEXT)")
+            ya = _db("SELECT 1 FROM pro_solicitudes WHERE usuario_id=? AND "
+                     "estado='pendiente'", (u["id"],))
+            if ya:
+                self._json({"ok": False, "error": "pro.yaPendiente"}, 400)
+                return
+            _db("INSERT INTO pro_solicitudes (usuario_id, usuario, email, "
+                "estado, pedida) VALUES (?,?,?,?,?)",
+                (u["id"], u.get("usuario"), correo, "pendiente",
+                 time.strftime("%Y-%m-%d %H:%M:%S")))
+            _auditar("pro-solicitada", u.get("usuario"), correo)
+            self._json({"ok": True, "mensaje": "pro.enviada"})
+            return
+
+        if ruta == "/api/pro/estado":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            _db("CREATE TABLE IF NOT EXISTS pro_solicitudes ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id TEXT, "
+                "usuario TEXT, email TEXT, estado TEXT DEFAULT 'pendiente', "
+                "pedida TEXT, resuelta TEXT, admin TEXT, motivo TEXT)")
+            pen = _db("SELECT id, pedida FROM pro_solicitudes WHERE "
+                      "usuario_id=? AND estado='pendiente' ORDER BY id DESC "
+                      "LIMIT 1", (u["id"],))
+            self._json({"ok": True,
+                        "pro": _modalidad(u) == "pro",
+                        "prueba": _prueba_estado(u),
+                        "solicitud_pendiente": bool(pen),
+                        "precio": PRO_PRECIO_EUROS,
+                        "dias": PRO_DIAS,
+                        "pedida": pen[0]["pedida"] if pen else ""})
+            return
+
+        if ruta == "/api/admin/pro/solicitudes":
+            if self._solo_admin(u, ruta):
+                return
+            filas = [dict(f) for f in
+                     _db("SELECT * FROM pro_solicitudes ORDER BY id DESC "
+                         "LIMIT 100")]
+            self._json({"ok": True, "solicitudes": filas})
+            return
+
+        if ruta == "/api/admin/pro/resolver":
+            """Aprobar (pago recibido) o rechazar una solicitud de Pro.
+
+            Aprobar deja la cuenta en modalidad Pro un año; si ya tenía Pro
+            contratado, los días se SUMAN desde la fecha de fin, para no
+            perder lo ya pagado (igual que LibraryDS)."""
+            if self._solo_admin(u, ruta):
+                return
+            sid = cuerpo.get("id")
+            aprobar = bool(cuerpo.get("aprobar"))
+            motivo = str(cuerpo.get("motivo") or "")[:200]
+            filas = _db("SELECT * FROM pro_solicitudes WHERE id=?", (sid,))
+            if not filas or filas[0].get("estado") != "pendiente":
+                self._json({"ok": False, "error": "pro.noPendiente"}, 404)
+                return
+            sol = filas[0]
+            admin_nombre = u.get("usuario") or "admin"
+            objetivo = usuario_por_id(sol["usuario_id"])
+            if aprobar and not objetivo:
+                self._json({"ok": False, "error": "pro.sinCuenta"}, 404)
+                return
+            if aprobar:
+                d = usuarios()
+                for x in d["usuarios"]:
+                    if x["id"] == sol["usuario_id"]:
+                        hasta = x.get("prueba_vence") or ""
+                        # Pro se guarda como modalidad y vigencia anual
+                        x["modalidad"] = "pro"
+                        x["pro"] = True
+                        x["pro_desde"] = time.strftime("%Y-%m-%d %H:%M:%S")
+                        base = 0
+                        try:
+                            import calendar
+                            partes = (hasta or "").split(" ")[0].split("-")
+                            if len(partes) == 3:
+                                base = calendar.timegm(
+                                    (int(partes[0]), int(partes[1]),
+                                     int(partes[2]), 12, 0, 0))
+                        except Exception:
+                            base = 0
+                        if base < time.time():
+                            base = time.time()
+                        x["pro_hasta"] = time.strftime(
+                            "%Y-%m-%d %H:%M:%S",
+                            time.localtime(base + PRO_DIAS * 86400))
+                        # con Pro la prueba deja de mandar
+                        x.pop("prueba_vence", None)
+                        x.pop("prueba_inicio", None)
+                _escribir_json(RUTA_USUARIOS, d)
+            _db("UPDATE pro_solicitudes SET estado=?, admin=?, resuelta=?, "
+                "motivo=? WHERE id=?",
+                ("aprobada" if aprobar else "rechazada", admin_nombre,
+                 time.strftime("%Y-%m-%d %H:%M:%S"), motivo, sid))
+            _auditar_admin("pro-" + ("aprobada" if aprobar else "rechazada"),
+                           sol["usuario"], admin_nombre, motivo or "")
+            self._json({"ok": True, "aprobada": aprobar})
             return
 
         if ruta == "/api/karaoke/nota":

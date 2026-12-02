@@ -1,4 +1,101 @@
 # SoundDS — registro de cambios
+## 2.1.1 — La pantalla de bloqueo ya no se queda sin la siguiente canción
+
+Incidencia de Albert (02/12/2026): «muchas veces cuando pasas de canción pone
+reintentando. Esto es genial porque si no encuentra la canción a la primera
+vuelve a buscar. El problema es cuando pasa con la pantalla bloqueada: pierde el
+foco cuando termina la canción y hasta que no desbloqueas no hace el reintento,
+ya no puedes escuchar la siguiente. En la pantalla de bloqueo ni aparecen los
+botones ni la carátula».
+
+**La causa:** con el móvil bloqueado iOS suspende la red y los temporizadores de
+la app. La canción siguiente se resolvía con una petición al servidor más una
+espera de 900 ms entre intentos: las dos se congelaban hasta desbloquear. Y
+mientras, el reproductor se vaciaba, así que la pantalla de bloqueo se quedaba
+en «Sin contenido».
+
+**Arreglado:**
+
+- Los datos de la canción que viene (título y artista) se publican en la sesión
+  de medios **ANTES** de buscar su dirección: la pantalla de bloqueo y CarPlay
+  enseñan la canción correcta mientras carga, no un hueco vacío.
+- Ese estado es `paused`, no `playing`: no aparece «en marcha» algo que todavía
+  no suena.
+- Al volver a verse la app, la canción que se había quedado a medias **se
+  reintenta sola**: no hay que desbloquear y darle a nada.
+- Si la canción no se puede resolver, la sesión de medios vuelve a la anterior,
+  que sí sonaba.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: La pantalla de bloqueo enseña la canción que viene y sigue sola al desbloquear
+Correcciones: La siguiente canción se quedaba colgada con el móvil bloqueado
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: La pantalla de bloqueo ensenya la cançó que ve i segueix sola al desbloquejar
+Correccions: La cançó següent es quedava penjada amb el mòbil bloquejat
+```
+
+
+## 2.1.0 — La puerta con cerradura: nadie entra sin que un admin lo autorice
+
+Lo que pidió Albert (02/12/2026): «ahora cualquiera puede crearse una cuenta y
+entrar a la app sin restricción. No debe entrar cualquiera: para entrar debe
+darle permiso un admin». Patrón copiado de LibraryDS, que lo tiene resuelto.
+
+### Registrarse ahora es PEDIR ENTRAR
+
+- Ya no se crea la cuenta al registrarse: se guarda una **solicitud** con el
+  usuario, el **correo** y la clave que la persona eligió (hasheada).
+- Un usuario que ya existe recibe **la misma respuesta** que uno nuevo: nadie
+  puede saber desde fuera si una cuenta existe.
+- La beta privada (código de invitación) se respeta **además**: hacen falta las
+  dos cosas.
+
+### Panel de administración: dos listas nuevas
+
+- **«Solicitudes de ingreso»**: usuario, correo y cuándo.
+  **Aceptar** crea la cuenta con **7 días de prueba** (como LibraryDS) y manda
+  el **correo de bienvenida** (el del icono en Android e iPhone y lo que hace
+  la app). **Denegar** manda el correo de rechazo: formal pero desenfadado, con
+  `detect.studio.pro@gmail.com`, y **sin pie de baja**.
+- **«Solicitudes de cuenta Pro»**: quien pide Pro desde su perfil aparece aquí.
+  «Marcar como pagado y aprobar» deja la cuenta en Pro **un año entero**; si ya
+  tenía Pro, los días se **suman** desde la fecha de fin (no se pierde lo
+  pagado). «Rechazar» avisa por correo.
+
+### Cuenta Pro: 15 € al año
+
+- En el **perfil** de cada persona: «Hacerme Pro (15 €/año)». Se **pide**, nunca
+  se concede uno mismo.
+- Con Pro se tienen todas las funciones; sin límites.
+
+### El correo de los usuarios, por fin visible
+
+En la tabla de usuarios del panel va **debajo del nombre**, para que quepa en
+el móvil sin tener que desplazar la tabla (antes era una columna aparte que
+costaba encontrar). El rol se sigue cambiando desde el ✎.
+
+### También, de paso
+
+- Las rutas de administración **sin sesión** ya no revientan: sin sesión → 401,
+  con sesión pero sin rol de administrador → 403. (Antes el servidor cerraba la
+  conexión sin responder.)
+
+```novedades-es
+Funciones: Registro con aprobación del administrador; solicitudes de ingreso y de cuenta Pro en el panel; correo de bienvenida y de rechazo automáticos; cuenta Pro de 15 €/año
+Mejoras: El correo de cada usuario se ve en el panel; las cuentas nuevas empiezan con 7 días de prueba
+Correcciones: Las rutas de administración sin sesión ya no dejan la conexión colgada
+```
+
+```novedades-ca
+Funcions: Registre amb aprovació de l'administrador; sol·licituds d'ingrés i de compte Pro al panell; correu de benvinguda i de rebuig automàtics; compte Pro de 15 €/any
+Millores: El correu de cada usuari es veu al panell; els comptes nous comencen amb 7 dies de prova
+Correccions: Les rutes d'administració sense sessió ja no deixen la connexió penjada
+```
+
 
 ## 2.0.0 — Cinco vistas, descubrimientos y el salto de número
 

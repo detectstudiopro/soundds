@@ -60,6 +60,9 @@ class ServidorDePrueba:
         os.makedirs(self.datos, exist_ok=True)
         self.puerto = puerto_libre()
         env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1",
+                   # registro con autoaprobación: estas pruebas prueban OTRAS
+                   # cosas, no la aprobación (esa tiene su propio fichero)
+                   SOUNDDS_PRUEBAS_AUTOAPROBAR="1",
                    # motor de mentira: la suite no depende de internet
                    SOUNDDS_MOTOR_SIMULADO=os.path.join(BASE, "tests", "simulado"))
         if env_extra:

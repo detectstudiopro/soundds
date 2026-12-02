@@ -44,7 +44,8 @@ class ServidorDePrueba:
         self.datos = os.path.join(TMP, "srv-%d" % puerto_libre())
         os.makedirs(self.datos, exist_ok=True)
         self.puerto = puerto_libre()
-        env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1")
+        env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1",
+                   SOUNDDS_PRUEBAS_AUTOAPROBAR="1")
         self.clave_admin = "admin-12345678"
         # Siembrar un administrador en usuarios.json antes de arrancar.
         d = {"usuarios": []}

@@ -298,6 +298,7 @@ function entrar() {
     $('perfil-notif').value =
       (usuario.pref && usuario.pref.notif === '1') ? '1' : '0';
   }
+  proEstado();                       // por si toca pedir la cuenta Pro
   $('perfil-nombre').textContent = usuario.usuario;
   $('perfil-rol').textContent = usuario.rol === 'admin' ? t('perfil.rolAdmin') : t('perfil.rolFamiliar');
   /* El número de versión viene del servidor (version.txt): así no pueden
@@ -2517,6 +2518,13 @@ const player = new SoundDSPlayer(audio, {
    vale. Antes nos quedábamos en silencio con «Error de audio: The operation is
    not supported.» y la canción no sonaba (incidencia del 29/11/2026). */
 let _reintentosAudio = 0;
+/* Lo que se está RESOLVIENDO ahora mismo, para poder seguir cuando la
+   pantalla estaba bloqueada. Con el móvil bloqueado iOS suspende los
+   temporizadores y la red de la app: la petición de la siguiente canción se
+   quedaba parada hasta desbloquear, y en la pantalla de bloqueo no quedaba
+   nada que mostrar («Sin contenido»). */
+let _resolviendo = null;          // {ficha, opciones, quedaba}
+let _resolverOtraVez = null;      // forma de volver a intentarlo
 
 function falloDeAudio(e) {
   const nombre = (e && e.name) || '';
@@ -2529,7 +2537,12 @@ function falloDeAudio(e) {
     _reintentosAudio++;
     precarga = null;                 // la dirección guardada ya no vale
     aviso(t('esc.reintentando'), true);
-    setTimeout(() => { sonarFicha(c, { reintento: true }); }, 800);
+    _resolverOtraVez = () => sonarFicha(c, { reintento: true });
+    setTimeout(() => {
+      const f = _resolverOtraVez;
+      _resolverOtraVez = null;
+      if (f) f();
+    }, 800);
     return;
   }
   _reintentosAudio = 0;
@@ -2595,10 +2608,14 @@ function pararSonido() {
 /* Volver a mostrar la canción anterior cuando la nueva no ha podido sonar. */
 function volverAPrevia(previa) {
   if (!previa) return;
+  _resolviendo = null;
   sonando = previa;
   pintarPlayer(previa);
   actualizarBotonPlay();
   pintarTiempos();
+  /* La pantalla de bloqueo vuelve a la canción que SÍ sonaba: sin esto se
+     quedaba con los datos de la que no se pudo resolver. */
+  publicarMediaSession(previa);
 }
 
 async function sonarFicha(ficha, opciones) {
@@ -2612,6 +2629,12 @@ async function sonarFicha(ficha, opciones) {
   const previa = sonando;
   olaLimpiar();
   pararSonido();                // el sonido se para AL MISMO tiempo que la vista
+  /* Los datos de la canción NUEVA se publican YA, antes de resolver: así la
+     pantalla de bloqueo y CarPlay enseñan su título y su artista mientras se
+     busca, en vez de quedarse en «Sin contenido» (Albert, 02/12/2026). El
+     estado es 'paused' porque todavía no suena. */
+  _resolviendo = { ficha: ficha, previa: previa };
+  publicarMediaSession(ficha, 'paused');
   pintarPlayerVacia();          // la anterior desaparece ya, no al resolver
   /* Si esta canción ya está descargada en el aparato, suena DESDE AHÍ: no
      hace falta conexión y no se gasta ni un mega de datos. Es también lo
@@ -2687,6 +2710,7 @@ async function sonarFicha(ficha, opciones) {
     ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
       (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '')
     : r.url;
+  _resolviendo = null;
   player.selectTrack({
     id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),
     titulo: ficha.titulo, artista: ficha.artista, album: ficha.album,
@@ -2988,7 +3012,7 @@ function obraMediaSession(c) {
   return [{ src: p, sizes: '512x512', type: tipo }];
 }
 
-function publicarMediaSession(c) {
+function publicarMediaSession(c, estado) {
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -2999,11 +3023,14 @@ function publicarMediaSession(c) {
        cancion no sonaba (app reabierta desde el minirreproductor, donde iOS no
        deja reproducir sola), quedaba una sesion fantasma que era justo lo que
        liaba al sistema y abria otra app al tocar el reproductor.
-       Incidencia del 29/11/2026. */
+       Incidencia del 29/11/2026.
+       Si quien llama dice el estado («paused» mientras se resuelve la
+       siguiente canción, para que la pantalla de bloqueo no enseñe «en
+       marcha» algo que todavía no suena), manda ESE. */
     let _estadoSesion = 'playing';
     if (typeof player !== 'undefined' && player && typeof SoundDSState !== 'undefined'
         && player.state !== SoundDSState.PLAYING) _estadoSesion = 'paused';
-    navigator.mediaSession.playbackState = _estadoSesion;
+    navigator.mediaSession.playbackState = estado || _estadoSesion;
     notifMostrar(c);
     navigator.mediaSession.setActionHandler('play', () => player.resume());
     /* Al pausar desde la pantalla de bloqueo también se guarda el punto. */
@@ -3714,7 +3741,11 @@ function irA(v) {
   if (v === 'experience') { experienceEstado(); }
   if (v === 'resumen-musical') { pintarResumenMusical(); }
   if (v === 'hitos') { pintarHitos(); }
-  if (v === 'admin') { cargarAdminEstado(); }
+  if (v === 'admin') {
+    cargarAdminEstado();
+    cargarSolicitudes();
+    cargarProSolicitudes();
+  }
   if (v === 'listas') { listaAbierta = null; $('lista-detalle').hidden = true;
     $('listas-caja').hidden = false;
     /* Se repinta SIEMPRE al entrar: si no, la pantalla se quedaba con lo de
@@ -5696,11 +5727,29 @@ $('form-registro').onsubmit = async (ev) => {
       usuario: $('reg-usuario').value, correo: $('reg-correo').value,
       clave: $('reg-clave').value,
       invitacion: $('reg-invitacion') ? $('reg-invitacion').value : ''
-    });
-    if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
-    aviso(t('reg.cuentaCreada'));
-    $('registro').hidden = true; $('acceso').hidden = false;
+    }, { sinAcceso: true });
+    if (!r.ok) {
+      const clave = (typeof r.error === 'string' && t(r.error) !== r.error)
+        ? r.error : 'err.red';
+      err.textContent = t(clave); err.hidden = false; return;
+    }
+    /* Ahora registrar es PEDIR ENTRAR: nadie entra sin que un administrador
+       lo autorice (Albert, 02/12/2026). En cuanto acepte, le llegará el
+       correo de bienvenida con el icono y lo que hace la app. */
+    $('form-registro').hidden = true;
+    aviso(t('solicitud.recibida'));
+    $('registro').hidden = true;
+    $('solicitud-enviada').hidden = false;
   } catch (e) { err.textContent = t('err.red'); err.hidden = false; }
+};
+
+/* Volver del «solicitud enviada» al acceso, para dejar el formulario limpio
+   por si alguien más pide entrar desde el mismo aparato. */
+$('sol-volver').onclick = () => {
+  $('solicitud-enviada').hidden = true;
+  $('form-registro').hidden = true;
+  $('acceso').hidden = false;
+  setTimeout(() => { $('form-registro').hidden = false; }, 400);
 };
 
 $('form-recordar').onsubmit = async (ev) => {
@@ -5879,6 +5928,38 @@ function viendo(v) {
   const s = document.querySelector('.vista.activa');
   return s && s.dataset.vista === v;
 }
+
+$('perfil-clave').onclick
+
+/* Cuenta Pro: 15 € al año. Se pide y un administrador la aprueba cuando tiene
+   el pago (patrón LibraryDS). Nunca te la concedes tú. */
+async function proEstado() {
+  const boton = $('perfil-pro'), estado = $('perfil-pro-estado');
+  if (!boton) return;
+  let r = null;
+  try { r = await api('/api/pro/estado'); } catch (e) { r = null; }
+  if (!r || !r.ok) { boton.hidden = true; return; }
+  if (r.pro) {
+    boton.hidden = true;
+    if (estado) {
+      estado.hidden = false;
+      estado.textContent = t('pro.activa') + ' · ' + r.prueba.dias + ' ' +
+                           t('mem.dias');
+    }
+    return;
+  }
+  if (r.solicitud_pendiente) {
+    boton.textContent = t('pro.pendiente');
+    boton.disabled = true;
+  }
+}
+
+$('perfil-pro').onclick = async () => {
+  const r = await api('/api/pro/solicitar', {}).catch(() => null);
+  aviso(r && r.ok ? t('pro.enviada')
+                  : t((r && r.error) || 'est.error'));
+  proEstado();
+};
 
 $('perfil-clave').onclick = () => {
   /* Campo de usuario oculto: el navegador necesita verlo para guardar la
@@ -8955,12 +9036,118 @@ async function decidirPropuesta(estado) {
   await cargarAdminPropuestas();
 }
 
+/* ---- SOLICITUDES DE INGRESO (aceptar / denegar) ---- */
+async function cargarSolicitudes() {
+  const caja = $('sol-lista');
+  if (!caja) return;
+  let r = null;
+  try { r = await api('/api/admin/solicitudes'); } catch (e) { r = null; }
+  if (!r || !r.ok) { caja.innerHTML = `<p class="ayuda">${t('est.error')}</p>`; return; }
+  const pendientes = (r.solicitudes || []).filter(x => x.estado === 'pendiente');
+  const resueltas = (r.solicitudes || []).filter(x => x.estado !== 'pendiente');
+  if (!pendientes.length && !resueltas.length) {
+    caja.innerHTML = `<p class="ayuda">${t('sol.vacia')}</p>`;
+    return;
+  }
+  const fila = (x, pend) => `
+    <div class="sol-ficha${pend ? '' : ' resuelta'}">
+      <div class="sol-datos">
+        <b>${esc(x.usuario)}</b>
+        <span class="admin-correo">${esc(x.email || '—')}</span>
+        <span class="sol-cuando">${esc(x.cuando || '')}</span>
+        ${pend ? '' : `<span class="etiqueta ${x.estado === 'aceptada' ? 'activo' : 'bloqueado'}">${
+          x.estado === 'aceptada' ? t('sol.aceptada') : t('sol.denegada')}</span>`}
+      </div>
+      ${pend ? `<div class="sol-acciones">
+        <button class="mini primario" data-sol-ok="${x.id}">${t('sol.aceptar')}</button>
+        <button class="mini peligro" data-sol-no="${x.id}">${t('sol.denegar')}</button>
+      </div>` : ''}
+    </div>`;
+  caja.innerHTML = pendientes.map(x => fila(x, true)).join('') +
+                   (resueltas.length ? `<p class="ayuda">${t('sol.resueltas')}</p>`
+                     + resueltas.slice(0, 10).map(x => fila(x, false)).join('') : '');
+  caja.querySelectorAll('[data-sol-ok]').forEach(b => {
+    b.onclick = async () => {
+      const cual = (r.solicitudes || []).find(x => String(x.id) === b.dataset.solOk);
+      if (!cual || !confirm(t('sol.confirmarAceptar')
+                              .replace('{u}', cual.usuario))) return;
+      const res = await api('/api/admin/solicitud-resolver',
+                            { id: cual.id, aceptar: true }).catch(() => null);
+      aviso(res && res.ok ? t(res.correo ? 'sol.aceptada' : 'sol.sinCorreo')
+                          : t('est.error'));
+      await cargarSolicitudes();
+      await cargarAdmin();
+    };
+  });
+  caja.querySelectorAll('[data-sol-no]').forEach(b => {
+    b.onclick = async () => {
+      const cual = (r.solicitudes || []).find(x => String(x.id) === b.dataset.solNo);
+      if (!cual || !confirm(t('sol.confirmarDenegar')
+                              .replace('{u}', cual.usuario))) return;
+      const motivo = (prompt(t('sol.motivo'), '') || '').slice(0, 200);
+      const res = await api('/api/admin/solicitud-resolver',
+                            { id: cual.id, aceptar: false, motivo: motivo })
+                    .catch(() => null);
+      aviso(res && res.ok ? t('sol.denegada') : t('est.error'));
+      await cargarSolicitudes();
+    };
+  });
+}
+
+/* ---- SOLICITUDES DE CUENTA PRO (15 € al año) ---- */
+async function cargarProSolicitudes() {
+  const caja = $('pro-lista');
+  if (!caja) return;
+  let r = null;
+  try { r = await api('/api/admin/pro/solicitudes'); } catch (e) { r = null; }
+  if (!r || !r.ok) { caja.innerHTML = `<p class="ayuda">${t('est.error')}</p>`; return; }
+  const filas = r.solicitudes || [];
+  if (!filas.length) { caja.innerHTML = `<p class="ayuda">${t('sol.vacia')}</p>`; return; }
+  const ficha = (x, pend) => `
+    <div class="sol-ficha${pend ? '' : ' resuelta'}">
+      <div class="sol-datos">
+        <b>${esc(x.usuario)}</b>
+        <span class="admin-correo">${esc(x.email || '—')}</span>
+        <span class="sol-cuando">${esc(x.pedida || '')}</span>
+        <span class="etiqueta ${x.estado === 'aprobada' ? 'activo' : 'bloqueado'}">${esc(x.estado)}</span>
+      </div>
+      ${pend ? `<div class="sol-acciones">
+        <button class="mini primario" data-pro-ok="${x.id}">${t('pro.pagar')}</button>
+        <button class="mini peligro" data-pro-no="${x.id}">${t('pro.rechazar')}</button>
+      </div>` : ''}
+    </div>`;
+  const pend = filas.filter(x => x.estado === 'pendiente');
+  const res = filas.filter(x => x.estado !== 'pendiente');
+  caja.innerHTML = pend.map(x => ficha(x, true)).join('') +
+                   (res.length ? `<p class="ayuda">${t('sol.resueltas')}</p>`
+                     + res.slice(0, 10).map(x => ficha(x, false)).join('') : '');
+  caja.querySelectorAll('[data-pro-ok]').forEach(b => {
+    b.onclick = async () => {
+      const res = await api('/api/admin/pro/resolver',
+                            { id: Number(b.dataset.proOk), aprobar: true })
+                    .catch(() => null);
+      aviso(res && res.ok ? t('pro.aprobada') : t('est.error'));
+      await cargarProSolicitudes();
+      await cargarAdmin();
+    };
+  });
+  caja.querySelectorAll('[data-pro-no]').forEach(b => {
+    b.onclick = async () => {
+      const motivo = (prompt(t('sol.motivo'), '') || '').slice(0, 200);
+      const res = await api('/api/admin/pro/resolver',
+                            { id: Number(b.dataset.proNo), aprobar: false,
+                              motivo: motivo }).catch(() => null);
+      aviso(res && res.ok ? t('pro.rechazada') : t('est.error'));
+      await cargarProSolicitudes();
+    };
+  });
+}
+
 async function cargarAdmin() {
   const u = await api('/api/admin/usuarios').catch(() => ({ usuarios: [] }));
   const soyYo = (x) => x.usuario === usuario.usuario;
   $('admin-usuarios').innerHTML = (u.usuarios || []).map(x => `<tr>
-    <td>${esc(x.usuario)}</td>
-    <td>${esc(x.email || '—')}</td>
+    <td><b>${esc(x.usuario)}</b><br><span class="admin-correo">${esc(x.email || '—')}</span></td>
     <td>${esc(x.rol === 'admin' ? t('admin.rolAdmin') : t('admin.rolPro'))}${
       x.rol === 'admin' ? '' : ' · ' + (x.modalidad === 'free' ? t('admin.modFree') : t('admin.modPro'))}${
       x.prueba && x.prueba.activa ? ' · ' + t('admin.usrPrueba') : ''}</td>
@@ -10707,7 +10894,23 @@ function reanudarSonidoSiSeQuedoColgado() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) reanudarSonidoSiSeQuedoColgado();
+  if (document.hidden) return;
+  reanudarSonidoSiSeQuedoColgado();
+  /* Con la pantalla bloqueada, iOS suspende la red y los temporizadores de la
+     app: si estabas resolviendo la siguiente canción, la petición se quedaba
+     parada y no sonaba nada hasta desbloquear. Al volver a verse la app se
+     sigue SOLO: se reintenta y, si ya había marcado «reintentando», se hace
+     ese reintento (Albert, 02/12/2026). */
+  if (_resolviendo) {
+    const c = _resolviendo.ficha;
+    if (c && c.fuente && !c.archivo) {
+      sonarFicha(c, { reintento: true });
+    }
+  } else if (_resolverOtraVez) {
+    const f = _resolverOtraVez;
+    _resolverOtraVez = null;
+    f();
+  }
 });
 /* iOS también dispara esto cuando la interfaz del sistema (pantalla de
    bloqueo, control de volumen, AirPlay) suelta el sonido: es el momento de

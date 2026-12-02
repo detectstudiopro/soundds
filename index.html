@@ -130,6 +130,15 @@
   <div class="acceso-caja">
     <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="" width="60" height="60">
     <h1 class="acceso-tit" data-i18n="registro.titulo">Crear cuenta</h1>
+    <!-- Pantalla de «solicitud enviada»: ya no se crea la cuenta aquí, se
+         pide entrar y un administrador la acepta (02/12/2026). -->
+    <div id="solicitud-enviada" class="acceso-form" hidden>
+      <div class="acceso-ok" role="status">
+        <h2 data-i18n="sol.enviadaTit">Solicitud enviada</h2>
+        <p data-i18n="sol.enviadaTxt">Hemos recibido tu petición. Un administrador la revisará y te escribirá al correo que nos has dado. Gracias por la paciencia.</p>
+        <button type="button" class="primario" id="sol-volver" data-i18n="comun.volver">Volver</button>
+      </div>
+    </div>
     <form id="form-registro" class="acceso-form">
       <label data-i18n="acceso.usuario">Usuario</label>
       <input type="text" id="reg-usuario" autocomplete="username" required>
@@ -1203,6 +1212,9 @@
           <p class="suave" id="perfil-rol"></p>
           <p class="ayuda" data-i18n="ayuda.perfilPanel">Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.</p>
           <button class="ancho" id="perfil-clave" data-i18n-title="ayuda.cambiarClave" data-i18n="perfil.cambiarClave">Cambiar contraseña</button>
+          <!-- Cuenta Pro: 15 € al año. Se pide, no se concede sola. -->
+          <button class="ancho" id="perfil-pro" data-i18n-title="pro.nota" data-i18n="pro.pedir">Hacerme Pro (15 €/año)</button>
+          <p class="ayuda" id="perfil-pro-estado" hidden></p>
           <button class="ancho" id="perfil-idioma" data-i18n-title="ayuda.idiomaPanel" data-i18n="perfil.idioma">Idioma: Español</button>
           <label class="ancho config-etiqueta" for="perfil-bloqueo" data-i18n="perfil.bloqueo">Botones con la pantalla bloqueada</label>
           <!-- «Saltar 10 segundos» se ha quitado (incidencia del 29/11/2026):
@@ -1528,11 +1540,28 @@
         <p class="ayuda" data-i18n="ayuda.nuAyuda">El correo es opcional, pero sin él esa persona no podrá recuperar su contraseña sola. Si no pones contraseña, el servidor genera una y se muestra una sola vez.</p>
         <div class="tabla-scroll">
         <table class="admin-tabla"><thead><tr>
-          <th data-i18n="admin.thUsuario">Usuario</th><th data-i18n="admin.thCorreo">Correo</th>
+          <th data-i18n="admin.thUsuario">Usuario y correo</th>
           <th data-i18n="admin.thRol">Rol</th><th data-i18n="admin.thEstado">Estado</th><th></th>
         </tr></thead><tbody id="admin-usuarios"></tbody></table>
         </div>
         <p class="ayuda" data-i18n="ayuda.tablaAyuda">Bloquear no borra la cuenta: solo impide entrar. Un administrador no se puede bloquear a sí mismo.</p>
+      </section>
+
+      <!-- SOLICITUDES DE INGRESO: nadie entra sin que un admin lo autorice
+           (Albert, 02/12/2026). Aceptar crea la cuenta con 7 días de prueba y
+           manda el correo de bienvenida; denegar manda el de rechazo. -->
+      <section class="admin-pan" data-pan="solicitudes">
+        <h3 data-i18n="sol.titulo">Solicitudes de ingreso</h3>
+        <p class="ayuda" data-i18n="ayuda.solicitudes">Quien pide entrar desde la pantalla de registro aparece aquí con su correo. Al aceptar se crea su cuenta con 7 días de prueba y se le manda el correo de bienvenida. Al denegar se le manda el de rechazo.</p>
+        <div id="sol-lista" class="admin-solicitudes"></div>
+      </section>
+
+      <!-- SOLICITUDES DE CUENTA PRO: 15 € al año, las aprueba un administrador
+           cuando tiene el pago (mismo patrón que LibraryDS). -->
+      <section class="admin-pan" data-pan="pro-solicitudes">
+        <h3 data-i18n="pro.solicitudes">Solicitudes de cuenta Pro</h3>
+        <p class="ayuda" data-i18n="ayuda.proSolicitudes">Estas personas quieren la cuenta Pro (15 € al año). Aprueba cuando tengas el pago: la cuenta pasa a Pro un año entero. Rechazar les avisa por correo.</p>
+        <div id="pro-lista" class="admin-solicitudes"></div>
       </section>
 
 

@@ -49,7 +49,9 @@ function montar(pref) {
     notifMostrar: function () { sandbox._notifs = (sandbox._notifs || 0) + 1; },
     notifListaActual: ''
   };
-  const i = APP.indexOf('function publicarMediaSession(c) {');
+  const i = APP.indexOf('function publicarMediaSession(c')  >= 0
+          ? APP.indexOf('function publicarMediaSession(c')
+          : APP.indexOf('function publicarMediaSession(');
   if (i < 0) { console.error('no encuentro publicarMediaSession'); process.exit(2); }
   const j = APP.indexOf('\n}\n', i) + 3;
   const src = APP.slice(i, j);

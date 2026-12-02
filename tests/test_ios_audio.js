@@ -26,7 +26,8 @@ comprueba('hay una función que lo hace',
   /function reanudarSonidoSiSeQuedoColgado\(/.test(APP));
 comprueba('se llama al volver a verse la página',
   /visibilitychange/.test(APP)
-  && /if \(!document\.hidden\) reanudarSonidoSiSeQuedoColgado\(\);/.test(APP));
+  && /document\.hidden\) return;/.test(APP)
+  && /reanudarSonidoSiSeQuedoColgado\(\);/.test(APP));
 comprueba('y también al mostrar la página de nuevo',
   /window\.addEventListener\('pageshow', reanudarSonidoSiSeQuedoColgado\)/.test(APP));
 comprueba('y cuando el sistema pide play desde el coche o el bloqueo',

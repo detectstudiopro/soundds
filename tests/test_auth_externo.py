@@ -597,8 +597,12 @@ class PruebasIntegracionServidor(unittest.TestCase):
         status, r = self.srv.post("/api/registrar", {
             "usuario": "usuariodup", "correo": "dup2@prueba.com",
             "clave": "clave12345"})
-        self.assertEqual(status, 400)
-        self.assertFalse(r["ok"])
+        # Con el registro por aprobación, un nombre que YA existe se contesta
+        # IGUAL que una petición aceptada: así nadie puede saber si un usuario
+        # existe o no (02/12/2026).
+        self.assertEqual(status, 200)
+        self.assertTrue(r.get("ok"))
+        self.assertTrue(r.get("solicitud"))
 
     def test_recordar_y_restablecer(self):
         servidor.crear_usuario("usuariorec", "clave12345", "rec@prueba.com")
