@@ -1,4 +1,65 @@
 # SoundDS — registro de cambios
+## 2.1.5 — La alarma vio un motor fantasma, y el panel familiar a tu gusto
+
+Dos cosas.
+
+**1. El motor fantasma (lo destapó la alarma).** La tarjeta de la 2.1.4 funcionó
+a la primera y dijo «Revisar» con razón: el servidor tenía **otro yt-dlp
+instalado** (octubre de 2026) y el código lo usaba ANTES que el del paquete.
+Actualizar el paquete no cambiaba nada.
+
+- Ahora **manda el yt-dlp del paquete**; el del sistema queda de respaldo.
+  Comprobado: 1752 extractores, noviembre de 2026, resuelve.
+- La alarma ya no miente: lee la versión del paquete de su fichero y enseña
+  también **la que se usa de verdad**, por si vuelve a aparecer un motor
+  fantasma.
+
+**2. Panel familiar: visible o no, cuenta por cuenta.** En la lista de usuarios
+del panel hay un **interruptor** por persona («Panel familiar»). Desmarcado, esa
+persona **no ve el botón** en su app. Por omisión se ve, como hasta ahora.
+
+```novedades-es
+Funciones: Interruptor de panel familiar por usuario en el panel de administración
+Mejoras: El motor de resolución del paquete es el que manda; la alarma distingue paquete y motor en uso
+Correcciones: La alarma leía la versión del sistema y podía mentir
+```
+
+```novedades-ca
+Funcions: Interruptor de panell familiar per usuari al panell d'administració
+Millores: El motor de resolució del paquet és el que mana; l'alarma distingeix paquet i motor en ús
+Correccions: L'alarma llegia la versió del sistema i podia mentir
+```
+
+
+## 2.1.5 — La alarma vio un motor fantasma y ya manda el nuestro
+
+La alarma de la 2.1.4 funcionó a la primera… y destapó que el servidor tenía
+**otro yt-dlp instalado** (el de octubre de 2026) y el código lo usaba ANTES
+que el del paquete. Traducción: actualizar el paquete no cambiaba nada.
+
+**Dos arreglos:**
+
+1. **Manda el yt-dlp del paquete.** El que viaja con nosotros es el que se
+   usa; el instalado en el sistema queda como respaldo. Comprobado: 1752
+   extractores, versión de noviembre de 2026, resuelve.
+2. **La alarma dice la verdad.** Antes leía la versión con un `import`, que
+   daba la del sistema y mentía. Ahora lee la del paquete de su fichero y
+   además enseña **la que se usa de verdad**, por si algún día vuelve a haber
+   un motor fantasma: si una de las dos está vieja, salta.
+
+```novedades-es
+Funciones: La alarma distingue la versión del paquete de la que se usa de verdad
+Mejoras: El motor de resolución del paquete es el que manda (no el del sistema)
+Correcciones: La alarma leía la versión del sistema y podía mentir
+```
+
+```novedades-ca
+Funcions: L'alarma distingeix la versió del paquet de la que s'usa de veritat
+Millores: El motor de resolució del paquet és el que mana (no el del sistema)
+Correccions: L'alarma llegia la versió del sistema i podia mentir
+```
+
+
 ## 2.1.4 — yt-dlp al día, y una alarma para la próxima vez
 
 Dos cosas del mismo tema: el motor de resolución.

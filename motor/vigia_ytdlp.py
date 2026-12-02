@@ -41,10 +41,41 @@ _ULTIMA = {"cuando": 0.0, "version": ""}
 
 # --------------------------------------------------------------- la versión
 def version_vendida():
-    """La versión de yt-dlp que llevamos dentro (motor/yt_dlp)."""
+    """La versión de yt-dlp que viaja en NUESTRO paquete (motor/yt_dlp).
+
+    Se lee del fichero, no se importa: si el servidor tiene otro yt-dlp
+    instalado en el sistema, un `import yt_dlp` daría la versión de ESE y la
+    alarma mentiría (fue justo lo que pasó el 02/12/2026: decía «portem la
+    2026.10.26» cuando nuestro paquete llevaba la 2026.11.23)."""
+    import os
+    # motor/vigia_ytdlp.py → motor/yt_dlp/version.py
+    ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "yt_dlp", "version.py")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            t = f.read()
+        import re
+        m = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", t)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
     try:
         from yt_dlp.version import __version__ as v      # noqa: PLC0415
         return str(v)
+    except Exception:
+        return "?"
+
+
+def version_en_uso():
+    """La versión que se usa DE VERDAD al resolver (puede ser la del sistema)."""
+    try:
+        from motor import fuentes                          # noqa: PLC0415
+        motor = fuentes._cargar_ytdlp()
+        if motor is None:
+            return "?"
+        return str(getattr(motor, "version", None) and
+                   getattr(motor.version, "__version__", "") or "?")
     except Exception:
         return "?"
 
@@ -119,12 +150,18 @@ def fallos_ultima_hora():
 def estado():
     """Todo lo que el panel necesita para decidir si salta la alarma."""
     vendida = version_vendida()
+    en_uso = version_en_uso()
     nueva = version_nueva()
-    hay_nueva = _mas_nuevo(nueva, vendida) if nueva else False
+    # La alarma mira la que se USA de verdad, no solo la del paquete: si el
+    # servidor tiene otra instalada y manda ella, es esa la que hay que
+    # cambiar (02/12/2026).
+    hay_nueva = bool(_mas_nuevo(nueva, vendida) or _mas_nuevo(nueva, en_uso)) \
+        if nueva else False
     fallos = fallos_ultima_hora()
     estrangulando = fallos >= FALLOS_ALARMA
     return {
         "vendida": vendida,
+        "en_uso": en_uso,
         "nueva": nueva,
         "hay_nueva": bool(hay_nueva),
         "fallos_hora": fallos,

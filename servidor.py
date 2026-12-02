@@ -3424,6 +3424,17 @@ _LOCK_PROPS = threading.Lock()   # numeración correlativa de propuestas
 MODALIDADES_VALIDAS = ("pro", "free")
 
 
+def _panel_familiar_visible(u):
+    """¿Esta cuenta puede ver el panel familiar? Por omisión SÍ.
+
+    Lo decide quien administra, cuenta por cuenta (Albert, 02/12/2026: «un
+    check de activado o no activado para que sea visible por el usuario o
+    no»). Si no está puesto, se ve: como era hasta ahora."""
+    if not u:
+        return False
+    return bool((u.get("pref") or {}).get("panel_familiar", True))
+
+
 def _modalidad(u):
     """Modalidad de la cuenta: pro o free. Se mira el campo «modalidad»; si
     todavía no existe (cuentas antiguas), se deduce: free solo si la cuenta
@@ -5450,6 +5461,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "pro": _tiene_pro(u) if u else False,
                         "prueba": _prueba_estado(u) if u else None,
                         "version": version(),
+                        "panel_familiar": _panel_familiar_visible(u)
+                                           if u else False,
                         "pref": u.get("pref", {}) if u else {}})
             return
 
@@ -10471,6 +10484,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                                 "error": "no puedes quitarte a ti mismo el rol de administrador"}, 400)
                     return
                 cand["rol"] = rol
+            # Panel familiar visible o no, para esta cuenta (Albert,
+            # 02/12/2026: «un check de activado o no activado para que sea
+            # visible por el usuario o no»).
+            if cuerpo.get("panel_familiar") is not None:
+                cand.setdefault("pref", {})["panel_familiar"] = \
+                    bool(cuerpo.get("panel_familiar"))
             modalidad = str(cuerpo.get("modalidad") or "").strip().lower()
             if modalidad in MODALIDADES_VALIDAS:
                 # Cambiar de modalidad conserva TODO: cuenta, listas, datos.

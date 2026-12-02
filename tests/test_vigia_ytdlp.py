@@ -81,12 +81,26 @@ class PruebasAlarma(unittest.TestCase):
     def test_todo_en_orden_no_salta(self):
         with mock.patch.object(V, "version_vendida",
                                return_value="2026.11.23"), \
+             mock.patch.object(V, "version_en_uso",
+                               return_value="2026.11.23"), \
              mock.patch.object(V, "version_nueva", return_value="2026.11.23"):
             e = V.estado()
         self.assertFalse(e["alarma"])
         self.assertFalse(e["hay_nueva"])
         self.assertFalse(e["estrangulando"])
         self.assertEqual(e["motivo"], "")
+
+    def test_salta_si_la_que_se_usa_es_vieja(self):
+        """Aunque el paquete vaya al día, si el servidor usa otra más vieja
+        (instalada aparte), la alarma salta: es esa la que hay que cambiar."""
+        with mock.patch.object(V, "version_vendida",
+                               return_value="2026.11.23"), \
+             mock.patch.object(V, "version_en_uso",
+                               return_value="2026.10.26"), \
+             mock.patch.object(V, "version_nueva", return_value="2026.11.23"):
+            e = V.estado()
+        self.assertTrue(e["alarma"])
+        self.assertTrue(e["hay_nueva"])
 
     def test_sin_red_no_hay_alarma_inventada(self):
         with mock.patch.object(V, "version_vendida",

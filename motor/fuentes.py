@@ -168,30 +168,40 @@ def _deezer(busqueda, limite):
     return salida
 
 
-def _cargar_ytdlp():
-    """El motor yt-dlp: instalado en el sistema o vendido junto al código.
+def _ruta_vendida():
+    """La carpeta del yt-dlp que viaja en el paquete (motor/yt_dlp)."""
+    import os
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "motor", "yt_dlp")
 
-    SkateDS lo lleva vendido en su motor/; aquí se busca primero el
-    instalado y, si no está, la copia local (soundds/motor/yt_dlp), que se
-    genera igual que hace SkateDS con su preparar_motor_ytdlp.py. Así el
-    despliegue no necesita instalar nada."""
-    try:
-        import yt_dlp
-        return yt_dlp
-    except Exception:
-        pass
+
+def _cargar_ytdlp():
+    """El motor yt-dlp: PRIMERO el vendido en el paquete, luego el del sistema.
+
+    Antes se miraba primero el del sistema, y pasaba lo de Albert el
+    02/12/2026: el servidor tenía uno instalado de octubre de 2026 y se usaba
+    ESE, así que actualizar el del paquete no cambiaba nada (la alarma lo vio:
+    decía «portem la 2026.10.26»). Ahora manda el que nosotros controlamos, que
+    es el que viaja en cada paquete; el del sistema queda como respaldo si el
+    vendido no estuviera."""
     import os
     import sys
-    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        "motor")
-    if os.path.isdir(os.path.join(ruta, "yt_dlp")) and ruta not in sys.path:
-        sys.path.insert(0, ruta)
+    vendida = _ruta_vendida()
+    # en sys.path va la CARPETA que la contiene (motor/), no motor/yt_dlp
+    ruta = os.path.dirname(vendida)
+    if os.path.isdir(vendida):
+        if ruta not in sys.path:
+            sys.path.insert(0, ruta)
         try:
             import yt_dlp
             return yt_dlp
         except Exception:
-            return None
-    return None
+            pass
+    try:
+        import yt_dlp
+        return yt_dlp
+    except Exception:
+        return None
 
 
 def _youtube(busqueda, limite):

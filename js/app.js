@@ -299,6 +299,12 @@ function entrar() {
       (usuario.pref && usuario.pref.notif === '1') ? '1' : '0';
   }
   proEstado();                       // por si toca pedir la cuenta Pro
+  /* El panel familiar lo enciende o apaga quien administra, cuenta por
+     cuenta: si está apagado, el botón ni aparece. */
+  if ($('fam-ver')) {
+    $('fam-ver').hidden = usuario.panel_familiar === false;
+  }
+
   $('perfil-nombre').textContent = usuario.usuario;
   $('perfil-rol').textContent = usuario.rol === 'admin' ? t('perfil.rolAdmin') : t('perfil.rolFamiliar');
   /* El número de versión viene del servidor (version.txt): así no pueden
@@ -3824,8 +3830,13 @@ async function cargarAlarmaYtdlp() {
     if (r.motivo === 'estrangulamiento') {
       txt = t('ytdlp.notaEstrangulando').replace('{n}', String(r.fallos_hora));
     } else if (r.motivo === 'version') {
-      txt = t('ytdlp.notaNueva').replace('{n}', r.nueva)
-                                .replace('{v}', r.vendida);
+      txt = t('ytdlp.notaNueva')
+        .replace('{n}', r.nueva)
+        .replace('{v}', r.en_uso || r.vendida);
+      if (r.en_uso && r.en_uso !== r.vendida) {
+        txt += ' ' + t('ytdlp.notaEnUso')
+          .replace('{p}', r.vendida).replace('{u}', r.en_uso);
+      }
     } else if (r.motivo === 'ambas cosas') {
       txt = t('ytdlp.notaAmbas');
     }
@@ -9192,6 +9203,12 @@ async function cargarAdmin() {
   const soyYo = (x) => x.usuario === usuario.usuario;
   $('admin-usuarios').innerHTML = (u.usuarios || []).map(x => `<tr>
     <td><b>${esc(x.usuario)}</b><br><span class="admin-correo">${esc(x.email || '—')}</span></td>
+    <td><label class="interruptor" title="${t('admin.ayudaPanelFamiliar')}">
+      <input type="checkbox" data-familiar="${esc(x.usuario)}"
+             ${x.pref && x.pref.panel_familiar === false ? '' : 'checked'}>
+      <span class="interruptor-caja" aria-hidden="true"></span>
+      <span class="interruptor-txt">${t('admin.panelFamiliar')}</span>
+    </label></td>
     <td>${esc(x.rol === 'admin' ? t('admin.rolAdmin') : t('admin.rolPro'))}${
       x.rol === 'admin' ? '' : ' · ' + (x.modalidad === 'free' ? t('admin.modFree') : t('admin.modPro'))}${
       x.prueba && x.prueba.activa ? ' · ' + t('admin.usrPrueba') : ''}</td>
@@ -9214,6 +9231,21 @@ async function cargarAdmin() {
       await cargarAdmin();
     };
   });
+  /* El panel familiar, visible o no, cuenta por cuenta (Albert,
+     02/12/2026). Se guarda solo, sin preguntar nada más. */
+  $('admin-usuarios').querySelectorAll('[data-familiar]').forEach(c => {
+    c.onchange = async () => {
+      const quien = c.dataset.familiar;
+      const antes = c.checked;
+      await api('/api/admin/usuario-editar',
+                { usuario: quien, panel_familiar: c.checked })
+        .catch(() => {});
+      aviso(t('admin.panelFamiliar' + (c.checked ? 'Si' : 'No'))
+        .replace('{u}', quien));
+      await cargarAdmin();
+    };
+  });
+
   /* Editar correo y rol de una cuenta.
      El correo se guarda SOLO y en cuanto se confirma: antes había que pasar
      también por el prompt del rol y, si se cancelaba, el correo se perdía. */
