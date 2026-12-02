@@ -2501,7 +2501,22 @@ class PruebasSMTP(unittest.TestCase):
             # nunca se ve la clave en el mensaje
             self.assertNotIn("secreto", str(msg))
 
-class PruebasMigracionListasAntiguas(unittest.TestCase):
+    def test_la_caja_de_datos_salta_de_linea_de_verdad(self):
+        """La caja de «Tus datos» (y «Estado actual», «Impacte»…) se manda con
+        varias líneas: usuario, contraseña, aviso. Si los saltos se escapan
+        con el resto del texto, el correo enseña «<br>» escrito en medio de la
+        frase en lugar de saltar de línea. Pasó al preparar el correo de
+        bienvenida (Eric, 01/12/2026) y queda aquí para siempre."""
+        from servidor import _html_aviso
+        html = _html_aviso("Tus datos de entrada\n"
+                           "Usuario: eric\n"
+                           "Contraseña provisional: Esclat-26\n"
+                           "Cámbiala cuando entres.",
+                           "sereno", "SoundDS", "", "")
+        # los saltos son saltos de verdad
+        self.assertIn("Usuario: eric<br>Contraseña", html)
+        # y no el texto «<br>» escapado a la vista: el fallo era ese
+        self.assertNotIn("&lt;br&gt;", html)
     """Una base de datos de antes (con listas «familiares», el sí/no global)
     debe arrancar sin error y convertir esas listas en compartidas concretas:
     si la migración consulta una tabla que no existe, el servidor no arranca."""

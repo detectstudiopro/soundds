@@ -1,5 +1,80 @@
 # SoundDS — registro de cambios
 
+## 2.0.0 — Cinco vistas, descubrimientos y el salto de número
+
+Versión grande, no de número: todo lo de dentro se ha escrito y probado
+hoy. Albert pidió «mejoras tan grandes que te cuesten de verdad», y estas son.
+
+### Las CINCO VISTAS del modo Disco (como las pidió el 01/12)
+
+Tocando dentro se pasa de una a otra; el nombre sale abajo.
+
+1. **Dalí** — solo la carátula derritiéndose y goteando.
+2. **Cubo** — la carátula en el anillo y debajo un cubo 3D de verdad: tres
+   caras a la vista, nueve baldosas de color en cada una, la de arriba con más
+   luz que la de lado, girando y encendiéndose cada baldosa con SU banda del
+   espectro.
+3. **Lava** — el panel entero es un mar de lava (tres capas de olas, costra
+   brillante) y la carátula flota encima: la lava **salpica la carátula** y
+   gotea por ella.
+4. **Rueda del tiempo** — la carátula dentro de un círculo y el aro **va
+   cambiando de color con el tiempo de la canción**, con las marcas de minuto
+   y lo que falta como hilo de luz.
+5. **Cassette** — el cassette de siempre, como una vista más.
+
+### DESCUBRIMIENTOS: lo que no sabías que tenías en casa
+
+Sección nueva en el Inicio:
+
+- **Joyas escondidas** — de tus artistas de siempre, lo que menos has
+  escuchado, hasta lo que no has oído NUNCA. Cada fila dice por qué está.
+- **Descubre esta semana** — una lista que **se renueva sola cada lunes** (la
+  semilla es la semana ISO), con botón para ponerla entera.
+- **Tu día musical** — lo que más sonaba el día que abriste la cuenta.
+- **Décadas** — tu música década a década, y la década donde andas flojo se
+  MARCA. Tocas una y busca **fuera** música de esa década.
+- **Banda sonora del mes** — lo que más ha sonado en casa este mes.
+- **Lo que escucháis juntos** — las canciones que han escuchado dos o más de
+  casa; de los demás solo se ve cuántos, nunca quién.
+
+### Karaoke: tu nota te sigue a cualquier aparato
+
+La mejor nota por canción se guarda **en el servidor** (antes vivía en el
+navegador y se perdía al cambiar de móvil) y hay **ranking de la casa**
+(nombre y nota, nada más). Además, la línea de la letra **se enciende
+cuando la cantas afinada**.
+
+### Callejón sin salida
+
+Si te pones tres canciones seguidas del mismo artista, el automático salta a
+otra y te lo dice. No molesta: solo cambia.
+
+### Arreglos que iban con esto
+
+- **Spotify SÍ se lee en el Buscador** (página embed, sin clave): canción,
+  lista o álbum. El letrero de «Spotify no se puede» era falso y llevaba años
+  ahí.
+- **Cambio de cuenta ya no deja datos de la otra**: la memoria musical, los
+  gustos, la biblioteca, los favoritos y el historial se vacían al volver al
+  acceso, y al entrar la app recarga entera. Era el fallo que vió Albert con
+  la cuenta nueva de Eric.
+- Ninguna cuenta puede nacer con un id repetido.
+- El correo con «Tus datos» ya salta de línea (enseñaba `<br>` escrito).
+- `tests/test_enlace_cliente.js` estaba en rojo por un marcador viejo.
+
+```novedades-es
+Funciones: Cinco vistas en el modo Disco (Dalí, Cubo, Lava, Rueda del tiempo, Cassette); Descubre esta semana, Joyas escondidas, Décadas, Tu día musical; ranking de karaoke de la casa
+Mejoras: La letra se enciende cuando cantas afinado; Spotify se lee en el Buscador; la nota del karaoke se guarda en el servidor
+Correcciones: Una cuenta nueva ya no ve los datos de la anterior; ninguna cuenta nace con id repetido
+```
+
+```novedades-ca
+Funcions: Cinc vistes al mode Disc (Dalí, Cub, Lava, Roda del temps, Cassette); Descobreix aquesta setmana, Joies amagades, Dècades, El teu dia musical; rànquing de karaoke de casa
+Millores: La lletra s'encén quan cantes afinat; Spotify es llegeix al Cercador; la nota del karaoke es guarda al servidor
+Correccions: Un compte nou ja no veu les dades de l'anterior; cap compte neix amb id repetit
+```
+
+
 ## 1.6.14 — El derretido como fondo, y el disco se ve entero
 
 Correcciones sobre la marcha, con lo que Albert fue viendo en su móvil:

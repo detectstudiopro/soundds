@@ -193,6 +193,21 @@ async function api(ruta, datos, { sinAcceso = false } = {}) {
  * propósito) no se avisa de nada: no hay nada que explicar. */
 function mostrarAcceso(motivo) {
   usuario = null;
+  /* SE BORRA LA MEMORIA DE LA CUENTA ANTERIOR. Todo esto vive en variables
+     del módulo, así que si no se vacían aquí se quedan con los datos de
+     quien estaba dentro. La pantalla de inicio las REAPROVECHA si no están
+     vacías (`if (!xMemoria) await cargarMemoria()`), así que al entrar la
+     cuenta siguiente se quedaba con la memoria musical, los gustos, la
+     biblioteca y el historial de la anterior: es lo que vio Albert el
+     02/12/2026 («usuario nuevo y le sale mi memoria musical»). */
+  xMemoria = null;
+  gustos = null;
+  xJoyas = null;
+  xSemana = null;
+  xRadar = null;
+  biblioteca = [];
+  favoritos = new Set();
+  historial = [];
   $('app').hidden = true;
   $('acceso').hidden = false;
   $('registro').hidden = true;
@@ -2530,6 +2545,7 @@ function reproducir(i, opciones) {
      audio propio) no pasa por sonarFicha y el disco y la tarjeta de «Suena
      ahora» se quedaban con la canción anterior. */
   sonandoAhora = c;
+  callejonAnotar(c);          // para el callejón sin salida
   estado.cola = biblioteca.slice();
   estado.indice = i;
   pararSonido();                // nada de la pista anterior mientras carga
@@ -2586,6 +2602,7 @@ function volverAPrevia(previa) {
 }
 
 async function sonarFicha(ficha, opciones) {
+  callejonAnotar(ficha);      // para el callejón sin salida
   /* Se anota YA, antes de resolver: si el disco o la lava preguntan mientras
      se busca la dirección de audio, tienen la canción buena. */
   sonandoAhora = ficha;
@@ -2811,8 +2828,58 @@ function mover(n) {
   sonarFicha(c);
 }
 
+/* CALLEJÓN SIN SALIDA (idea de diciembre de 2026): si llevas TRES canciones
+   seguidas del mismo artista, el automático salta a otro. Rompe el bucle de
+   «ponme al artista ese en bucle» sin decirte nada: simplemente cambia. */
+const CALLEJON_SEGUIDAS = 3;
+let _ultimosArtistas = [];
+
+function artistaDe(f) {
+  return (f && (f.artista || '')).toString().trim().toLowerCase();
+}
+
+function callejonAnotar(f) {
+  const a = artistaDe(f);
+  if (!a) return;
+  _ultimosArtistas.push(a);
+  if (_ultimosArtistas.length > CALLEJON_SEGUIDAS) _ultimosArtistas.shift();
+}
+
+/* ¿Las TRES últimas canciones eran del mismo artista? */
+function callejonTocado() {
+  return _ultimosArtistas.length === CALLEJON_SEGUIDAS &&
+         _ultimosArtistas.every(x => x === _ultimosArtistas[0]);
+}
+
+/* La siguiente canción que NO sea del artista que llevo de fondo. Devuelve -1
+   si no hay ninguna otra (lista de un solo artista: ahí no se puede hacer
+   nada, y se sigue con la misma). */
+function siguienteSinArtista(evitar) {
+  const cola = estado.cola;
+  if (!cola || cola.length < 2) return -1;
+  const deOtros = [];
+  for (let i = 0; i < cola.length; i++) {
+    if (i === estado.indice) continue;
+    if (artistaDe(cola[i]) !== evitar) deOtros.push(i);
+  }
+  if (!deOtros.length) return -1;
+  return deOtros[Math.floor(Math.random() * deOtros.length)];
+}
+
 function siguiente() {
   if (estado.indice < 0) return;
+  const ahora = estado.cola[estado.indice];
+  /* El callejón sin salida solo funciona en el AUTOMÁTICO: si la persona le da
+     a «siguiente» a mano, manda ella. */
+  if (ahora && callejonTocado()) {
+    const otro = siguienteSinArtista(artistaDe(ahora));
+    if (otro >= 0) {
+      _ultimosArtistas = [];
+      aviso(t('esc.callejon'));
+      mover(otro);
+      return;
+    }
+  }
   if (estado.aleatorio) {
     let n; do { n = Math.floor(Math.random() * estado.cola.length); }
     while (n === estado.indice && estado.cola.length > 1);
@@ -5073,6 +5140,20 @@ function karaokePintarEstado(e) {
     }
     aguja.style.left = pos + '%';
     caja.dataset.estado = estado;
+
+    /* La línea de la letra SE ENCIENDE cuando la estás cantando afinada: la
+       palabra se ilumina justo cuando aciertas (idea de la comunidad: el
+       karaoke que responde a la voz, no solo la puntuación al final). */
+    const linea = document.querySelector('.letra .activa, .letra .karaoke-linea');
+    if (linea) {
+      let centos = 0;
+      if (e.notas > 0 && e.cancion > 0) {
+        centos = Math.abs(KaraokePuntos.cientos(e.notas, e.cancion));
+      }
+      const afinada = centos > 0 && centos < 30;
+      linea.classList.toggle('afinada', afinada);
+      if (afinada) linea.style.setProperty('--x-pulso', String(1 - centos / 30));
+    }
   }
   const pista = $('x-kar-pista');
   if (pista && e.estado) {
@@ -5086,12 +5167,24 @@ function karaokePintarEstado(e) {
   }
 }
 
-function karaokeNotaFinal(res, c) {
+async function karaokeNotaFinal(res, c) {
   const caja = $('x-kar');
   if (!caja) return;
   const anterior = karaokeRecord;
   const record = !anterior || res.nota > (anterior.nota || 0);
   if (record) _karaokeRecordGuardar(c, res);
+  /* La nota se guarda también EN EL SERVIDOR: así sigue a la cuenta a
+     cualquier aparato y sirve para el ranking de la casa (era local y se
+     perdía al cambiar de móvil). */
+  let delServidor = null;
+  if (c && c.id) {
+    try {
+      delServidor = await api('/api/karaoke/nota', {
+        cancion_id: c.id, nota: res.nota, afinacion: res.afinacion,
+        precision: res.precision, puntos: res.puntos
+      });
+    } catch (e) { delServidor = null; }
+  }
   caja.innerHTML = `
     <div class="x-kar-nota">
       <div class="x-kar-nota-num">${res.nota}</div>
@@ -5105,7 +5198,9 @@ function karaokeNotaFinal(res, c) {
       </div>
       <p class="x-kar-nota-txt">${record
         ? esc(t('kar.recordNuevo'))
-        : esc(t('kar.recordAntiguo').replace('{n}', String(anterior && anterior.nota || 0)))}</p>
+        : esc(t('kar.recordAntiguo').replace('{n}', String(anterior && anterior.nota || 0)))}
+      ${delServidor && delServidor.ok && delServidor.record
+        ? esc(t('kar.recordServidor')) : ''}</p>
       <div class="x-kar-botones">
         <button class="mini" id="x-kar-otra">${esc(t('kar.otraVez'))}</button>
       </div>
@@ -5480,7 +5575,14 @@ $('form-entrar').onsubmit = async (ev) => {
       err.hidden = false;
       return;
     }
-    usuario = r; entrar();
+    /* RECARGA COMPLETA después de entrar. Sin esto, la página se queda con
+       lo que tenía en memoria de la cuenta ANTERIOR (biblioteca, favoritos,
+       memoria musical) y con el historial de la sesión vieja: si alguien
+       entra con otra cuenta en la misma pestaña, puede ver durante un rato
+       datos que no son los suyos (Albert, 02/12/2026: «usuario nuevo y le
+       sale mi memoria musical»). Al recargar, toda la interfaz se vuelve a
+       pintar con la sesión nueva y no queda nada de la otra. */
+    location.reload();
   } catch (e) {
     err.textContent = t('err.red'); err.hidden = false;
   }
@@ -9188,7 +9290,7 @@ function cambiarModoEscucha(m) {
   /* La carátula derritiéndose es el FONDO del modo disco: se enciende al
      entrar y se apaga al salir. Antes vivía en una pestaña propia («Dalí»);
      Albert pidió que fuera aquí, donde se ve de verdad (01/12/2026). */
-  if (m === 'disco') { daliArrancar(); } else { daliParar(); }
+  if (m !== 'disco') { daliParar(); cintaDevolver(); }
   if (m === 'disco') {
     xDiscoPreparar();
     /* El analizador NO se fuerza aquí. En el iPhone meter el audio en el
@@ -9196,7 +9298,8 @@ function cambiarModoEscucha(m) {
        con la pantalla bloqueada es justo lo que no debe pasar. Si el navegador
        puede copiar el sonido, se arranca igual que antes. */
     if (sePuedeCopiar()) arrancarEcualizador();
-    xLavaArrancar();
+    /* La vista se RECUERDA: si estabas en el cubo, vuelves al cubo. */
+    xDiscoVista(xVistaDisco);
   } else {
     xLavaParar();
   }
@@ -9256,6 +9359,13 @@ function xDiscoMedir() {
 function xDiscoPreparar() {
   const anillo = $('x-disco-anillo');
   if (!anillo) return;
+  /* El toque para cambiar de vista va en el PANEL entero, no en la lona: en
+     las vistas del derretido y del cassette no hay lona que tocar. */
+  const cajaPanel = document.querySelector('.esc-panel[data-modo="disco"] .x-disco');
+  if (cajaPanel && cajaPanel.dataset.conClic !== '1') {
+    cajaPanel.addEventListener('click', xVistaSiguiente);
+    cajaPanel.dataset.conClic = '1';
+  }
   xDiscoMedir();
   xDiscoPintar();
   if (xOndasTimer) return;                 // ya estaba arrancado
@@ -10651,6 +10761,122 @@ async function cargarMemoria() {
   return null;
 }
 
+/* ---- DESCUBRIMIENTOS: lo que no sabías que tenías en casa ----
+   Las joyas (canciones de tus artistas que no has oído) y la lista que se
+   renueva cada lunes. Las calcula el servidor (motor/descubrimientos.py):
+   aquí solo se guardan y se pintan. Se vacían al salir, como el resto. */
+let xJoyas = null;             // «Nunca has oído a…»
+let xSemana = null;            // la lista de la semana
+
+let xRadar = null;            // décadas, mes en casa y «juntos»
+
+async function cargarRadar() {
+  try {
+    const r = await api('/api/descubrir/radar');
+    if (r && r.ok) { xRadar = r; return r; }
+  } catch (e) {}
+  return null;
+}
+
+/* Las décadas: una por una, y las flojas se dicen (ahí falta música). */
+function xDecadasHTML(d) {
+  if (!d || !(d.decadas || []).length) return '';
+  return xSeccionHTML(t('desc.decadas'), 'biblioteca',
+    `<div class="x-pastillas">${d.decadas.map(x =>
+      `<button class="x-artista" data-x-decada="${x.decada}">
+         <span class="x-artista-nombre">${x.decada}s</span>
+         <span class="x-artista-n">${t('inicio.cancionesN')
+           .replace('{n}', String(x.cuantas))}${x.floja
+             ? ' · ' + esc(t('desc.floja')) : ''}</span>
+       </button>`).join('')}</div>
+     <p class="ayuda x-nota">${esc(t('desc.decadasNota'))}</p>`);
+}
+
+function xMesHTML(d) {
+  if (!d || !(d.mes || []).length) return '';
+  return xSeccionHTML(t('desc.mesTit').replace('{mes}', d.mes_nombre || ''),
+    'tumusica',
+    `<div class="x-lista">${d.mes.slice(0, 8).map(c => {
+       const f = biblioteca.find(x => x.id === c.id);
+       return f ? xFilaHTML(f, { sub: (c.minutos || 0) + ' ' + t('desc.min'),
+                                 jugar: true }) : '';
+     }).join('')}</div>`);
+}
+
+function xJuntosHTML(d) {
+  if (!d || !(d.juntos || []).length) return '';
+  return xSeccionHTML(t('desc.juntos'), 'biblioteca',
+    `<div class="x-lista">${d.juntos.slice(0, 6).map(c => {
+       const f = biblioteca.find(x => x.id === c.id);
+       return f ? xFilaHTML(f, { sub: t('desc.juntosN')
+         .replace('{n}', String(c.cuantos || 0)), jugar: true }) : '';
+     }).join('')}
+     <p class="ayuda x-nota">${esc(t('desc.juntosNota'))}</p></div>`);
+}
+
+async function cargarDescubrir() {
+  const [joyas, semana] = await Promise.all([
+    api('/api/descubrir/joyas').catch(() => null),
+    api('/api/descubrir/semana').catch(() => null)
+  ]);
+  if (joyas && joyas.ok) xJoyas = joyas;
+  if (semana && semana.ok) xSemana = semana;
+  return { joyas: xJoyas, semana: xSemana };
+}
+
+function xMotivoJoyas(m) {
+  if (m === 'nunca') return t('desc.nunca');
+  if (m === 'casi') return t('desc.casi');
+  return t('desc.olvidada');
+}
+
+function xJoyasHTML(j) {
+  if (!j || j.sin_historial) return '';
+  const fichas = (j.joyas || []).map(c => biblioteca.find(x => x.id === c.id))
+    .filter(c => c);
+  if (!fichas.length) return '';
+  return xSeccionHTML(t('desc.joyas'), 'biblioteca',
+    `<div class="x-lista">${fichas.map(c => xFilaHTML(c, {
+       sub: xMotivoJoyas(((j.joyas.find(x => x.id === c.id) || {}).motivo)),
+       jugar: true })).join('')}
+     <p class="ayuda x-nota">${esc(t('desc.joyasNota'))}</p></div>`);
+}
+
+/* Poner una lista entera a sonar, como la máquina del tiempo. */
+function xListaEntera(fichas, avisoTexto) {
+  const cola = fichas.filter(c => biblioteca.some(x => x.id === c.id));
+  if (!cola.length) { aviso(t('listas.vacia')); return; }
+  estado.cola = cola;
+  estado.indice = 0;
+  notifListaActual = avisoTexto;
+  reproducir(0);
+  aviso(avisoTexto);
+}
+
+function xSemanaHTML(s) {
+  if (!s || !(s.canciones || []).length) return '';
+  const cab = `${t('desc.semana')} · ${esc(t('desc.cambia')
+    .replace('{fecha}', s.cambia || ''))}`;
+  return xSeccionHTML(t('desc.semanaTit'), 'biblioteca',
+    `<div class="x-lista">${s.canciones.slice(0, 8).map(c => {
+       const f = biblioteca.find(x => x.id === c.id);
+       return f ? xFilaHTML(f, { jugar: true }) : '';
+     }).join('')}
+     <button class="mini" data-x-semana-todas>${esc(t('desc.tocarTodas'))}</button>
+     <p class="ayuda x-nota">${cab}</p></div>`);
+}
+
+function xCumpleHTML(s) {
+  if (!s || !(s.cumpleanios || []).length) return '';
+  const fichas = s.cumpleanios.map(c => biblioteca.find(x => x.id === c.id))
+    .filter(Boolean);
+  if (!fichas.length) return '';
+  return xSeccionHTML(t('desc.cumple'), 'tumusica',
+    `<div class="x-lista">${fichas.map(c => xFilaHTML(c, { jugar: true })).join('')}
+     <p class="ayuda x-nota">${esc(t('desc.cumpleNota')
+       .replace('{fecha}', s.creado || ''))}</p></div>`);
+}
+
 /* La sección del inicio: tres cifras grandes, lo descubierto, tu hora y la
    máquina del tiempo (lo que escuchabas hace justo un año). */
 function xMemoriaHTML(m) {
@@ -10815,6 +11041,33 @@ async function pintarInicio1x() {
 
   const bloques = [];
 
+  /* El botón de la lista de la semana se enlaza aquí, no en el HTML: la
+     sección se pinta cada vez. */
+  /* Tocar una década: enseña lo de casa y, si andas flojo, OFRECE música de
+     fuera de esa década (salto de década). */
+  document.querySelectorAll('[data-x-decada]').forEach(b => {
+    b.onclick = async () => {
+      const dec = b.dataset.xDecada;
+      aviso(t('desc.buscando').replace('{d}', dec));
+      let r = null;
+      try { r = await api('/api/descubrir/decada-fuera?decada=' + dec); }
+      catch (e) { r = null; }
+      if (!r || !r.ok || !(r.canciones || []).length) {
+        aviso(t('desc.decadaVacia')); return;
+      }
+      const cuantas = r.canciones.filter(c => c.en_casa).length;
+      aviso(t('desc.decadaTraida').replace('{n}', String(r.canciones.length))
+        .replace('{casa}', String(cuantas)));
+    };
+  });
+
+  document.querySelectorAll('[data-x-semana-todas]').forEach(b => {
+    b.onclick = () => {
+      if (!xSemana) return;
+      xListaEntera(xSemana.canciones || [], t('desc.semanaTit'));
+    };
+  });
+
   /* ---------- «Suena ahora»: la tarjeta grande, SIEMPRE ----------
      Si algo está sonando, es esa canción. Si no suena nada, el número 1 de lo
      más escuchado: así esta primera tarjeta nunca se queda en negro. */
@@ -10833,6 +11086,34 @@ async function pintarInicio1x() {
      otros filtros no se notaran (Albert, 01/12/2026: «no veo cambios»). */
   const mem = xMemoriaHTML(xMemoria);
   if (mem && quiere('todo')) bloques.push(mem);
+
+  /* ---------- DESCUBRIMIENTOS: joyas y lista de la semana ----------
+     Solo en «Todo» y para cuentas con biblioteca: si no hay nada que
+     descubrir, la sección no sale (nunca un hueco vacío). */
+  if (quiere('todo') && biblioteca.length && !xJoyas && !xSemana) {
+    await cargarDescubrir().catch(() => {});
+  }
+  if (!xRadar && quiere('todo') && biblioteca.length) {
+    await cargarRadar().catch(() => {});
+  }
+  if (xRadar) {
+    const dec = xDecadasHTML(xRadar);
+    if (dec) bloques.push(dec);
+    const mes = xMesHTML(xRadar);
+    if (mes) bloques.push(mes);
+    const juntos = xJuntosHTML(xRadar);
+    if (juntos) bloques.push(juntos);
+  }
+  if (xJoyas) {
+    const j = xJoyasHTML(xJoyas);
+    if (j) bloques.push(j);
+  }
+  if (xSemana) {
+    const sm = xSemanaHTML(xSemana);
+    if (sm) bloques.push(sm);
+    const cu = xCumpleHTML(xSemana);
+    if (cu) bloques.push(cu);
+  }
 
   /* ---------- «Empezar a escuchar»: el número 1 de la semana ---------- */
   const numUno = (masEscuchadas.filter(c => biblioteca.some(x => x.id === c.id))
@@ -11091,85 +11372,105 @@ function abrirOrdenListaDe(id) {
 
 
 /* ============================================================
-   Experiencia 1.x: la LAVA (pantalla de escucha, modo disco)
+   Experiencia 1.x: las CINCO VISTAS del modo disco
    ============================================================
-   Una lona con seis escenas que se dibujan con el sonido de verdad.
-   El clic DENTRO de la lona cambia de escena: no hacen falta más
-   pestañas. El motor vive en js/lava.js. */
+   Lo que pidió Albert (01/12/2026), en este orden:
 
+     1. Dalí  → solo la carátula derritiéndose (js/derretir.js).
+     2. Cubo  → la carátula en el anillo y un cubo 3D debajo, dinámico.
+     3. Lava  → lava de verdad llenando el panel, que salpica la carátula.
+     4. Rueda → la carátula dentro de un círculo cuyo aro cambia de color
+                con el tiempo de la canción.
+     5. Cassette → el cassette de siempre, como una vista más.
+
+   Se pasa de una a otra TOCANDO DENTRO del panel. Las dos primeras y la
+   quinta no las dibuja el motor de la lava: se encienden o se apagan aquí.
+   El motor (js/lava.js) dibuja cubo, lava y rueda. */
+
+const VISTAS_DISCO = [
+  { id: 'dali',  clave: 'vistas.dali' },
+  { id: 'cubo',  clave: 'vistas.cubo' },
+  { id: 'lava',  clave: 'vistas.lava' },
+  { id: 'rueda', clave: 'vistas.rueda' },
+  { id: 'cinta', clave: 'vistas.cinta' },
+];
+let xVistaDisco = 0;          /* la vista puesta, para volver a ella */
+
+/* Pone una vista: enseña lo suyo y esconde lo demás. */
+function xDiscoVista(i, avisar) {
+  const panel = document.querySelector('.esc-panel[data-modo="disco"]');
+  if (!panel) return;
+  /* El anillo se mide otra vez: según la vista, la lona está dentro del
+     panel o lo llena entero, y el tamaño del anillo cambia. */
+  xDiscoMedir();
+  const n = (i + VISTAS_DISCO.length) % VISTAS_DISCO.length;
+  const vista = VISTAS_DISCO[n];
+  xVistaDisco = n;
+  panel.dataset.vista = vista.id;
+
+  const nombre = t(vista.clave);
+  const caja = $('x-lava-nombre');
+  if (caja) caja.textContent = nombre;
+  if (avisar) aviso(nombre);
+
+  /* Motores: solo se enciende lo que se ve. */
+  if (vista.id === 'dali') {
+    xLavaParar();
+    daliArrancar();
+  } else if (vista.id === 'cinta') {
+    xLavaParar();
+    daliParar();
+    cintaALlevar();
+  } else {
+    daliParar();
+    if (vista.id !== 'cinta') cintaDevolver();
+    xLavaArrancar();
+    if (lava) {
+      const cual = Math.max(0, ESCENAS.findIndex(e => e.id === vista.id));
+      lava.escena = cual;
+      lava.medir();
+    }
+  }
+}
+
+/* Tocar dentro del panel pasa a la vista siguiente. */
+function xVistaSiguiente() {
+  xDiscoVista(xVistaDisco + 1, true);
+}
+
+/* El cassette es una vista más: el mismo bloque se MUEVE al panel del disco
+   mientras se ve y vuelve al suyo al salir. No se duplica nunca. */
+function cintaALlevar() {
+  const bloque = document.querySelector('.cinta');
+  const destino = document.querySelector('.esc-panel[data-modo="disco"] .x-disco');
+  if (!bloque || !destino) return;
+  if (bloque.parentElement === destino) { cintaArrancar(); return; }
+  destino.insertBefore(bloque, $('x-disco-anillo'));
+  cintaArrancar();
+}
+
+function cintaDevolver() {
+  const bloque = document.querySelector('.cinta');
+  const casa = document.querySelector('.esc-panel[data-modo="cinta"]');
+  if (!bloque || !casa || bloque.parentElement === casa) return;
+  casa.appendChild(bloque);
+}
+
+/* El motor de las tres vistas dibujadas. UN solo motor a propósito: antes se
+   elegía entre WebGL y canvas 2D según el navegador, y cada uno tenía su
+   propia lista de vistas, así que las cinco que pidió Albert no estaban en
+   ninguna de las dos. Ahora hay una lista y un motor (02/12/2026). */
 function xLavaArrancar() {
   const lona = $('x-lava-lona');
   if (!lona) return;
-  /* ¿Se puede WebGL? Se prueba con una lona de mentira: una lona solo puede
-     tener UN tipo de contexto, así que hay que decidir antes de pedirlo. */
-  const conGL = (() => {
-    try {
-      const c = document.createElement('canvas');
-      return !!(c.getContext('webgl') || c.getContext('experimental-webgl'));
-    } catch (e) { return false; }
-  })();
-
-  /* El clic cambia de vista. Se pone SIEMPRE (da igual el motor) y no en el
-     HTML para que funcione igual con teclado. */
-  const cambiar = () => {
-    let nombre = '';
-    if (lavaGL && lavaGL.listo) {
-      nombre = t(lavaGL.siguiente().clave);
-    } else if (lava) {
-      nombre = t(lava.siguiente().clave);
-    }
-    if (!nombre) return;
-    const caja = $('x-lava-nombre');
-    if (caja) caja.textContent = nombre;
-    aviso(nombre);
-  };
-  let donde = lona;
-  if (lona.dataset.conClic !== '1') {
-    lona.addEventListener('click', cambiar);
-    lona.dataset.conClic = '1';
-  }
-
-  if (conGL) {
-    if (!lavaGL) {
-      lavaGL = new LavaGL(lona, analizador || null, audio, () => {
-        return sonandoAhora ? portada(sonandoAhora) : '';
-      });
-    }
-    if (lavaGL.arrancar()) {
-      lona.dataset.motor = 'gl';
-      const n1 = $('x-lava-nombre');
-      if (n1) {
-        const vistas = LavaGL.vistas();
-        n1.textContent = t(vistas[lavaGL.vista] ? vistas[lavaGL.vista].clave
-                                               : 'lava.disolucion');
-      }
-      window.lavaSonido = lavaGL;      /* para probarla desde la consola */
-      return;
-    }
-  }
-
-  /* Sin WebGL (o ha fallado el shader): la lava de canvas 2D. Si la lona ya
-     tenía contexto WebGL, se cambia por una nueva: un canvas no admite los
-     dos tipos de contexto. */
-  if (lona.dataset.motor === 'gl') {
-    const nueva = document.createElement('canvas');
-    nueva.className = lona.className;
-    nueva.id = lona.id;
-    nueva.dataset.conClic = '1';
-    nueva.addEventListener('click', cambiar);
-    lona.replaceWith(nueva);
-    donde = nueva;
-  }
   if (!lava) {
-    lava = new Lava(donde, analizador || null, audio, () => {
+    lava = new Lava(lona, analizador || null, audio, () => {
       return sonandoAhora ? portada(sonandoAhora) : '';
     });
   }
-  donde.dataset.motor = '2d';
+  lona.dataset.motor = '2d';
   lava.medir();
   lava.arrancar();
-  const nombre = $('x-lava-nombre');
-  if (nombre) nombre.textContent = t(ESCENAS[0].clave);
   window.lavaSonido = lava;
 }
 

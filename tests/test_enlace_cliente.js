@@ -18,11 +18,10 @@ const INICIO = APP.indexOf('/* ================= PEGAR UN ENLACE');
 /* El corte acaba donde empieza el módulo siguiente. Antes se llegaba hasta
    un comentario lejano y el corte se tragaba medio app.js (con módulos
    nuevos que se ejecutan al cargar y petaban sin navegador). */
-let FIN = APP.indexOf('/* ================= RECONOCER');
-if (FIN < 0) { FIN = APP.indexOf('/* ================= INVITACIONES'); }
-if (FIN < 0) { FIN = APP.indexOf('/* ================= DORMIR'); }
-if (FIN < 0) { FIN = APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */'); }
-if (FIN < INICIO) { FIN = APP.indexOf('/* Al abrir la Configuración, el desplegable muestra lo que hay guardado. */'); }
+/* El corte acaba donde empieza la sección siguiente: «¿QUÉ SUENA?». */
+let FIN = APP.indexOf('/* ================= \u00bfQUÉ SUENA?');
+if (FIN < 0) { FIN = APP.indexOf('/* ================= DJ DE CASA'); }
+if (FIN < 0 || FIN < INICIO) { FIN = -1; }
 
 let fallos = 0;
 function comprueba(que, cond, extra) {

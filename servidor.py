@@ -1560,7 +1560,12 @@ def _html_aviso(texto, tema="sereno", marca="SoundDS", base="", etiqueta=""):
             fuera.append('<p style="margin:14px 0;padding:12px 14px;background:%s;'
                          'border-left:3px solid %s;border-radius:0 10px 10px 0">%s</p>'
                          % (t["dato_fondo"], t["dato_borde"],
-                            escape(p.replace("\n", "<br>"))))
+                            # primero se ESCAPAN los caracteres raros y después
+                            # se ponen los saltos: al revés, el `<br>` se
+                            # escapaba también y el correo enseñaba «<br>»
+                            # escrito en vez de saltar de línea (visto al
+                            # preparar el correo de bienvenida, 01/12/2026).
+                            escape(p).replace("\n", "<br>")))
             continue
         grande = 'font-size:17px;' if i == 0 else ''
         fuera.append('<p style="margin:14px 0;%s">%s</p>'
@@ -3502,6 +3507,22 @@ def _prueba_vencida(u):
     return _modalidad(u) == "free"
 
 
+def _id_usuario_unico():
+    """Un id de cuenta que NO existe todavía.
+
+    `token_hex(6)` ya es imposible de repetir, pero si el fichero de usuarios
+    se restaurase de una copia vieja (o se escribiera desde dos procesos) dos
+    cuentas podrían quedarse con el MISMO id: entonces la memoria musical, las
+    listas y las sesiones de una se verían desde la otra, que es justo el
+    fallo que vio Albert el 02/12/2026 («usuario nuevo y le sale mi memoria
+    musical»). Aquí no se sale hasta que el id esté libre."""
+    existentes = {u.get("id") for u in usuarios().get("usuarios", [])}
+    while True:
+        iid = "u_" + secrets.token_hex(6)
+        if iid not in existentes:
+            return iid
+
+
 def crear_usuario(nombre, clave, email, rol="pro", modalidad="pro"):
     if usuario_por_nombre(nombre):
         return None, "ese usuario ya existe"
@@ -3518,7 +3539,7 @@ def crear_usuario(nombre, clave, email, rol="pro", modalidad="pro"):
         return None, "la clave necesita %d caracteres o más" % MIN_CLAVE
     sal = _salt()
     u = {
-        "id": "u_" + secrets.token_hex(6),
+        "id": _id_usuario_unico(),
         "usuario": nombre,
         "email": (email or "").strip().lower(),
         "sal": sal,
@@ -4047,6 +4068,16 @@ def _db_init():
       ultimo_usuario TEXT
     );
 
+    /* --- KARAOKE PUNTUADO: la mejor nota de cada cuenta en cada canción.
+       Se guarda en el servidor (no en el navegador) por dos motivos: sigue a
+       la cuenta a cualquier aparato, y permite el ranking de la família sin
+       enseñar nada más que el nombre y la nota. */
+    CREATE TABLE IF NOT EXISTS karaoke_notas (
+      usuario_id TEXT, cancion_id TEXT,
+      nota INTEGER, afinacion INTEGER, precision INTEGER, puntos INTEGER,
+      cuando TEXT,
+      PRIMARY KEY (usuario_id, cancion_id)
+    );
     CREATE TABLE IF NOT EXISTS novedades_vistas (
       usuario_id TEXT, version TEXT, cuando TEXT,
       PRIMARY KEY (usuario_id, version)
@@ -4840,6 +4871,20 @@ def _quitar_timeout_lectura(f):
             return
 
 
+
+
+def _canciones_de(u):
+    """La biblioteca que ve esta cuenta: la suya y la de la casa.
+
+    La misma regla que usa /api/biblioteca, para que los descubrimientos no
+    puedan enseñar de más (cada uno ve lo suyo)."""
+    if not u:
+        return [dict(f) for f in
+                _db("SELECT * FROM canciones WHERE usuario_id IS NULL "
+                    "ORDER BY titulo")]
+    return [dict(f) for f in
+            _db("SELECT * FROM canciones WHERE usuario_id=? OR usuario_id "
+                "IS NULL ORDER BY titulo", (u["id"],))]
 
 
 class Manejador(http.server.SimpleHTTPRequestHandler):
@@ -7846,6 +7891,171 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 "canciones": [dict(c) for c in filas], "albumes": albumes,
                 "externo": externo, "albumes_fuera": fuera[:20],
                 "sin_datos_fuera": externo is None}})
+            return
+
+        # ---- DESCUBRIMIENTOS: lo que no sabías que tenías en casa ----
+        # «Nunca has oído a…» y la lista que se renueva cada lunes. Salen de
+        # la biblioteca y el historial de esta cuenta: nada inventado.
+        # ---- KARAOKE PUNTUADO: tu mejor nota, en el servidor ----
+        if ruta == "/api/descubrir/decada-fuera":
+            """SALTO DE DÉCADA: música de una década donde andas flojo.
+
+            No se puede saber qué NO tienes: se busca FUERA (MusicBrainz) lo
+            más escuchado de esa década y se ofrece como referencia, igual que
+            «Semblant». Lo que ya tengas se señala para no traértelo dos
+            veces."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                decada = int((q.get("decada") or ["0"])[0])
+            except ValueError:
+                decada = 0
+            if decada < 1900 or decada > 2100:
+                self._json({"ok": False, "error": "década no válida"}, 400)
+                return
+            desde, hasta = decada, decada + 9
+            try:
+                # «fuentes» ya viene importado arriba del todo (línea 50).
+                # OJO: un «from motor import fuentes» AQUÍ lo volvería local
+                # de _api entero y el buscador de más arriba petaría con
+                # UnboundLocalError. Nos pasó el 02/12/2026.
+                # se busca por décadas: años como texto, que es lo que entienden
+                # los buscadores (releasegroups de MusicBrainz, tops de Deezer).
+                cands = []
+                for anio in (desde + 2, hasta - 2, (desde + hasta) // 2):
+                    for f in (fuentes.buscar(str(anio), limite=8) or [])[:8]:
+                        tit = f.get("titulo") or ""
+                        art = f.get("artista") or ""
+                        if tit and art and not any(
+                                x["titulo"] == tit and x["artista"] == art
+                                for x in cands):
+                            cands.append({"titulo": tit, "artista": art,
+                                          "anio": anio})
+                propios = _canciones_de(u)
+                claves = {(c.get("titulo") or "").lower()
+                          for c in propios}
+                for c in cands:
+                    c["en_casa"] = (c["titulo"] or "").lower() in claves
+                self._json({"ok": True, "decada": decada,
+                            "canciones": cands[:16],
+                            "en_casa": sum(1 for c in cands if c["en_casa"])})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+            return
+
+        if ruta == "/api/descubrir/radar":
+            """Las tres listas que faltaban: décadas, el mes en casa y lo que
+            escucháis juntos. Todas de la base de datos de esta casa."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor import descubrimientos
+                bibli = _canciones_de(u)
+                mes = time.strftime("%Y-%m")
+                self._json({"ok": True,
+                            "decadas": descubrimientos.por_decada(bibli),
+                            "mes": descubrimientos.banda_del_mes(
+                                _db, bibli, u["id"], mes=mes),
+                            "juntos": descubrimientos.juntos(
+                                _db, bibli, u["id"]),
+                            "mes_nombre": mes})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+            return
+
+        if ruta == "/api/karaoke/nota":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            cancion_id = str(cuerpo.get("cancion_id") or "")[:40]
+            if not cancion_id:
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+
+            def _entero(k):
+                try:
+                    return max(0, min(100, int(cuerpo.get(k) or 0)))
+                except (TypeError, ValueError):
+                    return 0
+            nota, afinacion, precision = (_entero("nota"), _entero("afinacion"),
+                                          _entero("precision"))
+            try:
+                puntos = max(0, int(cuerpo.get("puntos") or 0))
+            except (TypeError, ValueError):
+                puntos = 0
+            anterior = _db("SELECT nota FROM karaoke_notas WHERE usuario_id=? "
+                           "AND cancion_id=?", (u["id"], cancion_id))
+            antes = anterior[0]["nota"] if anterior else None
+            if antes is None or nota > antes:
+                _db("INSERT OR REPLACE INTO karaoke_notas VALUES (?,?,?,?,?,?,?)",
+                    (u["id"], cancion_id, nota, afinacion, precision, puntos,
+                     time.strftime("%Y-%m-%d %H:%M:%S")))
+            self._json({"ok": True, "record": antes is None or nota > antes,
+                        "anterior": antes, "nota": nota})
+            return
+
+        if ruta == "/api/karaoke/ranking":
+            """Tu mejor nota por canción y el ranking de la casa.
+
+            De los demás se ve SOLO el nombre de usuario y la nota: ningún
+            correo, ningún dato más. Quien no quiera, no canta y no sale."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            mias = [dict(f) for f in
+                    _db("SELECT cancion_id AS cid, nota, cuando FROM "
+                        "karaoke_notas WHERE usuario_id=? ORDER BY nota DESC",
+                        (u["id"],))]
+            casa = [dict(f) for f in
+                    _db("SELECT k.usuario_id AS uid, k.nota AS nota, "
+                        "MAX(k.cuando) AS cuando, COUNT(*) AS canciones "
+                        "FROM karaoke_notas k GROUP BY k.usuario_id "
+                        "ORDER BY nota DESC")]
+            nombres = {x["id"]: x["usuario"] for x in usuarios()["usuarios"]}
+            media = None
+            if mias:
+                media = round(sum(f["nota"] for f in mias) / len(mias))
+            self._json({"ok": True, "mias": mias, "media": media,
+                        "casa": [{"usuario": nombres.get(f["uid"], "—"),
+                                  "nota": f["nota"], "canciones": f["canciones"],
+                                  "soy": f["uid"] == u["id"]}
+                                 for f in casa]})
+            return
+
+        if ruta == "/api/descubrir/joyas":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor import descubrimientos
+                bibli = _canciones_de(u)
+                joyas = descubrimientos.joyas(_db, bibli, u["id"], limite=12)
+                self._json({"ok": True, "joyas": joyas,
+                            "sin_historial": not joyas})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
+            return
+
+        if ruta == "/api/descubrir/semana":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor import descubrimientos
+                bibli = _canciones_de(u)
+                lista = descubrimientos.semana(_db, bibli, u["id"], limite=24)
+                cumple = descubrimientos.cumpleanios(
+                    _db, bibli, u["id"], u.get("creado"), limite=6)
+                self._json({"ok": True, "canciones": lista,
+                            "semana": descubrimientos._semana_iso()[0],
+                            "cambia": descubrimientos.cuando_cambia(),
+                            "cumpleanios": cumple,
+                            "creado": (u.get("creado") or "")[:10]})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]})
             return
 
         if ruta == "/api/parecida":

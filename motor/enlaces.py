@@ -66,13 +66,75 @@ def _yt_informe(url):
         return None
 
 
-# Spotify NO se puede leer sin clave: su oEmbed público devuelve 404 desde
-# 2025 y su página de embed sirve una genérica. Se deja anotado para no
-# volver a perder el tiempo: si algún día hay clave, es ponerla aquí.
-SPOTIFY_PIDE_CLAVE = True
+# Spotify SÍ se puede leer sin clave: su oEmbed público devolvió 404, pero la
+# página EMBED (open.spotify.com/embed/…) es el reproductor incrustable que
+# Spotify ofrece para colgar listas en otras webs: se renderiza en el servidor
+# y trae un JSON con artista, título y duración. Es la MISMA vía que usa el
+# importador de listas (motor/plataformas/spotify.py), comprobada allí el
+# 24/11/2026 con listas de 50 y 100 canciones, y aquí el 01/12/2026 con
+# enlaces de canción y de lista. Sin cuenta, sin clave y sin coste.
+# (Estuvo años anotado aquí «Spotify pide clave»: era cierto del oEmbed, no de
+# la página embed. Albert, 01/12/2026: «desde listas se importa cualquier
+# formato, pero desde buscar dice que Spotify no se puede».)
+
+
+def _next_data(html):
+    """El JSON que la página de Spotify incrusta en su HTML, o None."""
+    if not html:
+        return None
+    m = re.search(r'<script id="__NEXT_DATA__" type="application/json">'
+                  r"([\s\S]*?)</script>", html)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(1))
+    except Exception:
+        return None
 
 
 def _spotify(url):
+    """Artista y título de un enlace de Spotify: canción, lista o álbum.
+
+    De una canción se saca directamente; de una lista o un álbum se devuelve
+    su PRIMERA canción (el contenido entero lo importa el importador de
+    listas, desde la pantalla de listas)."""
+    m = re.search(r"spotify\.com/(?:intl-[a-z]{2}/)?(track|playlist|album)/"
+                  r"([A-Za-z0-9]{10,})", url)
+    if not m:
+        return None
+    html = _texto("https://open.spotify.com/embed/%s/%s"
+                  % (m.group(1), m.group(2)))
+    d = _next_data(html)
+    try:
+        ent = d["props"]["pageProps"]["state"]["data"]["entity"]
+    except Exception:
+        return None
+    if not isinstance(ent, dict):
+        return None
+
+    def ficha(artista, titulo, duracion_ms):
+        titulo = (titulo or "").strip()
+        if not titulo:
+            return None
+        dur = float(duracion_ms or 0) / 1000.0
+        return {"artista": (artista or "").strip(), "titulo": titulo,
+                "duracion": dur or None}
+
+    if m.group(1) == "track" or ent.get("type") == "track":
+        artistas = ent.get("artists") or []
+        artista = str((artistas[0] or {}).get("name") or "") if artistas else ""
+        return ficha(artista, ent.get("name") or ent.get("title"),
+                     ent.get("duration"))
+
+    # lista o álbum: la primera canción de verdad (los pódcast no son canciones)
+    for t in (ent.get("trackList") or []):
+        if not isinstance(t, dict):
+            continue
+        if (t.get("entityType") or "track") != "track":
+            continue
+        if not (t.get("title") or "").strip():
+            continue
+        return ficha(t.get("subtitle"), t.get("title"), t.get("duration"))
     return None
 
 

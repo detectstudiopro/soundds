@@ -1,34 +1,35 @@
 /* ============================================================
-   SoundDS — motor de LAVA (experiencia 1.x)
+   SoundDS — motor de las VISTAS del modo disco (1.x)
    ============================================================
-   Una sola lona (canvas) y seis ESCENAS que se dibujan con el
-   sonido de verdad: la lava crece, cae y salpica al ritmo de la
-   música que está sonando. Nada de lo que se ve es una animación
-   fija: si el audio está en silencio, la lava se queda tranquila.
+   Una sola lona (canvas) y TRES escenas que se dibujan con el sonido de
+   verdad: la lava crece, cae y salpica al ritmo de la música que está
+   sonando. Nada de lo que se ve es una animación fija: si el audio está en
+   silencio, todo se queda tranquilo.
 
-   El clic DENTRO de la imagen cambia de escena (no hay pestañas
-   nuevas): anillo → vertido → gota → cubo → marcos → vinilo.
+   Las otras dos vistas del modo no las dibuja este motor:
+     · el DERRETIDO de la carátula (vista «Dalí») → js/derretir.js;
+     · el CASSETTE (vista «Cassette») → la casa del cassette, en app.js.
+
+   El orden de las CINCO vistas y el cambio de una a otra los lleva
+   js/app.js (VISTAS_DISCO): este motor solo dibuja las suyas.
 
    Cómo se usa (desde js/app.js):
 
-       import { Lava } from './lava.js?v=__VERSION__';
-       lava = new Lava(canvas, analizador, audio);
+       import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
+       lava = new Lava(canvas, analizador, audio, () => portada(laQueSuena));
+       lava.medir();
        lava.arrancar();
 
-   El analizador lo crea la app (solo se puede crear una vez por
-   elemento de audio); aquí solo se LEEN sus datos.
+   El analizador lo crea la app (solo se puede crear una vez por elemento de
+   audio); aquí solo se LEEN sus datos.
    ============================================================ */
 
 /* Cada escena se identifica por su clave de traducción: los NOMBRES los pone
    la aplicación (js/app.js), que es quien conoce el idioma de quien mira. */
 export const ESCENAS = [
-  { id: 'disolucion', clave: 'lava.disolucion' },
-  { id: 'anillo',  clave: 'lava.anillo' },
-  { id: 'vertido', clave: 'lava.vertido' },
-  { id: 'gota',    clave: 'lava.gota' },
-  { id: 'cubo',    clave: 'lava.cubo' },
-  { id: 'marcos',  clave: 'lava.marcos' },
-  { id: 'vinilo',  clave: 'lava.vinilo' },
+  { id: 'cubo', clave: 'vistas.cubo' },
+  { id: 'lava', clave: 'vistas.lava' },
+  { id: 'rueda', clave: 'vistas.rueda' },
 ];
 
 /* Paleta: la misma que el sistema de diseño (rosa → violeta → agua). */
@@ -36,6 +37,14 @@ const PALETA = [
   [255, 46, 99], [255, 94, 122], [177, 77, 255], [122, 92, 255],
   [31, 227, 189], [255, 171, 61],
 ];
+
+/* El color de la lava de verdad: naranja que se enfría a rojo y a violeta. */
+const COLOR_LAVA = [[255, 138, 61], [255, 82, 63], [226, 46, 99], [150, 40, 120]];
+
+function mezcla(a, b, k) {
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k,
+          a[2] + (b[2] - a[2]) * k];
+}
 
 export class Lava {
   constructor(canvas, analizador, audio, portadaDe) {
@@ -51,7 +60,6 @@ export class Lava {
     this.t = 0;
     this.freq = null;
     this.gotas = [];                 /* partículas de lava que caen */
-    this.chispas = [];
     this.ultimo = 0;
   }
 
@@ -88,6 +96,11 @@ export class Lava {
       this.raf = requestAnimationFrame(bucle);
       const dt = this.ultimo ? Math.min(0.05, (ts - this.ultimo) / 1000) : 0.016;
       this.ultimo = ts;
+      /* Si la lona cambió de tamaño (la vista pasa de estar dentro del panel
+         a llenarlo entero) se vuelve a medir: si no, el dibujo se queda
+         estirado o recortado. */
+      if (this.canvas.clientWidth !== this.w ||
+          this.canvas.clientHeight !== this.h) this.medir();
       this.t += dt;
       this.dibujar(dt);
     };
@@ -97,13 +110,6 @@ export class Lava {
   parar() {
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = null;
-  }
-
-  siguiente() {
-    this.escena = (this.escena + 1) % ESCENAS.length;
-    this.gotas = [];
-    this.chispas = [];
-    return ESCENAS[this.escena];
   }
 
   medir() {
@@ -141,10 +147,41 @@ export class Lava {
     return null;
   }
 
+  /* La carátula REDONDA, con su brillo: la usan la lava y la rueda. */
+  caratula(cx, cy, r, d) {
+    const g = this.ctx;
+    const img = this.imagen();
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.closePath();
+    g.shadowColor = 'rgba(255,46,99,' + (0.3 + (d ? d.nivel : 0) * 0.4) + ')';
+    g.shadowBlur = 26 + (d ? d.graves * 26 : 0);
+    g.fillStyle = '#14141f';
+    g.fill();
+    g.shadowBlur = 0;
+    if (img) {
+      g.clip();
+      const esc = Math.max((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
+      const aw = img.naturalWidth * esc, ah = img.naturalHeight * esc;
+      g.drawImage(img, cx - aw / 2, cy - ah / 2, aw, ah);
+    } else {
+      /* Sin foto: un vinilo de mentira, que no queda un círculo vacío. */
+      g.clip();
+      const dis = g.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
+      dis.addColorStop(0, 'rgba(255,255,255,.16)');
+      dis.addColorStop(0.4, 'rgba(20,10,30,.9)');
+      dis.addColorStop(1, 'rgba(8,4,16,.96)');
+      g.fillStyle = dis;
+      g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    g.restore();
+  }
+
   /* ---------- partículas ---------- */
   nuevaGota(x, y, vx, vy, r, color) {
     this.gotas.push({ x, y, vx, vy, r, color, vida: 1 });
-    if (this.gotas.length > 220) this.gotas.shift();
+    if (this.gotas.length > 260) this.gotas.shift();
   }
 
   gotasDibujar(dt, empujar) {
@@ -154,11 +191,13 @@ export class Lava {
       p.vy += 620 * dt * (empujar || 1);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vida -= dt * 0.35;
+      p.vida -= dt * 0.32;
       if (p.vida <= 0 || p.y > this.h + 40) { this.gotas.splice(i, 1); continue; }
       g.beginPath();
-      g.fillStyle = `rgba(${p.color[0]},${p.color[1]},${p.color[2]},${Math.max(0, p.vida) * 0.9})`;
-      g.shadowColor = `rgba(${p.color[0]},${p.color[1]},${p.color[2]},.8)`;
+      g.fillStyle = 'rgba(' + (p.color[0] | 0) + ',' + (p.color[1] | 0) + ',' +
+                    (p.color[2] | 0) + ',' + Math.max(0, p.vida) * 0.9 + ')';
+      g.shadowColor = 'rgba(' + (p.color[0] | 0) + ',' + (p.color[1] | 0) + ',' +
+                      (p.color[2] | 0) + ',' + Math.max(0, p.vida) * 0.8 + ')';
       g.shadowBlur = 14;
       g.arc(p.x, p.y, p.r * (0.4 + p.vida * 0.6), 0, Math.PI * 2);
       g.fill();
@@ -166,386 +205,314 @@ export class Lava {
     g.shadowBlur = 0;
   }
 
-  /* ================= las seis escenas ================= */
+  /* ================= las vistas que dibuja este motor ================= */
 
-  /* 1) Anillo de lava alrededor de la carátula */
-  escAnillo(d, dt) {
+  /* 1) CUBO: un cubo de verdad, con sus TRES caras a la vista y nueve
+        baldosas de color en cada una (el de la foto de Albert). Gira solo,
+        cada baldosa se enciende con SU banda del espectro y la cara de arriba
+        recibe más luz que la de lado, que es lo que hace que parezca un
+        objeto y no un dibujo plano. */
+  escCubo(d, dt) {
     const g = this.ctx, w = this.w, h = this.h;
-    const cx = w / 2, cy = h / 2 - 8;
-    const r = Math.min(w, h) * 0.33;
     g.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 - h * 0.04;
+    /* El cubo crece con los graves, como si respirara con la música. */
+    const lado = Math.min(w / 3.4, h / 1.9) * (1 + d.graves * 0.06);
+    const a = lado;                       /* media arista */
+    const yaw = this.t * (0.32 + d.medios * 0.75);
+    const pitch = 0.42 + Math.sin(this.t * 0.35) * 0.2;
+    const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+    const cpit = Math.cos(pitch), spit = Math.sin(pitch);
 
-    /* halo */
-    const halo = g.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 2.1);
-    halo.addColorStop(0, `rgba(255,46,99,${0.16 + d.nivel * 0.3})`);
+    /* los 8 vértices, girados y proyectados */
+    const vert = [];
+    for (let x = -1; x <= 1; x += 2) {
+      for (let y = -1; y <= 1; y += 2) {
+        for (let z = -1; z <= 1; z += 2) {
+          const px = x * a, py = y * a, pz = z * a;
+          const rx = px * cyaw - pz * syaw;
+          const rz = px * syaw + pz * cyaw;
+          const ry = py * cpit - rz * spit;
+          /* perspectiva suave: lo de delante, un pelín más grande */
+          const persp = 3.2 / (3.2 + rz / a);
+          vert.push({ x: cx + rx * persp, y: cy + ry * persp, z: rz,
+                      persp: persp });
+        }
+      }
+    }
+    /* las seis caras: sus cuatro vértices y su inclinación.
+       El orden de vértices es (x,y,z) con x=-1..1, y=-1..1, z=-1..1:
+       índice = ((x+1)/2)*4 + ((y+1)/2)*2 + ((z+1)/2). */
+    const v = (ix, iy, iz) =>
+      vert[((ix + 1) / 2) * 4 + ((iy + 1) / 2) * 2 + ((iz + 1) / 2)];
+    const CARAS = [
+      { nombre: 'frente', luz: 1.0, vs: [v(-1,-1,1), v(1,-1,1), v(1,1,1), v(-1,1,1)] },
+      { nombre: 'detras', luz: 0.8, vs: [v(1,-1,-1), v(-1,-1,-1), v(-1,1,-1), v(1,1,-1)] },
+      { nombre: 'arriba', luz: 1.22, vs: [v(-1,-1,-1), v(1,-1,-1), v(1,-1,1), v(-1,-1,1)] },
+      { nombre: 'abajo', luz: 0.55, vs: [v(-1,1,1), v(1,1,1), v(1,1,-1), v(-1,1,-1)] },
+      { nombre: 'derecha', luz: 0.72, vs: [v(1,-1,-1), v(1,1,-1), v(1,1,1), v(1,-1,1)] },
+      { nombre: 'izquierda', luz: 0.72, vs: [v(-1,-1,1), v(-1,1,1), v(-1,1,-1), v(-1,-1,-1)] },
+    ];
+    /* se pintan de lejos a cerca: la de delante tapa las demás */
+    const ver = CARAS.filter(c => {
+      const z = c.vs.reduce((s, p) => s + p.z, 0) / 4;
+      c.z = z;
+      return z < a * 0.9;                /* la de detrás del todo se omite */
+    }).sort((p, q) => q.z - p.z);
+
+    /* la sombra en el suelo */
+    const suelo = g.createRadialGradient(cx, cy + lado * 1.25, 4,
+                                         cx, cy + lado * 1.25, lado * 1.5);
+    suelo.addColorStop(0, 'rgba(177,77,255,' + (0.22 + d.graves * 0.3) + ')');
+    suelo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = suelo;
+    g.beginPath();
+    g.ellipse(cx, cy + lado * 1.25, lado * 1.1, lado * 0.26, 0, 0, Math.PI * 2);
+    g.fill();
+
+    /* cada cara y sus nueve baldosas */
+    for (const cara of ver) {
+      const A = cara.vs[0], B = cara.vs[1], C = cara.vs[2], D = cara.vs[3];
+      const px = (u, v) => ({
+        x: (A.x * (1 - u) + B.x * u) * (1 - v) + (D.x * (1 - u) + C.x * u) * v,
+        y: (A.y * (1 - u) + B.y * u) * (1 - v) + (D.y * (1 - u) + C.y * u) * v
+      });
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          const u0 = i / 3, u1 = (i + 1) / 3;
+          const v0 = j / 3, v1 = (j + 1) / 3;
+          const p0 = px(u0 + 0.04, v0 + 0.04), p1 = px(u1 - 0.04, v0 + 0.04);
+          const p2 = px(u1 - 0.04, v1 - 0.04), p3 = px(u0 + 0.04, v1 - 0.04);
+          const banda = this.espectro
+            ? (this.espectro[Math.floor(((i * 3 + j) / 9 +
+                 (cara.nombre === 'arriba' ? 0.15 : 0)) *
+                 this.espectro.length * 0.6)] || 0) / 255
+            : 0;
+          const col = PALETA[(i + j + (cara.nombre === 'arriba' ? 2 : 0)) %
+                            PALETA.length];
+          const luz = cara.luz * (0.42 + banda * 0.75);
+          g.fillStyle = 'rgba(' + Math.min(255, col[0] * luz | 0) + ',' +
+                        Math.min(255, col[1] * luz | 0) + ',' +
+                        Math.min(255, col[2] * luz | 0) + ',' +
+                        (0.85 + banda * 0.15) + ')';
+          g.beginPath();
+          g.moveTo(p0.x, p0.y);
+          g.lineTo(p1.x, p1.y);
+          g.lineTo(p2.x, p2.y);
+          g.lineTo(p3.x, p3.y);
+          g.closePath();
+          g.fill();
+          /* el brillo de la baldosa que suena */
+          if (banda > 0.55) {
+            g.strokeStyle = 'rgba(255,255,255,' + (banda * 0.6) + ')';
+            g.lineWidth = 1.5;
+            g.stroke();
+          }
+        }
+      }
+      /* el filo de la cara: sin él, las cuadrículas se mezclan */
+      g.strokeStyle = 'rgba(255,255,255,.30)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(A.x, A.y);
+      g.lineTo(B.x, B.y);
+      g.lineTo(C.x, C.y);
+      g.lineTo(D.x, D.y);
+      g.closePath();
+      g.stroke();
+    }
+
+    /* chispas que suben del cubo con los agudos */
+    if (Math.random() < d.agudos * 0.6) {
+      const col = PALETA[Math.floor(Math.random() * PALETA.length)];
+      this.nuevaGota(cx + (Math.random() - 0.5) * lado,
+                     cy + lado * 0.9, 0, -50 - Math.random() * 70,
+                     2 + Math.random() * 3, col);
+    }
+    this.gotasDibujar(dt, 1);
+  }
+
+  /* 2) LAVA: el panel entero es un mar de lava y la carátula flota encima.
+        La lava sube, salpica y GOLPEA la carátula (las salpicaduras se
+        dibujan después, por encima de ella). */
+  escLava(d, dt) {
+    const g = this.ctx, w = this.w, h = this.h;
+    const cx = w / 2, cy = h * 0.33;
+    const r = Math.min(w * 0.32, h * 0.24);
+
+    /* fondo: cielo oscuro con un respiro cálido donde está la carátula */
+    const fondo = g.createLinearGradient(0, 0, 0, h);
+    fondo.addColorStop(0, '#08060f');
+    fondo.addColorStop(0.45, '#150a18');
+    fondo.addColorStop(1, '#3a1020');
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, w, h);
+
+    /* el calor de la lava ilumina la carátula desde abajo */
+    const calor = g.createRadialGradient(cx, cy + r, r * 0.4, cx, cy + r, r * 2.6);
+    calor.addColorStop(0, 'rgba(255,90,50,' + (0.35 + d.nivel * 0.4) + ')');
+    calor.addColorStop(1, 'rgba(255,60,40,0)');
+    g.fillStyle = calor;
+    g.fillRect(0, 0, w, h);
+
+    /* la carátula, flotando */
+    this.caratula(cx, cy, r, d);
+
+    /* el mar de lava: tres capas de olas, la de delante más brillante */
+    const base = h * (0.60 + 0.03 * Math.sin(this.t * 0.3));
+    for (let k = 2; k >= 0; k--) {
+      const amp = h * (0.015 + k * 0.012 + d.graves * 0.02);
+      const vel = 1.1 + k * 0.5;
+      const col = COLOR_LAVA[k % COLOR_LAVA.length];
+      const y0 = base + k * h * 0.045;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += Math.max(4, w / 50)) {
+        const y = y0
+          + Math.sin((x / w) * Math.PI * 2 * (1 + k * 0.5) + this.t * vel) * amp
+          + Math.sin((x / w) * Math.PI * 5 + this.t * 1.7) * amp * 0.4;
+        g.lineTo(x, y);
+      }
+      g.lineTo(w, h);
+      g.closePath();
+      const grd = g.createLinearGradient(0, y0 - amp, 0, h);
+      grd.addColorStop(0, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                           (col[2] | 0) + ',' + (0.95 - k * 0.12) + ')');
+      grd.addColorStop(0.35, 'rgba(' + ((col[0] * 0.6) | 0) + ',' +
+                             ((col[1] * 0.22) | 0) + ',' +
+                             ((col[2] * 0.45) | 0) + ',0.95)');
+      grd.addColorStop(1, 'rgba(40,4,20,0.98)');
+      g.fillStyle = grd;
+      g.fill();
+
+      /* la costra de arriba: la línea brillante donde la lava se enfría */
+      g.strokeStyle = 'rgba(255,220,160,' + (0.5 - k * 0.12) + ')';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let x = 0; x <= w; x += Math.max(4, w / 50)) {
+        const y = y0
+          + Math.sin((x / w) * Math.PI * 2 * (1 + k * 0.5) + this.t * vel) * amp
+          + Math.sin((x / w) * Math.PI * 5 + this.t * 1.7) * amp * 0.4;
+        if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+
+    /* lo que gotea de la carátula: la lava que le ha salpicado y se
+       descuelga por abajo, justo por donde el espectro tiene fuerza */
+    const lomo = cy + r * 0.97;
+    for (let i = 0; i < 34; i++) {
+      const t = i / 34;
+      const ang = Math.PI * (0.06 + t * 0.88);
+      const px = cx - Math.cos(ang) * r;
+      const py = lomo - Math.sin(ang) * r * 0.25;
+      const espec = this.espectro
+        ? (this.espectro[Math.floor(t * this.espectro.length * 0.55)] || 0) / 255
+        : 0;
+      const largo = 3 + espec * r * 0.4;
+      const col = COLOR_LAVA[Math.floor(t * COLOR_LAVA.length) %
+                            COLOR_LAVA.length];
+      const grd = g.createLinearGradient(px, py, px, py + largo);
+      grd.addColorStop(0, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                          (col[2] | 0) + ',' + (0.3 + espec * 0.6) + ')');
+      grd.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                          (col[2] | 0) + ',0)');
+      g.fillStyle = grd;
+      g.fillRect(px - 2.5, py, 5, largo);
+    }
+
+    /* salpicaduras que SUBEN desde el mar y golpean la carátula: se dibujan
+       DESPUÉS, así que caen por encima de ella. */
+    if (Math.random() < 0.35 + d.nivel * 0.65) {
+      const col = COLOR_LAVA[Math.floor(Math.random() * COLOR_LAVA.length)];
+      const x = cx + (Math.random() - 0.5) * w * 0.7;
+      const altura = base - r * (0.2 + Math.random() * 1.6);
+      this.nuevaGota(x, base, (Math.random() - 0.5) * 120,
+                     -Math.sqrt(Math.max(20, altura)) * 26,
+                     2 + Math.random() * 4, col);
+    }
+    this.gotasDibujar(dt, 1.2);
+  }
+
+  /* 3) RUEDA DEL TIEMPO: la carátula dentro de un círculo y el aro va
+        CAMBIANDO DE COLOR con el tiempo de la canción. */
+  escRueda(d, dt) {
+    const g = this.ctx, w = this.w, h = this.h;
+    const cx = w / 2, cy = h * 0.42;
+    const r = Math.min(w * 0.30, h * 0.23);
+    const audio = this.audio;
+    const dur = audio && audio.duration && isFinite(audio.duration)
+              ? audio.duration : 0;
+    const pct = dur ? Math.max(0, Math.min(1, (audio.currentTime || 0) / dur)) : 0;
+
+    /* fondo oscuro, teñido del color que lleva el aro ahora mismo */
+    const pos = pct * PALETA.length;
+    const i0 = Math.floor(pos) % PALETA.length;
+    const i1 = (i0 + 1) % PALETA.length;
+    const k = pos - Math.floor(pos);
+    const col = mezcla(PALETA[i0], PALETA[i1], k);
+    const fondo = g.createLinearGradient(0, 0, 0, h);
+    fondo.addColorStop(0, '#07060e');
+    fondo.addColorStop(1, 'rgba(' + (col[0] * 0.25 | 0) + ',' +
+                          (col[1] * 0.12 | 0) + ',' + (col[2] * 0.25 | 0) + ',1)');
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, w, h);
+
+    /* el halo que late con el sonido */
+    const halo = g.createRadialGradient(cx, cy, r, cx, cy, r * 2.6);
+    halo.addColorStop(0, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                         (col[2] | 0) + ',' + (0.18 + d.nivel * 0.3) + ')');
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = halo;
     g.fillRect(0, 0, w, h);
 
-    /* la carátula, redonda y entera */
-    const img0 = this.imagen();
-    if (img0) {
-      g.save();
-      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-      const img = img0;
-      const esc = Math.max((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
-      const aw = img.naturalWidth * esc, ah = img.naturalHeight * esc;
-      g.drawImage(img, cx - aw / 2, cy - ah / 2, aw, ah);
-      g.restore();
+    /* las marcas del tiempo: el aro partido en trozos, como un reloj */
+    const marcas = 40;
+    for (let i = 0; i < marcas; i++) {
+      const a = (i / marcas) * Math.PI * 2 - Math.PI / 2;
+      const dentro = (i / marcas) <= pct;
+      g.strokeStyle = dentro
+        ? 'rgba(255,255,255,' + (0.35 + 0.4 * (i / marcas)) + ')'
+        : 'rgba(255,255,255,.10)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * (r + r * 0.10), cy + Math.sin(a) * (r + r * 0.10));
+      g.lineTo(cx + Math.cos(a) * (r + r * 0.18), cy + Math.sin(a) * (r + r * 0.18));
+      g.stroke();
     }
 
-    /* el anillo de lava: su grosor va con el espectro, banda a banda */
-    const bandas = 72;
-    for (let i = 0; i < bandas; i++) {
-      const ang = (i / bandas) * Math.PI * 2 - Math.PI / 2;
-      const espec = this.espectro
-        ? (this.espectro[Math.floor(i / bandas * this.espectro.length * 0.6)] || 0) / 255
-        : 0;
-      const grosor = 6 + espec * 26 + d.graves * 8;
-      const col = PALETA[i % PALETA.length];
-      const x1 = cx + Math.cos(ang) * (r + 6);
-      const y1 = cy + Math.sin(ang) * (r + 6);
-      const x2 = cx + Math.cos(ang) * (r + 6 + grosor);
-      const y2 = cy + Math.sin(ang) * (r + 6 + grosor);
-      g.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${0.55 + espec * 0.45})`;
-      g.lineWidth = 4 + espec * 5;
-      g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-      /* de vez en cuando, una gota que se desprende y cae */
-      if (espec > 0.55 && Math.random() < 0.05) {
-        this.nuevaGota(x2, y2, Math.cos(ang) * 20, 40 + Math.random() * 40,
-                       2 + Math.random() * 3, col);
-      }
-    }
-    /* el progreso real, como una línea brillante sobre el anillo */
-    const dur = this.audio && this.audio.duration ? this.audio.duration : 0;
-    const pct = dur ? Math.min(1, (this.audio.currentTime || 0) / dur) : 0;
+    /* EL ARO: grueso, y su color va pasando por la paleta con el tiempo */
+    const grosor = r * (0.16 + d.graves * 0.05);
+    g.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                    (col[2] | 0) + ',0.95)';
+    g.lineWidth = grosor;
+    g.lineCap = 'round';
+    g.shadowColor = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                    (col[2] | 0) + ',0.9)';
+    g.shadowBlur = 18 + d.nivel * 20;
+    g.beginPath();
+    g.arc(cx, cy, r + grosor * 0.75, 0, Math.PI * 2);
+    g.stroke();
+    g.shadowBlur = 0;
+
+    /* lo que falta de canción, como un hilo de luz */
     g.strokeStyle = 'rgba(255,255,255,.9)';
     g.lineWidth = 3;
     g.beginPath();
-    g.arc(cx, cy, r + 10, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+    g.arc(cx, cy, r + grosor * 0.75, -Math.PI / 2 + pct * Math.PI * 2,
+          Math.PI / 2 + pct * Math.PI * 2);
     g.stroke();
-    this.gotasDibujar(dt, 1);
-  }
 
-  /* 2) Vertido: un chorro de lava que cae y salpica */
-  escVertido(d, dt) {
-    const g = this.ctx, w = this.w, h = this.h;
-    g.clearRect(0, 0, w, h);
-    const cx = w / 2;
-    const ancho = 14 + d.nivel * 60;
-    const alto = h * 0.55;
-
-    const chorro = g.createLinearGradient(cx, 0, cx, alto);
-    chorro.addColorStop(0, 'rgba(255,46,99,.95)');
-    chorro.addColorStop(0.5, 'rgba(255,120,60,.9)');
-    chorro.addColorStop(1, 'rgba(177,77,255,.85)');
-    g.fillStyle = chorro;
-    g.shadowColor = 'rgba(255,60,90,.9)';
-    g.shadowBlur = 30;
-    g.beginPath();
-    g.moveTo(cx - ancho / 2, 0);
-    g.bezierCurveTo(cx - ancho / 2 + 8, alto * 0.5, cx - ancho * 0.7, alto * 0.8,
-                    cx - ancho * 0.4, alto);
-    g.lineTo(cx + ancho * 0.4, alto);
-    g.bezierCurveTo(cx + ancho * 0.7, alto * 0.8, cx + ancho / 2 - 8, alto * 0.5,
-                    cx + ancho / 2, 0);
-    g.closePath();
-    g.fill();
-    g.shadowBlur = 0;
-
-    /* el charco de abajo, que respira con los graves */
-    const r = 40 + d.graves * 90;
-    const charco = g.createRadialGradient(cx, alto + 10, 4, cx, alto + 10, r);
-    charco.addColorStop(0, 'rgba(255,140,80,.85)');
-    charco.addColorStop(1, 'rgba(255,46,99,0)');
-    g.fillStyle = charco;
-    g.beginPath(); g.ellipse(cx, alto + 10, r, r * 0.34, 0, 0, Math.PI * 2); g.fill();
-
-    /* salpicaduras: gotas que suben y caen alrededor */
-    if (Math.random() < 0.3 + d.nivel * 0.7) {
-      const col = PALETA[Math.floor(Math.random() * PALETA.length)];
-      this.nuevaGota(cx + (Math.random() - 0.5) * ancho, alto,
-                     (Math.random() - 0.5) * 260, -120 - Math.random() * 260,
-                     2 + Math.random() * 4, col);
-    }
-    this.gotasDibujar(dt, 1.4);
-  }
-
-  /* 3) Gota: una gota enorme que gotea, con el color al ritmo */
-  escGota(d, dt) {
-    const g = this.ctx, w = this.w, h = this.h;
-    g.clearRect(0, 0, w, h);
-    const cx = w / 2, cy = h * 0.42;
-    const r = 40 + d.nivel * 90 + Math.sin(this.t * 2) * 4;
-    const col = PALETA[Math.floor(this.t * 0.7) % PALETA.length];
-
-    const grad = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1,
-                                        cx, cy, r);
-    grad.addColorStop(0, `rgba(255,255,255,.9)`);
-    grad.addColorStop(0.3, `rgba(${col[0]},${col[1]},${col[2]},1)`);
-    grad.addColorStop(1, `rgba(${col[0] * .5},${col[1] * .3},${col[2] * .6},.95)`);
-    g.fillStyle = grad;
-    g.shadowColor = `rgba(${col[0]},${col[1]},${col[2]},.9)`;
-    g.shadowBlur = 40;
-    g.beginPath();
-    /* gota: círculo con punta arriba */
-    g.moveTo(cx, cy - r * 1.9);
-    g.bezierCurveTo(cx + r * 0.9, cy - r * 0.6, cx + r, cy + r * 0.2,
-                     cx, cy + r);
-    g.bezierCurveTo(cx - r, cy + r * 0.2, cx - r * 0.9, cy - r * 0.6,
-                     cx, cy - r * 1.9);
-    g.fill();
-    g.shadowBlur = 0;
-
-    /* goteo: hilos que caen y se sueltan */
-    for (let i = 0; i < 4; i++) {
-      const ang = -Math.PI / 2 + (i - 1.5) * 0.5;
-      const largo = 20 + d.medios * 80;
-      const x = cx + Math.cos(ang) * r * 0.8;
-      const y = cy + Math.sin(ang) * r * 0.8;
-      g.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},.8)`;
-      g.lineWidth = 8;
-      g.beginPath(); g.moveTo(x, y);
-      g.lineTo(x + Math.cos(ang) * largo, y + Math.sin(ang) * largo + 20);
-      g.stroke();
-    }
-    if (Math.random() < 0.12 + d.agudos * 0.5) {
-      this.nuevaGota(cx + (Math.random() - 0.5) * r * 1.4, cy + r * 0.6,
-                     0, 30 + Math.random() * 60, 2 + Math.random() * 3, col);
-    }
-    /* brillo */
-    g.fillStyle = 'rgba(255,255,255,.5)';
-    g.beginPath(); g.ellipse(cx - r * 0.32, cy - r * 0.28, r * 0.18, r * 0.1,
-                             -0.6, 0, Math.PI * 2); g.fill();
-    this.gotasDibujar(dt, 1);
-  }
-
-  /* 4) Cubo: un cubo de baldosas que gira, cada una con su banda */
-  escCubo(d, dt) {
-    const g = this.ctx, w = this.w, h = this.h;
-    g.clearRect(0, 0, w, h);
-    const cx = w / 2, cy = h * 0.44;
-    const lado = Math.min(w, h) * (0.13 + d.graves * 0.03);
-    const n = 3;
-    const giro = this.t * (0.3 + d.medios * 0.8);
-
-    /* el reflejo en el suelo: un degradado que late */
-    const suelo = g.createLinearGradient(0, cy + lado * 2, 0, h);
-    suelo.addColorStop(0, 'rgba(177,77,255,.22)');
-    suelo.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = suelo;
-    g.fillRect(0, cy + lado * 2, w, h - cy - lado * 2);
-
-    for (let x = 0; x < n; x++) {
-      for (let y = 0; y < n; y++) {
-        for (let z = 0; z < n; z++) {
-          /* proyección muy simple de un cubo 3x3 que gira */
-          const px = (x - 1) * lado, py = (y - 1) * lado, pz = (z - 1) * lado;
-          const rx = px * Math.cos(giro) - pz * Math.sin(giro);
-          const rz = px * Math.sin(giro) + pz * Math.cos(giro);
-          const ry = py - rz * 0.35;
-          const escx = cx + rx;
-          const escy = cy + ry;
-          const banda = this.espectro
-            ? (this.espectro[((x * 3 + y * 3 + z * 3) * 7) % this.espectro.length] || 0) / 255
-            : 0;
-          const col = PALETA[(x + y + z) % PALETA.length];
-          const tam = lado * (0.9 - rz / (lado * 12));
-          g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${0.25 + banda * 0.75})`;
-          g.shadowColor = `rgba(${col[0]},${col[1]},${col[2]},${banda})`;
-          g.shadowBlur = 18 * banda;
-          g.fillRect(escx - tam / 2, escy - tam / 2, tam, tam);
-        }
-      }
-    }
-    g.shadowBlur = 0;
-    if (Math.random() < d.agudos * 0.6) {
-      const col = PALETA[Math.floor(Math.random() * PALETA.length)];
-      this.nuevaGota(cx + (Math.random() - 0.5) * lado * 2.4, cy + lado * 2,
-                     0, -40, 2 + Math.random() * 3, col);
-    }
-    this.gotasDibujar(dt, 1);
-  }
-
-  /* 5) Marcos: marcos uno dentro de otro, todos goteando */
-  escMarcos(d, dt) {
-    const g = this.ctx, w = this.w, h = this.h;
-    g.clearRect(0, 0, w, h);
-    const cx = w / 2, cy = h / 2;
-    const cuantos = 5;
-    for (let i = cuantos; i >= 1; i--) {
-      const k = i / cuantos;
-      const aw = w * 0.16 + k * w * 0.6;
-      const ah = h * 0.2 + k * h * 0.52;
-      const col = PALETA[(cuantos - i) % PALETA.length];
-      g.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${0.35 + k * 0.6})`;
-      g.lineWidth = 8 + k * 10 + d.graves * 8;
-      g.shadowColor = `rgba(${col[0]},${col[1]},${col[2]},.7)`;
-      g.shadowBlur = 16;
-      g.strokeRect(cx - aw / 2, cy - ah / 2, aw, ah);
-      g.shadowBlur = 0;
-      /* goteo por las esquinas de abajo */
-      if (Math.random() < 0.05 + d.medios * 0.2) {
-        const lado = Math.random() < 0.5 ? -1 : 1;
-        this.nuevaGota(cx + lado * aw / 2, cy + ah / 2, lado * 12, 30,
-                       3 + Math.random() * 3, col);
-      }
-    }
-    this.gotasDibujar(dt, 1);
-  }
-
-  /* 6) Vinilo: un disco que gotea y un paisaje de barras */
-  escVinilo(d, dt) {
-    const g = this.ctx, w = this.w, h = this.h;
-    g.clearRect(0, 0, w, h);
-    const cx = w / 2, cy = h * 0.4;
-    const r = Math.min(w, h) * 0.3;
-
-    /* el paisaje de barras de abajo (el espectro de verdad) */
-    const barras = 40;
-    const bw = w / barras;
-    for (let i = 0; i < barras; i++) {
-      const espec = this.espectro
-        ? (this.espectro[Math.floor(i / barras * this.espectro.length * 0.7)] || 0) / 255
-        : 0;
-      const bh = 6 + espec * (h * 0.3);
-      const col = PALETA[i % PALETA.length];
-      g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${0.35 + espec * 0.65})`;
-      g.fillRect(i * bw + 1, h - bh, bw - 2, bh);
-    }
-
-    /* el disco */
-    g.save();
-    g.translate(cx, cy);
-    g.rotate(this.t * (0.4 + d.medios * 1.2));
-    const disco = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
-    disco.addColorStop(0, 'rgba(255,60,90,.9)');
-    disco.addColorStop(0.35, 'rgba(20,10,30,.98)');
-    disco.addColorStop(1, 'rgba(10,6,20,.98)');
-    g.fillStyle = disco;
-    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.10)';
-    g.lineWidth = 2;
-    for (let i = 1; i <= 6; i++) {
-      g.beginPath(); g.arc(0, 0, r * (i / 6.5), 0, Math.PI * 2); g.stroke();
-    }
-    g.restore();
-
-    /* goteo desde el borde del disco */
-    if (Math.random() < 0.08 + d.nivel * 0.4) {
-      const ang = Math.random() * Math.PI * 2;
-      const col = PALETA[Math.floor(Math.random() * PALETA.length)];
-      this.nuevaGota(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r,
-                     0, 40 + Math.random() * 60, 2 + Math.random() * 3, col);
-    }
-    this.gotasDibujar(dt, 1);
-  }
-
-  /* 0) Disolución: la carátula REAL, que se va deshaciendo en lava.
-        Es la escena que pide Albert: el borde de la foto se derrite y caen
-        hilos de color por abajo, al ritmo de la música. La foto se ve ENTERA
-        (contain) dentro de un cuarto redondeado. */
-  escDisolucion(d, dt) {
-    const g = this.ctx, w = this.w, h = this.h;
-    g.clearRect(0, 0, w, h);
-    const caja = Math.min(w * 0.82, h * 0.62);
-    const x = (w - caja) / 2, y = h * 0.16;
-
-    /* la carátula, entera */
-    const img = this.imagen();
-    if (img) {
-      g.save();
-      g.shadowColor = `rgba(255,46,99,${0.25 + d.nivel * 0.5})`;
-      g.shadowBlur = 30 + d.graves * 40;
-      /* marco redondeado del tamaño justo de la foto */
-      const esc = Math.min(caja / img.naturalWidth, caja / img.naturalHeight);
-      const aw = img.naturalWidth * esc, ah = img.naturalHeight * esc;
-      g.beginPath();
-      const r = Math.min(aw, ah) * 0.08;
-      g.moveTo(x + (caja - aw) / 2 + r, y + (caja - ah) / 2);
-      g.lineTo(x + (caja + aw) / 2 - r, y + (caja - ah) / 2);
-      g.quadraticCurveTo(x + (caja + aw) / 2, y + (caja - ah) / 2,
-                         x + (caja + aw) / 2, y + (caja - ah) / 2 + r);
-      g.lineTo(x + (caja + aw) / 2, y + (caja + ah) / 2 - r);
-      g.quadraticCurveTo(x + (caja + aw) / 2, y + (caja + ah) / 2,
-                         x + (caja + aw) / 2 - r, y + (caja + ah) / 2);
-      g.lineTo(x + (caja - aw) / 2 + r, y + (caja + ah) / 2);
-      g.quadraticCurveTo(x + (caja - aw) / 2, y + (caja + ah) / 2,
-                         x + (caja - aw) / 2, y + (caja + ah) / 2 - r);
-      g.lineTo(x + (caja - aw) / 2, y + (caja - ah) / 2 + r);
-      g.quadraticCurveTo(x + (caja - aw) / 2, y + (caja - ah) / 2,
-                         x + (caja - aw) / 2 + r, y + (caja - ah) / 2);
-      g.closePath();
-      g.clip();
-      g.drawImage(img, x + (caja - aw) / 2, y + (caja - ah) / 2, aw, ah);
-      g.restore();
-    }
-
-    /* la lava por el borde inferior: hilos que caen y se sueltan.
-       Cada hilo nace donde el espectro tiene fuerza: la foto se «derrite»
-       justo por donde suena la música. */
-    const base = y + caja * 0.86;
-    for (let i = 0; i < 46; i++) {
-      const t = i / 46;
-      const px = x + caja * 0.08 + t * caja * 0.84;
-      const espec = this.espectro
-        ? (this.espectro[Math.floor(t * this.espectro.length * 0.55)] || 0) / 255
-        : 0;
-      const largo = 4 + espec * 46;
-      const col = PALETA[Math.floor(t * PALETA.length) % PALETA.length];
-      const grd = g.createLinearGradient(px, base, px, base + largo);
-      grd.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.25 + espec * 0.7})`);
-      grd.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
-      g.fillStyle = grd;
-      g.fillRect(px - 2.5, base, 5, largo);
-      if (espec > 0.5 && Math.random() < 0.05) {
-        this.nuevaGota(px, base + largo, 0, 30 + Math.random() * 50,
-                       2 + Math.random() * 3, col);
-      }
-    }
-
-    /* el charco de abajo, que late con los graves */
-    const cy = y + caja * 1.02;
-    const r = 30 + d.graves * 70;
-    const charco = g.createRadialGradient(x + caja / 2, cy, 4, x + caja / 2, cy, r);
-    charco.addColorStop(0, 'rgba(255,120,80,.5)');
-    charco.addColorStop(1, 'rgba(255,46,99,0)');
-    g.fillStyle = charco;
-    g.beginPath();
-    g.ellipse(x + caja / 2, cy, r * 1.6, r * 0.34, 0, 0, Math.PI * 2);
-    g.fill();
-
-    /* títulos */
-    const c = this.audio && this.audio.dataset ? this.audio.dataset : {};
-    g.fillStyle = '#f3f4fa';
-    g.font = '800 20px -apple-system, system-ui, sans-serif';
-    g.textAlign = 'center';
-    this.gotasDibujar(dt, 1);
+    /* la carátula dentro */
+    this.caratula(cx, cy, r, d);
   }
 
   /* ---------- el bucle ---------- */
   dibujar(dt) {
     const d = this.leer();
-    const g = this.ctx;
-    /* fondo: un respiro oscuro con un halo que sube con el nivel */
-    g.fillStyle = `rgba(7,7,14,${0.35})`;
-    g.fillRect(0, 0, this.w, this.h);
-    const fondo = g.createRadialGradient(this.w / 2, this.h * 0.45, 10,
-                                        this.w / 2, this.h * 0.45,
-                                        Math.max(this.w, this.h) * 0.7);
-    fondo.addColorStop(0, `rgba(255,46,99,${0.05 + d.nivel * 0.12})`);
-    fondo.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fondo;
-    g.fillRect(0, 0, this.w, this.h);
-
-    const escena = ESCENAS[this.escena].id;
-    if (escena === 'disolucion') this.escDisolucion(d, dt);
-    else if (escena === 'anillo') this.escAnillo(d, dt);
-    else if (escena === 'vertido') this.escVertido(d, dt);
-    else if (escena === 'gota') this.escGota(d, dt);
-    else if (escena === 'cubo') this.escCubo(d, dt);
-    else if (escena === 'marcos') this.escMarcos(d, dt);
-    else this.escVinilo(d, dt);
+    const escena = ESCENAS[this.escena] ? ESCENAS[this.escena].id : 'cubo';
+    if (escena === 'cubo') this.escCubo(d, dt);
+    else if (escena === 'lava') this.escLava(d, dt);
+    else this.escRueda(d, dt);
   }
 }

@@ -1024,12 +1024,49 @@ select {
   display: block; width: 100%; height: 100%;
   background: #07070e;
   -webkit-tap-highlight-color: transparent;
-  /* ES EL ENTORNO, NO EL PROTAGONISTA. Con toda la opacidad tapaba el disco,
-     el título y las barras, y el modo disco se quedaba en una sola vista
-     (Albert, 01/12/2026: «aparece el derretido, pero ninguna vista más»). */
-  opacity: .55;
 }
 .x-disco { position: relative; }
+
+/* --------- las CINCO VISTAS del modo disco ---------
+   Una vista a la vez: tocando dentro se pasa de una a otra (Albert,
+   01/12/2026: «vista 1, Dalí… vista 2, Cubo… vista 3, Lava… vista 4, rueda
+   del tiempo… y yo pondría cassette, dentro de las vistas»). Cada vista
+   enciende lo suyo y esconde lo demás: nada de dos cosas a la vez. */
+/* 1. Dalí: solo la carátula derritiéndose. */
+.esc-panel[data-modo="disco"][data-vista="dali"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="dali"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="dali"] .x-disco-ondas,
+/* 2. Cubo: la carátula arriba y el cubo debajo. */
+.esc-panel[data-modo="disco"][data-vista="cubo"] .dali-lona,
+/* 3 y 4. Lava y rueda: el lienzo llena el panel entero. */
+.esc-panel[data-modo="disco"][data-vista="lava"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-ondas,
+/* 5. Cassette: se ve la cinta y punto. */
+.esc-panel[data-modo="disco"][data-vista="cinta"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco-ondas { display: none; }
+
+/* En las vistas a panel completo el texto baja ABAJO, sobre la pintura: si no,
+   se queda arriba, flotando en medio de la imagen. */
+.esc-panel[data-modo="disco"][data-vista="dali"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco { justify-content: flex-end; }
+
+/* El lienzo de la lava y de la rueda llena TODO el panel: es la vista. */
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%; min-height: 0;
+  border-radius: 0; background: #07070e;
+}
+
+/* El cassette, cuando vive dentro del disco, se hace ancho del panel. */
+.esc-panel[data-modo="disco"] .x-disco .cinta { width: 100%; }
 /* Todo lo del panel va POR ENCIMA del lienzo del derretido. El lienzo es
    absoluto con z-index 0, y un absoluto con z-index gana a cualquier elemento
    estático: sin esto, la lava y las escenas quedaban debajo y solo se veía el
@@ -1037,3 +1074,14 @@ select {
 .x-disco-anillo, .x-disco-tit, .x-disco-art, .x-lava-nombre,
 .x-lava-pista, .x-disco-ondas { position: relative; z-index: 2; }
 .x-lava-lona { position: relative; z-index: 3; }
+
+/* La línea de la letra SE ENCIENDE cuando la cantas afinada: el karaoke
+   responde a la voz en el momento, no solo al final (02/12/2026). */
+.letra .activa.afinada, .letra .karaoke-linea.afinada {
+  color: var(--x-texto, #f3f4fa);
+  text-shadow: 0 0 calc(6px + 10px * var(--x-pulso, .5)) var(--x-neon),
+               0 0 22px rgba(31, 227, 189, .55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .letra .activa.afinada, .letra .karaoke-linea.afinada { text-shadow: none; }
+}

@@ -94,7 +94,9 @@ const EN_TIEMPO_DE_EJECUCION = {
                'resAuto', 'resConfirmadas', 'resNoEncontradas', 'resLista',
                'crearNueva'],
   'spotify': ['aviso100'],
-  'youtube': ['avisoCorte']
+  'youtube': ['avisoCorte'],
+  /* Las cinco vistas del modo disco: el nombre se pone en ejecución. */
+  'vistas': ['dali', 'cubo', 'lava', 'rueda', 'cinta']
 };
 let hijos = 0;
 const fallosAntesDeEjecucion = fallos;
