@@ -5943,8 +5943,14 @@ async function proEstado() {
     boton.hidden = true;
     if (estado) {
       estado.hidden = false;
-      estado.textContent = t('pro.activa') + ' · ' + r.prueba.dias + ' ' +
-                           t('mem.dias');
+      /* «prueba» solo existe en las cuentas que están en período de prueba:
+         una cuenta Pro o un administrador NO la tienen, y leerla sin mirar
+         rompía el arranque de la app para ellos (Albert, 02/12/2026:
+         «SoundDS no va bien: null is not an object (evaluating
+         'r.prueba.dias')»). */
+      const dias = r.prueba && r.prueba.dias ? r.prueba.dias : 0;
+      estado.textContent = t('pro.activa') +
+        (dias ? ' · ' + dias + ' ' + t('mem.dias') : '');
     }
     return;
   }

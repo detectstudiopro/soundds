@@ -1,4 +1,31 @@
 # SoundDS — registro de cambios
+## 2.1.2 — El fallo que dejó la app sin arrancar (cuentas Pro y admin)
+
+Lo vio Albert nada más reiniciar: «⚠ SoundDS no va bien (1): "null is not an
+object" (evaluating 'r.prueba.dias')». Con eso la app no terminaba de entrar.
+
+**La causa:** al pedir el estado de la cuenta Pro se leía `r.prueba.dias` sin
+mirar si `prueba` existía. Solo la tienen las cuentas en período de prueba: una
+cuenta Pro o un administrador **no la tienen**, así que para ellas la lectura
+reventaba. Como esa función se llama al entrar, **les pasaba a todas las
+cuentas Pro y de administración**.
+
+**Arreglado:** se mira si está, y si no hay prueba se dice solo «Cuenta Pro
+activa», sin inventar días.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Nada
+Correcciones: La app no arrancaba para cuentas Pro y de administración
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Res
+Correccions: L'app no arrancava per a comptes Pro i d'administració
+```
+
+
 ## 2.1.1 — La pantalla de bloqueo ya no se queda sin la siguiente canción
 
 Incidencia de Albert (02/12/2026): «muchas veces cuando pasas de canción pone
