@@ -1,4 +1,35 @@
 # SoundDS — registro de cambios
+## 2.1.7 — El correo de la app vuelve a entrar en «Recibidos»
+
+Lo que notó Albert (02/12/2026): *«lo que me mandas tú lo recibo en correos
+recibidos; los que se mandan desde la app se reciben en todos los correos pero
+no en recibidos.»*
+
+**La causa:** los envíos de la app llevaban las cabeceras de correo masivo
+(`List-Unsubscribe`, `List-Unsubscribe-Post`, `List-Id`). Esas tres son
+exactamente la señal con la que Gmail dice «esto es publicitario» y aparta el
+mensaje de la pestaña principal: entraba en «Todos los correos», no en
+«Recibidos». Se pusieron en su día para no acabar en spam, pero con las cuentas
+de una familia hacen más daño que bien.
+
+**El arreglo:** esas cabeceras se mandan **solo a partir de 25 destinatarios**,
+que es cuando Gmail y Yahoo las piden de verdad a los remitentes de volumen.
+Por debajo, el correo sale como uno normal y entra en el buzón. El enlace de
+baja sigue en el texto, que es donde lo lee la gente.
+
+```novedades-es
+Funciones: Nada nuevo
+Mejoras: Los correos de la app entran en «Recibidos» en vez de apartarse
+Correcciones: Las cabeceras de correo masivo hacían que Gmail no los mostrara en el buzón principal
+```
+
+```novedades-ca
+Funcions: Res de nou
+Millores: Els correus de l'app entren a «Rebuts» en lloc d'apartar-se
+Correccions: Les capçaleres de correu massiu feien que Gmail no els mostrés a la bústia principal
+```
+
+
 ## 2.1.6 — La pantalla negra al pedir entrar, el correo con la provisional, y la pestaña Correo
 
 Tres cosas que Albert vio el mismo día.

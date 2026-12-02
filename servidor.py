@@ -1321,17 +1321,23 @@ def enviar_correo_bcc(destinos, asunto, texto, nombre_remitente="SoundDS",
         # Responder va a la propia cuenta: si alguien contesta, contesta a
         # SoundDS, no a un remitente anónimo.
         m["Reply-To"] = de
-        # Cabecera de baja EN UN CLIC. Los correos que no la llevan tienen más
-        # papeletas de acabar en spam: Gmail y Outlook la usan como señal de
-        # correo deseado. El enlace es el personal de cada cuenta.
-        if baja_url:
-            m["List-Unsubscribe"] = "<%s>" % baja_url
-            m["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-        # Identificador de lista: los filtros de spam lo usan para saber que el
-        # correo es de una lista a la que uno se puede dar de baja, no de un
-        # remitente desconocido. Con el pie de baja ya puesto, esto es la otra
-        # mitad de «no acabéis en spam».
-        m["List-Id"] = "SoundDS <soundds.duckdns.org>"
+        # Cabeceras de CORREO MASIVO, solo cuando el envío es grande.
+        #
+        # `List-Unsubscribe` y `List-Id` son la señal que usa Gmail para decir
+        # «esto es publicitario»: con ellas puestas, el correo de la app entraba
+        # en «Todos los correos» pero NUNCA en «Recibidos» (Albert, 02/12/2026:
+        # «lo que me mandas tú lo recibo en recibidos; lo de la app, en todos los
+        # correos pero no en recibidos»). Con 9 cuentas no compensan: apartan el
+        # correo del buzón de verdad.
+        #
+        # A partir de 25 destinatarios SÍ interesan: Gmail y Yahoo las piden a
+        # los remitentes de volumen y sin ellas se acaba en spam. El enlace de
+        # baja sigue yendo en el texto, que es donde lo lee la gente.
+        if len(destinos) >= 25:
+            if baja_url:
+                m["List-Unsubscribe"] = "<%s>" % baja_url
+                m["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+            m["List-Id"] = "SoundDS <soundds.duckdns.org>"
         # Fecha y Message-ID propios: sin ellos algunos filtros de spam tratan
         # el correo como generado a wholeja y lo aparcan. El Message-ID lleva
         # el dominio de la app para que cada mensaje sea identificable.

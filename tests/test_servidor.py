@@ -2486,21 +2486,43 @@ class PruebasSMTP(unittest.TestCase):
                                                "clave": "x"}):
             self.assertTrue(smtp_publico()["tls"])
 
+    def test_las_cabeceras_de_masivo_solo_en_envios_grandes(self):
+        """Con pocos destinatarios NO se mandan las cabeceras de correo
+        masivo: Gmail las usa para apartar el correo de «Recibidos» y con una
+        cuenta de familia eso es un problema (Albert, 02/12/2026)."""
+        from servidor import enviar_correo_bcc
+        falso = self._smtp_falso()
+        with unittest.mock.patch("servidor.smtp_cfg", return_value=self._cfg()), \
+             unittest.mock.patch("smtplib.SMTP", return_value=falso):
+            enviar_correo_bcc(["uno@ejemplo.com"], "Asunto", "Texto")
+            msg = falso.send_message.call_args[0][0]
+            self.assertNotIn("List-Id", msg)
+            self.assertNotIn("List-Unsubscribe-Post", msg)
+            # con 30 destinatarios sí: Gmail las pide a los de volumen
+            falso2 = self._smtp_falso()
+            with unittest.mock.patch("smtplib.SMTP", return_value=falso2):
+                enviar_correo_bcc(["x%d@ejemplo.com" % i for i in range(30)],
+                                  "Asunto", "Texto", baja_url="https://ejemplo/baja")
+                msg2 = falso2.send_message.call_args[0][0]
+                self.assertIn("List-Id", msg2)
+                self.assertIn("List-Unsubscribe", msg2)
+
     def test_las_cabeceras_antispam_estan(self):
-        """List-Unsubscribe y List-Id: sin ellas, los correos de la familia
-        acaban en spam aunque el servidor funcione."""
+        """La marca y el remitente van en todos; las cabeceras de MASIVO solo
+        en los envíos grandes (ver test_las_cabeceras_de_masivo...)."""
         from servidor import _html_aviso
-        vistos = []
         falso = self._smtp_falso()
         with unittest.mock.patch("servidor.smtp_cfg", return_value=self._cfg()), \
              unittest.mock.patch("smtplib.SMTP", return_value=falso):
             from servidor import enviar_correo_bcc
-            enviar_correo_bcc(["alguien@ejemplo.com"], "Asunto", "Texto",
+            muchos = ["usr%d@ejemplo.com" % i for i in range(30)]
+            enviar_correo_bcc(muchos, "Asunto", "Texto",
                               baja_url="https://soundds.duckdns.org/baja")
             msg = falso.send_message.call_args[0][0]
             self.assertIn("List-Unsubscribe", msg)
             self.assertIn("List-Id", msg)
             self.assertIn("X-Mailer", msg)
+            self.assertIn("Auto-Submitted", msg)
             # nunca se ve la clave en el mensaje
             self.assertNotIn("secreto", str(msg))
 
