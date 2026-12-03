@@ -63,6 +63,25 @@ const $ = (id) => document.getElementById(id);
 let precarga = null;            // {id, url, tipo, mime, parcial, nota}
 let precargaT = 0;
 
+/* La dirección que oye el navegador: SIEMPRE por el paso de audio del
+   servidor (/api/audio-remoto), nunca la de la fuente, que caduca en minutos
+   y además lleva claves. Se envuelve AQUÍ y en ningún otro sitio.
+
+   OJO, que este fallo costó una noche entera (03/12/2026): la precarga
+   envolvía la dirección y luego `sonarFicha` la envolvía OTRA vez, así que
+   al acabar cada canción el navegador pedía
+   «/api/audio-remoto?url=/api/audio-remoto?url=…» y el servidor respondía
+   403 («dirección no permitida»): la siguiente canción no sonaba NUNCA a la
+   primera, y con la pantalla bloqueada (temporizadores suspendidos) ni
+   siquiera al reintento. La precarga guarda ahora la dirección LIMPIA del
+   resolvedor y esto la envuelve UNA sola vez. */
+function urlDeAudio(r) {
+  if (!r) return '';
+  if (r.tipo !== 'remoto') return r.url || '';
+  return '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
+    (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '');
+}
+
 function precargarSiguiente() {
   clearTimeout(precargaT);
   precargaT = setTimeout(async () => {
@@ -76,11 +95,9 @@ function precargarSiguiente() {
         id_externo: sig.id_externo,
         titulo: sig.titulo, artista: sig.artista, duracion: sig.duracion } });
       if (!r || !r.ok) return;
-      const url = r.tipo === 'remoto'
-        ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
-          (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '')
-        : r.url;
-      precarga = { id: sig.id, url: url, parcial: r.parcial,
+      /* La dirección se guarda LIMPIA (la de la fuente): `urlDeAudio` la
+         envolverá cuando toque sonar, una sola vez. */
+      precarga = { id: sig.id, url: r.url, mime: r.mime, parcial: r.parcial,
                    nota: r.nota, tipo: r.tipo };
     } catch (e) { precarga = null; }
   }, 2500);
@@ -2674,8 +2691,8 @@ async function sonarFicha(ficha, opciones) {
      anterior), se usa esa dirección: así no hay silencio entre canciones. */
   const lista = precarga && precarga.id === ficha.id ? precarga : null;
   if (lista) {
-    r = { ok: true, url: lista.url, tipo: lista.tipo, parcial: lista.parcial,
-          nota: lista.nota };
+    r = { ok: true, url: lista.url, mime: lista.mime, tipo: lista.tipo,
+          parcial: lista.parcial, nota: lista.nota };
     precarga = null;
   }
   if (!r) {
@@ -2714,11 +2731,10 @@ async function sonarFicha(ficha, opciones) {
     return;
   }
   /* El paso de audio del servidor (y no la dirección de la fuente) es lo que
-   * oye el navegador: así la referencia no caduca en cuanto cambia la fuente. */
-  const url = r.tipo === 'remoto'
-    ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
-      (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '')
-    : r.url;
+   * oye el navegador: así la referencia no caduca en cuanto cambia la fuente.
+   * `urlDeAudio` envuelve UNA sola vez, venga la dirección del resolvedor o
+   * de la precarga (ver el comentario de `urlDeAudio`). */
+  const url = urlDeAudio(r);
   _resolviendo = null;
   player.selectTrack({
     id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),

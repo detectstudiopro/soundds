@@ -791,6 +791,18 @@ a:focus-visible, [tabindex]:focus-visible {
    La línea que suena resalta de verdad y se mantiene siempre a la vista; las
    que ya pasaron se apagan. Antas las clases se ponían pero no tenían estilo,
    así que no se distinguía nada. */
+
+/* Los botones del karaoke (Dúo, Canta y puntúa, Poner la letra) van ARRIBA de
+   la letra: si van debajo, la letra crece al cargar y se los lleva fuera de la
+   pantalla —con letra larga no se veían nunca (Albert, 03/12/2026). En una
+   fila que no se estira, para que quepan hasta en pantallas estrechas. */
+.kar-acciones {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  position: relative; z-index: 4;      /* por encima del fondo difuminado */
+  margin: 2px 0 10px;
+}
+.kar-acciones .mini { flex: 0 1 auto; margin: 0; }
+.kar-acciones .mini.primario { font-weight: 700; }
 .letra {
   /* Altura propia con scroll: la línea activa se centra y nunca se queda
      escondida detrás de los botones o del reproductor. */

@@ -38,6 +38,27 @@ comprueba('no se crea el menú con createElement',
   !/createElement\('div'\)/.test(APP.slice(APP.indexOf("$('esc-mas-opciones')"),
                                               APP.indexOf("abrirContextoCancion") + 40)));
 
+/* ---------- 1b) los botones del karaoke, ARRIBA de la letra ----------
+   La lección del 03/12/2026 (Albert): estaban DEBAJO de la letra, y la caja
+   de la letra crece al cargar: se los llevaba por debajo del borde y no se
+   veían (ni el de Dúo ni el de cantar) con las canciones que tienen letra. */
+console.log('karaoke: los botones van antes de la letra:');
+const panelKar = INDEX.slice(INDEX.indexOf('data-modo="karaoke"'));
+const iFila = panelKar.indexOf('kar-acciones');
+const iLetra = panelKar.indexOf('id="esc-letra"');
+comprueba('hay una fila de acciones del karaoke', iFila >= 0);
+comprueba('la fila está ANTES de la caja de la letra',
+          iFila >= 0 && iLetra >= 0 && iFila < iLetra,
+          'fila en ' + iFila + ', letra en ' + iLetra);
+comprueba('el Dúo está en esa fila',
+          /id="x-kar-duo"/.test(panelKar.slice(iFila, iFila + 900)));
+comprueba('«Canta y puntúa» también',
+          /id="esc-karaoke-jugar"/.test(panelKar.slice(iFila, iFila + 900)));
+comprueba('y la caja del dúo se abre justo debajo',
+          /id="duo-caja"/.test(panelKar.slice(iFila, iFila + 1400)));
+comprueba('no quedan botones de karaoke sueltos tras la letra',
+          !/id="esc-karaoke-jugar"/.test(panelKar.slice(iLetra)));
+
 /* ---------- 2) los ID no se repiten ---------- */
 console.log('sin IDs repetidos:');
 const ids = {};

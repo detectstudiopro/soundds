@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 2.1.9 — La canción que viene suena, y el Dúo se ve
+
+Dos apaños de la noche del 03/12/2026, los dos con evidencia en los registros
+del servidor.
+
+**1. Al acabar una canción, la siguiente NO sonaba.** La dirección de audio
+se envolvía dos veces: la precarga la guardaba ya envuelta y el reproductor
+la envolvía otra vez, así que el navegador pedía
+«/api/audio-remoto?url=/api/audio-remoto?url=…» y el servidor contestaba
+**403 «dirección no permitida»** (309 veces en el registro de una sola
+tarde). Con la pantalla bloqueada era peor: el reintento depende de un
+temporizador, y con la pantalla bloqueada los temporizadores están
+suspendidos, así que la canción no arrancaba NUNCA. Ahora la dirección se
+envuelve **una sola vez** y la siguiente canción suena a la primera.
+
+**2. El botón «Dúo» no se veía.** Estaba debajo de la letra, y la caja de la
+letra crece al cargar: se llevaba los botones por debajo del borde y
+desaparecían (con las canciones que tienen letra, que son casi todas). Los
+tres botones del karaoke —**Dúo**, «Canta y puntúa» y «Poner la letra»— están
+ahora **arriba de la letra**, siempre a la vista, y la caja del dúo se abre
+justo debajo de su botón.
+
+```novedades-es
+Funciones: El karaoke en dúo ya se ve siempre: el botón está arriba de la letra, no escondido detrás
+Correcciones: Al terminar una canción la siguiente no sonaba (la dirección se pedía dos veces y el servidor la rechazaba): ahora empieza a la primera, también con la pantalla bloqueada
+Mejoras: Los botones del karaoke (Dúo, Canta y puntúa, Poner la letra) están arriba de la letra: ya no se los lleva la pantalla cuando la letra es larga
+```
+
+```novedades-ca
+Funcions: El karaoke en dúo ja es veu sempre: el botó és a dalt de la lletra, no amagat darrere
+Correccions: En acabar una cançó la següent no sonava (la direcció es demanava dues vegades i el servidor la rebutjava): ara comença a la primera, també amb la pantalla bloquejada
+Millores: Els botons del karaoke (Dúo, Canta i puntua, Posa la lletra) són a dalt de la lletra: ja no se'ls emporta la pantalla quan la lletra és llarga
+```
+
+
 ## 2.1.8 — La cadena de respaldo de YouTube y el dúo de karaoke
 
 Dos cosas para la noche de Albert (02→03/12/2026).
