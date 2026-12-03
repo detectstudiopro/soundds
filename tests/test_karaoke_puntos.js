@@ -18,9 +18,41 @@ const path = require('path');
 const BASE = path.dirname(path.dirname(__filename));
 let codigo = fs.readFileSync(path.join(BASE, 'js', 'karaoke-puntos.js'), 'utf8');
 codigo = codigo.replace('export { KaraokePuntos };\n', '');
+
+/* El dúo necesita poder arrancar el motor SIN navegador: aquí se le presta
+   un micrófono y un analizador de mentira. Se pasa por parámetro (y no por
+   global) para que el módulo los vea igual que en el navegador. */
+let frames = 0;                 // cuántos fotogramas se rinden antes de parar
+function _raf(fn) { if (frames++ < 60) fn(); return frames; }
+function _cafn() {}
+const _microFalso = { getTracks: () => [{ stop() {} }] };
+const _analizadorFalso = (hz) => ({
+  fftSize: 2048, frequencyBinCount: 1024, smoothingTimeConstant: 0,
+  getFloatTimeDomainData(buf) {
+    for (let i = 0; i < buf.length; i++) {
+      buf[i] = 0.5 * Math.sin(2 * Math.PI * hz * i / 44100);
+    }
+  },
+  getByteFrequencyData(freq) {
+    freq.fill(4);
+    freq[Math.round(hz / (44100 / 2048))] = 250;   // el pico de la canción
+  }
+});
+const _ctxFalso = class {
+  constructor() { this.sampleRate = 44100; }
+  createMediaStreamSource() { return { connect() {} }; }
+  createAnalyser() { return _analizadorFalso(440); }
+  close() { return Promise.resolve(); }
+};
+const _navigatorFalso = {
+  mediaDevices: { getUserMedia: async () => _microFalso }
+};
+const _windowFalso = { AudioContext: _ctxFalso };
 const modulo = { exports: {} };
-new Function('module', 'exports',
-             codigo + '\nreturn KaraokePuntos;')(modulo, modulo.exports);
+new Function('module', 'exports', 'navigator', 'window',
+             'requestAnimationFrame', 'cancelAnimationFrame',
+             codigo + '\nreturn KaraokePuntos;')(
+  modulo, modulo.exports, _navigatorFalso, _windowFalso, _raf, _cafn);
 const KaraokePuntos = modulo.exports.KaraokePuntos;
 
 let fallos = 0;
@@ -88,5 +120,38 @@ freq[binNota] = 250;
 const not = KaraokePuntos.frecuenciaDeEspectro(freq, SRx, fft);
 bien('del espectro sale la nota de la canción', Math.abs(not - 440) < 25, not);
 
-console.log(fallos ? '\n' + fallos + ' FALLOS' : '\nOK todo el karaoke');
-process.exit(fallos ? 1 : 0);
+/* ---- el DÚO: cada uno puntúa solo SUS frases ----
+   `meToca` le dice al motor si la frase que suena es mía. Si es de la otra
+   mitad, aquí NO se mide nada: su voz, su turno. */
+async function ronda(meToca, linea) {
+  frames = 0;                       // la vuelta de mentira empieza de cero
+  const r = await KaraokePuntos.arrancar({
+    audioCtx: new _ctxFalso(),
+    analizadorCancion: _analizadorFalso(440),
+    sampleRate: 44100,
+    lineaActiva: () => linea,
+    totalLineas: 10,
+    meToca: meToca,
+    alPuntuar: null
+  });
+  if (!r.ok) return null;
+  const res = KaraokePuntos.resultado();
+  KaraokePuntos.parar();
+  return res;
+}
+
+(async () => {
+  console.log('\nel dúo de karaoke:');
+  const mia = await ronda((i) => i % 2 === 0, 4);      // línea 4: par → mía
+  bien('si la frase es mía, se puntúa', mia && mia.medidos > 0,
+       mia && mia.medidos);
+  const ajena = await ronda((i) => i % 2 === 0, 3);    // línea 3: impar → ajena
+  bien('si es de la otra mitad, no se mide nada',
+       ajena && ajena.medidos === 0, ajena && ajena.medidos);
+  const sinLetra = await ronda((i) => i % 2 === 0, -1); // sin frase: se puntúa
+  bien('sin letra se puntúa igual (karaoke normal)',
+       sinLetra && sinLetra.medidos > 0, sinLetra && sinLetra.medidos);
+
+  console.log(fallos ? '\n' + fallos + ' FALLOS' : '\nOK todo el karaoke');
+  process.exit(fallos ? 1 : 0);
+})();

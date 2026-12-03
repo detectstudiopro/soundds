@@ -808,6 +808,10 @@ a:focus-visible, [tabindex]:focus-visible {
   opacity: 1; transform: scale(1.03); transform-origin: left center;
 }
 .letra p.pasada { color: var(--texto-suave); opacity: .35; }
+/* En el dúo de karaoke, las frases que le tocan a la OTRA mitad se
+   apartan: así se ve de un vistazo qué línea te toca cantar a ti. */
+.letra p.ajena { opacity: .28; }
+.letra p.ajena.on { opacity: .45; }
 /* En el coche (CarPlay) la letra se ve grande: poco texto, mucho contraste. */
 @media (min-width: 900px) {
   .letra { max-height: 60vh; }

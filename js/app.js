@@ -73,7 +73,8 @@ function precargarSiguiente() {
       const r = await api('/api/resolver', { ficha: {
         id: sig.id, fuente: sig.fuente, archivo: sig.archivo,
         referencia: sig.referencia, previa: sig.previa,
-        id_externo: sig.id_externo } });
+        id_externo: sig.id_externo,
+        titulo: sig.titulo, artista: sig.artista, duracion: sig.duracion } });
       if (!r || !r.ok) return;
       const url = r.tipo === 'remoto'
         ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
@@ -2688,7 +2689,9 @@ async function sonarFicha(ficha, opciones) {
       r = await api('/api/resolver', { ficha: {
         id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
         referencia: ficha.referencia, previa: ficha.previa,
-        id_externo: ficha.id_externo } });
+        id_externo: ficha.id_externo,
+        titulo: ficha.titulo, artista: ficha.artista,
+        duracion: ficha.duracion } });
       ultimoError = null;
       break;
     } catch (e) {
@@ -5265,6 +5268,19 @@ async function karaokeNotaFinal(res, c) {
       });
     } catch (e) { delServidor = null; }
   }
+  /* En DÚO, esta nota es solo la MITAD: se manda a la sala y el servidor
+     junta las DOS. Mientras falte la otra, se espera (y se dice). */
+  if (duoActivo()) {
+    const r = await duoNota(res);
+    if (r && r.resultado) { pintarDuoFinal(r.resultado); return; }
+    caja.innerHTML = `
+      <div class="x-kar-nota">
+        <div class="x-kar-nota-num">${res.nota}</div>
+        <p class="x-kar-nota-txt">${esc(t('duo.tuNota').replace('{n}', String(res.nota)))}</p>
+        <p class="x-kar-nota-txt">${esc(t('duo.esperandoNota'))}</p>
+      </div>`;
+    return;
+  }
   caja.innerHTML = `
     <div class="x-kar-nota">
       <div class="x-kar-nota-num">${res.nota}</div>
@@ -5338,12 +5354,19 @@ async function karaokeArrancar() {
     sampleRate: audioCtx ? audioCtx.sampleRate : 44100,
     lineaActiva: _karaokeLineaActiva,
     totalLineas: letraLineas ? letraLineas.length : 0,
+    meToca: duoActivo() ? duoMeToca : null,
     alPuntuar: karaokePintarEstado
   });
   if (!r.ok) {
     karaokeActivo = false;
     caja.hidden = true;
     aviso(r.error === 'permiso' ? t('kar.sinPermiso') : t('kar.sinMicro'), true);
+    /* En DÚO hay que avisar igualmente: sin micro no se puede cantar, y si
+       no se manda nada la otra mitad se quedaría esperando para siempre. */
+    if (duoActivo()) {
+      await duoNota({ nota: 0, afinacion: 0, precision: 0,
+                      puntos: 0, frases: 0 });
+    }
   }
 }
 
@@ -5354,6 +5377,9 @@ function karaokeTerminar() {
   const res = KaraokePuntos.resultado();
   const c = cancionSonando();
   if (!res.medidos) {
+    /* En DÚO hay que mandar la nota AUNQUE no se haya oído nada: si no,
+       la otra mitad se quedaría esperando el resultado para siempre. */
+    if (duoActivo()) { karaokeNotaFinal(res, c); return; }
     const caja = $('x-kar');
     if (caja) caja.hidden = true;
     aviso(t('kar.sinCantar'), true);
@@ -5363,6 +5389,363 @@ function karaokeTerminar() {
 }
 
 $('esc-karaoke-jugar').onclick = () => karaokeArrancar();
+
+/* Al acabar la canción se para el karaoke: si no, el marcador seguía
+   corriendo en silencio hasta que alguien pulsara «Terminar». */
+audio.addEventListener('ended', () => { if (karaokeActivo) karaokeTerminar(); });
+
+/* ================= DÚO DE KARAOKE (dos móviles) =================
+ * Dos personas cantan la MISMA canción al mismo tiempo, cada una con SU
+ * MITAD de frases: las de índice par le tocan a una, las impares a la
+ * otra. Como el reparto sale del ÝNDICE, los dos móviles calculan lo mismo
+ * sin tener que enviarse la letra entera.
+ *
+ * La sincronía es el patrón de «Amb els teus»: nada de relojes
+ * sincronizados ni WebSockets. El anfitrión manda la posición cada segundo
+ * y el otro se ajusta; la hora de empezar la fija el SERVIDOR con 2,5 s de
+ * margen, para que los dos móviles arranquen juntos aunque sus relojes no
+ * coincidan. Y al final son las DOS notas: el servidor las junta y devuelve
+ * UNA sola, la misma en los dos pantallas.
+ *
+ * Las salas viven en memoria. Si el servidor se reinicia, se vuelve a
+ * abrir: no hay datos en peligro. */
+const DUO = {
+  sala: null, mitad: 0, anfitrion: null, conQuien: null,
+  listo: false, listos: 0, t0: null, arrancado: false,
+  timer: null, timerInicio: null,
+  resultado: null, esperando: false,
+};
+let _duoFirma = null;            // para no repintar la caja cada segundo
+
+function duoActivo() { return !!DUO.sala; }
+
+/* ¿Esta frase de letra me toca a mí? Las pares a una mitad, las impares a
+   la otra. Sin dúo, todo es tuyo (karaoke normal). */
+function duoMeToca(i) { return !duoActivo() || (i % 2) === DUO.mitad; }
+
+async function duoCrear() {
+  if (!usuario) { aviso(t('err.sesion')); return; }
+  const c = cancionSonando();
+  if (!c) { aviso(t('radio.sinCancion'), true); return; }
+  const r = await api('/api/duo/crear', { cancion: c.id }).catch(() => null);
+  if (!r || !r.ok) { aviso(t('duo.error'), true); return; }
+  DUO.sala = r.sala; DUO.mitad = 0; DUO.conQuien = null;
+  _duoReset();
+  duoArrancar();
+  _duoFirma = null;
+  duoPintar();
+  aviso(t('duo.creado').replace('{codigo}', r.sala));
+}
+
+async function duoUnir(codigo) {
+  if (!usuario) { aviso(t('err.sesion')); return; }
+  codigo = (codigo || '').trim().toUpperCase();
+  if (codigo.length < 4) { aviso(t('duo.codigoCorto'), true); return; }
+  const r = await api('/api/duo/unir', { sala: codigo }).catch(() => null);
+  if (!r || !r.ok) {
+    aviso(r && r.error === 'duo_lleno' ? t('duo.lleno')
+          : r && r.error === 'sala_no_existe' ? t('duo.noExiste')
+          : t('duo.error'), true);
+    return;
+  }
+  DUO.sala = r.sala; DUO.mitad = r.mitad; DUO.conQuien = r.anfitrion || null;
+  _duoReset();
+  duoArrancar();
+  _duoFirma = null;
+  duoPintar();
+  aviso(t('duo.dentro').replace('{anfitrion}', r.anfitrion || ''));
+}
+
+function _duoReset() {
+  DUO.listo = false; DUO.listos = 0; DUO.t0 = null; DUO.arrancado = false;
+  DUO.resultado = null; DUO.esperando = false;
+  if (DUO.timerInicio) clearTimeout(DUO.timerInicio);
+  DUO.timerInicio = null;
+}
+
+function duoArrancar() {
+  if (DUO.timer) return;
+  DUO.timer = setInterval(duoTick, 1000);
+}
+
+function duoParar() {
+  if (DUO.timer) clearInterval(DUO.timer);
+  if (DUO.timerInicio) clearTimeout(DUO.timerInicio);
+  DUO.timer = null; DUO.timerInicio = null;
+  DUO.sala = null; DUO.mitad = 0; DUO.conQuien = null;
+  _duoReset();
+}
+
+async function duoSalir() {
+  if (DUO.sala) {
+    await api('/api/duo/salir', { sala: DUO.sala }).catch(() => {});
+  }
+  const enCaja = $('duo-caja');
+  const enPanel = $('x-kar');
+  duoParar();
+  _duoFirma = null;
+  if (enCaja) enCaja.hidden = true;
+  /* Si seguía cantando a solas, el marcador se queda; si la ronda ya había
+     acabado, se cierra la nota para poder empezar otra cosa. */
+  if (!karaokeActivo && enPanel) enPanel.hidden = true;
+}
+
+async function duoTick() {
+  if (!DUO.sala) return;
+  const r = await api('/api/duo/estado?sala=' +
+                      encodeURIComponent(DUO.sala)).catch(() => null);
+  if (!r || !r.ok) {
+    if (r && r.error === 'sala_no_existe') { duoParar(); _duoFirma = null; duoPintar(); }
+    return;
+  }
+  DUO.conQuien = DUO.mitad === 0 ? (r.invitado || null) : (r.anfitrion || null);
+  DUO.listos = r.listos || 0;
+
+  /* La hora de empezar la ha fijado el servidor: se espera con un temporizador
+     de verdad (no con la siguiente encuesta) para que los dos móviles
+     arranquen al mismo tiempo y no con un segundo de diferencia. */
+  if (r.t0 && !DUO.arrancado && !DUO.timerInicio) {
+    DUO.t0 = r.t0;
+    const falta = r.t0 * 1000 - Date.now();
+    if (falta <= 0) duoEmpezar(r);
+    else DUO.timerInicio = setTimeout(() => duoEmpezar(r), falta);
+  }
+
+  /* El invitado se pone donde está el anfitrión, como en «Amb els teus». */
+  if (DUO.arrancado && DUO.mitad !== 0 && r.estado && r.estado.cancion) {
+    duoAjustar(r.estado);
+  }
+
+  /* El anfitrión MANDA la posición mientras suena la ronda. */
+  if (DUO.arrancado && DUO.mitad === 0) duoLatir();
+
+  /* La otra mitad ya ha mandado su nota: se pinta el resultado conjunto,
+     que es el MISMO en las dos pantallas porque lo calcula el servidor.
+     Se comprueba SOLO que haya resultado (aunque falle la petición de la
+     nota, el sondeo lo trae igual). */
+  if (r.resultado && !DUO.resultado) {
+    DUO.esperando = false;
+    DUO.resultado = r.resultado;
+    pintarDuoFinal(r.resultado);
+  }
+
+  duoPintar(r);
+}
+
+async function duoEmpezar(r) {
+  if (DUO.arrancado) return;
+  DUO.arrancado = true;
+  DUO.t0 = r.t0 || null;
+  if (DUO.timerInicio) clearTimeout(DUO.timerInicio);
+  DUO.timerInicio = null;
+  _duoFirma = null;
+  duoPintar(r);
+
+  /* La canción del dúo: si no es la mía, se busca en mi biblioteca (lo
+     mismo que hace «Amb els teus»). Sin ella no hay dúo posible. */
+  const mia = cancionSonando();
+  if (!mia || String(mia.id) !== String(r.cancion)) {
+    const otra = biblioteca.find(x => String(x.id) === String(r.cancion));
+    if (!otra) {
+      aviso(t('duo.sinBiblioteca'), true);
+      duoSalir();
+      return;
+    }
+    await sonarFicha(otra, { reanudar: 0 });
+  } else {
+    /* Los DOS empiezan la canción desde el principio: si no, cada uno
+       estaría cantando una parte distinta de la letra. */
+    if (audio.currentTime > 0.5) { try { player.seekTo(0); } catch (e) {} }
+    if (audio.paused) { try { await player.resume(); } catch (e) {} }
+  }
+
+  /* Si estaba cantando a solas, se corta esa ronda y empieza la del dúo:
+     no se enseña la nota intermedia, que no significaría nada. */
+  if (karaokeActivo) { KaraokePuntos.parar(); karaokeActivo = false; }
+  await karaokeArrancar();
+}
+
+/* El anfitrión manda la posición; el otro se ajusta si se desvía. */
+async function duoAjustar(e) {
+  const actual = cancionSonando();
+  const misma = actual && String(actual.id) === String(e.cancion);
+  if (!misma) {
+    const c = biblioteca.find(x => String(x.id) === String(e.cancion));
+    if (!c) { aviso(t('duo.sinBiblioteca'), true); duoSalir(); return; }
+    await sonarFicha(c, { reanudar: Math.max(0, (e.segundos || 0) - 1) });
+    if (!e.sonando) pausarYGuardar();
+    return;
+  }
+  const donde = audio.currentTime || 0;
+  if (Math.abs(donde - (e.segundos || 0)) > 1.5) {
+    player.seekTo(Math.max(0, e.segundos || 0));
+  }
+  if (e.sonando && audio.paused) player.resume().catch(() => {});
+  if (!e.sonando && !audio.paused) pausarYGuardar();
+}
+
+async function duoLatir() {
+  const c = cancionSonando();
+  if (!c) return;
+  await api('/api/duo/latir', {
+    sala: DUO.sala, cancion: c.id,
+    segundos: Math.round(audio.currentTime || 0),
+    sonando: !audio.paused
+  }).catch(() => {});
+}
+
+/* La nota de ESTA mitad, mandada a la sala. Devuelve la respuesta del
+   servidor: con `resultado` cuando ya han cantado las DOS. */
+async function duoNota(res) {
+  if (!DUO.sala) return null;
+  /* Se queda en «esperando» aunque falle la petición: el resultado llega
+     por el sondeo de `duoTick` igualmente. */
+  DUO.esperando = true;
+  try {
+    const r = await api('/api/duo/nota', {
+      sala: DUO.sala,
+      nota: res.nota, afinacion: res.afinacion, precision: res.precision,
+      puntos: res.puntos, frases: res.frases
+    });
+    if (r && r.ok) {
+      DUO.esperando = !r.resultado;
+      if (r.resultado) DUO.resultado = r.resultado;
+      return r;
+    }
+  } catch (e) { /* sin red: el sondeo sigue buscando el resultado */ }
+  return null;
+}
+
+/* El resultado de los DOS, igual en las dos pantallas. */
+function pintarDuoFinal(r) {
+  const caja = $('x-kar');
+  if (!caja) return;
+  const gente = (r.gente || []).map(g =>
+    esc(t('duo.suNota').replace('{quien}', String(g.nombre))
+      .replace('{n}', String(g.nota)))).join(' · ');
+  caja.innerHTML = `
+    <div class="x-kar-nota">
+      <div class="x-kar-nota-num">${_entero(r.nota)}</div>
+      <p class="x-kar-nota-txt">${esc(t('duo.notaDuo').replace('{n}', String(_entero(r.nota))))}</p>
+      <div class="x-kar-nota-detalle">
+        <span><b>${_entero(r.puntos)}</b> ${esc(t('duo.puntosJuntos'))}</span>
+        <span><b>${_entero(r.frases)}</b> ${esc(t('duo.frasesJuntas'))}</span>
+        <span><b>${_entero(r.afinacion)}%</b> ${esc(t('kar.afinacion'))}</span>
+        <span><b>${_entero(r.precision)}%</b> ${esc(t('kar.precision'))}</span>
+      </div>
+      <p class="x-kar-nota-txt">${gente}</p>
+      <div class="x-kar-botones">
+        <button class="mini peligro" id="x-kar-duo-salir">${esc(t('duo.salir'))}</button>
+      </div>
+    </div>`;
+  const salir = $('x-kar-duo-salir');
+  if (salir) salir.onclick = duoSalir;
+}
+
+/* Un entero de los que trae el servidor, por si acaso. */
+function _entero(v) {
+  const n = Math.round(Number(v) || 0);
+  return n > 0 ? n : 0;
+}
+
+function duoAlternar() {
+  const caja = $('duo-caja');
+  if (!caja) return;
+  caja.hidden = !caja.hidden;
+  _duoFirma = null;
+  if (!caja.hidden) duoPintar();
+}
+
+/* La caja del dúo: pedir código cuando no hay sala, y el estado cuando la
+   hay. Solo se repinta cuando CAMBIA algo, para no pisar lo que se está
+   escribiendo en el campo del código. */
+function duoPintar(r) {
+  const caja = $('duo-caja');
+  if (!caja || caja.hidden) return;
+
+  if (!DUO.sala) {
+    if (_duoFirma === 'entrada') return;
+    _duoFirma = 'entrada';
+    caja.innerHTML = `
+      <h4>${esc(t('duo.titulo'))}</h4>
+      <p class="ayuda">${esc(t('duo.ayuda'))}</p>
+      <div class="fila">
+        <button class="mini primario" id="duo-crear">${esc(t('duo.crear'))}</button>
+      </div>
+      <div class="fila">
+        <input class="mini" id="duo-codigo" maxlength="5"
+               placeholder="${esc(t('duo.codigoPh'))}" autocomplete="off"
+               autocapitalize="characters" spellcheck="false">
+        <button class="mini" id="duo-unir">${esc(t('duo.unir'))}</button>
+      </div>`;
+    $('duo-crear').onclick = duoCrear;
+    $('duo-unir').onclick = () => {
+      const campo = $('duo-codigo');
+      duoUnir(campo ? campo.value : '').then(() => { _duoFirma = null; duoPintar(); });
+    };
+    return;
+  }
+
+  const cuenta = (DUO.t0 && !DUO.arrancado)
+    ? Math.max(0, Math.ceil(DUO.t0 - Date.now() / 1000)) : 0;
+  const firma = ['sala', DUO.sala, DUO.conQuien, DUO.listo, DUO.listos,
+                 DUO.arrancado, DUO.esperando, cuenta,
+                 DUO.resultado ? 'fin' : ''].join('|');
+  if (firma === _duoFirma) return;
+  _duoFirma = firma;
+
+  let cuerpo;
+  if (DUO.resultado) {
+    cuerpo = `<p class="duo-estado">${esc(t('duo.notaDuo')
+      .replace('{n}', String(_entero(DUO.resultado.nota))))}</p>`;
+  } else if (!DUO.arrancado) {
+    if (cuenta > 0) {
+      cuerpo = `<p class="duo-estado">${esc(t('duo.cuenta')
+        .replace('{n}', String(cuenta)))}</p>`;
+    } else if (DUO.listo) {
+      cuerpo = `<p class="duo-estado">${esc(t('duo.listos')
+        .replace('{n}', String(DUO.listos)))}</p>`;
+    } else {
+      cuerpo = `<div class="fila">
+        <button class="mini primario" id="duo-listo">${esc(t('duo.listo'))}</button>
+      </div>`;
+    }
+  } else if (DUO.esperando) {
+    cuerpo = `<p class="duo-estado">${esc(t('duo.esperandoNota'))}</p>`;
+  } else {
+    cuerpo = `<p class="duo-estado">${esc(t(DUO.mitad === 0
+      ? 'duo.miaPar' : 'duo.miaImpar'))}</p>`;
+  }
+
+  caja.innerHTML = `
+    <div class="duo-codigo">${esc(DUO.sala)}</div>
+    <p class="duo-estado">${esc(DUO.conQuien
+      ? t('duo.dentro').replace('{anfitrion}', DUO.conQuien)
+      : t('duo.esperando'))}</p>
+    ${cuerpo}
+    <div class="fila">
+      <button class="mini peligro" id="duo-salir">${esc(t('duo.salir'))}</button>
+    </div>`;
+  const listo = $('duo-listo');
+  if (listo) listo.onclick = duoListo;
+  const salir = $('duo-salir');
+  if (salir) salir.onclick = duoSalir;
+}
+
+async function duoListo() {
+  const c = cancionSonando();
+  if (!c) { aviso(t('radio.sinCancion'), true); return; }
+  const r = await api('/api/duo/listo', { sala: DUO.sala, cancion: c.id })
+    .catch(() => null);
+  if (!r || !r.ok) { aviso(t('duo.error'), true); return; }
+  DUO.listo = true;
+  DUO.listos = r.listos || 0;
+  if (r.t0) DUO.t0 = r.t0;
+  _duoFirma = null;
+  duoPintar(r);
+}
+
+if ($('x-kar-duo')) $('x-kar-duo').onclick = duoAlternar;
 
 /* ================= SISTEMA DE NOVEDADES =================
  * Aviso flotante que aparece UNA sola vez por persona y versión, justo
@@ -10471,6 +10854,12 @@ function resaltarLetra() {
     if (ps[i].classList.contains('on') !== on) {
       ps[i].classList.toggle('on', on);
       ps[i].classList.toggle('pasada', i < idx);
+    }
+    /* En el dúo, las frases de la otra mitad se apartan (clase `ajena`):
+       así cada móvil ve de un vistazo qué le toca cantar. */
+    const ajena = duoActivo() && !duoMeToca(i);
+    if (ps[i].classList.contains('ajena') !== ajena) {
+      ps[i].classList.toggle('ajena', ajena);
     }
   }
   if (idx >= 0 && ps[idx]) {

@@ -902,7 +902,27 @@ select {
   text-align: center; font-size: 12.5px; color: var(--x-texto-suave);
   margin: 4px 0 0;
 }
-.x-kar-botones { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.x-kar-botones { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+
+/* ---- Dúo de karaoke: dos móviles, la misma canción ----
+   La caja vive fuera del marcador (que se repinta al arrancar) y ahí se
+   pide el código, se ve cuánta gente hay y se pulsa «listo». */
+.duo-caja {
+  margin-top: 10px; padding: 12px 14px;
+  background: var(--x-superficie); border: 1px solid var(--x-borde);
+  border-radius: 16px;
+}
+.duo-caja[hidden] { display: none; }
+.duo-caja h4 { margin: 0 0 6px; font-size: 14px; }
+.duo-caja .fila { display: flex; gap: 8px; margin-top: 8px; }
+.duo-caja .fila input { flex: 1; min-width: 0; }
+.duo-codigo {
+  font-size: 30px; font-weight: 850; letter-spacing: .18em;
+  text-align: center; padding: 6px 0 2px;
+  background: var(--x-degradado); -webkit-background-clip: text;
+  background-clip: text; color: transparent;
+}
+.duo-estado { text-align: center; font-size: 13.5px; color: var(--x-texto-suave); }
 /* La nota final, en grande, cuando terminas de cantar. */
 .x-kar-nota {
   text-align: center; padding: 16px 10px 6px;

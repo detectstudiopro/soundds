@@ -1,4 +1,49 @@
 # SoundDS — registro de cambios
+## 2.1.8 — La cadena de respaldo de YouTube y el dúo de karaoke
+
+Dos cosas para la noche de Albert (02→03/12/2026).
+
+**1. La cadena de respaldo.** A veces YouTube va lento o no da audio: la
+canción se quedaba en un error. Ahora, si YouTube falla o va por debajo de
+150 KB/s, se salta solo al siguiente eslabón sin que el usuario se entere:
+
+1. YouTube con **cinco clientes** distintos (android, web, tv, mweb y el
+   normal): si uno va lento, se prueba el siguiente.
+2. **SoundCloud** (audio completo, sin clave).
+3. **archive.org** (audio completo, legal).
+4. Audición de 30 segundos de Deezer o iTunes.
+5. Y solo si todo falla, un error claro.
+
+Los adornos (`remix`, `live`, `karaoke`…) que no se pidieron siguen
+rechazándose, también en los respaldos: mejor un «no encontrado» que
+canción equivocada.
+
+**2. El dúo de karaoke, en dos móviles.** Dos personas cantan la MISMA
+canción al mismo tiempo, cada una con SU MITAD de frases (las pares a una,
+las impares a la otra), y al final el servidor junta las DOS notas en una
+sola: la misma pantalla en los dos aparatos.
+
+- Código de 5 letras para unirse, como «Amb els teus».
+- La hora de empezar la fija el SERVIDOR: los dos móviles arrancan juntos
+  aunque sus relojes no coincidan.
+- El anfitrión manda la posición; el otro se ajusta.
+- En la letra, las frases de la otra mitad se apartan (se ven apagadas):
+  cada móvil ve de un vistazo qué le toca cantar.
+- Solo se puntúan LAS PROPIAS frases: la voz del otro no cuenta.
+
+```novedades-es
+Funciones: Dúo de karaoke en dos móviles: cada uno con su mitad de frases y la nota juntada al final
+Mejoras: Si YouTube va lento o falla, la canción sale igual por SoundCloud o archive.org sin enterarse el usuario
+Correcciones: La nota del dúo se mandaba sin el código de sala y nunca llegaba al servidor
+```
+
+```novedades-ca
+Funcions: Dúo de karaoke en dos mòbils: cadascú amb la seva meitat de frases i la nota junta al final
+Millores: Si YouTube va lent o falla, la cançó surt igual per SoundCloud o archive.org sense que se n’adoni l’usuari
+Correccions: La nota del dúo s’enviava sense el codi de sala i mai arribava al servidor
+```
+
+
 ## 2.1.7 — El correo de la app vuelve a entrar en «Recibidos»
 
 Lo que notó Albert (02/12/2026): *«lo que me mandas tú lo recibo en correos

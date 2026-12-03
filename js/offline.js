@@ -144,7 +144,9 @@ export async function descargar(ficha, alProgreso) {
     body: JSON.stringify({ ficha: {
       id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
       referencia: ficha.referencia, previa: ficha.previa,
-      id_externo: ficha.id_externo } })
+      id_externo: ficha.id_externo,
+      titulo: ficha.titulo, artista: ficha.artista,
+      duracion: ficha.duracion } })
   }).then(x => x.json()).catch(() => ({ ok: false, error: 'sin red' }));
   if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo resolver');
 

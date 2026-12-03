@@ -25,6 +25,13 @@ comercial y funciona como laboratorio de investigación propio):
   · local       — la música que la familia ha subido o copiado en
                   datos/musica. No caduca nunca y no depende de nadie.
 
+CADENA DE RESPALDO (decisión del propietario, 02/12/2026): cuando YouTube
+no deja sacar el audio — o lo deja pero va lento, que estrangula las IP de
+centro de datos— la canción suena IGUAL sin que el usuario se entere:
+yt-dlp con sus cinco clientes → SoundCloud (audio completo, `scsearch`) →
+archive.org (audio completo y legal) → audición de 30 segundos → decir la
+verdad. Ver `_cadena_de_respaldo` y `_medir_velocidad`.
+
 Cada proveedor es una función registrada en PROVEEDORES: añadir o quitar una
 fuente es tocar esa lista, nada más. Se pueden desactivar por nombre.
 """
@@ -43,6 +50,19 @@ _CACHE_RESOLUCION = {}
 
 UA = {"User-Agent": "SoundDS/0.6 (musica familiar, contacto: familia)"}
 TIMEOUT = 15
+
+# ------------------------------------------- cadena de respaldo de audio
+# Orden decidido por el propietario (02/12/2026), para que cuando YouTube
+# estrangule el usuario NI SE ENTERE:
+#
+#   yt-dlp con 5 clientes → SoundCloud (audio COMPLETO) → archive.org
+#   (audio COMPLETO y legal) → audición de 30 s → decir la verdad.
+#
+# Y si YouTube CONTESTA pero va lento, se salta al siguiente eslabón.
+CLIENTES_YOUTUBE = ("android", "web", "tv", "mweb", None)
+VELOCIDAD_MINIMA_KBS = 150      # por debajo suena a trompicones: se salta
+PROBA_TAMANO = 96 * 1024        # bytes que se tiran para medir la velocidad
+PROBA_SEGUNDOS = 3.0            # tope de la medición (no se puede colgar)
 
 
 class Candidato:
@@ -580,6 +600,83 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     return orden[:limite]
 
 
+def _medir_velocidad(url, cabeceras=None):
+    """Velocidad real (KB/s) de una dirección de audio al primer tirón.
+
+    YouTube puede ENTREGAR la dirección y luego estrangularla: medido el
+    16/11/2026 con la misma canción, 32 KB/s con el cliente de siempre
+    frente a 14,5 MB/s con el cliente «android». Aquí se tiran unos bytes
+    y se mide; si va lento, la cadena de respaldo sigue con la siguiente
+    fuente en lugar de dejar la música a trompicones.
+
+    Devuelve None cuando no se puede medir (sin red, fuente que no acepta
+    rangos, caché del sistema…): en ese caso NO se juzga, para no descartar
+    algo que de verdad va bien."""
+    if not url:
+        return None
+    cab = dict(UA)
+    for k, v in (cabeceras or {}).items():
+        if isinstance(v, str) and k.lower() != "range":
+            cab[k] = v
+    peticion = urllib.request.Request(
+        url, headers=dict(cab, Range="bytes=0-%d" % (PROBA_TAMANO - 1)))
+    leidos = 0
+    t0 = None
+    try:
+        with urllib.request.urlopen(peticion, timeout=PROBA_SEGUNDOS + 3) as f:
+            while leidos < PROBA_TAMANO:
+                trozo = f.read(min(16384, PROBA_TAMANO - leidos))
+                if not trozo:
+                    break
+                if t0 is None:
+                    t0 = time.time()       # el primer trozo calienta la
+                leidos += len(trozo)       # conexión: no se cuenta
+                if time.time() - t0 >= PROBA_SEGUNDOS:
+                    break
+    except Exception:
+        return None
+    if t0 is None or leidos <= 0:
+        return None
+    return (leidos / 1024.0) / max(time.time() - t0, 0.001)
+
+
+def _formato_de_audio(info):
+    """El mejor formato de solo audio de una info de yt-dlp, o None.
+
+    m4a/mp4 PRIMERO: es la lección ya aprendida en SkateDS, Safari (los
+    iPhone de casa) no reproduce WebM/Opus de forma fiable, así que el
+    WebM solo se acepta si no hay otra cosa."""
+    if not isinstance(info, dict):
+        return None
+    formatos = [f for f in (info.get("formats") or [])
+                if f.get("acodec") not in (None, "none") and f.get("url")]
+    if not formatos:
+        return None
+    # El HLS (.m3u8) NO lo reproduce el <audio> de Chrome ni el de Firefox,
+    # solo el de SoundCloud en Safari. SoundCloud lo ofrece el PRIMERO, así
+    # que si no se aparta sale una dirección que no suena en el Android de
+    # casa. Si no hay otra cosa, se toma el m3u8: algo es algo.
+    jugables = [f for f in formatos
+                if not str(f.get("protocol") or "").startswith("m3u8")]
+    formatos = jugables or formatos
+    mejor = None
+    for ext_bueno in ("m4a", "mp4", "mp3"):
+        for f in sorted(formatos, key=lambda x: -(x.get("abr") or 0)):
+            if (f.get("ext") or "").lower() == ext_bueno:
+                mejor = f
+                break
+        if mejor:
+            break
+    mejor = mejor or formatos[0]
+    ext_final = (mejor.get("ext") or "").lower()
+    mimes = {"m4a": "audio/mp4", "mp4": "audio/mp4", "mp3": "audio/mpeg",
+             "webm": "audio/webm", "ogg": "audio/ogg", "opus": "audio/ogg"}
+    return {"ok": True, "tipo": "remoto", "url": mejor["url"],
+            "cabeceras": info.get("http_headers") or {},
+            "mime": mimes.get(ext_final, "audio/mp4"),
+            "formato": ext_final, "parcial": False}
+
+
 def resolver(ficha):
     """Envoltorio con caché de _resolver_sin_cache()."""
     clave = "|".join([str((ficha or {}).get(k) or "") for k in
@@ -596,11 +693,6 @@ def resolver(ficha):
             _CACHE_RESOLUCION.clear()
         _CACHE_RESOLUCION[clave] = (time.time(), resultado)
     return resultado
-
-
-def _parece_mismo_titulo(a, b):
-    """¿Son el mismo título? Comparación sin mirar mayúsculas ni adornos."""
-    return (a or "").strip().lower() == (b or "").strip().lower()
 
 
 def _audicion_de_respaldo(ficha):
@@ -623,11 +715,215 @@ def _audicion_de_respaldo(ficha):
         for c in cands:
             if not getattr(c, "previa", ""):
                 continue
-            if _parece_mismo_titulo(titulo, getattr(c, "titulo", "")):
-                return {"ok": True, "tipo": "remoto", "url": c.previa,
-                        "mime": "audio/mpeg", "parcial": True,
-                        "nota": "Audición de 30 segundos: YouTube no ha dejado "
-                                "sacar el audio completo"}
+            if not _misma_cancion(ficha, getattr(c, "titulo", ""),
+                                  getattr(c, "artista", "")):
+                continue
+            return {"ok": True, "tipo": "remoto", "url": c.previa,
+                    "mime": "audio/mpeg", "parcial": True,
+                    "nota": "Audición de 30 segundos: YouTube no ha dejado "
+                            "sacar el audio completo"}
+    return None
+
+
+_INOCENTES = ("official", "audio", "video", "lyric", "lyrics", "visualizer",
+              "visualiser", "hd", "4k", "full", "album", "single", "track",
+              "song", "music", "prod", "oficial")
+_PELIGROSOS = ("remix", "mix", "live", "acoustic", "cover", "karaoke",
+               "instrumental", "sped", "slowed", "nightcore", "demo",
+               "extended", "radio", "edit", "version", "remaster",
+               "remastered", "tribute", "session", "unplugged", "intro",
+               "outro", "bootleg", "flip", "mashup", "rework", "vip",
+               "bpm", "trim", "loop")
+
+
+def _titulo_parecido(pedido, encontrado):
+    """¿Es el MISMO título, aunque la fuente lo escriba con adornos?
+
+    SoundCloud pone «Malamente (Rosalía) [Official Audio]» o «malamente -
+    rosa». Los adornos que solo describen la PUBLICACIÓN (official, audio,
+    video…) se ignoran; pero si la fuente añade un REMIX, una VERSIÓN o un
+    DIRECTO que no se pidió, NO se acepta: mejor no reproducir otra cosa."""
+    a = [p for p in _normalizar(pedido).split() if p not in _INOCENTES]
+    b = [p for p in _normalizar(encontrado).split() if p not in _INOCENTES]
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    if (set(b) - set(a)) & set(_PELIGROSOS):
+        return False
+    sa, sb = " ".join(a), " ".join(b)
+    return sa in sb or sb in sa
+
+
+def _misma_cancion(ficha, titulo_encontrado, artista_encontrado=""):
+    """¿Este candidato es la MISMA canción que se pidió, ni más ni menos?
+
+    El título tiene que pasar por `_titulo_parecido` y, si se pidió artista,
+    el candidato tiene que llevarlo: así «Malamente Pienso (De Aquí No
+    Sales)» no se cuela por llamarse casi igual que «Malamente». Si la
+    fuente no dice el artista, no se castiga (hay catálogos que no lo
+    traen); lo que NO se perdona es una versión que no se pidió."""
+    titulo = (ficha.get("titulo") or "").strip()
+    if not titulo or not (titulo_encontrado or "").strip():
+        return False
+    if not _titulo_parecido(titulo, titulo_encontrado):
+        return False
+    artista = (ficha.get("artista") or "").strip()
+    if not artista:
+        return True
+    if not _normalizar(artista_encontrado or ""):
+        return True
+    return _normalizar(artista) in _normalizar(
+        (titulo_encontrado or "") + " " + (artista_encontrado or ""))
+
+
+def _extraer_youtube(yt_dlp, referencia, cliente):
+    """Una info de yt-dlp para ESTE cliente, o None si no consigue nada."""
+    opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
+                "socket_timeout": 25}
+    if cliente:
+        opciones["extractor_args"] = {"youtube": {"player_client": [cliente]}}
+    try:
+        with yt_dlp.YoutubeDL(opciones) as ydl:
+            return ydl.extract_info(referencia, download=False)
+    except Exception:
+        return None
+
+
+def _audio_de_ytdlp(yt_dlp, enlace):
+    """Audio de un enlace (SoundCloud…) y comprueba además que vaya fino.
+
+    Si la fuente entrega la dirección pero va lenta, no sirve: se devuelve
+    None para que la cadena siga con el siguiente eslabón."""
+    try:
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True,
+                               "noplaylist": True,
+                               "socket_timeout": 25}) as ydl:
+            info = ydl.extract_info(enlace, download=False)
+    except Exception:
+        return None
+    r = _formato_de_audio(info)
+    if not r:
+        return None
+    velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
+    if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
+        print("[respaldo] %s va lenta: %.0f KB/s" % (enlace[:60], velocidad))
+        return None
+    return r
+
+
+def _soundcloud_de_respaldo(ficha):
+    """SoundCloud: audio COMPLETO, sin clave ni registro.
+
+    yt-dlp trae el prefijo `scsearch` (búsqueda de SoundCloud), así que no
+    hace falta ninguna API: se busca «artista título», se exige el MISMO
+    título (sin adornos que no se pidieron) y se resuelve su audio igual
+    que con YouTube."""
+    titulo = (ficha.get("titulo") or "").strip()
+    yt_dlp = _cargar_ytdlp()
+    if not titulo or not yt_dlp:
+        return None
+    busqueda = ((ficha.get("artista") or "").strip() + " " + titulo).strip()
+    try:
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True,
+                               "noplaylist": True, "extract_flat": True,
+                               "socket_timeout": 20}) as ydl:
+            info = ydl.extract_info("scsearch6:%s" % busqueda, download=False)
+    except Exception:
+        return None
+    entradas = ((info or {}).get("entries") or []) if isinstance(info, dict) \
+        else []
+    for e in entradas:
+        if not isinstance(e, dict):
+            continue
+        if not _misma_cancion(ficha, e.get("title") or "",
+                              e.get("uploader") or e.get("channel") or ""):
+            continue
+        # Si lo que hay es una PREVISIÓN de 30 s y la canción dura dos
+        # minutos, eso no es el audio completo: se sigue buscando (y si no
+        # queda otra cosa, la cadena seguirá con archive.org y con los 30 s).
+        dur = float(e.get("duration") or 0)
+        pedida = float(ficha.get("duracion") or 0)
+        if dur and pedida and dur < 0.6 * pedida and dur < 60:
+            continue
+        enlace = e.get("url") or e.get("webpage_url") or ""
+        if not enlace:
+            continue
+        r = _audio_de_ytdlp(yt_dlp, enlace)
+        if r:
+            print("[respaldo] SoundCloud: %s" % enlace[:70])
+            return r
+    return None
+
+
+def _archivo_de_audio(d, identificador):
+    """Del listado de ficheros de archive.org a la dirección de su audio."""
+    for f in (d or {}).get("files", []):
+        nombre = f.get("name") or ""
+        if nombre.lower().endswith((".mp3", ".ogg", ".flac", ".m4a")):
+            if f.get("private") in (True, "true"):
+                continue
+            return {"ok": True, "tipo": "remoto",
+                    "url": "https://archive.org/download/%s/%s"
+                           % (identificador, urllib.parse.quote(nombre)),
+                    "mime": "audio/mpeg" if nombre.endswith(".mp3")
+                            else "application/octet-stream",
+                    "parcial": False}
+    return None
+
+
+def _resolver_archive(identificador):
+    """Audio COMPLETO y legal de un identificador de archive.org, o None."""
+    if not identificador:
+        return None
+    d = _get_json("https://archive.org/metadata/" + identificador)
+    if not isinstance(d, dict):
+        return None
+    return _archivo_de_audio(d, identificador)
+
+
+def _archive_de_respaldo(ficha):
+    """archive.org: audio COMPLETO y legal (libre, CC o dominio público).
+
+    Se busca la MISMA canción y solo se acepta si pasa el mismo umbral de
+    confianza del buscador: no vaya a ser que acabe sonando un disco entero
+    que se le parezca un poco."""
+    titulo = (ficha.get("titulo") or "").strip()
+    if not titulo:
+        return None
+    busqueda = ((ficha.get("artista") or "").strip() + " " + titulo).strip()
+    try:
+        cands = _archive(busqueda, 10)
+    except Exception:
+        return None
+    # Primero los que llevan el título tal cual; después, por confianza.
+    cands.sort(key=lambda c: (0 if _titulo_parecido(titulo, c.titulo) else 1,
+                              -confianza(c, busqueda)))
+    for c in cands:
+        if not (_misma_cancion(ficha, c.titulo, c.artista)
+                or confianza(c, busqueda) >= UMBRAL_CONFIANZA):
+            continue
+        r = _resolver_archive(getattr(c, "referencia", "") or c.id_externo)
+        if r:
+            print("[respaldo] archive.org: %s" % (c.id_externo or "")[:70])
+            return r
+    return None
+
+
+def _cadena_de_respaldo(ficha):
+    """Cuando YouTube no deja (o va lento), la canción suena IGUAL.
+
+    SoundCloud y archive.org dan audio COMPLETO; la audición de 30 segundos
+    es lo mínimo que legalmente se puede oír sin cuenta. Si ninguna coincide
+    con lo pedido, devuelve None y se dice la verdad."""
+    for paso in (_soundcloud_de_respaldo, _archive_de_respaldo,
+                 _audicion_de_respaldo):
+        try:
+            r = paso(ficha)
+        except Exception:
+            r = None
+        if r:
+            return r
     return None
 
 
@@ -659,60 +955,40 @@ def _resolver_sin_cache(ficha):
         referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
         if not referencia:
             return {"ok": False, "error": "falta la referencia"}
-        # YouTube estrangula las direcciones de solo audio según desde dónde se
-        # pidan. Medido el 16/11/2026 con la misma canción: 32 KB/s con el
-        # cliente de siempre frente a 14,5 MB/s con el cliente «android».
-        # Se prueba «android» primero y, si ese falla, el de siempre.
-        info = None
         # Se prueban varios clientes: el que funciona hoy en YouTube puede no
-        # funcionar mañana, y las IP de centro de datos las estrangula más.
-        for cliente in ("android", "web", "tv", "mweb", None):
-            opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
-                        "socket_timeout": 25}
-            if cliente:
-                opciones["extractor_args"] = {"youtube": {"player_client": [cliente]}}
-            try:
-                with yt_dlp.YoutubeDL(opciones) as ydl:
-                    info = ydl.extract_info(referencia, download=False)
-                if isinstance(info, dict) and (info.get("formats") or []):
-                    break
-                info = None
-            except Exception:
-                info = None
-        if not isinstance(info, dict):
-            # YouTube no ha dejado sacar el audio (con las IP de centro de
-            # datos pasa a menudo). Antes de rendirse se busca la MISMA canción
-            # en Deezer o iTunes y se ofrece su audición de 30 segundos: suena
-            # algo en lugar de nada (Albert, 02/12/2026: «necesito que
-            # funcione»).
-            respaldo = _audicion_de_respaldo(ficha)
-            if respaldo:
-                return respaldo
-            return {"ok": False, "error": "no se ha podido resolver"}
-        # el mejor formato de solo audio: m4a lo decodifica cualquier navegador
-        formatos = [f for f in (info.get("formats") or [])
-                    if f.get("acodec") not in (None, "none") and f.get("url")]
-        if not formatos:
+        # funcionar mañana, y las IP de centro de datos las estrangula más
+        # (medido el 16/11/2026: 32 KB/s con el cliente de siempre frente a
+        # 14,5 MB/s con el «android»). Además se MIDE la velocidad: si
+        # YouTube entrega la dirección pero va lento, se salta al siguiente
+        # cliente y, si todos van mal, a la siguiente fuente (02/12/2026).
+        estrangulado = False
+        sin_audio = False
+        for cliente in CLIENTES_YOUTUBE:
+            info = _extraer_youtube(yt_dlp, referencia, cliente)
+            r = _formato_de_audio(info)
+            if not r:
+                if isinstance(info, dict):
+                    sin_audio = True
+                continue
+            velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
+            if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
+                print("[respaldo] YouTube va lento con el cliente %s: "
+                      "%.0f KB/s" % (cliente or "normal", velocidad))
+                estrangulado = True
+                continue
+            return r
+        # YouTube no ha dejado sacar el audio (con las IP de centro de datos
+        # pasa a menudo) o va lento. Antes de rendirse sube la cadena de
+        # respaldo: SoundCloud → archive.org → audición de 30 s. Suena algo
+        # en lugar de nada (Albert, 02/12/2026: «necesito que funcione»).
+        respaldo = _cadena_de_respaldo(ficha)
+        if respaldo:
+            return respaldo
+        if estrangulado:
+            return {"ok": False, "error": "la fuente va demasiado lenta"}
+        if sin_audio:
             return {"ok": False, "error": "esa página no ofrece audio"}
-        # m4a/mp4 PRIMERO. Es la lección ya aprendida en SkateDS: Safari (los
-        # iPhone de casa) no reproduce WebM/Opus de forma fiable, así que el
-        # WebM solo se acepta si no hay otra cosa.
-        mejor = None
-        for ext_bueno in ("m4a", "mp4", "mp3"):
-            for f in sorted(formatos, key=lambda x: -(x.get("abr") or 0)):
-                if (f.get("ext") or "").lower() == ext_bueno:
-                    mejor = f
-                    break
-            if mejor:
-                break
-        mejor = mejor or formatos[0]
-        ext_final = (mejor.get("ext") or "").lower()
-        mimes = {"m4a": "audio/mp4", "mp4": "audio/mp4", "mp3": "audio/mpeg",
-                 "webm": "audio/webm", "ogg": "audio/ogg", "opus": "audio/ogg"}
-        return {"ok": True, "tipo": "remoto", "url": mejor["url"],
-                "cabeceras": info.get("http_headers") or {},
-                "mime": mimes.get(ext_final, "audio/mp4"),
-                "formato": ext_final, "parcial": False}
+        return {"ok": False, "error": "no se ha podido resolver"}
     if fuente == "deezer":
         previa = ficha.get("previa") or ""
         if previa:
@@ -734,17 +1010,9 @@ def _resolver_sin_cache(ficha):
         d = _get_json("https://archive.org/metadata/" + identificador)
         if not isinstance(d, dict):
             return {"ok": False, "error": "no se ha podido resolver"}
-        for f in d.get("files", []):
-            nombre = f.get("name") or ""
-            if nombre.lower().endswith((".mp3", ".ogg", ".flac", ".m4a")):
-                if f.get("private") in (True, "true"):
-                    continue
-                return {"ok": True, "tipo": "remoto",
-                        "url": "https://archive.org/download/%s/%s"
-                               % (identificador, urllib.parse.quote(nombre)),
-                        "mime": "audio/mpeg" if nombre.endswith(".mp3")
-                                else "application/octet-stream",
-                        "parcial": False}
+        r = _archivo_de_audio(d, identificador)
+        if r:
+            return r
         return {"ok": False, "error": "esa grabación no tiene audio accesible"}
     if fuente == "local":
         # La música de casa: la sirve el propio servidor en /musica o /audio

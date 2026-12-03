@@ -171,6 +171,7 @@ const KaraokePuntos = (() => {
     const sampleRateCancion = op.sampleRate;
     const lineaActiva = op.lineaActiva;         // () => índice de la línea de letra
     const totalLineas = op.totalLineas;
+    const meToca = op.meToca;                   // (i) => ¿esa frase es mía?
     const alPuntuar = op.alPuntuar;             // (estado) => void
 
     if (corriendo) return { ok: false, error: 'ya está' };
@@ -226,9 +227,13 @@ const KaraokePuntos = (() => {
         if (racha > mejorRacha) mejorRacha = racha;
         racha = 0;
       }
+      /* En el DÚO cada uno puntúa solo SUS frases: si la que suena es de la
+         otra mitad, aquí no se mide nada (su voz, su turno). Sin `meToca`
+         (karaoke a solas) se puntúa todo, como siempre. */
+      const esMia = linea < 0 || !meToca || meToca(linea);
 
       let estado = 'silencioso';
-      if (miHz > 0) {
+      if (miHz > 0 && esMia) {
         estado = 'solo';
         const c = cientos(miHz, suHz);
         if (c !== null) {

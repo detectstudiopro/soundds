@@ -18,7 +18,8 @@ function comprueba(que, cond, extra) {
   else { console.log('  FALLA ' + que + (extra ? ' → ' + extra : '')); fallos++; }
 }
 
-function montar(pref) {
+function montar(pref, juegoPrevio, veces) {
+  veces = veces || 0;            // publicaciones extra en la MISMA sesión
   const caja = { acciones: [], metas: [], estado: 'none', posicion: null };
   const sandbox = {
     _caja: caja,
@@ -29,7 +30,11 @@ function montar(pref) {
         get metadata() { return caja.metas[caja.metas.length - 1]; },
         set playbackState(v) { caja.estado = v; },
         get playbackState() { return caja.estado; },
-        setActionHandler: function (n) { caja.acciones.push(n); },
+        /* `null` es borrar el handler (el caso de los ±10 s): se apunta como
+           «borrado» para poder comprobarlo. */
+        setActionHandler: function (n, h) {
+          caja.acciones.push(h === null ? n + ':borrado' : n);
+        },
         setPositionState: function (p) { caja.posicion = p; }
       }
     },
@@ -55,7 +60,14 @@ function montar(pref) {
   if (i < 0) { console.error('no encuentro publicarMediaSession'); process.exit(2); }
   const j = APP.indexOf('\n}\n', i) + 3;
   const src = APP.slice(i, j);
-  const llamada = 'publicarMediaSession({ titulo: "Tema A", artista: "Artista A", album: "Disco" });';
+  /* `juegoPrevio` simula una sesión que en versiones anteriores dejó los
+     ±10 s registrados (`_juego === 'saltos'`): hay que borrarlos una vez.
+     Incidencia iOS del 29/11/2026: ver index.html, opción «perfil-bloqueo». */
+  const llamada = (juegoPrevio
+                   ? 'publicarMediaSession._juego = "' + juegoPrevio + '"; '
+                   : '')
+    + 'publicarMediaSession({ titulo: "Tema A", artista: "Artista A", album: "Disco" }); '
+      .repeat(veces + 1);
   const devuelta = 'return this._caja;';
   const fn = new Function('with (this) { ' + src + llamada + devuelta + ' }');
   return fn.call(sandbox);
@@ -84,12 +96,28 @@ comprueba('publica la posición (duración y dónde estamos)',
 comprueba('la notificación extra no se muestra si no se pide',
           (r._notifs || 0) === 0, String(r._notifs));
 
-console.log('\npreferencia «saltos» (iOS muestra UN juego de botones):');
-const r2 = montar('saltos');
-const tiene2 = function (n) { return r2.acciones.indexOf(n) >= 0; };
-comprueba('registra seekbackward/seekforward',
-          tiene2('seekbackward') && tiene2('seekforward'), r2.acciones.join(','));
-comprueba('y NO las canciones', !tiene2('nexttrack'), r2.acciones.join(','));
+console.log('\nsesión anterior con ±10 s (se borran UNA vez):');
+/* En versiones anteriores la preferencia «saltos» registraba
+   seekbackward/seekforward y iOS se quedaba con ese juego de botones
+   (incidencia 29/11/2026). El ajuste ya no existe, pero si la sesión
+   anterior los dejó puestos, hay que borrarlos. `juegoPrevio` simula
+   esa sesión vieja. */
+const r2 = montar(null, 'saltos');
+const borro = function (n) { return r2.acciones.indexOf(n + ':borrado') >= 0; };
+comprueba('borra seekbackward/seekforward viejos',
+          borro('seekbackward') && borro('seekforward'), r2.acciones.join(','));
+comprueba('y deja las canciones puestas',
+          r2.acciones.indexOf('nexttrack') >= 0 &&
+          r2.acciones.indexOf('previoustrack') >= 0, r2.acciones.join(','));
+/* Y una segunda publicación en la MISMA sesión no vuelve a tocarlos (ya
+   están borrados: `_juego` ya vale «canciones»). */
+const r3 = montar(null, 'saltos', 1);
+const borrados = function (n) {
+  return r3.acciones.filter(x => x === n + ':borrado').length;
+};
+comprueba('la segunda vez ya no hay nada que borrar',
+          borrados('seekbackward') === 1 && borrados('seekforward') === 1,
+          r3.acciones.join(','));
 
 console.log('\n' + (fallos === 0 ? 'OK los controles multimedia' : fallos + ' FALLOS'));
 process.exit(fallos === 0 ? 0 : 1);

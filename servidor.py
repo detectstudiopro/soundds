@@ -111,11 +111,14 @@ SALA_MAX_SEGUNDOS = 2 * 3600        # una sala sin latido se borra a las 2 h
 _SALA_ABECEDARIO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
-def _codigo_sala():
+def _codigo_sala(donde=None):
+    """Un código de 5 letras que no esté ya ocupado en ESTA lista de salas."""
+    if donde is None:
+        donde = SALAS
     import random
     while True:
         codigo = "".join(random.choice(_SALA_ABECEDARIO) for _ in range(5))
-        if codigo not in SALAS:
+        if codigo not in donde:
             return codigo
 
 
@@ -124,6 +127,49 @@ def _sala_limpiar():
     for codigo in [c for c, s in SALAS.items()
                    if ahora - s.get("latido", 0) > SALA_MAX_SEGUNDOS]:
         del SALAS[codigo]
+
+
+# --------------------------- DÚO DE KARAOKE (dos móviles cantando a la vez)
+# Dos personas, la MISMA canción, cada una con SU MITAD de frases y la nota
+# juntada al final. Vive en memoria, igual que las salas de «Amb els teus»:
+# si el servidor se reinicia, se vuelve a crear. Ningún dato en peligro.
+DUOS = {}
+DUO_MAX_SEGUNDOS = 2 * 3600
+
+
+def _duo_limpiar():
+    ahora = time.time()
+    for codigo in [c for c, d in DUOS.items()
+                   if ahora - d.get("latido", 0) > DUO_MAX_SEGUNDOS]:
+        del DUOS[codigo]
+
+
+def _duo_entero(v):
+    """Un entero de los que manda el cliente, achatado a algo razonable."""
+    try:
+        return max(0, min(10 ** 6, int(v)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _duo_juntar(duo):
+    """Las DOS notas convertidas en UNA: puntos y frases sumados, nota media.
+
+    Es el resultado que ven los dos móviles al final: lo calcula el servidor
+    para que sea el MISMO en los dos (si cada uno lo calculara solo, podrían
+    discrepar). None mientras falte una de las dos mitades."""
+    gente = list((duo.get("notas") or {}).values())
+    if len(gente) < 2:
+        return None
+    n = len(gente)
+
+    def media(campo):
+        return round(sum(g.get(campo, 0) for g in gente) / n)
+
+    return {"puntos": sum(g.get("puntos", 0) for g in gente),
+            "frases": sum(g.get("frases", 0) for g in gente),
+            "nota": media("nota"), "afinacion": media("afinacion"),
+            "precision": media("precision"), "gente": gente}
 
 
 # ================= MODO FIESTA (cola colaborativa) =================
@@ -6165,6 +6211,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     self._json({"ok": False,
                                 "error": "esa canción no está en tu biblioteca"}, 403)
                     return
+            # La cadena de respaldo (SoundCloud → archive.org → 30 s) necesita
+            # el TÍTULO para no acabar reproduciendo OTRA cosa. El frontal ya
+            # lo manda, pero por si acaso —un cliente guardado en caché, la
+            # descarga sin conexión— se rellena desde la base: una canción
+            # guardada siempre tiene su título ahí (02/12/2026).
+            if not str(ficha.get("titulo") or "").strip() and ficha_id:
+                guardadas = _db("SELECT titulo, artista, duracion FROM "
+                                "canciones WHERE id=?", (ficha_id,))
+                if guardadas:
+                    g = guardadas[0]
+                    ficha = dict(ficha)
+                    ficha["titulo"] = g["titulo"] or ""
+                    ficha["artista"] = g["artista"] or ""
+                    ficha["duracion"] = g["duracion"] or 0
             try:
                 res = fuentes.resolver(ficha)
             except Exception as e:
@@ -9787,6 +9847,146 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 }
                 sala["latido"] = time.time()
                 self._json({"ok": True, "cuantos": len(sala["gente"])})
+                return
+
+            self._json({"ok": False, "error": "ruta_no_existe"}, 404)
+            return
+
+        # --- DÚO DE KARAOKE ---
+        # Dos móviles, la misma canción, cada uno con su MITAD de frases
+        # (las pares para una mitad, las impares para la otra) y la nota
+        # juntada al final. El patrón es el de «Amb els teus»: el anfitrión
+        # manda la posición y el otro se ajusta; la hora de empezar la fija
+        # el SERVIDOR, para que los dos móviles arranquen juntos aunque sus
+        # relojes no coincidan.
+        if ruta.startswith("/api/duo/"):
+            _duo_limpiar()
+            if ruta == "/api/duo/crear":
+                if not u:
+                    self._json({"ok": False, "error": "sesión no válida"}, 401)
+                    return
+                codigo = _codigo_sala(DUOS)
+                DUOS[codigo] = {
+                    "anfitrion": u["id"],
+                    "anfitrion_nombre": u["usuario"],
+                    "invitado": None, "invitado_nombre": None,
+                    "cancion": str(cuerpo.get("cancion") or ""),
+                    "estado": None,     # lo que manda el anfitrión
+                    "listos": [],       # quién ha pulsado «listo»
+                    "t0": None,         # cuándo empieza (epoch, lo fija aquí)
+                    "notas": {},        # uid -> la nota de cada mitad
+                    "latido": time.time(),
+                }
+                self._json({"ok": True, "sala": codigo,
+                            "cancion": DUOS[codigo]["cancion"]})
+                return
+
+            # El código llega en el cuerpo (POST) o en la dirección (GET:
+            # /api/duo/estado?sala=ABC12). Se aceptan los dos, igual que en
+            # «Amb els teus».
+            codigo = (cuerpo.get("sala") if isinstance(cuerpo, dict) else None) or ""
+            if not codigo and self.command == "GET":
+                q = parse_qs(urlparse(self.path).query)
+                codigo = (q.get("sala") or [""])[0]
+            codigo = codigo.strip().upper()
+            duo = DUOS.get(codigo)
+            if not duo:
+                self._json({"ok": False, "error": "sala_no_existe"}, 404)
+                return
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            duo["latido"] = time.time()
+
+            if ruta == "/api/duo/unir":
+                if duo["anfitrion"] == u["id"]:
+                    mitad = 0
+                elif duo["invitado"] in (None, u["id"]):
+                    duo["invitado"] = u["id"]
+                    duo["invitado_nombre"] = u["usuario"]
+                    mitad = 1
+                else:
+                    # Ya cantan DOS: un tercero no cabe (y menos en un dúo).
+                    self._json({"ok": False, "error": "duo_lleno"}, 409)
+                    return
+                self._json({"ok": True, "sala": codigo, "mitad": mitad,
+                            "anfitrion": duo["anfitrion_nombre"],
+                            "cancion": duo["cancion"]})
+                return
+
+            if ruta == "/api/duo/salir":
+                if u["id"] in (duo["anfitrion"], duo["invitado"]):
+                    del DUOS[codigo]      # se va uno: el dúo se acaba
+                self._json({"ok": True})
+                return
+
+            # LEER el estado: lo pueden las DOS mitades, que es justo lo que
+            # necesitan para sincronizarse.
+            if ruta == "/api/duo/estado":
+                self._json({
+                    "ok": True, "sala": codigo,
+                    "anfitrion": duo["anfitrion_nombre"],
+                    "invitado": duo["invitado_nombre"],
+                    "cancion": duo["cancion"],
+                    "estado": duo["estado"],
+                    "listos": len(duo["listos"]),
+                    "t0": duo["t0"],
+                    "notas": list(duo["notas"].values()),
+                    "resultado": _duo_juntar(duo),
+                })
+                return
+
+            # «LISTO»: cuando han pulsado LOS DOS y hay canción, el servidor
+            # fija la hora de empezar con 2,5 s de margen. Así los dos
+            # móviles arranquen juntos sin depender del reloj de cada uno.
+            if ruta == "/api/duo/listo":
+                if u["id"] not in (duo["anfitrion"], duo["invitado"]):
+                    self._json({"ok": False, "error": "no_eres_del_duo"}, 403)
+                    return
+                if str(cuerpo.get("cancion") or ""):
+                    duo["cancion"] = str(cuerpo.get("cancion"))
+                if u["id"] not in duo["listos"]:
+                    duo["listos"].append(u["id"])
+                if len(duo["listos"]) >= 2 and duo["cancion"] and duo["t0"] is None:
+                    duo["t0"] = time.time() + 2.5
+                    duo["notas"] = {}
+                self._json({"ok": True, "listos": len(duo["listos"]),
+                            "t0": duo["t0"], "cancion": duo["cancion"],
+                            "sala": codigo})
+                return
+
+            # EL LATIDO: solo el anfitrión manda la posición, igual que en
+            # «Amb els teus». El otro se ajusta para cantar en el mismo
+            # punto de la canción.
+            if ruta == "/api/duo/latir":
+                if u["id"] != duo["anfitrion"]:
+                    self._json({"ok": False, "error": "no_eres_anfitrion"}, 403)
+                    return
+                duo["estado"] = {
+                    "cancion": cuerpo.get("cancion"),
+                    "segundos": float(cuerpo.get("segundos") or 0),
+                    "sonando": bool(cuerpo.get("sonando")),
+                }
+                self._json({"ok": True})
+                return
+
+            # LA NOTA de cada mitad. Cuando han cantado LAS DOS, el servidor
+            # las junta y devuelve el resultado común: el mismo en los dos
+            # móviles, calculado una sola vez.
+            if ruta == "/api/duo/nota":
+                if u["id"] not in (duo["anfitrion"], duo["invitado"]):
+                    self._json({"ok": False, "error": "no_eres_del_duo"}, 403)
+                    return
+                duo["notas"][u["id"]] = {
+                    "nombre": u["usuario"],
+                    "nota": max(0, min(100, _duo_entero(cuerpo.get("nota")))),
+                    "afinacion": _duo_entero(cuerpo.get("afinacion")),
+                    "precision": _duo_entero(cuerpo.get("precision")),
+                    "puntos": _duo_entero(cuerpo.get("puntos")),
+                    "frases": _duo_entero(cuerpo.get("frases")),
+                }
+                self._json({"ok": True, "cuantas": len(duo["notas"]),
+                            "resultado": _duo_juntar(duo)})
                 return
 
             self._json({"ok": False, "error": "ruta_no_existe"}, 404)

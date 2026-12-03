@@ -3453,11 +3453,14 @@ class PruebasCorreoBajas(unittest.TestCase):
                              "la cuenta que envía no debe recibir copia")
 
     def test_el_correo_lleva_cabecera_de_baja_en_un_clic(self):
-        """Contra el spam: cada correo sale con `List-Unsubscribe` (el enlace
-        personal de baja) y `List-Unsubscribe-Post`. Los correos que no lo
-        llevan tienen más papeletas de acabar en la carpeta de spam. Además el
-        «Para» es la propia dirección de quien lo recibe y `Reply-To` la cuenta
-        que envía."""
+        """Contra el spam: el enlace de baja va SIEMPRE en el cuerpo del
+        correo, y las cabeceras `List-Unsubscribe`/`List-Unsubscribe-Post`
+        solo en los envíos grandes (≥25): con Gmail, en un envío de una
+        familia las apartaban de «Recibidos» (2.1.7). Además el «Para» es la
+        propia dirección de quien lo recibe y `Reply-To` la cuenta que envía.
+
+        La cabecera en envíos grandes la cubre
+        test_las_cabeceras_de_masivo_solo_en_envios_grandes."""
         nom, uid = self._usuario()
         PruebasCorreoBajas.smtp.mensajes = []
         estado, js = self.admin.post("/api/admin/correo-masivo",
@@ -3474,9 +3477,11 @@ class PruebasCorreoBajas(unittest.TestCase):
             and ("To: " + nom + "@ejemplo.com") in m["texto"])
         self.assertIsNotNone(mios, "no encuentro el correo masivo a " + nom)
         bruto = mios["texto"]
-        self.assertIn("List-Unsubscribe: <https://soundds.duckdns.org/"
-                      "correo-baja.html?token=", bruto)
-        self.assertIn("List-Unsubscribe-Post: List-Unsubscribe=One-Click", bruto)
+        # Un envío de UNA persona: sin cabeceras de masivo, pero con el
+        # enlace de baja a la vista en el texto.
+        self.assertNotIn("List-Unsubscribe:", bruto)
+        self.assertNotIn("List-Unsubscribe-Post:", bruto)
+        self.assertIn("correo-baja.html?token=", bruto)
         self.assertIn("Reply-To: soundds@ejemplo.com", bruto)
         # y el «Para» que se ve es el de la persona, no el de quien envía
         self.assertIn("To: " + nom + "@ejemplo.com", bruto)
@@ -5646,9 +5651,14 @@ class PruebasEnlaces(unittest.TestCase):
         self.assertEqual(js.get("error"), "enlace_largo")
 
     def test_enlace_de_verdad(self):
-        """Deezer se lee sin clave. Si no hay red, se salta la prueba."""
-        st, js = self.yo.post("/api/enlace",
-                              {"url": "https://www.deezer.com/track/3135556"})
+        """Deezer se lee sin clave. Si no hay red (o va tan lenta que el
+        cliente se queda sin tiempo), se salta la prueba: lo que importa es
+        el contrato, no el estado de la red de Albert a las 2 de la mañana."""
+        try:
+            st, js = self.yo.post("/api/enlace",
+                                  {"url": "https://www.deezer.com/track/3135556"})
+        except (OSError, http.client.HTTPException) as e:
+            self.skipTest("sin red o muy lenta: %s" % e)
         if st == 415:
             self.skipTest("sin red: no se pudo leer el enlace")
         self.assertEqual(st, 200, js)
