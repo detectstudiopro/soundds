@@ -1,5 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.14 — Crear una lista con nombre largo ya funciona
+
+Al importar una lista de otra plataforma, el nombre suele ser largo (65 letras
+la de Spotify que probó Albert). El servidor lo rechazaba con «ponle un nombre
+(hasta 60 letras)» —un nombre largo se trataba como si no hubiera nombre— y la
+persona se quedaba sin poder crear la lista. Ahora el nombre se recorta a 60
+letras y la lista se crea. Si está vacío, sigue diciendo «ponle un nombre», que
+eso sí es un fallo.
+
+```novedades-es
+Funciones: Al crear la lista desde el importador se ve su nombre tal y como quedará
+Mejoras: El nombre de la lista se avisa antes de crearla, recortado si hace falta, para que sepas cómo quedará
+Correcciones: No se podía crear una lista importando una de otra plataforma cuando su nombre pasaba de 60 letras: ahora se recorta y se crea
+```
+
+```novedades-ca
+Funcions: En crear la llista des de l'importador es veu el seu nom tal com quedarà
+Millores: El nom de la llista s'avisa abans de crear-la, retallat si cal, perquè sàpigues com quedarà
+Correccions: No es podia crear una llista important una d'una altra plataforma quan el seu nom passava de 60 lletres: ara es retalla i es crea
+```
+
+
 ## 2.1.13 — La letra se ve y el menú deja de esconderse
+
 
 **El karaoke.** Con los botones del dúo y de cantar puestos ARRIBA de la
 letra (2.1.10), la caja de la letra se salía del panel por debajo y no se

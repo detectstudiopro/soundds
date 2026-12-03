@@ -6359,9 +6359,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"listas": listas})
                 return
             nombre = (cuerpo.get("nombre") or "").strip()
-            if not nombre or len(nombre) > 60:
-                self._json({"ok": False, "error": "ponle un nombre (hasta 60 letras)"}, 400)
+            if not nombre:
+                self._json({"ok": False, "error": "ponle un nombre"}, 400)
                 return
+            # Un nombre largo NO es un error: se recorta a 60 letras, que es
+            # el tope de la columna. Antes se rechazaba con «ponle un nombre
+            # (hasta 60 letras)» y el nombre que venía de una lista de otra
+            # plataforma (que suele ser largo) dejaba a la persona sin poder
+            # crear la lista (Albert, 03/12/2026).
+            nombre = nombre[:60]
             lid = "l_" + secrets.token_hex(6)
             # Una lista nace PRIVADA (publica=0). Hacerla pública es otro
             # paso, y compartirla con alguien concreto, otro: se hace por

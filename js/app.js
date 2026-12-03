@@ -8534,6 +8534,10 @@ $('imp-lista-si').onclick = async () => {
       nombre = (window.prompt(t('impLista.nombreNueva')) || '').trim();
       if (!nombre) { p.textContent = t('impLista.pegaAlgo'); return; }
     }
+    /* El nombre de una lista de otra plataforma puede ser largo (65 letras,
+       pasa con las de Spotify): se recorta aquí para que lo que se avisa sea
+       lo que se crea, y no llegue al servidor para nada (03/12/2026). */
+    if (nombre.length > 60) nombre = nombre.slice(0, 60).trim();
     let nl;
     try { nl = await api('/api/listas', { nombre: nombre }); }
     catch (e) { p.textContent = t('err.red'); return; }

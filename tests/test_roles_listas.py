@@ -249,6 +249,30 @@ class PruebasListasEInv(unittest.TestCase):
         lista = [l for l in js["listas"] if l["nombre"] == "privada"][0]
         self.assertEqual(lista["publica"], 0, "nace privada")
 
+    # ---- nombre largo de otra plataforma: se recorta, NO se rechaza ----
+    def test_00_nombre_largo_se_recorta_y_se_crea(self):
+        """El nombre de una lista importada de Spotify pasa de 65 letras:
+        hay que crear la lista (recortada), no decir «ponle un nombre»
+        (Albert, 03/12/2026: «no me deja crear listas»)."""
+        largo = ("Gira 25 P*t*s Años - Dani Martin. "
+                 "Repertorio Oficial Concierto")
+        self.assertGreater(len(largo), 60)
+        c = ClienteCrudo(self.puerto)
+        estado, js, _h = c.pedir_crudo("POST", "/api/listas",
+                                       {"nombre": largo},
+                                       cookie=self.tok_didac)
+        self.assertEqual(estado, 200, js)
+        self.assertEqual(js["lista"]["nombre"], largo[:60])
+        self.assertLessEqual(len(js["lista"]["nombre"]), 60)
+
+    def test_00b_nombre_vacio_sigue_siendo_error_claro(self):
+        c = ClienteCrudo(self.puerto)
+        estado, js, _h = c.pedir_crudo("POST", "/api/listas",
+                                       {"nombre": "   "},
+                                       cookie=self.tok_didac)
+        self.assertEqual(estado, 400, js)
+        self.assertEqual(js.get("error"), "ponle un nombre")
+
     # ---------------- E: correo que no existe ----------------
     def test_02_correo_inexistente_no_genera_invitacion(self):
         lid = self._lista_privada("caso-" + self._testMethodName)
