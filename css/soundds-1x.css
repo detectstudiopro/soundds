@@ -252,6 +252,11 @@ body {
   justify-content: center;
   gap: 14px; padding: 8px 0 4px;
   min-height: 0; flex: 1 1 auto;
+  /* El panel centra a sus hijos (`align-items: center`), y un bloque normal se
+     ENCOGE a su contenido: el disco se quedaba de 200 px en un móvil de 390
+     (Albert, 03/12/2026: «se ve pequeño, no ocupa todo el espacio»). Con
+     esto ocupa el ancho entero y los lienzos llenan la pantalla. */
+  align-self: stretch; width: 100%;
 }
 .x-disco-anillo {
   position: relative;
@@ -664,6 +669,22 @@ select {
 .vistas-toggle .toggle.activo {
   background: var(--x-degradado); color: #fff; border-color: transparent;
 }
+
+/* Buscador de la biblioteca (Albert, 03/12/2026: «si tienes 200 canciones es
+   inviable»). Filtra lo que ya está en el aparato: sin internet, al instante. */
+.bib-buscar { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; }
+.bib-buscar input {
+  flex: 1; min-width: 0; padding: 9px 12px;
+  background: var(--x-superficie); color: var(--x-texto);
+  border: 1px solid var(--x-borde); border-radius: var(--x-pildora);
+  font-size: 14.5px;
+}
+.bib-buscar input::placeholder { color: var(--x-texto-sordo); }
+.bib-buscar input:focus { outline: none; border-color: var(--x-neon); }
+.bib-buscar .mini { flex: none; }
+/* En la vista de iconos/lista, el buscador se queda quieto arriba. */
+[data-vista="biblioteca"] .bib-buscar { position: sticky; top: 0; z-index: 5;
+  padding: 2px 0; }
 
 /* ============================================================
    15. Pantalla de escucha a pantalla completa (1.x)
@@ -1081,15 +1102,21 @@ select {
    se queda arriba, flotando en medio de la imagen. */
 .esc-panel[data-modo="disco"][data-vista="dali"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-disco,
-.esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco { justify-content: flex-end; }
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="cubo"] .x-disco { justify-content: flex-end; }
 
-/* El lienzo de la lava y de la rueda llena TODO el panel: es la vista. */
+/* El lienzo de la lava, la rueda y el CUBO llena TODO el panel: es la vista.
+   El cubo va DETRÁS del título y del artista (Albert, 03/12/2026: «se ve
+   cortado, debe ir detrás de la letra… todo ocupando pantalla»), y en el cubo
+   el anillo desaparece: el cubo ya ES el centro. */
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona,
-.esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona {
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="cubo"] .x-lava-lona {
   position: absolute; inset: 0; z-index: 0;
   width: 100%; height: 100%; min-height: 0;
   border-radius: 0; background: #07070e;
 }
+.esc-panel[data-modo="disco"][data-vista="cubo"] .x-disco-anillo { display: none; }
 
 /* El cassette, cuando vive dentro del disco, se hace ancho del panel. */
 .esc-panel[data-modo="disco"] .x-disco .cinta { width: 100%; }

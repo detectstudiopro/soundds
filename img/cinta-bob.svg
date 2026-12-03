@@ -1,13 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <defs><radialGradient id="g" cx="50%" cy="50%" r="50%">
-    <stop offset="0%" stop-color="#3a3a4a"/><stop offset="70%" stop-color="#1a1a24"/>
-    <stop offset="100%" stop-color="#0d0d14"/></radialGradient></defs>
-  <circle cx="48" cy="48" r="45" fill="url(#g)" stroke="#2a2a38" stroke-width="1.5"/>
-  <circle cx="48" cy="48" r="16" fill="#111118" stroke="#ff2d78" stroke-width="1"/>
-  <g stroke="#4a4a5e" stroke-width="2.4" stroke-linecap="round">
-    <line x1="48" y1="10" x2="48" y2="26"/><line x1="48" y1="70" x2="48" y2="86"/>
-    <line x1="10" y1="48" x2="26" y2="48"/><line x1="70" y1="48" x2="86" y2="48"/>
-    <line x1="21" y1="21" x2="32" y2="32"/><line x1="64" y1="64" x2="75" y2="75"/>
-    <line x1="75" y1="21" x2="64" y2="32"/><line x1="32" y1="64" x2="21" y2="75"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- BOBINA DE CASSETTE de verdad: núcleo con dientes, cinta enrollada y eje.
+       Simétrica de eje para que al girar se vea natural. -->
+  <defs>
+    <radialGradient id="plastico" cx="50%" cy="40%" r="62%">
+      <stop offset="0%" stop-color="#333344"/>
+      <stop offset="70%" stop-color="#1b1b26"/>
+      <stop offset="100%" stop-color="#0c0c12"/>
+    </radialGradient>
+    <radialGradient id="cintaRoll" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#241812"/>
+      <stop offset="100%" stop-color="#38251a"/>
+    </radialGradient>
+    <radialGradient id="eje" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#e8eaf2"/>
+      <stop offset="100%" stop-color="#8b8fa0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- cuerpo de la bobina -->
+  <circle cx="54" cy="54" r="52" fill="url(#plastico)" stroke="#05050a" stroke-width="1.5"/>
+  <!-- la cinta enrollada: anillo grueso de celuloide -->
+  <circle cx="54" cy="54" r="44" fill="none" stroke="url(#cintaRoll)" stroke-width="15"/>
+  <circle cx="54" cy="54" r="44" fill="none" stroke="#000" stroke-width="15"
+          stroke-opacity=".25" transform="translate(0 1)"/>
+  <!-- núcleo con los SEIS dientes de la bobina real -->
+  <circle cx="54" cy="54" r="26" fill="#13131b" stroke="#2c2c3c" stroke-width="1.5"/>
+  <g fill="#3b3b50">
+    <rect x="51" y="30" width="6" height="14" rx="3"/>
+    <rect x="51" y="30" width="6" height="14" rx="3" transform="rotate(60 54 54)"/>
+    <rect x="51" y="30" width="6" height="14" rx="3" transform="rotate(120 54 54)"/>
+    <rect x="51" y="30" width="6" height="14" rx="3" transform="rotate(180 54 54)"/>
+    <rect x="51" y="30" width="6" height="14" rx="3" transform="rotate(240 54 54)"/>
+    <rect x="51" y="30" width="6" height="14" rx="3" transform="rotate(300 54 54)"/>
   </g>
+  <!-- eje metálico del centro -->
+  <circle cx="54" cy="54" r="7.5" fill="url(#eje)" stroke="#5a5e70" stroke-width="1"/>
+  <circle cx="54" cy="54" r="2.4" fill="#101018"/>
+  <!-- brillo del plástico, para que no parezca plano -->
+  <path d="M54 4 a50 50 0 0 1 44 26" fill="none" stroke="#ffffff"
+        stroke-opacity=".10" stroke-width="6" stroke-linecap="round"/>
 </svg>

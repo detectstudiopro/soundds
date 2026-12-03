@@ -50,6 +50,10 @@ const ESQUELETO = [
   './img/icono-512.png?v=__VERSION__',
   './img/icono-maskable.png?v=__VERSION__',
   './img/sin-caratula.svg',
+  /* La letra de la etiqueta del cassette, para que se vea también sin
+     conexión (va incrustada en fonts/). */
+  './fonts/Caveat-etiqueta.ttf',
+  './img/cinta-bob.svg',
   './img/onda-logo.gif?v=__VERSION__',
   './img/experience/estudio.jpg',
   './img/experience/deporte.jpg',

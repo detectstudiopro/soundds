@@ -566,6 +566,12 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
         if not c.titulo or clave in vistos:
             return
         vistos.add(clave)
+        # El título se ENSEÑA sin los adornos de publicación («(Official
+        # Video)», «| Lyrics», «[HD]»…): la canción es la misma, se busca,
+        # se reproduce y se guarda igual (Albert, 03/12/2026). Lo que de
+        # verdad es parte del título —«ft. Aitana», «(2011 Remaster)»— se
+        # queda, porque no es un adorno.
+        c.titulo = titulo_limpio(c.titulo, c.artista)
         c_dic = c.a_diccionario()
         c_dic["confianza"] = round(confianza(c, texto), 2)
         c_dic["completa"] = c.fuente in COMPLETAS
@@ -735,6 +741,125 @@ _PELIGROSOS = ("remix", "mix", "live", "acoustic", "cover", "karaoke",
                "outro", "bootleg", "flip", "mashup", "rework", "vip",
                "bpm", "trim", "loop")
 
+# Palabras que solo describen la PUBLICACIÓN de una canción, no la canción:
+# son las que se quitan del título cuando se ENSEÑA (Albert, 03/12/2026: «en
+# muchas canciones aparece (lyrics) o (video oficial) o (official video) o
+# (explicit)… que ese trozo de texto no se muestre»).
+#
+# OJO: esto es SOLO para enseñar. Quitar un «live» o un «remix» diría que
+# suena otra canción, así que esos (_PELIGROSOS) NO están aquí.
+_ADORNOS = frozenset("""official oficial video videos videoclip clip audio
+    lyric lyrics letra visualizer visualiser hd hq 4k 1080p 720p full album
+    single track song music musica prod explicit clean subtitulado subtitulada
+    subtitles out now""".split())
+
+
+def _solo_adornos(trozo):
+    """¿El trozo entre paréntesis (o tras una barra o un guión) son SOLO
+    adornos de publicación?
+
+    «Official Video», «Lyrics», «Explicit», «Full Album», «HD»: sí, se
+    quitan. «ft. Aitana & others», «2011 Remaster», «La letra», «Rosalía»:
+    no, se quedan: son parte del título de verdad.
+
+    La regla es palabra por palabra: si TODAS las palabras del trozo están
+    en _ADORNOS (y hay alguna), el trozo entero es un adorno. Así un título
+    con un paréntesis necesario NUNCA se pierde."""
+    if not trozo:
+        return False
+    palabras = _normalizar(trozo).split()
+    if not palabras:
+        return False
+    return all(p in _ADORNOS for p in palabras)
+
+
+def titulo_limpio(titulo, artista=""):
+    """El título tal y como se ENSEÑA: sin los adornos de la publicación.
+
+    Vale donde el adorno aparezca: al principio, en medio o al final, y
+    envuelto en paréntesis, corchetes, llaves o tras una barra o un guión.
+    NO se toca nada más:
+
+      · «Coldplay - Viva La Vida (Official Video)» → «Coldplay - Viva La Vida»
+        (y con artista conocido: «Viva La Vida»)
+      · «La perla - Rosalia (ft. Aitana & others)» → IGUAL (el «ft.» se
+        queda: es información de la canción, no un adorno)
+      · «Malamente (Rosalía) [Official Audio]» → «Malamente (Rosalía)»
+
+    Si quitando adornos no quedaría nada, se devuelve el título original:
+    mejor un adorno que ninguna canción."""
+    import re
+    if not titulo:
+        return titulo
+    original = titulo
+    t = str(titulo).strip()
+
+    # 1) los grupos (…) […] {…} que sean SOLO adornos desaparecen enteros.
+    def _grupo(m):
+        dentro = m.group(0)[1:-1]
+        return "" if _solo_adornos(dentro) else m.group(0)
+
+    t = re.sub(r"\([^()]*\)", _grupo, t)
+    t = re.sub(r"\[[^\[\]]*\]", _grupo, t)
+    t = re.sub(r"\{[^{}]*\}", _grupo, t)
+
+    # 2) los adornos que van tras una barra, dos puntos o un guión largo:
+    #    «Título | Official Video», «Título · Lyrics», «Official Video: Título».
+    def _cola(m):
+        return "" if _solo_adornos(m.group(1) or "") else m.group(0)
+
+    t = re.sub(r"\s*(?:\||·|—|–|:)\s*([^|·—–:]*)$", _cola, t)
+    t = re.sub(r"^([^|·—–:]*?)\s*(?:\||·|—|–|:)\s*", _cola, t)
+
+    # 3) y tras un guión con espacios: «Título - Official Video». OJO: solo
+    #    se cae la COLA si toda ella es adornos; «Artista - Título» se queda.
+    cambio = True
+    while cambio:
+        cambio = False
+        m = re.search(r"\s+-\s+([^-]+)$", t)
+        if m and _solo_adornos(m.group(1)):
+            t = t[:m.start()]
+            cambio = True
+
+    # 3b) las etiquetas sueltas del final: «Tema HD», «Tema 4K», «Tema Explicit»,
+    #     «Título Song HD». Se quitan hacia atrás, pero CON CUIDADO: una
+    #     palabra suelta que además podría ser título («La letra») se queda.
+    #     Se quita si es una etiqueta de calidad (hd, 4k, explicit…) o si la
+    #     que viene detrás también era un adorno («Song HD»).
+    _CALIDAD = frozenset("hd hq 4k 1080p 720p explicit clean subtitulado "
+                         "subtitulada subtitles".split())
+    palabras = t.split()
+    while len(palabras) > 1:
+        ultima = _normalizar(palabras[-1])
+        if ultima in _CALIDAD or _normalizar(palabras[-2]) in _ADORNOS:
+            if ultima in _ADORNOS:
+                palabras.pop()
+                continue
+        break
+    t = " ".join(palabras)
+
+    # 4) el artista repetido delante: «ROSALÍA - LA PERLA» cuando el artista
+    #    es Rosalía se queda en «LA PERLA».
+    if artista:
+        a = str(artista).strip()
+        if a and t.lower().startswith(a.lower() + " - "):
+            t = t[len(a) + 1:].lstrip(" -")
+        elif a and _normalizar(t).startswith(_normalizar(a) + " "):
+            m = re.match(r"\s*" + re.escape(a) + r"\s*[-–—]?\s*", t,
+                         flags=re.IGNORECASE)
+            if m:
+                t = t[m.end():]
+
+    # 5) limpieza final: separadores colgando y espacios dobles.
+    t = re.sub(r"\s{2,}", " ", t).strip(" -—–|·,·")
+    # Guarda: si no queda nada, o si lo que queda TAMBIÉN son solo adornos
+    # («Official Video», «La letra»), se devuelve el título original: mejor un
+    # adorno que ninguna canción.
+    palabras = _normalizar(t).split()
+    if not t or not palabras or all(p in _ADORNOS for p in palabras):
+        return original
+    return t
+
 
 def _titulo_parecido(pedido, encontrado):
     """¿Es el MISMO título, aunque la fuente lo escriba con adornos?
@@ -766,7 +891,14 @@ def _misma_cancion(ficha, titulo_encontrado, artista_encontrado=""):
     titulo = (ficha.get("titulo") or "").strip()
     if not titulo or not (titulo_encontrado or "").strip():
         return False
-    if not _titulo_parecido(titulo, titulo_encontrado):
+    # Se comparan los dos SIN adornos de publicación: «Viva la Vida» y
+    # «Coldplay - Viva La Vida (Official Video)» son la misma canción, y las
+    # dos se ven igual en la aplicación (Albert, 03/12/2026). Los adornos que
+    # SÍ cambian la canción (live, remix…) no se quitan aquí: los sigue
+    # rechazando `_titulo_parecido` si no se pidieron.
+    limpio_pedido = titulo_limpio(titulo, ficha.get("artista") or "")
+    limpio_fuente = titulo_limpio(titulo_encontrado, artista_encontrado or "")
+    if not _titulo_parecido(limpio_pedido, limpio_fuente):
         return False
     artista = (ficha.get("artista") or "").strip()
     if not artista:
@@ -774,7 +906,7 @@ def _misma_cancion(ficha, titulo_encontrado, artista_encontrado=""):
     if not _normalizar(artista_encontrado or ""):
         return True
     return _normalizar(artista) in _normalizar(
-        (titulo_encontrado or "") + " " + (artista_encontrado or ""))
+        limpio_fuente + " " + (artista_encontrado or ""))
 
 
 def _extraer_youtube(yt_dlp, referencia, cliente):

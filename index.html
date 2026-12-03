@@ -338,6 +338,16 @@
         <button class="toggle" data-modo="lista" data-i18n-title="ayuda.vLista" data-i18n="bib.lista">Lista</button>
         <button class="toggle" data-modo="descargas" data-i18n-title="ayuda.vDescargas" data-i18n="bib.descargas">Descargas<span id="descargas-cuenta" class="cuenta"></span></button>
       </div>
+      <!-- Buscador de la biblioteca (Albert, 03/12/2026: «con 10 canciones
+           bien, con 200 es inviable»). Filtra lo que YA está cargado en el
+           aparato: no gasta internet y responde al instante. -->
+      <div class="bib-buscar">
+        <input type="search" id="bib-buscar-campo" data-i18n-ph="bib.buscarPh"
+               placeholder="Buscar en tu biblioteca" autocomplete="off"
+               enterkeyhint="search" spellcheck="false">
+        <button class="mini" id="bib-buscar-limpiar" data-i18n="bib.buscarLimpiar"
+                hidden>Ver todo</button>
+      </div>
       <p class="ayuda" data-i18n="ayuda.biblioteca">Cambia entre carátulas grandes o una lista compacta. Tu elección se guarda para la próxima vez.</p>
       <div id="biblioteca-lista"></div>
     </section>
@@ -1890,7 +1900,10 @@
         <button data-modo="karaoke" data-i18n-title="ayuda.escKaraoke" data-i18n="esc.karaoke">Karaoke</button>
         <button data-modo="disco" data-i18n-title="ayuda.escDisco" data-i18n="esc.disco">Disco</button>
         <button data-modo="analisis" data-i18n-title="ayuda.escAnalisis" data-i18n="esc.analisis">Análisis</button>
-        <button data-modo="cinta" id="esc-cinta" data-i18n-title="ayuda.escCinta" data-i18n="cinta.modo">Cassette</button>
+        <!-- El cassette ya NO es una pestaña: vive como una vista dentro de
+             Disco (Albert, 03/12/2026: «ya lo tenemos dentro de Disco»). Su
+             panel sigue en el HTML como APARCAMIENTO invisible: es la casa a
+             la que vuelve el bloque al salir de su vista. -->
       </nav>
 
       <div class="esc-cuerpo">
@@ -1966,8 +1979,14 @@
           </div>
         </div>
 
-        <div class="esc-panel" data-modo="cinta">
+        <!-- APARCAMIENTO del cassette: nunca se ve como pantalla (no hay pestaña
+             que lo muestre), es solo la casa a la que `cintaDevolver` deja el
+             bloque cuando no se está en su vista. -->
+        <div class="esc-panel" data-modo="cinta" hidden>
           <div class="cinta">
+            <!-- La etiqueta de arriba, como las de verdad: el título y el
+                 artista de lo que suena, en letra de escribir a mano. -->
+            <div class="cinta-etiqueta"><b id="cinta-et-tit"></b><span id="cinta-et-art"></span></div>
             <div class="cinta-bobinas">
               <img class="cinta-bob" id="cinta-bob-a" src="img/cinta-bob.svg" alt="" width="96" height="96">
               <div class="cinta-cinta" id="cinta-cinta"></div>
@@ -1977,6 +1996,8 @@
               <div class="cinta-vu" id="cinta-vu"><span class="cinta-aguja"></span></div>
               <p class="ayuda" data-i18n="cinta.disfruta">Modo cassette: la misma música, con otra piel.</p>
             </div>
+            <!-- Los dos tornillos de abajo (los de arriba los pone el CSS). -->
+            <div class="cinta-tornillos" aria-hidden="true"></div>
           </div>
         </div>
 

@@ -2261,6 +2261,26 @@ function filaHTML(c, i) {
   </div>`;
 }
 
+/* ---- BUSCADOR DE LA BIBLIOTECA (Albert, 03/12/2026: «con 10 canciones
+   bien, con 200 es inviable») ----
+   Filtra sobre lo que YA está cargado en el aparato: ni gasta internet ni
+   tarda nada. Busca por título, artista y álbum, sin distinguir mayúsculas
+   ni acentos ni signos, así «rosalia» encuentra «ROSALÍA». */
+let bibFiltro = "";
+
+function _bibClave(texto) {
+  return (texto || "")
+    .toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function bibCoincide(c, q) {
+  if (!q) return true;
+  const k = _bibClave(q);
+  return _bibClave(c.titulo).includes(k) || _bibClave(c.artista).includes(k) ||
+         _bibClave(c.album).includes(k);
+}
+
 function pintarBiblioteca() {
   const caja = $('biblioteca-lista');
   /* La marca de la pestaña activa se pinta ANTES de nada: «Descargas» es
@@ -2274,9 +2294,41 @@ function pintarBiblioteca() {
   if (viendoDescargas) { pintarDescargas(); return; }
   const fn = modoVista === 'lista' ? filaHTML : tarjetaHTML;
   caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
-  caja.innerHTML = biblioteca.length ? biblioteca.map(fn).join('')
-                                      : `<div class="vacio">${t('est.vacio')}</div>`;
+  /* El buscador atenúa la lista, pero NUNCA cambia los índices: cada
+     canción guarda su sitio real en la biblioteca para que «reproducir»
+     toque la que es. */
+  const indices = [];
+  biblioteca.forEach((c, i) => { if (bibCoincide(c, bibFiltro)) indices.push(i); });
+  if (indices.length) {
+    caja.innerHTML = indices.map(i => fn(biblioteca[i], i)).join('');
+  } else if (bibFiltro) {
+    const limpia = t('bib.sinResultado').replace('{q}', bibFiltro);
+    caja.innerHTML = `<div class="vacio">${esc(limpia)}</div>`;
+  } else {
+    caja.innerHTML = `<div class="vacio">${t('est.vacio')}</div>`;
+  }
+  /* El botón de «ver todo» solo aparece cuando hay algo que quitar. */
+  const limpiar = $('bib-buscar-limpiar');
+  if (limpiar) limpiar.hidden = !bibFiltro;
   enlazar(caja);
+}
+
+/* El campo de la biblioteca: filtra mientras se escribe. */
+function bibBuscarEnlazar() {
+  const campo = $('bib-buscar-campo');
+  if (!campo) return;
+  campo.addEventListener('input', () => {
+    bibFiltro = campo.value;
+    if (viendoDescargas) return;         // en descargas no se filtra
+    pintarBiblioteca();
+  });
+  const limpiar = $('bib-buscar-limpiar');
+  if (limpiar) limpiar.onclick = () => {
+    bibFiltro = "";
+    campo.value = "";
+    campo.focus();
+    pintarBiblioteca();
+  };
 }
 
 function pintarFavoritos() {
@@ -3607,6 +3659,7 @@ async function enriquecer(seco) {
 }
 $('bib-enriquecer-ver') && ($('bib-enriquecer-ver').onclick =
   () => enriquecer(true));
+bibBuscarEnlazar();          // el buscador de la biblioteca, conectado
 $('bib-enriquecer-aplicar') && ($('bib-enriquecer-aplicar').onclick =
   () => enriquecer(false));
 
@@ -7296,6 +7349,23 @@ async function elegirTiempo() {
  * piel. Ninguna app de las grandes lo tiene. */
 let cintaRaf = 0;
 
+/* La ETIQUETA del cassette: el título y el artista de lo que suena, en la
+   letra de la etiqueta (la 'de escribir a mano' la pone el CSS). Se rellena
+   cada vez que cambia la canción y al abrir el modo (Albert, 03/12/2026:
+   «que donde pone soundds cassette pusiera el título y el artista»). */
+function cintaEtiqueta(c) {
+  const tit = $('cinta-et-tit'), art = $('cinta-et-art');
+  if (!tit || !art) return;
+  const t = (c && c.titulo) ? String(c.titulo) : '';
+  const a = (c && c.artista) ? String(c.artista) : '';
+  tit.textContent = t;
+  art.textContent = a;
+  /* Sin canción, la etiqueta se queda en blanco: mejor una etiqueta vacía
+     que inventarse un título. */
+  tit.hidden = !t;
+  art.hidden = !a;
+}
+
 function cintaPintar(t) {
   const bobA = $('cinta-bob-a');
   const bobB = $('cinta-bob-b');
@@ -7308,6 +7378,7 @@ function cintaPintar(t) {
 
 function cintaArrancar() {
   if (cintaRaf) return;
+  cintaEtiqueta(cancionSonando());      // la etiqueta con lo que suena YA
   let ang = 0;
   const paso = () => {
     ang = (ang + 2.2) % 360;
@@ -9976,12 +10047,19 @@ function actualizarEscucha(c) {
   img.onerror = () => { img.onerror = null; img.src = SIN_CARATULA; };
   img.src = portada(c);
   karFondoPoner(c);
+  cintaEtiqueta(c);                 // la etiqueta del cassette, al día
   cargarLetra(c);
   pintarEscucha();
   // el modo disco se entera del cambio aquí mismo (si está abierto)
   if (!$('escucha').hidden
       && document.querySelector('.esc-panel[data-modo="disco"].activo')) {
     xDiscoPintar();
+    /* La vista Dalí pinta la carátula en un lienzo: no se entera sola del
+       cambio (la lava y la rueda sí, leen la foto en cada fotograma). Sin
+       esto se quedaba con la de la canción anterior hasta cambiar de vista
+       (Albert, 03/12/2026). */
+    const panelDisco = document.querySelector('.esc-panel[data-modo="disco"]');
+    if (panelDisco && panelDisco.dataset.vista === 'dali') daliPoner(c);
   }
 }
 
@@ -10088,7 +10166,16 @@ function xDiscoPreparar() {
      las vistas del derretido y del cassette no hay lona que tocar. */
   const cajaPanel = document.querySelector('.esc-panel[data-modo="disco"] .x-disco');
   if (cajaPanel && cajaPanel.dataset.conClic !== '1') {
-    cajaPanel.addEventListener('click', xVistaSiguiente);
+    /* Cambiar de vista con un toque… salvo que el toque sea en un campo o en
+       la caja del dúo: ahí el toque es para escribir o pulsar (Albert,
+       03/12/2026: «clico en el cuadro de texto y me va a la siguiente
+       pantalla»). */
+    cajaPanel.addEventListener('click', (ev) => {
+      if (ev.target.closest('input, select, textarea, label, .duo-caja, button')) {
+        return;
+      }
+      xVistaSiguiente();
+    });
     cajaPanel.dataset.conClic = '1';
   }
   xDiscoMedir();
@@ -11395,6 +11482,11 @@ $('esc-letra').addEventListener('click', (ev) => {
  * de vista sin ir a las pestañas de arriba. */
 document.querySelector('.esc-panel[data-modo="karaoke"]').addEventListener('click', (ev) => {
   if (ev.target.closest('p') || ev.target.closest('button')) return;
+  /* La caja del DÚO manda: si se está escribiendo el código (o se toca
+       cualquier campo), NO se cambia de vista. Sin esto, tocar el campo del
+       código saltaba a la vista siguiente y no se podía unirse (Albert,
+       03/12/2026). */
+  if (ev.target.closest('input, select, textarea, label, .duo-caja')) return;
   if (escModo === 'karaoke') siguienteModoEscucha();
 });
 
@@ -12163,6 +12255,10 @@ function xDiscoVista(i, avisar) {
   /* Motores: solo se enciende lo que se ve. */
   if (vista.id === 'dali') {
     xLavaParar();
+    /* El cassette vuelve a su pestaña SIEMPRE que no es su vista: si no, se
+       quedaba dentro del disco flotando sobre el derretido (Albert,
+       03/12/2026: «se mezcla el cassette con la primera vista»). */
+    cintaDevolver();
     daliArrancar();
   } else if (vista.id === 'cinta') {
     xLavaParar();
@@ -12236,6 +12332,26 @@ function xLavaParar() {
  * El motor está en js/derretir.js. Aquí solo se le da de comer: la carátula
  * que suena y, si hay, otras de la biblioteca para que vayan turnándose. */
 let dali = null;
+
+/* La carátula del derretido, puesta al día SIN reiniciar el motor: se llama
+   cada vez que cambia la canción (Albert, 03/12/2026: «paso de canción y no
+   se actualiza la vista si no cambio a otra vista»). Antes el lienzo se
+   quedaba con la foto de la canción anterior hasta que se tocaba para cambiar
+   de vista, que es cuando se re-arma el motor. */
+function daliPoner(c) {
+  if (!dali || !window.Derretir) return;
+  const u = c ? portada(c) : '';
+  let completa = '';
+  if (u) {
+    try { completa = new URL(u, location.href).href; } catch (e) { completa = u; }
+  }
+  if (!completa) completa = SIN_CARATULA;
+  dali.cargar([completa]);
+  dali.iActual = 0;
+  dali.iSiguiente = -1;
+  dali.t = 0;
+  dali.tMezcla = 0;
+}
 
 function daliArrancar() {
   const lona = $('dali-lona');

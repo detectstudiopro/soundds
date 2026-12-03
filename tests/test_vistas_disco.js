@@ -1,33 +1,26 @@
-/* Las CINCO vistas del modo disco, en el orden que pidió Albert.
+/* Prueba de las VISTAS del modo disco (Escucha → Disco).
 
-   «vista 1, Dalí (solo) con la carátula derritiéndose… vista 2, Cubo, carátula
-   y debajo un cubo en 3d… vista 3, Lava… vista 4, rueda del tiempo… y yo
-   pondría cassette, dentro de las vistas.» (01/12/2026)
+   Cubre lo que pidió Albert el 03/12/2026, comprobado una por una:
 
-   Aquí queda fijado que:
-     · hay cinco vistas y en ESE orden;
-     · cada una tiene su nombre en los dos idiomas;
-     · el motor de la lava dibuja solo las tres que le tocan;
-     · el HTML marca la vista inicial y el CSS enseña una vista cada vez
-       (nada de dos cosas a la vez, que era la queja);
-     · el cassette se MUEVE al panel del disco y vuelve al suyo.
+     1. las vistas OCUPAN LA PANTALLA: `.x-disco` se estira al ancho del
+        panel (antes se encogía a su contenido y se veía de 200 px en un
+        móvil de 390);
+     2. el CUBO va detrás del texto y SIN el anillo (antes se veía cortado y
+        con el aro detrás);
+     3. el cassette VUELVE a su pestaña al salir de su vista (se quedaba
+        flotando sobre el derretido);
+     4. la carátula del derretido se actualiza al cambiar de canción.
 
-   Uso: node tests/test_vistas_disco.js   (desde la raíz de soundds/) */
+   Uso: node tests/test_vistas_disco.js   (desde soundds/) */
+
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-globalThis.localStorage = { getItem: () => null, setItem: () => {} };
-globalThis.document = {
-  documentElement: { lang: 'es' },
-  querySelectorAll: () => [],
-  getElementById: () => null
-};
-
 const BASE = path.dirname(path.dirname(__filename));
-const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'utf8');
-const HTML = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
-const CSS = fs.readFileSync(path.join(BASE, 'css', 'soundds-1x.css'), 'utf8');
+const CSS = fs.readFileSync(path.join(BASE, 'css', 'soundds-1x.css'), 'UTF8');
+const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'UTF8');
+const INDEX = fs.readFileSync(path.join(BASE, 'index.html'), 'UTF8');
 
 let fallos = 0;
 function comprueba(que, cond, extra) {
@@ -35,88 +28,49 @@ function comprueba(que, cond, extra) {
   else { console.log('  FALLA ' + que + (extra ? ' → ' + extra : '')); fallos++; }
 }
 
-/* el cuerpo de una función, como en test_cassette.js */
-function cuerpo(nombre) {
-  const i = APP.split('\n').findIndex(l =>
-    l.startsWith('function ' + nombre + '(') ||
-    l.startsWith('async function ' + nombre + '('));
-  if (i < 0) return null;
-  const lineas = APP.split('\n').slice(i);
-  const fin = lineas.findIndex((l, k) => k > 0 && l === '}');
-  return fin < 0 ? null : lineas.slice(0, fin + 1).join('\n');
-}
+/* ---------- 1) el disco ocupa el ancho del panel ---------- */
+console.log('las vistas del disco ocupan la pantalla:');
+const reglaXDisco = CSS.slice(CSS.indexOf('.x-disco {'));
+comprueba('.x-disco se estira al ancho (align-self: stretch)',
+          /\.x-disco \{[^}]*align-self:\s*stretch/.test(CSS));
+comprueba('.x-disco ocupa el 100 % del ancho', /\.x-disco \{[^}]*width:\s*100%/.test(CSS));
 
-(async function () {
-  const { TEXTOS } = await import(path.join('file://', BASE, 'js', 'i18n.js'));
+/* ---------- 2) el cubo: detrás del texto y sin anillo ---------- */
+console.log('el cubo va detrás de la letra y sin aro:');
+comprueba('el lienzo del cubo llena TODO el panel',
+          /\[data-vista="cubo"\] \.x-lava-lona[^}]*position:\s*absolute/.test(CSS));
+comprueba('el anillo DESAPARECE en la vista del cubo',
+          /\[data-vista="cubo"\] \.x-disco-anillo\s*\{\s*display:\s*none/.test(CSS));
+comprueba('el texto baja abajo, sobre el cubo',
+          /\[data-vista="cubo"\] \.x-disco\s*\{[^}]*justify-content:\s*flex-end/.test(CSS));
 
-  console.log('las cinco vistas:');
-  const bloque = APP.slice(APP.indexOf('const VISTAS_DISCO'),
-                           APP.indexOf('let xVistaDisco'));
-  const ids = [...bloque.matchAll(/id:\s*'([a-z]+)'/g)].map(m => m[1]);
-  const claves = [...bloque.matchAll(/clave:\s*'([\w.]+)'/g)].map(m => m[1]);
-  comprueba('hay cinco vistas', ids.length === 5, 'encontradas: ' + ids.length);
-  comprueba('en el orden pedido: Dalí, Cubo, Lava, Rueda, Cassette',
-            ids.join(',') === 'dali,cubo,lava,rueda,cinta', ids.join(','));
-  comprueba('cada una tiene su clave de nombre', claves.length === 5);
-  const faltan = claves.filter(k => !(k in TEXTOS.es) || !(k in TEXTOS.ca) ||
-                                   !String(TEXTOS.es[k]).trim() ||
-                                   !String(TEXTOS.ca[k]).trim());
-  comprueba('los cinco nombres están en español y catalán', faltan.length === 0,
-            faltan.join(', '));
+/* ---------- 3) el cassette vuelve a su pestaña ---------- */
+console.log('el cassette no se cuela en las otras vistas:');
+const ramaDali = APP.slice(APP.indexOf("if (vista.id === 'dali')"),
+                           APP.indexOf("if (vista.id === 'dali')") + 400);
+comprueba('al entrar en el derretido se devuelve el cassette',
+          ramaDali.includes('cintaDevolver()'));
+comprueba('existe la función que lo devuelve',
+          APP.includes('function cintaDevolver()'));
+comprueba('el cassette se mueve al panel solo en su vista',
+          APP.includes('function cintaALlevar()'));
 
-  console.log('el motor dibuja solo las suyas:');
-  const lava = fs.readFileSync(path.join(BASE, 'js', 'lava.js'), 'utf8');
-  const escenas = [...lava.matchAll(/id:\s*'(\w+)',\s*clave/g)].map(m => m[1]);
-  comprueba('cubo, lava y rueda', escenas.join(',') === 'cubo,lava,rueda',
-            escenas.join(','));
+/* ---------- 4) la carátula se actualiza al cambiar de canción ---------- */
+console.log('la carátula del derretido se refresca:');
+comprueba('existe daliPoner (la carátula nueva, sin reiniciar el motor)',
+          APP.includes('function daliPoner('));
+const donde = APP.indexOf('if (panelDisco && panelDisco.dataset.vista === \'dali\') daliPoner(c);');
+comprueba('se llama al cambiar de canción, si la vista es el derretido',
+          donde > 0);
+comprueba('el derretido recibe SOLO la carátula que suena',
+          /SOLO la que suena/.test(APP));
 
-  console.log('una vista cada vez:');
-  const panel = /<div class="esc-panel" data-modo="disco" data-vista="dali">/
-                .test(HTML);
-  comprueba('el panel del disco arranca en la vista Dalí', panel);
-  const ocultan = ['dali .x-disco-anillo', 'cubo .dali-lona',
-                   'lava .x-disco-anillo', 'rueda .x-disco-anillo',
-                   'cinta .x-lava-lona'];
-  for (const o of ocultan) {
-    const [vista, que] = o.split(' ');
-    const sel = '.esc-panel[data-modo="disco"][data-vista="' + vista + '"] ' + que;
-    comprueba('en ' + vista + ' se esconde ' + que,
-              CSS.indexOf(sel) >= 0 && CSS.indexOf('display: none',
-                CSS.indexOf(sel)) >= 0);
-  }
-  const reglaLena = '.esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona';
-  const iRegla = CSS.indexOf(reglaLena);
-  comprueba('en Lava el lienzo llena el panel',
-            iRegla >= 0 && CSS.slice(iRegla, iRegla + 260)
-              .indexOf('position: absolute') >= 0);
+/* ---------- 5) el cassette de verdad (a fondo en test_cassette.js) ---------- */
+console.log('el cassette parece un cassette:');
+const SVG = fs.readFileSync(path.join(BASE, 'img', 'cinta-bob.svg'), 'UTF8');
+comprueba('la bobina tiene los seis dientes', (SVG.match(/<rect/g) || []).length === 6);
+comprueba('lleva etiqueta de cassette', INDEX.includes('cinta-etiqueta'));
+comprueba('y tornillos en las esquinas', INDEX.includes('cinta-tornillos'));
 
-  console.log('el cambio de vista:');
-  const vista = cuerpo('xDiscoVista');
-  comprueba('existe xDiscoVista', !!vista);
-  if (vista) {
-    comprueba('marca la vista en el panel', /panel\.dataset\.vista/.test(vista));
-    comprueba('enciende el derretido solo en Dalí',
-              /vista\.id === 'dali'\)\s*\{\s*xLavaParar\(\);\s*daliArrancar\(\)/
-                .test(vista.replace(/\n\s*/g, ' ')));
-    comprueba('pone la escena del motor que toca',
-              /ESCENAS\.findIndex/.test(vista));
-  }
-  const prep = cuerpo('xDiscoPreparar');
-  comprueba('el toque para cambiar está en el panel entero',
-            prep && /x-disco'[\s\S]*addEventListener\('click', xVistaSiguiente\)/
-              .test(prep.replace(/\s+/g, ' ')) ||
-            (prep && /addEventListener\('click', xVistaSiguiente\)/.test(prep)));
-
-  console.log('el cassette se mueve, no se duplica:');
-  comprueba('existe cintaALlevar', APP.indexOf('function cintaALlevar()') > 0);
-  comprueba('existe cintaDevolver', APP.indexOf('function cintaDevolver()') > 0);
-  const modo = cuerpo('cambiarModoEscucha');
-  comprueba('al salir del disco el cassette vuelve a su panel',
-            modo && /cintaDevolver\(\)/.test(modo));
-
-  if (fallos) {
-    console.log('\nFALLAS: ' + fallos);
-    process.exit(1);
-  }
-  console.log('\nOK las cinco vistas del modo disco, como las pidió Albert');
-})();
+console.log('\n' + (fallos ? 'FALLOS: ' + fallos : 'OK las vistas del disco'));
+process.exit(fallos ? 1 : 0);

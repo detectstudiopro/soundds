@@ -49,3 +49,15 @@ público de streaming.
 Ninguna de estas aporta código a SoundDS salvo yt-dlp, que es una herramienta
 independiente. Lo demás se usó como documentación: las ideas están, el código
 está escrito desde cero.
+## Caveat — la letra escrita a mano de la etiqueta del cassette
+
+- **Qué es:** la tipografía de la etiqueta del modo cassette (título y
+  artista escritos a mano, ligados).
+- **Autor:** Pablo Impallari (impallari.com).
+- **Licencia:** SIL Open Font License 1.1 — se puede incrustar y redistribuir
+  con el programa; solo exige no venderse la fuente sola y conservar este
+  aviso.
+- **Dónde está:** `fonts/Caveat-etiqueta.ttf` (recorte con lo básico y los
+  acentos de español y catalán, hecho con fontTools sobre la fuente original
+  variable).
+- **Origen:** <https://github.com/google/fonts/tree/main/ofl/caveat>

@@ -520,15 +520,94 @@ body:has(#escucha:not([hidden])) .aviso {
 }
 /* La letra va por encima de las dos capas y con sombra suave, por si la
    portada aún asoma por un hueco. */
-.esc-panel[data-modo="karaoke"] /* ---- modo cassette: bobinas, cinta y VU ---- */
-.cinta { display: flex; flex-direction: column; align-items: center; gap: 18px;
-         padding: 18px 0; }
-.cinta-bobinas { display: flex; align-items: center; gap: 6px; }
-.cinta-bob { display: block; filter: drop-shadow(0 6px 16px rgba(0,0,0,.5)); }
-.cinta-cinta { width: 120px; height: 26px; margin: 0 -6px;
-  background: repeating-linear-gradient(90deg, #2a2a36 0 8px, #1c1c26 8px 12px);
-  border-radius: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
-.cinta-vu-caja { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* ---- modo cassette: bobinas, cinta y VU ----
+   OJO con lo de antes: un comentario sin cerrar aquí se comía estas reglas y
+   el cassette se veía SIN centro ni cuerpo (Albert, 03/12/2026: «descentrado
+   y podríamos hacer que sea un cassette de verdad»). */
+
+/* La letra ESCRITA A MANO de la etiqueta del cassette. Caveat (Pablo
+   Impallari, SIL OFL 1.1 — ver TERCEROS.md): letra ligada, como escrita con
+   boli. Va INCRUSTADA para que se vea igual en todos los aparatos y SIN
+   conexión (descargar una fuente de Google cada vez que se abre la etiqueta
+   no vale). El recorte lleva lo básico + los acentos de casa; si falta una
+   letra, el navegador usa la siguiente de la lista. */
+@font-face {
+  font-family: 'Caveat';
+  src: url('fonts/Caveat-etiqueta.ttf') format('truetype');
+  font-weight: 400 700; font-style: normal; font-display: swap;
+}
+.cinta {
+  /* El CUERPO del cassette: plástico oscuro, esquinas redondas, tornillos en
+     las cuatro esquinas y la etiqueta de arriba. */
+  width: 100%; max-width: 330px; margin: 0 auto;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 16px; padding: 20px 16px 16px;
+  background: linear-gradient(180deg, #1d1d27 0%, #16161e 55%, #101016 100%);
+  border: 1px solid #2e2e3e; border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  position: relative;
+}
+/* Los cuatro tornillos de las esquinas. */
+.cinta::before, .cinta::after {
+  content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a4a5e, #14141c 70%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 1px 1px rgba(255,255,255,.05);
+  top: 8px;
+}
+.cinta::before { left: 8px; }
+.cinta::after { right: 8px; }
+.cinta-tornillos {
+  position: absolute; left: 0; right: 0; bottom: 8px; height: 7px; pointer-events: none;
+}
+.cinta-tornillos::before, .cinta-tornillos::after {
+  content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a4a5e, #14141c 70%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6);
+}
+.cinta-tornillos::before { left: 8px; }
+.cinta-tornillos::after { right: 8px; }
+.cinta-bobinas { display: flex; align-items: center; justify-content: center;
+                 gap: 4px; width: 100%; }
+.cinta-bob { display: block; width: 96px; height: 96px;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.55)); }
+.cinta-cinta { width: 96px; height: 30px; margin: 0 -8px;
+  background: repeating-linear-gradient(90deg, #3a2a20 0 8px, #241a14 8px 12px);
+  border-radius: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6),
+    inset 0 -1px 0 rgba(255,255,255,.05); }
+.cinta-vu-caja { display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%; }
+/* La ETIQUETA del cassette: como las de verdad, con el nombre y unas rayas. */
+.cinta-etiqueta {
+  width: 100%; border-radius: 6px; padding: 8px 10px 7px;
+  background: linear-gradient(180deg, #efe6d2, #d9cdb4);
+  color: #2a2418; text-align: center;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.4);
+  /* La letra de la etiqueta parece ESCRITA A MANO (Albert, 03/12/2026):
+     ligada, como de boli. Caveat va incrustada; si no cargara, la letra de
+     mano del aparato. */
+  font-family: 'Caveat', "Snell Roundhand", "Bradley Hand", "Marker Felt",
+               "Segoe Script", cursive;
+}
+/* Los títulos largos NUNCA se desbordan: dos líneas como máximo y, si aún
+     así sobra, puntos suspensivos (Albert, 03/12/2026: «ojo, con letras
+     largas, que no se desborde»). La letra a mano es más ancha que la normal,
+     así que aquí manda el recorte, no el texto. */
+.cinta-etiqueta b {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; text-overflow: ellipsis;
+  font-size: 19px; line-height: 1.05; font-weight: 700;
+  max-height: 2.2em; transform: rotate(-.8deg);
+}
+.cinta-etiqueta span {
+  display: block; font-size: 15px; line-height: 1.15; margin-top: 1px;
+  color: #5a5040; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform: rotate(.5deg);
+}
+.cinta-etiqueta::after { content: ""; display: block; height: 1px; margin-top: 7px;
+  background: repeating-linear-gradient(90deg, rgba(42,36,24,.35) 0 22px,
+    transparent 22px 30px); }
 .cinta-vu { width: 130px; height: 62px; border-radius: 8px 8px 12px 12px;
   background: linear-gradient(180deg, #14141c, #0c0c12);
   border: 1px solid #2a2a38; position: relative; overflow: hidden; }
@@ -537,7 +616,7 @@ body:has(#escucha:not([hidden])) .aviso {
 .cinta-aguja { position: absolute; left: 50%; bottom: 8px; width: 2px; height: 46px;
   background: linear-gradient(180deg, #ff2d78, #ff8ab5); transform-origin: 50% 100%;
   transition: transform .08s linear; }
-@media (max-height: 480px) { .cinta-bob { width: 64px; height: 64px; } }
+@media (max-height: 480px) { .cinta-bob { width: 76px; height: 76px; } }
 
 /* ---- panel familiar ---- */
 .fam-barra { flex: 0 0 40%; height: 8px; border-radius: 4px;

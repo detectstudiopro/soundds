@@ -2151,11 +2151,17 @@ def _guardar_ficha_candidato(candidato, usuario_id=None):
         return filas[0]                      # misma canción, otra vez
     cid = "m_" + secrets.token_hex(6)
     ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+    # El título se guarda LIMPIO: sin «(Official Video)», «| Lyrics»,
+    # «[HD]»… (Albert, 03/12/2026). Se guarda lo que se verá, y la canción
+    # se sigue encontrando y sonando igual: el limpio solo quita adornos de
+    # publicación, nunca parte del título.
+    titulo_guardado = _titulo_limpio_seguro(mejor.get("titulo") or "",
+                                            mejor.get("artista") or "")[:200]
     _db("INSERT OR REPLACE INTO canciones (id, titulo, artista, album, "
         "duracion, archivo, portada, anadido, fuente, id_externo, "
         "referencia, portada_url, anio, previa, usuario_id) "
         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (cid, (mejor.get("titulo") or "")[:200],
+        (cid, titulo_guardado,
          (mejor.get("artista") or "")[:200],
          (mejor.get("album") or "")[:200],
          float(mejor.get("duracion") or 0), "",
@@ -4431,6 +4437,45 @@ def _db_init():
             pass            # la columna ya está: nada que hacer
 
     _conn.c.commit()
+
+
+def _titulo_limpio_seguro(titulo, artista=""):
+    """`fuentes.titulo_limpio` si está (en las pruebas el motor es de
+    mentira y no la tiene); si no, el título tal cual."""
+    fn = getattr(fuentes, "titulo_limpio", None)
+    if not fn:
+        return titulo
+    try:
+        return fn(titulo, artista)
+    except Exception:
+        return titulo
+
+
+def _limpiar_titulos_guardados():
+    """Quita de la base los adornos de publicación que se colaron en los
+    títulos («(Official Video)», «| Lyrics», «[HD]»…), UNA sola vez por
+    arranque y sin tocar nada más.
+
+    Las fichas que se guarden a partir de ahora ya vienen limpias
+    (`_guardar_ficha_candidato`); esto es para las que estaban guardadas de
+    antes (Albert, 03/12/2026). Solo cambia el TÍTULO: el artista, la
+    referencia, el audio y todo lo demás queda igual, así que las canciones
+    se siguen viendo, sonando y encontrando como siempre."""
+    try:
+        filas = _db("SELECT id, titulo, artista FROM canciones")
+    except Exception:
+        return
+    cambiadas = 0
+    for f in filas or []:
+        titulo = f["titulo"] or ""
+        if not titulo:
+            continue
+        limpio = _titulo_limpio_seguro(titulo, f["artista"] or "")
+        if limpio != titulo:
+            _db("UPDATE canciones SET titulo=? WHERE id=?", (limpio[:200], f["id"]))
+            cambiadas += 1
+    if cambiadas:
+        print("[titulos] %d título(s) limpios de adornos" % cambiadas)
 
 
 def sembrar_biblioteca():
@@ -11324,6 +11369,7 @@ def main():
 
     sembrar_biblioteca()
     sembrar_letras()
+    _limpiar_titulos_guardados()      # adornos de publicación fuera de los títulos
 
     # Usuario administrador de primer arranque.
     #

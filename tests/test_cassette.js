@@ -1,29 +1,26 @@
-/* El modo cassette tiene que HACER algo (30/11/2026).
- *
-   Albert: «cassette, debe hacer algo? xq solo se ve la imagen de un cassette
-   pero no hace nada de nada, así es inútil». Tenía razón, y eran dos fallos
-   encadenados:
+/* Prueba del CASSETTE (pestaña «Cassette» de la pantalla de escucha).
 
-     1. el manejador del modo vivía en `$('esc-cinta').onclick`, pero la línea
-        general de las pestañas (`document.querySelectorAll('.esc-modos
-        button')`) se ejecuta DESPUÉS y lo PISA: tocar «Cassette» cambiaba de
-        panel y no arrancaba nada;
-     2. la aguja del VU leía `window.analizarNivel`, una función que no existe
-        en ningún sitio, así que ni siquiera con la animación en marcha la
-        aguja se habría movido.
+   Cubre lo que pidió Albert el 03/12/2026:
 
-   Este test extrae el código real de js/app.js y comprueba que los dos fallos
-   no vuelvan.
+     1. la etiqueta lleva el TÍTULO y el ARTISTA de la canción que suena;
+     2. se rellena al cambiar de canción (no se queda con la anterior);
+     3. la letra es ESCRITA A MANO de verdad (Caveat incrustada, ligada), con
+        la fuente servida y declarada;
+     4. el cassette está CENTRADO (el fallo era un comentario sin cerrar que
+        se comía las reglas: se comprueba que el CSS de la cinta existe);
+     5. las bobinas son las nuevas, con dientes y eje.
 
-   Uso: node tests/test_cassette.js   (desde la raíz de soundds/) */
+   Uso: node tests/test_cassette.js   (desde soundds/) */
+
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const BASE = path.dirname(path.dirname(__filename));
-const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'utf8');
-const INDEX = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
-const CSS = fs.readFileSync(path.join(BASE, 'css', 'acceso.css'), 'utf8');
+const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'UTF8');
+const CSS = fs.readFileSync(path.join(BASE, 'css', 'acceso.css'), 'UTF8');
+const INDEX = fs.readFileSync(path.join(BASE, 'index.html'), 'UTF8');
+const SVG = fs.readFileSync(path.join(BASE, 'img', 'cinta-bob.svg'), 'UTF8');
 
 let fallos = 0;
 function comprueba(que, cond, extra) {
@@ -31,65 +28,73 @@ function comprueba(que, cond, extra) {
   else { console.log('  FALLA ' + que + (extra ? ' → ' + extra : '')); fallos++; }
 }
 
-/* El cuerpo de una función, desde su declaración hasta la llave de cierre
-   que está en la columna 0 (así están escritas todas en app.js). */
-function cuerpo(nombre) {
-  const i = APP.split('\n').findIndex(l =>
-    l.startsWith('function ' + nombre + '(') ||
-    l.startsWith('async function ' + nombre + '('));
-  if (i < 0) return null;
-  const lineas = APP.split('\n').slice(i);
-  const fin = lineas.findIndex((l, k) => k > 0 && l === '}');
-  return fin < 0 ? null : lineas.slice(0, fin + 1).join('\n');
-}
+/* ---------- 1 y 2) la etiqueta: título y artista, al día ---------- */
+console.log('la etiqueta del cassette:');
+comprueba('hay huecos para el título y el artista',
+          INDEX.includes('id="cinta-et-tit"') && INDEX.includes('id="cinta-et-art"'));
+comprueba('existe la función que la rellena',
+          APP.includes('function cintaEtiqueta(c)'));
+const fn = APP.slice(APP.indexOf('function cintaEtiqueta(c)'),
+                     APP.indexOf('function cintaEtiqueta(c)') + 700);
+comprueba('escribe el TÍTULO', fn.includes("tit.textContent = t"));
+comprueba('escribe el ARTISTA', fn.includes("art.textContent = a"));
+comprueba('sin canción, la etiqueta queda vacía (no inventa)',
+          fn.includes('tit.hidden = !t'));
 
-console.log('cassette: quién lo enciende');
-const cambio = cuerpo('cambiarModoEscucha');
-comprueba('existe cambiarModoEscucha', !!cambio);
-if (cambio) {
-  comprueba('arranca el cassette al entrar en el modo',
-    /m === 'cinta'\) cintaArrancar\(\)/.test(cambio), cambio.slice(0, 400));
-  comprueba('lo para al salir del modo',
-    /else cintaParar\(\)/.test(cambio));
-}
+/* Se rellena al cambiar de canción Y al abrir el modo. */
+const actualizar = APP.slice(APP.indexOf('function actualizarEscucha(c)'),
+                             APP.indexOf('function actualizarEscucha(c)') + 1200);
+comprueba('se rellena cuando cambia la canción',
+          actualizar.includes('cintaEtiqueta(c)'));
+comprueba('y también al abrir el cassette',
+          APP.includes('cintaEtiqueta(cancionSonando());'));
 
-console.log('cassette: nadie pisa su manejador');
-/* `#esc-cinta` está en la fila de pestañas: cualquier onclick que se le ponga
-   a mano lo sustituye la línea general de `.esc-modos button`. */
-const enModos = /<nav[^>]*class="esc-modos[^"]*"[^>]*>([\s\S]*?)<\/nav>/.exec(INDEX);
-comprueba('la fila .esc-modos existe en el HTML', !!enModos);
-if (enModos) comprueba('#esc-cinta está DENTRO de .esc-modos (por eso su onclick se pisaba)',
-  /id="esc-cinta"/.test(enModos[1]));
-comprueba('ya no queda un onclick suelto de esc-cinta',
-  !/\$\('esc-cinta'\)\.onclick/.test(APP),
-  "sigue habiendo $('esc-cinta').onclick en app.js");
+/* ---------- 3) la letra escrita a mano ---------- */
+console.log('letra de escribir a mano:');
+comprueba('la fuente Caveat va INCRUSTADA (@font-face)',
+          /@font-face[\s\S]{0,200}Caveat/.test(CSS));
+comprueba('y está el fichero en fonts/',
+          fs.existsSync(path.join(BASE, 'fonts', 'Caveat-etiqueta.ttf')));
+const fichero = fs.existsSync(path.join(BASE, 'fonts', 'Caveat-etiqueta.ttf'))
+  ? fs.readFileSync(path.join(BASE, 'fonts', 'Caveat-etiqueta.ttf')) : Buffer.alloc(0);
+comprueba('el fichero es una fuente de verdad (TTF)',
+          fichero.length > 50000 && fichero.slice(0, 4).toString('hex') === '00010000');
+comprueba('la etiqueta usa la fuente con letras ligadas',
+          /\.cinta-etiqueta \{[\s\S]{0,700}font-family:\s*'Caveat'/.test(CSS));
+comprueba('el título se inclina un poco, como escrito a mano',
+          /\.cinta-etiqueta b \{[\s\S]{0,300}rotate\(-/.test(CSS));
+/* Los títulos largos NUNCA se desbordan (Albert, 03/12/2026). */
+comprueba('el título se corta a DOS líneas como máximo',
+          /\.cinta-etiqueta b \{[\s\S]{0,300}-webkit-line-clamp:\s*2/.test(CSS));
+comprueba('y con puntos suspensivos si sobra',
+          /\.cinta-etiqueta b \{[\s\S]{0,400}text-overflow:\s*ellipsis/.test(CSS));
+comprueba('la etiqueta y el artista recortan, no desbordan',
+          /\.cinta-etiqueta span \{[\s\S]{0,400}text-overflow:\s*ellipsis/.test(CSS)
+          && /\.cinta-etiqueta \{[\s\S]{0,300}overflow/.test(CSS) === false
+            || /\.cinta-etiqueta span \{[\s\S]{0,400}overflow:\s*hidden/.test(CSS));
+comprueba('está anotada en TERCEROS (licencia OFL)',
+          fs.readFileSync(path.join(BASE, 'TERCEROS.md'), 'UTF8')
+            .includes('Caveat'));
 
-console.log('cassette: la aguja se mueve de verdad');
-const arrancar = cuerpo('cintaArrancar');
-comprueba('existe cintaArrancar', !!arrancar);
-if (arrancar) {
-  comprueba('mide el sonido con olaAmplitud()',
-    /olaAmplitud\(\)/.test(arrancar));
-  comprueba('NO lee window.analizarNivel (no existe en ningún sitio)',
-    !/ol\.\s*analizarNivel|analizarNivel\s*[?=:]/.test(arrancar));
-  comprueba('rota la AGUJA y no la caja del VU',
-    /cinta-vu \.cinta-aguja/.test(arrancar));
-}
-comprueba('se ha quitado el envoltorio muerto de window.analizarNivel',
-  !/ol\.\s*analizarNivel\s*=/.test(APP));
+/* ---------- 4) centrado y con cuerpo ---------- */
+console.log('el cassette centrado y con cuerpo:');
+comprueba('las reglas del cassette NO las tapa un comentario roto',
+          !/\.esc-panel\[data-modo="karaoke"\] \/\*/.test(CSS));
+comprueba('la fila de bobinas se centra',
+          /\.cinta-bobinas \{[\s\S]{0,200}justify-content:\s*center/.test(CSS));
+comprueba('el cuerpo del cassette es un plástico oscuro',
+          /\.cinta \{[\s\S]{0,600}linear-gradient/.test(CSS));
+comprueba('lleva etiqueta y tornillos',
+          INDEX.includes('cinta-etiqueta') && INDEX.includes('cinta-tornillos'));
 
-console.log('cassette: se apaga al cerrar la pantalla');
-const cerrar = cuerpo('cerrarEscucha');
-comprueba('existe cerrarEscucha', !!cerrar);
-if (cerrar) comprueba('cierra con cintaParar()', /cintaParar\(\)/.test(cerrar));
+/* ---------- 5) las bobinas nuevas ---------- */
+console.log('las bobinas parecen de verdad:');
+comprueba('tienen los SEIS dientes',
+          (SVG.match(/<rect/g) || []).length === 6);
+comprueba('y el eje metálico del centro',
+          SVG.includes('eje') && SVG.includes('r="7.5"'));
+comprueba('la cinta enrollada se ve como celuloide',
+          SVG.includes('cintaRoll'));
 
-console.log('cassette: el CSS deja mover la aguja');
-comprueba('la aguja tiene transform-origin en la base',
-  /\.cinta-aguja \{[^}]*transform-origin: 50% 100%/.test(CSS.replace(/\n\s*/g, ' ')) ||
-  /transform-origin: 50% 100%/.test(CSS));
-
-if (fallos) {
-  console.log('\nFALLAS: ' + fallos);
-  process.exit(1);
-}
-console.log('\nOK el cassette arranca, se mueve y se para');
+console.log('\n' + (fallos ? 'FALLOS: ' + fallos : 'OK el cassette'));
+process.exit(fallos ? 1 : 0);

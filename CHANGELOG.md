@@ -1,4 +1,61 @@
 # SoundDS — registro de cambios
+## 2.1.10 — El disco llena la pantalla y el cassette es de verdad
+
+Todo lo que pidió Albert vista por vista el 03/12/2026, arreglado y dejado
+preparado para desplegar junto a la siguiente mejora.
+
+**Las vistas del Disco ocupan la pantalla.** Las cuatro (carátula
+derritiéndose, cubo, lava y rueda del temps) se quedaban en una columna
+estrecha en medio de la pantalla —el panel centra a sus hijos y el bloque
+del disco se encogía a su contenido, 200 px en un móvil de 390—. Ahora el
+disco se estira al ancho entero y los lienzos llenan la pantalla de borde a
+borde.
+
+**El cubo va detrás de la letra y sin aro.** Se veía cortado y con el anillo
+de progreso por detrás. Ahora es el fondo de toda la vista y el anillo
+desaparece: el cubo ya es el centro.
+
+**El cassette no se cuela en las otras vistas.** Al pasar de la vista del
+cassette a la del derretido, las bobinas se quedaban flotando encima. Ahora
+vuelven a su pestaña siempre.
+
+**La carátula se actualiza al cambiar de canción.** En la vista del
+derretido la foto se quedaba en la canción anterior hasta cambiar de vista.
+Ahora se pone al día sola, como la lava y la rueda.
+
+**Y el cassette parece un cassette de verdad.** Estaba descentrado —un
+comentario sin cerrar en el CSS se comía sus reglas— y era muy de líneas.
+Ahora tiene cuerpo de plástico con tornillos, etiqueta de papel, bobinas con
+dientes y la cinta corriendo entre ellas. En la etiqueta, el **título y el
+artista de la canción que suena, en letra escrita a mano** (Caveat,
+licencia libre, incrustada para que funcione sin conexión y se vea igual en
+todos los móviles).
+
+```novedades-es
+Mejoras: Las vistas del Disco (carátula derritiéndose, cubo, lava y rueda) ocupan toda la pantalla, ya no se ven en una columna estrecha
+Mejoras: El cubo va detrás del título y del artista y ya no se ve cortado ni con el anillo detrás
+Correcciones: Las bobinas del cassette dejaban de verse fuera de su pestaña y flotaban sobre la vista del derretido
+Correcciones: La carátula de la vista derretida se quedaba en la canción anterior al pasar de canción
+Funciones: El cassette parece de verdad: cuerpo, tornillos, etiqueta y bobinas con dientes; y la etiqueta escribe el título y el artista a mano
+Mejoras: Los títulos ya no llevan los adornos de publicación («(Official Video)», «| Lyrics», «[HD]», «(Explicit)»…): la canción es la misma, se busca, se oye y se guarda igual. Lo que de verdad es parte del título («ft. Aitana», «(2011 Remaster)», «(Live)») se queda
+Funciones: Buscador dentro de la Biblioteca: escribe unas letras y aparecen solo las canciones que coinciden (por título, artista o álbum). Con 200 canciones se encuentra cualquiera
+Correcciones: En el dúo, tocar el campo del código saltaba a la vista siguiente y no dejaba escribir: ahora se puede poner el código sin salirse
+Mejoras: El cassette deja de ser una pestaña aparte: vive como una vista dentro de Disco, donde estaba el sentido
+```
+
+```novedades-ca
+Millores: Les vistes del Disc (caràtula fent-se fòn, cub, lava i roda) ocupen tota la pantalla, ja no es veuen en una columna estreta
+Millores: El cub va darrere del títol i de l'artista i ja no es veu tallat ni amb l'anell darrere
+Correccions: Les bobines del cassette deixaven de veure's fora de la seva pestanya i flotaven sobre la vista fent-se fòn
+Correccions: La caràtula de la vista fent-se fòn es quedava a la cançó anterior en passar de cançó
+Funcions: El cassette sembla de debò: cos, cargols, etiqueta i bobines amb dents; i l'etiqueta escriu el títol i l'artista a mà
+Millores: Els títols ja no porten els adornos de publicació («(Official Video)», «| Lyrics», «[HD]», «(Explicit)»…): la cançó és la mateixa, es busca, s'ou i es guarda igual. El que de debò és part del títol («ft. Aitana», «(2011 Remaster)», «(Live)») es queda
+Funcions: Cerca dins la Biblioteca: escriu unes lletres i apareixen només les cançons que coincideixen (per títol, artista o àlbum). Amb 200 cançons es troba qualsevol
+Correccions: Al dúo, tocar el camp del codi saltava a la vista següent i no deixava escriure: ara es pot posar el codi sense sortir-ne
+Millores: El cassette deixa de ser una pestanya a part: viu com una vista dins del Disc, on estava el sentit
+```
+
+
 ## 2.1.9 — La canción que viene suena, y el Dúo se ve
 
 Dos apaños de la noche del 03/12/2026, los dos con evidencia en los registros
