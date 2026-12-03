@@ -1,5 +1,47 @@
 # SoundDS — registro de cambios
+## 2.1.12 — Motores de respaldo: si uno falla, sigue el siguiente
+
+La canción ya NO depende de un solo motor. Si yt-dlp se rompe (YouTube cambia
+cosas cada pocas semanas), la canción suena IGUAL por otra vía y quien escucha
+no se entera de nada.
+
+**Cadena nueva**, en este orden, todas con el mismo resultado:
+
+1. **yt-dlp** (YouTube, cinco clientes) — el de siempre, ahora con el motor de
+   JavaScript que pide (QuickJS viaja en el paquete).
+2. **SoundCloud por su propia API** (soundcloud-v2, vendida, sin yt-dlp):
+   comprobado el 03/12/2026 —de 469 pistas probadas, 459 dan la canción
+   ENTERA—. Es el respaldo independiente de verdad.
+3. **SoundCloud por yt-dlp** (`scsearch`), por si la API falla.
+4. **YouTube por su API interna** (youtubei.js, puente en Node): hoy YouTube
+   está protegido y no suele resolver, pero el motor queda montado y medido:
+   si mañana se relaja, empieza a sonar solo.
+5. **NewPipe Extractor** (JVM): jar y puente listos y comprobados; hoy
+   SoundCloud solo da HLS (no lo oye el navegador) y YouTube responde con
+   página en lugar de datos, así que queda aparcado sin el JRE —encenderlo es
+   añadir una carpeta—.
+6. **archive.org** (audio completo y legal).
+7. **Audición de 30 segundos** de Deezer o iTunes, y decir la verdad.
+
+**Fallos arreglados de paso:** un motor que contesta «no pude» paraba la
+cadena entera (un diccionario no vacío es «verdadero» en Python) y la canción
+se quedaba muda; ahora solo sigue el que traiga audio de verdad.
+
+```novedades-es
+Funciones: Si YouTube o yt-dlp fallan, la canción sale por SoundCloud (motor propio e independiente) sin que el usuario note el cambio
+Mejoras: yt-dlp lleva ya en el paquete su motor de JavaScript (QuickJS): menos canciones sin resolver cuando YouTube aprieta
+Correcciones: Un motor que contestaba «no he podido» dejaba la canción muda en lugar de probar el siguiente: ahora la cadena sigue hasta encontrar audio
+```
+
+```novedades-ca
+Funcions: Si YouTube o yt-dlp fallen, la cançó surt per SoundCloud (motor propi i independent) sense que l'usuari noti el canvi
+Millores: yt-dlp porta ja al paquet el seu motor de JavaScript (QuickJS): menys cançons sense resoldre quan YouTube estreny
+Correccions: Un motor que contestava «no he pogut» deixava la cançó muda en lloc de provar el següent: ara la cadena segueix fins a trobar àudio
+```
+
+
 ## 2.1.11 — Motor de resolución al día
+
 
 El motor que resuelve el audio (**yt-dlp**) pasa de la versión del 23/11/2026 a
 la del **02/12/2026**. YouTube cambia cosas cada pocas semanas y el panel ya

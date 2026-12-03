@@ -16,3 +16,7 @@ audio/
 *.backup-*
 *.antes-*
 *.orig
+motor/sc_v2/          # librerías de SoundCloud vendidas (curl_cffi y compañía)
+motor/youtubei/       # youtubei.js y sus dependencias JS
+motor/newpipe/lib/    # jar de NewPipe Extractor y los suyos
+motor/newpipe/clases/ # clases compiladas del puente

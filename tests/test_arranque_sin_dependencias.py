@@ -111,7 +111,10 @@ class PruebasArranqueSinDependencias(unittest.TestCase):
 
         obligatorios = set()
         for raiz, _dirs, ficheros in os.walk(os.path.join(BASE, "motor")):
-            if "yt_dlp" in raiz:
+            # Lo VENDIDO no es código nuestro: yt-dlp, las librerías de
+            # SoundCloud (motor/sc_v2), youtubei.js y NewPipe viajan en el
+            # paquete y traen sus propios imports (03/12/2026).
+            if any(v in raiz for v in ("yt_dlp", "sc_v2", "youtubei", "newpipe")):
                 continue
             for f in ficheros:
                 if not f.endswith(".py"):

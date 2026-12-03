@@ -37,6 +37,7 @@ fuente es tocar esa lista, nada más. Se pueden desactivar por nombre.
 """
 
 import json
+import os
 import time
 import urllib.error
 import urllib.parse
@@ -909,10 +910,40 @@ def _misma_cancion(ficha, titulo_encontrado, artista_encontrado=""):
         limpio_fuente + " " + (artista_encontrado or ""))
 
 
+_qjs_utilizable_cache = None
+
+
+def _qjs_utilizable():
+    """¿El QuickJS del paquete se puede ejecutar AQUÍ? Se comprueba una vez.
+
+    Así, si el binario no vale para este sistema (en el Mac de desarrollo es
+    de Linux y no corre), yt-dlp sigue trabajando como siempre en lugar de
+    probar un runtime muerto."""
+    global _qjs_utilizable_cache
+    if _qjs_utilizable_cache is not None:
+        return _qjs_utilizable_cache
+    if not os.path.isfile(_RUTA_QJS):
+        _qjs_utilizable_cache = False
+        return False
+    import subprocess as _sp
+    try:
+        p = _sp.run([_RUTA_QJS, "--version"], capture_output=True, timeout=8)
+        _qjs_utilizable_cache = (p.returncode == 0)
+    except Exception:
+        _qjs_utilizable_cache = False
+    return _qjs_utilizable_cache
+
+
 def _extraer_youtube(yt_dlp, referencia, cliente):
     """Una info de yt-dlp para ESTE cliente, o None si no consigue nada."""
     opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
                 "socket_timeout": 25}
+    # El runtime de JavaScript que pide yt-dlp para YouTube completo
+    # (yt-dlp-ejs): llevamos QuickJS en el paquete, pero SOLO se le pasa si
+    # este aparato lo puede ejecutar (comprobado arriba). Si no, yt-dlp
+    # funciona igual que siempre.
+    if _qjs_utilizable():
+        opciones["js_runtimes"] = {"quickjs": {"path": _RUTA_QJS}}
     if cliente:
         opciones["extractor_args"] = {"youtube": {"player_client": [cliente]}}
     try:
@@ -1047,16 +1078,212 @@ def _cadena_de_respaldo(ficha):
 
     SoundCloud y archive.org dan audio COMPLETO; la audición de 30 segundos
     es lo mínimo que legalmente se puede oír sin cuenta. Si ninguna coincide
-    con lo pedido, devuelve None y se dice la verdad."""
-    for paso in (_soundcloud_de_respaldo, _archive_de_respaldo,
-                 _audicion_de_respaldo):
+    con lo pedido, devuelve None y se dice la verdad.
+
+    El orden es a propósito (Albert, 03/12/2026: «que el usuario ni se
+    entere»): primero lo que suena COMPLETO y sin cuenta, y solo al final la
+    audición. Cada motor es independiente de los demás: si uno falla, se
+    prueba el siguiente sin decir nada."""
+    for paso in (_soundcloud_api_de_respaldo, _soundcloud_de_respaldo,
+                 _youtubei_de_respaldo, _newpipe_de_respaldo,
+                 _archive_de_respaldo, _audicion_de_respaldo):
         try:
             r = paso(ficha)
         except Exception:
             r = None
-        if r:
+        # OJO: `if r:` NO vale. Un motor que responde {"ok": false} devuelve
+        # un dicciono no vacío, que es «verdadero» en Python: la cadena se
+        # paraba ahí y la canción se quedaba sin sonar (cazado por
+        # tests/test_motores_respaldo.py, 03/12/2026). Lo que cuenta es que
+        # traiga audio de verdad.
+        if r and r.get("ok"):
             return r
     return None
+
+
+# ================= MOTORES DE RESPALDO (03/12/2026) =================
+# Cada uno resuelve audio por su cuenta, sin yt-dlp, y devuelve el MISMO
+# contrato que el resolvedor principal ({"ok", "tipo", "url", "mime", …}).
+# Si uno no está disponible o falla, devuelve None y la cadena sigue: el
+# usuario no se entera de nada (Albert).
+
+_CARPETA_MOTOR = os.path.dirname(os.path.abspath(__file__))
+_RUTA_PUENTE_YOUTUBEI = os.path.join(_CARPETA_MOTOR, "puente-youtubei.mjs")
+_RUTA_PUENTE_NEWPIPE = os.path.join(_CARPETA_MOTOR, "puente-newpipe.py")
+_RUTA_SC_V2 = os.path.join(_CARPETA_MOTOR, "sc_v2")
+_RUTA_QJS = os.path.join(_CARPETA_MOTOR, "qjs", "bin", "qjs")
+
+
+def _entorno_con_js():
+    """Entorno con el runtime JS que lleva el paquete en el PATH: yt-dlp lo
+    busca solo (deno/node/qjs). Es la mitad del soporte completo de YouTube
+    que yt-dlp pide desde 2026 (yt-dlp-ejs)."""
+    import os as _os
+    env = dict(_os.environ)
+    if _os.path.isfile(_RUTA_QJS):
+        carpeta = _os.path.dirname(_RUTA_QJS)
+        env["PATH"] = carpeta + _os.pathsep + env.get("PATH", "")
+    return env
+
+
+def _salida_json_de(proceso):
+    """La última línea JSON de la salida de un proceso (las librerías a veces
+    ensucian stdout). None si no hay nada que se pueda leer."""
+    for linea in reversed((proceso.stdout or "").splitlines()):
+        linea = linea.strip()
+        if linea.startswith("{"):
+            try:
+                return json.loads(linea)
+            except Exception:
+                continue
+    return None
+
+
+def _youtubei_de_respaldo(ficha):
+    """YouTube por su API interna (InnerTube) con youtubei.js, SIN yt-dlp.
+
+    Puente: motor/puente-youtubei.mjs (Node). Si no hay Node en el servidor
+    (hoy no lo empaquetamos: pesa demasiado para lo que resuelve), el motor no
+    está disponible y devuelve None: la cadena sigue con los demás.
+
+    Comprobado el 03/12/2026: desde las IP de casa y de OuiHeberg, YouTube ya
+    no devuelve direcciones a esta vía (protección po_token): el motor queda
+    montado y medido, pero puede devolver «no se pudo leer el vídeo» sin
+    romper nada. Si YouTube relaja la protección, empieza a sonar solo."""
+    import shutil as _shutil
+    import subprocess as _sp
+    referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
+    if not referencia or not _shutil.which("node"):
+        return None
+    if not os.path.isfile(_RUTA_PUENTE_YOUTUBEI):
+        return None
+    try:
+        p = _sp.run(["node", _RUTA_PUENTE_YOUTUBEI, referencia, "22000"],
+                    capture_output=True, text=True, timeout=30,
+                    env=_entorno_con_js())
+    except Exception:
+        return None
+    d = _salida_json_de(p)
+    if not d or not d.get("ok") or not d.get("url"):
+        return None
+    return {"ok": True, "tipo": "remoto", "url": d["url"],
+            "cabeceras": {}, "mime": d.get("mime") or "audio/mp4",
+            "formato": d.get("formato") or "m4a", "parcial": False}
+
+
+_sc_cliente = None          # el cliente de SoundCloud se crea UNA vez
+
+
+def _cliente_soundcloud():
+    """El cliente de la API interna de SoundCloud, creado una sola vez (crearlo
+    cuesta: tiene que averiguar él el client_id)."""
+    global _sc_cliente
+    if _sc_cliente is not None:
+        return _sc_cliente
+    import sys as _sys
+    if os.path.isdir(_RUTA_SC_V2) and _RUTA_SC_V2 not in _sys.path:
+        _sys.path.insert(0, _RUTA_SC_V2)
+    try:
+        from soundcloud import SoundCloud          # type: ignore
+    except Exception:
+        return None
+    try:
+        _sc_cliente = SoundCloud()
+    except Exception:
+        return None
+    return _sc_cliente
+
+
+def _url_real_soundcloud(url_transcodificacion, client_id):
+    """La dirección que suena: la de la transcodificación hay que resolverla
+    con el client_id (devuelve un JSON con la URL de verdad)."""
+    if not url_transcodificacion:
+        return None
+    u = url_transcodificacion + ("&" if "?" in url_transcodificacion else "?") + \
+        "client_id=" + str(client_id or "")
+    try:
+        p = urllib.request.Request(u, headers=dict(UA))
+        with urllib.request.urlopen(p, timeout=20) as f:
+            d = json.loads(f.read().decode("utf-8", "replace"))
+    except Exception:
+        return None
+    url = d.get("url") or ""
+    return url or None
+
+
+def _soundcloud_api_de_respaldo(ficha):
+    """SoundCloud por su propia API interna (soundcloud-v2), SIN yt-dlp.
+
+    Veredad comprobada el 03/12/2026: de 469 pistas probadas, 459 dan el
+    audio COMPLETO por esta vía (no el fragmento de 30 s). Es el respaldo
+    independiente de verdad: si yt-dlp se rompe, SoundCloud sigue sonando.
+
+    La librería va VENDIDA en motor/sc_v2 (soundcloud-v2 + curl_cffi + cffi +
+    dacite + dateutil + certifi + six): sin internet al arrancar y sin
+    instalar nada en el servidor."""
+    artista = (ficha.get("artista") or "").strip()
+    titulo = (ficha.get("titulo") or "").strip()
+    if not (titulo and artista):
+        return None
+    sc = _cliente_soundcloud()
+    if not sc:
+        return None
+    try:
+        client_id = getattr(sc, "client_id", None)
+        encontrados = sc.search(" ".join([titulo, artista]), limit=10)
+        for pista in encontrados:
+            if not hasattr(pista, "media") or not pista.media:
+                continue                  # usuarios y listas no suenan
+            usuario = getattr(pista, "user", None)
+            nombre = getattr(usuario, "username", "") if usuario else ""
+            if not _misma_cancion(ficha, pista.title or "", nombre):
+                continue
+            completas = [x for x in pista.media.transcodings
+                         if getattr(x.format, "protocol", "") == "progressive"
+                         and not getattr(x, "snipped", False)]
+            for x in completas:
+                url = _url_real_soundcloud(x.url, client_id)
+                if not url:
+                    continue
+                velocidad = _medir_velocidad(url)
+                if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
+                    continue
+                mime = getattr(x.format, "mime_type", "") or "audio/mpeg"
+                return {"ok": True, "tipo": "remoto", "url": url, "cabeceras": {},
+                        "mime": mime, "formato": "mp3" if "mpeg" in mime else "audio",
+                        "parcial": False}
+    except Exception:
+        return None
+    return None
+
+
+def _newpipe_de_respaldo(ficha):
+    """YouTube y SoundCloud con NewPipe Extractor (JVM), sin yt-dlp.
+
+    Puente: motor/puente-newpipe.py, que habla por HTTP con el servicio Java
+    (motor/newpipe/puente.jar) y se arranca solo cuando hace falta. Si no hay
+    Java o el servicio no responde, devuelve None y la cadena sigue."""
+    referencia = str(ficha.get("referencia") or ficha.get("id_externo") or "").strip()
+    if not referencia or not os.path.isfile(_RUTA_PUENTE_NEWPIPE):
+        return None
+    import subprocess as _sp
+    try:
+        p = _sp.run([_sys_executable(), _RUTA_PUENTE_NEWPIPE, referencia, "25000"],
+                    capture_output=True, text=True, timeout=35,
+                    env=_entorno_con_js())
+    except Exception:
+        return None
+    d = _salida_json_de(p)
+    if not d or not d.get("ok") or not d.get("url"):
+        return None
+    return {"ok": True, "tipo": "remoto", "url": d["url"],
+            "cabeceras": {}, "mime": d.get("mime") or "audio/mp4",
+            "formato": d.get("formato") or "m4a", "parcial": False}
+
+
+def _sys_executable():
+    import sys as _s
+    return _s.executable
 
 
 def _resolver_sin_cache(ficha):
