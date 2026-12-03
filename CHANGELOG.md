@@ -1,5 +1,34 @@
 # SoundDS — registro de cambios
+## 2.1.13 — La letra se ve y el menú deja de esconderse
+
+**El karaoke.** Con los botones del dúo y de cantar puestos ARRIBA de la
+letra (2.1.10), la caja de la letra se salía del panel por debajo y no se
+veía: la pantalla daba la carátula de fondo y nada más. Ahora el modo karaoke
+tiene más alto y la letra se corta a lo que cabe, con desplazamiento dentro de
+su caja: siempre se ve, con una línea o con ochenta.
+
+**El menú del «⋯».** Las opciones se quedaban por detrás del contenido (había
+que abrir y cerrar «Conoce esta canción» para que se repintaran). Sube el menú
+por encima de todo y sus filas van sobre la tarjeta: se abre y se pulsa a la
+primera.
+
+```novedades-es
+Correcciones: En el karaoke la letra no se veía: se quedaba por debajo del borde de la pantalla. Ahora se ve siempre, con desplazamiento si la canción es larga
+Funciones: La pantalla del karaoke se adapta al alto del móvil para que la letra siempre quepa
+Mejoras: La letra del karaoke se desplaza dentro de su caja, así la pantalla nunca se queda sin letra
+Correcciones: El menú de opciones del «⋯» se quedaba detrás de la pantalla y no se podían pulsar sus opciones
+```
+
+```novedades-ca
+Correccions: Al karaoke la lletra no es veia: es quedava per sota del cantó de la pantalla. Ara es veu sempre, amb desplaçament si la cançó és llarga
+Funcions: La pantalla del karaoke s'adapta a l'alt del mòbil perquè la lletra sempre càpiga
+Millores: La lletra del karaoke es desplaça dins de la seva caixa, així la pantalla mai es queda sense lletra
+Correccions: El menú d'opcions del «⋯» es quedava darrere de la pantalla i no se'n podien pulsar les opcions
+```
+
+
 ## 2.1.12 — Motores de respaldo: si uno falla, sigue el siguiente
+
 
 La canción ya NO depende de un solo motor. Si yt-dlp se rompe (YouTube cambia
 cosas cada pocas semanas), la canción suena IGUAL por otra vía y quien escucha

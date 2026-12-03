@@ -479,6 +479,19 @@ body:has(#escucha:not([hidden])) .aviso {
 }
 .esc-panel[data-modo="karaoke"].activo { display: block; }
 
+/* El karaoke necesita MÁS alto que los otros modos: con los botones del dúo
+   y de cantar ARRIBA, la letra se salía del panel y no se veía (Albert,
+   03/12/2026: «en karaoke no se ve la letra, queda por debajo»). Se le da
+   sitio de sobra y la caja de la letra se corta a lo que cabe. */
+.caja-escucha:has(.esc-panel[data-modo="karaoke"].activo) .esc-cuerpo {
+  min-height: 66dvh;
+}
+.esc-panel[data-modo="karaoke"].activo .letra {
+  max-height: min(50dvh, calc(66dvh - 110px));
+  min-height: 120px;
+  overflow: auto;                       /* si la canción es larga, se desplaza dentro */
+}
+
 /* La carátula se ve ENTERA y con su proporción de verdad: las portadas de
    internet son 16:9 o 4:3, y recortarlas a cuadrado (aspect-ratio: 1 +
    object-fit: cover) corta cabezas y laterales. Aquí manda el alto de la

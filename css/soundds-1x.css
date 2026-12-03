@@ -771,7 +771,12 @@ select {
 
 /* El menú del «⋯» */
 .x-menu {
-  position: absolute; top: 64px; right: 14px; z-index: 6;
+  position: absolute; top: 64px; right: 14px;
+  /* Por encima de TODO lo de la caja de escucha (el panel del disco o del
+     karaoke también ocupan el ancho entero). Antes iba con z-index 6 y en el
+     móvil las filas se quedaban por detrás: había que abrir y cerrar
+     «Conoce esta canción» para que se repintaran (Albert, 03/12/2026). */
+  z-index: 60;
   min-width: 210px; padding: 6px;
   background: rgba(14, 14, 24, .97);
   border: 1px solid var(--x-borde); border-radius: var(--x-radio-md);
@@ -779,6 +784,7 @@ select {
   display: flex; flex-direction: column; gap: 2px;
 }
 .x-menu-fila {
+  position: relative; z-index: 1;         /* la fila pinta sobre la tarjeta */
   text-align: left; background: none; border: 0; color: var(--x-texto);
   font-family: inherit; font-size: 14px; font-weight: 600;
   padding: 11px 12px; border-radius: var(--x-radio-sm); cursor: pointer;
