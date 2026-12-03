@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.11 — Motor de resolución al día
+
+El motor que resuelve el audio (**yt-dlp**) pasa de la versión del 23/11/2026 a
+la del **02/12/2026**. YouTube cambia cosas cada pocas semanas y el panel ya
+avisaba: «¡Revisar! YouTube está estrangulando la IP del servidor: 3 fallos a
+la última hora». Con el motor al día vuelve a resolver con normalidad; y
+mientras YouTube apriete, la cadena de respaldo sigue haciendo su trabajo
+(SoundCloud → archive.org → audición de 30 segundos).
+
+Sin cambios de configuración: se instala solo con el reinicio.
+
+```novedades-es
+Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
+Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
+Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
+```
+
+```novedades-ca
+Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
+Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
+Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
+```
+
+
 ## 2.1.10 — El disco llena la pantalla y el cassette es de verdad
 
 Todo lo que pidió Albert vista por vista el 03/12/2026, arreglado y dejado
@@ -342,13 +366,17 @@ consultar la red, no salta la alarma: no se inventa.
 
 ```novedades-es
 Funciones: Alarma en el panel cuando yt-dlp se queda atrás o YouTube estrangula la IP
-Mejoras: Motor de resolución actualizado a noviembre de 2026 (1752 extractores)
+Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
+Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
+Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
 Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
 ```
 
 ```novedades-ca
 Funcions: Alarma al panell quan yt-dlp es queda enrere o YouTube estrangula la IP
-Millores: Motor de resolució actualitzat a novembre de 2026 (1752 extractors)
+Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
+Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
+Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
 Correccions: Cançons que deixaven de sonar per extractors antics de YouTube
 ```
 
@@ -371,13 +399,17 @@ La copia vieja queda guardada por si hubiera que volver atrás.
 
 ```novedades-es
 Funciones: Nada nuevo
-Mejoras: Motor de resolución actualizado a noviembre de 2026 (1752 extractores)
+Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
+Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
+Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
 Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
 ```
 
 ```novedades-ca
 Funcions: Res de nou
-Millores: Motor de resolució actualitzat a novembre de 2026 (1752 extractors)
+Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
+Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
+Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
 Correccions: Cançons que deixaven de sonar per extractors antics de YouTube
 ```
 
