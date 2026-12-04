@@ -137,6 +137,66 @@ def anotar_fallo():
             _FALLOS.pop(0)
 
 
+# --------------------------------------------------- la alarma por correo
+_ULTIMO_AVISO = [0.0]             # cuándo se mandó el último (rate-limit)
+
+
+def _aviso_por_correo(fallos):
+    """Aviso al administrador por correo, como mucho uno por hora.
+
+    La alarma del panel solo se ve si alguien entra a mirarla; con esto, el
+    aviso llega solo. Sin coste (usa el correo que ya tiene la app) y sin
+    spam: un correo por hora como mucho (Albert, 04/12/2026)."""
+    global _ULTIMO_AVISO
+    ahora = time.time()
+    with _CANDADO:
+        if ahora - _ULTIMO_AVISO[0] < 3600:
+            return
+        _ULTIMO_AVISO[0] = ahora
+    try:
+        # El correo vive en el servidor: se importa aquí, no arriba, para no
+        # atar este módulo al servidor (y poder probarlo sin uno).
+        import servidor as _servidor
+    except Exception:
+        return
+    destino = ""
+    try:
+        cfg = _servidor.smtp_cfg()
+        destino = (cfg.get("aviso_fallos_a") or cfg.get("from")
+                   or cfg.get("usuario") or "")
+    except Exception:
+        return
+    if not destino:
+        # Sin correo configurado no se finge un aviso que no sale.
+        print("[SoundDS] motor de resolución en alarma y nadie a quien avisar")
+        return
+    asunto = "SoundDS: el motor de resolución está fallando"
+    cuerpo = (
+        "Hola.\n\n"
+        "El motor que resuelve el audio de YouTube ha fallado "
+        "%d veces en la última hora.\n\n"
+        "Mientras dure, las canciones suenan IGUAL por los motores de "
+        "respaldo (SoundCloud, archive.org o audición de 30 segundos), "
+        "así que nadie se queda sin música: es un aviso, no una urgencia.\n\n"
+        "Para ver el detalle: entra en SoundDS, panel de administración, "
+        "«Revisar».\n\n"
+        "— SoundDS\n" % fallos)
+    try:
+        _servidor.enviar_correo_detallado(destino, asunto, cuerpo)
+    except Exception as e:
+        print("[SoundDS] no se pudo mandar el aviso del motor: %s" % e)
+
+
+def alarma_si_toca():
+    """Mira los fallos de la última hora y, si toca, avisa por correo.
+
+    La llama el servidor cuando anota un fallo; va con candado para no
+    mandar dos correos a la vez."""
+    if fallos_ultima_hora() < FALLOS_ALARMA:
+        return
+    _aviso_por_correo(fallos_ultima_hora())
+
+
 def fallos_ultima_hora():
     """Cuántos fallos de YouTube llevamos en la última hora."""
     ahora = time.time()

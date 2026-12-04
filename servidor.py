@@ -6281,6 +6281,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         and str(ficha.get("fuente") or "") == "youtube"):
                     from motor import vigia_ytdlp
                     vigia_ytdlp.anotar_fallo()
+                    # Y si ya son varios en una hora, que llegue un correo:
+                    # la alarma del panel solo la ve quien entra a mirarla.
+                    vigia_ytdlp.alarma_si_toca()
             except Exception:
                 pass
             self._json(res)

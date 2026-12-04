@@ -1,5 +1,30 @@
 # SoundDS — registro de cambios
+## 2.1.15 — Si el motor de resolución falla, te llega un correo
+
+La alarma del panel de administración solo se ve si alguien entra a mirarla.
+Ahora, cuando el motor que resuelve el audio de YouTube falla 3 veces o más en
+una hora, llega **un correo** a la dirección de la app (la misma donde llegan
+los avisos), con un tope de uno por hora para no convertir el aviso en una pila.
+
+El correo deja claro que no es una urgencia: mientras dure, las canciones
+suenan igual por los motores de respaldo. Y si no hay correo configurado, no
+se finge un aviso que no sale.
+
+```novedades-es
+Funciones: Aviso por correo si el motor de resolución falla varias veces en una hora (máximo uno por hora, para no acumular avisos)
+Mejoras: El correo explica que la música sigue sonando por los motivos de respaldo, para que no cunda el pánico
+Correcciones: La alarma de estrangulamiento solo se veía en el panel de administración; ahora también llega sola por correo
+```
+
+```novedades-ca
+Funcions: Avís per correu si el motor de resolució falla diverses vegades en una hora (màxim un per hora, per no acumular avisos)
+Millores: El correu explica que la música continua sonant pels motors de reserva, perquè no cundi el pànic
+Correccions: L'alarma d'estrès només es veia al panell d'administració; ara també arriba sola per correu
+```
+
+
 ## 2.1.14 — Crear una lista con nombre largo ya funciona
+
 
 Al importar una lista de otra plataforma, el nombre suele ser largo (65 letras
 la de Spotify que probó Albert). El servidor lo rechazaba con «ponle un nombre
