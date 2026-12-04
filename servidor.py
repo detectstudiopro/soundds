@@ -5555,14 +5555,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 % (time.strftime("%Y-%m-%d"), time.strftime("%Y-%m-%d")),
                 "application/xml; charset=utf-8")
             return
-        # app.js lleva dentro los imports de i18n.js y compañía escritos con
-        # ?v=__VERSION__: sustituirlo aquí hace que en cada versión esos
-        # imports pidan los módulos NUEVOS. Si app.js saliera de la caché con
-        # los imports viejos, el navegador seguiría usando un i18n.js antiguo
-        # aunque el servidor ya tenga las traducciones nuevas: los textos
-        # «sin traducir» que veía la familia venían de ahí.
-        if ruta == "/js/app.js":
-            self._servir_con_version("js/app.js", "text/javascript; charset=utf-8")
+        # Los JS de la app llevan dentro imports escritos con ?v=__VERSION__
+        # (app.js con i18n.js y compañía; los módulos que se importan entre
+        # sí, igual): sustituirlo aquí hace que en cada versión esos imports
+        # pidan los ficheros NUEVOS. Si salieran de la caché con los imports
+        # viejos, el navegador seguiría usando ficheros antiguos aunque el
+        # servidor ya tenga los nuevos: los textos «sin traducir» que veía la
+        # familia venían de ahí. Sirve para CUALQUIER js de la carpeta, no
+        # solo app.js (04/12/2026: el visor del «Wrapped» importa su motor).
+        if ruta.startswith("/js/") and ruta.endswith(".js"):
+            self._servir_con_version(ruta[len("/"):], "text/javascript; charset=utf-8")
             return
         # El manifiesto lleva dentro los iconos con ?v=__VERSION__: sin
         # sustituirlo, el sistema operativo vería siempre la misma URL de

@@ -44,6 +44,10 @@ const ESQUELETO = [
   './js/i18n.js?v=__VERSION__',
   './js/offline.js?v=__VERSION__',
   './lab/SoundDSPlayer.js?v=__VERSION__',
+  /* El visor del «año musical» y su motor de escenas: tienen que
+     estar en el esqueleto o sin conexión se abre sin fondo. */
+  './js/wrapped.js?v=__VERSION__',
+  './js/wrapped-gl.js?v=__VERSION__',
   './manifest.webmanifest?v=__VERSION__',
   './img/favicon.png?v=__VERSION__',
   './img/icono-192.png?v=__VERSION__',

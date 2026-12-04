@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wrapped GL — prueba de escenas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05040a; }
+  #lona { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #tarjeta {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    font-family: 'Poppins', system-ui, sans-serif; color: #fff;
+    text-shadow: 0 2px 30px rgba(0,0,0,.55); pointer-events: none;
+  }
+  #tarjeta h1 { font-size: clamp(34px, 11vw, 84px); margin: 0; font-weight: 800; letter-spacing: -1.5px; }
+  #tarjeta p { font-size: clamp(15px, 4.4vw, 26px); opacity: .92; margin: 10px 0 0; max-width: 32ch; }
+  #mando {
+    position: fixed; bottom: 18px; left: 0; right: 0; display: flex;
+    gap: 10px; justify-content: center; z-index: 10;
+  }
+  #mando button {
+    background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.28);
+    border-radius: 999px; padding: 9px 16px; font: 600 14px system-ui; cursor: pointer;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  #aviso { position: fixed; top: 12px; left: 12px; color: #ff9ab0; font: 12px/1.4 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<canvas id="lona"></canvas>
+<div id="tarjeta">
+  <h1 id="tit">Tu 2025</h1>
+  <p id="sub">Toca los botones para cambiar de escena</p>
+</div>
+<div id="mando">
+  <button data-escena="1">1 · NébulA</button>
+  <button data-escena="2">2 · Vinilo</button>
+  <button data-escena="3">3 · Iridiscencia</button>
+</div>
+<div id="aviso"></div>
+<script type="module">
+import { WrappedGL } from './js/wrapped-gl.js';
+const lona = document.getElementById('lona');
+const aviso = document.getElementById('aviso');
+const m = new WrappedGL(lona);
+if (!m.listo) {
+  aviso.textContent = 'Sin WebGL: el navegador no lo da.';
+} else {
+  m.colores([0.42, 0.20, 0.62], [1.00, 0.18, 0.53]);
+  m.arrancar();
+}
+const titulos = {
+  1: ['Tu 2025', 'Y esto solo es el principio'],
+  2: ['Tu artista', 'El que más ha sonado en tu año'],
+  3: ['Tu década', 'Donde vive tu música']
+};
+window.__m = m;   /* para las pruebas: pintar un fotograma a mano */
+document.querySelectorAll('#mando button').forEach(b => {
+  b.onclick = () => {
+    const e = +b.dataset.escena;
+    if (m.listo) m.escena = e;
+    document.getElementById('tit').textContent = titulos[e][0];
+    document.getElementById('sub').textContent = titulos[e][1];
+  };
+});
+</script>
+</body>
+</html>

@@ -1,4 +1,46 @@
 # SoundDS — registro de cambios
+## 2.1.23 — «Tu año musical»: tu memoria contada como una historia
+
+La pantalla Experience estrena **«Tu año musical»**: tu año en SoundDS contado
+en tarjetas a pantalla completa, como las historias de siempre (toca a la
+derecha para avanzar, a la izquierda para retroceder, con su barra de progreso
+y su botón de compartir).
+
+El fondo no es un dibujo: es **luz de verdad**, calculada en la tarjeta gráfica
+con un shader (WebGL). Tres escenas, una para cada tipo de tarjeta:
+
+- **Nébula**: núcleo de luz, rayos volumétricos que barren el polvo, estrellas
+  que parpadean y nebulosa de ruido fractal.
+- **Vinilo**: un disco de verdad —surcos, rayas de desgaste, reflejo que barre
+  la superficie, etiqueta de color y agujero central—.
+- **Iridiscencia**: superficie de película fina, donde el color sale del espesor
+  del material, con brillo especular y Fresnel.
+
+Con post-proceso cinematográfico: bloom, aberración cromática de lente, grano
+de película, viñeta y tonemapping filmico. Todo se mueve solo.
+
+Las tarjetas salen de tus datos de verdad (los que ya se calculan para el
+resumen musical): tus minutos, tus canciones, tu artista y tu canción del año,
+las cinco que más has puesto, tu década, lo que descubriste y tu hora de
+escuchar.
+
+Y dos arreglos de paso: cualquier JavaScript de la app se sirve ahora con la
+versión sustituida (antes solo app.js), y los ficheros nuevos entran en el
+esqueleto sin conexión.
+
+```novedades-es
+Funciones: «Tu año musical» en Experience: tu año en tarjetas a pantalla completa, con fondo de luz real (WebGL), avance por toque y botón de compartir
+Mejoras: El fondo tiene tres escenas distintas (nébula, vinilo e iridiscencia) con post-proceso de cine: bloom, grano, viñeta y aberración cromática
+Correcciones: Los JavaScript de la app se sirven todos con la versión sustituida: los módulos que se importan entre sí ya no se quedan con la copia vieja
+```
+
+```novedades-ca
+Funcions: «El teu any musical» a Experience: el teu any en targetes a pantalla completa, amb fons de llum real (WebGL), avanç per toc i botó de compartir
+Millores: El fons té tres escenes distintes (nebulosa, vinil i iridescència) amb post-procés de cinema: bloom, gra, vinyeta i aberració cromàtica
+Correccions: Els JavaScript de l'app es serveixen tots amb la versió substituïda: els mòduls que s'importen entre si ja no es queden amb la còpia vella
+```
+
+
 ## 2.1.22 — Arreglado el aviso rojo del inicio
 
 Un fallo nuestro de la versión de ayer: al añadir el arreglo de la pantalla de

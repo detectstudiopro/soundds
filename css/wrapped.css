@@ -1,0 +1,113 @@
+/* ============================================================
+   «Tu año musical» — el visor de tarjetas (estilo Wrapped)
+   ============================================================
+   Pantalla completa, tipografía enorme y el fondo de luz (WebGL) por detrás.
+   La tarjeta se lee siempre: el texto va con sombra y el fondo es oscuro.
+   ============================================================ */
+
+#wrapped {
+  position: fixed; inset: 0; z-index: 400;
+  background: #05040a;
+  font-family: 'Poppins', 'Montserrat', system-ui, sans-serif;
+  color: #fff; overflow: hidden;
+  animation: w-entrar .45s ease both;
+}
+@keyframes w-entrar { from { opacity: 0 } to { opacity: 1 } }
+
+#wrapped-lona {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+}
+
+/* la tarjeta: centrada, enorme, con la jerarquía de las historias */
+.w-tarjeta {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center;
+  padding: 8vh 8vw 14vh;
+  pointer-events: none;
+  animation: w-subir .5s cubic-bezier(.16,.84,.44,1) both;
+}
+@keyframes w-subir {
+  from { opacity: 0; transform: translateY(26px) scale(.98) }
+  to   { opacity: 1; transform: none }
+}
+
+.w-etiqueta {
+  margin: 0 0 18px; font-size: 13px; font-weight: 700;
+  letter-spacing: .22em; text-transform: uppercase;
+  color: rgba(255,255,255,.72);
+  text-shadow: 0 2px 18px rgba(0,0,0,.6);
+}
+.w-grande {
+  margin: 0; font-size: clamp(42px, 12.5vw, 96px); font-weight: 800;
+  line-height: .98; letter-spacing: -2.2px;
+  text-shadow: 0 4px 40px rgba(0,0,0,.55);
+}
+.w-num {
+  margin: 0; font-size: clamp(58px, 18vw, 150px); font-weight: 800;
+  line-height: .9; letter-spacing: -4px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 6px 50px rgba(0,0,0,.5);
+}
+.w-medio {
+  margin: 14px 0 0; font-size: clamp(17px, 4.6vw, 27px); font-weight: 600;
+  color: rgba(255,255,255,.9); text-shadow: 0 2px 24px rgba(0,0,0,.6);
+  max-width: 26ch;
+}
+.w-chico {
+  margin: 10px 0 0; font-size: 14px; color: rgba(255,255,255,.62);
+  text-shadow: 0 2px 18px rgba(0,0,0,.6);
+}
+.w-lista {
+  margin: 6px 0 0; padding: 0; list-style: none; text-align: left;
+  display: flex; flex-direction: column; gap: 12px; width: min(420px, 84vw);
+}
+.w-lista li {
+  display: flex; flex-direction: column; gap: 1px;
+  padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.16);
+}
+.w-lista li:last-child { border-bottom: 0 }
+.w-lista b {
+  font-size: clamp(17px, 4.8vw, 25px); font-weight: 700;
+  text-shadow: 0 2px 20px rgba(0,0,0,.55);
+}
+.w-lista span { font-size: 13.5px; color: rgba(255,255,255,.66) }
+
+/* las barras de progreso de arriba */
+.w-progreso {
+  position: absolute; top: calc(10px + env(safe-area-inset-top));
+  left: 12px; right: 12px; z-index: 3;
+  display: flex; gap: 4px; pointer-events: none;
+}
+.w-progreso i {
+  flex: 1; height: 3px; border-radius: 99px;
+  background: rgba(255,255,255,.22);
+}
+.w-progreso i.vista { background: rgba(255,255,255,.85) }
+.w-progreso i.ahora { animation: w-barra 6s linear forwards }
+@keyframes w-barra { from { width: 0 } to { width: 100% } }
+
+/* las zonas de toque: mitad izquierda y derecha, como las historias */
+.w-toque {
+  position: absolute; top: 0; bottom: 0; width: 34%;
+  background: none; border: 0; z-index: 2; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.w-izq { left: 0 }
+.w-der { right: 0 }
+
+/* el pie: compartir y cerrar */
+.w-pie {
+  position: absolute; left: 0; right: 0;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 3; display: flex; gap: 10px; justify-content: center;
+}
+.w-pie .mini {
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.3);
+  color: #fff;
+}
+.w-pie .mini.primario {
+  background: linear-gradient(90deg, #ff2e88, #ff8a3d); color: #14060f;
+  border: 0; font-weight: 700;
+}

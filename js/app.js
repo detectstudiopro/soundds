@@ -16,6 +16,7 @@ import * as offline from './offline.js?v=__VERSION__';
 import { moverIndice, quitarIndice, siguienteMuestra } from './cola.js?v=__VERSION__';
 import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
+import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
 
 /* La versión que lleva ESTE fichero. El servidor sustituye `__VERSION__` al
    servirlo, así que esta constante dice la versión del app.js que se está
@@ -371,6 +372,22 @@ async function experienceEstado() {
     actividadActiva = r.actividad || null;
     actividadDesde = r.desde || null;
   } catch (e) { /* sin red: se ve la rejilla igual */ }
+  /* «Tu año musical»: la memoria de la casa contada como una historia. */
+  const bw = $('exp-wrapped');
+  if (bw && !bw.onclick) {
+    bw.onclick = async () => {
+      bw.disabled = true;
+      try {
+        const r = await api('/api/musica/resumen-anual', {});
+        const d = (r && r.ok) ? r : null;
+        wrappedAbrir(d || {});
+      } catch (e) {
+        aviso(t('err.red'), true);
+      } finally {
+        bw.disabled = false;
+      }
+    };
+  }
   // La captura general se lee de las preferencias del usuario. Esta función
   // corre también al abrir la página, cuando todavía no se sabe si hay
   // sesión: sin usuario no hay preferencias que leer (y el error de antes
