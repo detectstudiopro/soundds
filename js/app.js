@@ -2847,6 +2847,11 @@ function reanudarEn(segundos) {
   }, 200);
 }
 
+/* ================= GUARDAR EL PROGRESO =================
+ * Es lo que hace posible "seguid escuchando" en otro aparato: cada 15
+ * segundos, al pausar y al salir se guarda por dónde va la canción. */
+let _guardadoT = null;
+
 /* ================= LA PANTALLA DE BLOQUEO AL DÍA =================
  * iOS calcula la posición que enseña a partir de la última que se le dio: si
  * no se la refrescas, su reloj se separa del de verdad y sigue contando

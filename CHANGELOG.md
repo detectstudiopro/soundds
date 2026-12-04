@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.1.22 — Arreglado el aviso rojo del inicio
+
+Un fallo nuestro de la versión de ayer: al añadir el arreglo de la pantalla de
+bloqueo se borró sin querer la declaración de una variable, y al abrir la app
+salía el aviso rojo **«Can't find variable: _guardadoT»**.
+
+La app seguía funcionando (el aviso se cerraba con un toque), pero no debía
+salir. Ya está: variable devuelta a su sitio y comprobado en el navegador de
+verdad, no solo con el analizador de sintaxis.
+
+```novedades-es
+Funciones: La app abre limpia, sin avisos rojos al entrar
+Correcciones: Al abrir la app salía un aviso rojo («Can't find variable: _guardadoT»); ya no sale
+Mejoras: Revisadas también las variables de los arreglos de esta semana, para que no se repita
+```
+
+```novedades-ca
+Funcions: L'appobre net, sense avisos vermells en entrar
+Correccions: En obrir l'app sortia un avís vermell («Can't find variable: _guardadoT»); ja no surt
+Millores: Revisades també les variables dels arranjaments d'aquesta setmana, perquè no es repeteixi
+```
+
+
 ## 2.1.21 — La pantalla de bloqueo cuenta lo que cuenta la canción
 
 Tres cosas raras que Albert vio con la pantalla bloqueada:
