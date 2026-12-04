@@ -2048,6 +2048,24 @@
            de abrirlas y hacía falta pulsar dos veces (Albert, 04/12/2026). -->
       <div class="esc-controles" hidden>
         <!-- Ecualizador de verdad: 10 bandas, presets y ajuste POR CANCIÓN. -->
+        <button class="mini" id="esc-ecualizador" data-i18n-title="ayuda.ecualizadorBtn" data-i18n="eq.abrir">Ecualizador</button>
+        <button class="mini esc-radio" id="esc-radio" data-i18n-title="ayuda.radio" data-i18n="radio.empezar">Radio de este artista</button>
+        <button class="mini esc-radio" id="esc-descubrir" data-i18n-title="ayuda.descubrir" data-i18n="descubrir.boton">Descubrir</button>
+        <button class="mini esc-radio" id="esc-dj" data-i18n-title="ayuda.dj" data-i18n="dj.boton">DJ de casa</button>
+        <button class="mini esc-dj" id="esc-dj-energia" data-i18n-title="ayuda.djEnergia" data-i18n="dj.empezar">DJ por energía</button>
+        <button class="mini esc-radio" id="esc-dormir" data-i18n-title="ayuda.dormir" data-i18n="dormir.boton">Dormir</button>
+        <p class="ayuda" id="esc-dormir-restante" hidden></p>
+        <button class="mini esc-muestras" id="esc-muestras" data-i18n-title="ayuda.muestras" data-i18n="muestras.boton">Muestras de 10 segundos</button>
+        <div class="esc-velocidad" id="esc-velocidad">
+          <span class="ayuda" id="vel-actual" data-i18n="vel.normal">Normal</span>
+          <span class="esc-vel-botones" id="esc-vel-botones"></span>
+          <label class="interruptor" for="esc-tono" id="tono-caja">
+            <input type="checkbox" id="esc-tono" checked>
+            <span class="interruptor-caja" aria-hidden="true"></span>
+            <span data-i18n="vel.tono">Mantener el tono</span>
+          </label>
+        </div>
+        <button class="mini esc-descarga" id="esc-descarga" data-i18n-title="ayuda.offline" data-i18n="descargas.usar">Usar sin conexión</button>
         <div class="esc-eq" id="esc-eq" hidden>
           <div class="esc-eq-cab">
             <label class="interruptor" for="eq-activo">
@@ -2069,24 +2087,6 @@
           <div class="esc-eq-bandas" id="eq-bandas"></div>
           <p class="ayuda" id="eq-nota" data-i18n="eq.nota">El ajuste se guarda para esta canción y te sigue a cualquier aparato.</p>
         </div>
-        <button class="mini" id="esc-ecualizador" data-i18n-title="ayuda.ecualizadorBtn" data-i18n="eq.abrir">Ecualizador</button>
-        <button class="mini esc-radio" id="esc-radio" data-i18n-title="ayuda.radio" data-i18n="radio.empezar">Radio de este artista</button>
-        <button class="mini esc-radio" id="esc-descubrir" data-i18n-title="ayuda.descubrir" data-i18n="descubrir.boton">Descubrir</button>
-        <button class="mini esc-radio" id="esc-dj" data-i18n-title="ayuda.dj" data-i18n="dj.boton">DJ de casa</button>
-        <button class="mini esc-dj" id="esc-dj-energia" data-i18n-title="ayuda.djEnergia" data-i18n="dj.empezar">DJ por energía</button>
-        <button class="mini esc-radio" id="esc-dormir" data-i18n-title="ayuda.dormir" data-i18n="dormir.boton">Dormir</button>
-        <p class="ayuda" id="esc-dormir-restante" hidden></p>
-        <button class="mini esc-muestras" id="esc-muestras" data-i18n-title="ayuda.muestras" data-i18n="muestras.boton">Muestras de 10 segundos</button>
-        <div class="esc-velocidad" id="esc-velocidad">
-          <span class="ayuda" id="vel-actual" data-i18n="vel.normal">Normal</span>
-          <span class="esc-vel-botones" id="esc-vel-botones"></span>
-          <label class="interruptor" for="esc-tono" id="tono-caja">
-            <input type="checkbox" id="esc-tono" checked>
-            <span class="interruptor-caja" aria-hidden="true"></span>
-            <span data-i18n="vel.tono">Mantener el tono</span>
-          </label>
-        </div>
-        <button class="mini esc-descarga" id="esc-descarga" data-i18n-title="ayuda.offline" data-i18n="descargas.usar">Usar sin conexión</button>
       </div>
       <div class="esc-controles esc-controles-principales">
         <div class="player-controles">

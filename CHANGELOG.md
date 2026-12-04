@@ -1,4 +1,44 @@
 # SoundDS — registro de cambios
+## 2.1.20 — El ecualizador y el DJ de casa, a la vista
+
+Albert preguntaba «¿dónde está la opción del ecualizador? ¿y todo lo de DJ de
+casa?». Estaban, pero escondidos detrás de «⋯ → Opciones», que en el móvil no
+se veía. Ahora, al entrar en la pestaña **Equalitzador**, se abren solos:
+
+- el resto de opciones: **Bandas EQ**, radio de este artista, Descubrir,
+  **DJ de casa**, DJ por energía, Dormir, muestras, velocidad y descarga.
+
+Y un fallo de fondo que explicaba lo del ecualizador: al abrir el panel, las
+**10 bandas no se pintaban** si no había canción identificada —el panel se
+abría vacío y parecía que no funcionaba—. Ahora se pintan siempre.
+
+El botón que abre las 10 bandas y los 8 presets se llama ahora **«Bandas EQ»**
+(antes «Ecualizador», que era un lío estando ya dentro de esa pestaña). Al salir
+de la pestaña las opciones se guardan, para que las demás vistas queden limpias.
+
+De paso, dos cosas que se veían mal en las capturas:
+
+- el álbum encontrado enseñaba «· {detalle}» en la cabecera (un hueco sin
+  rellenar). Fuera;
+- los textos largos se salían de la pantalla por la derecha. Ahora se parten.
+
+```novedades-es
+Funciones: Al entrar en la pestaña «Equalitzador» se abren solas las opciones de debajo (Bandas EQ, radio, DJ de casa, Dormir, velocidad…), y el botón de las bandas se llama ahora «Bandas EQ»
+Correcciones: El panel del ecualizador se abría vacío (sin las 10 bandas) cuando no había canción identificada
+Correcciones: La cabecera del álbum mostraba «· {detalle}», un hueco que nunca se rellenaba
+Correcciones: Los textos de ayuda largos se salían de la pantalla por la derecha en el móvil; ahora se parten y se leen enteros
+Mejoras: Las opciones de debajo se guardan al salir de la pestaña del ecualizador, para que las demás vistas queden limpias
+```
+
+```novedades-ca
+Funcions: En entrar a la pestanya «Equalitzador» s'obren soles les opcions de sota (Bandes EQ, ràdio, DJ de casa, Dormir, velocitat…), i el botó de les bandes es diu ara «Bandes EQ»
+Correccions: El panell de l'equalitzador s'obrava buit (sense les 10 bandes) quan no hi havia cançó identificada
+Correccions: La capçalera de l'àlbum mostrava «· {detalle}», un buit que mai es reomplia
+Correccions: Els textos d'ajuda llargs se sortien de la pantalla per la dreta al mòbil; ara es parteixen i es llegeixen sencers
+Millores: Les opcions de sota es guarden en sortir de la pestanya de l'equalitzador, perquè les altres vistes quedin netes
+```
+
+
 ## 2.1.19 — «Ver álbum» busca en internet de verdad (y siempre se ve)
 
 Dos fallos que Albert cazó en su móvil:

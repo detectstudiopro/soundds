@@ -5128,6 +5128,10 @@ $('esc-ecualizador').onclick = async () => {
   if (!caja.hidden) { caja.hidden = true; return; }
   eqAsegurar();
   eqPintarPresets();
+  /* Las bandas se pintan SIEMPRE, incluso si no hay canción identificada: si
+     no, el panel se abría vacío y parecía que el ecualizador no funcionaba
+     (Albert, 04/12/2026: «¿dónde está la opción del ecualizador?»). */
+  eqPintarBandas();
   await eqCargar(cancionSonando());
   caja.hidden = false;
 };
@@ -10184,6 +10188,20 @@ function cambiarModoEscucha(m) {
     p.classList.toggle('activo', p.dataset.modo === m));
   if (m === 'ecualizador') arrancarEcualizador();
   else if (m !== 'disco') pararEcualizador();
+  /* Al entrar en el ecualizador se ABREN sus controles: los botones de ajuste
+     (bandas, presets), la radio, el DJ… vivían en «⋯ → Opciones» y en el móvil
+     no se veían, así que Albert preguntaba «¿dónde está la opción del
+     ecualizador? ¿y todo lo de DJ de casa?» (04/12/2026). */
+  const opciones = document.querySelector('.caja-escucha .esc-controles');
+  if (opciones) {
+    if (m === 'ecualizador') opciones.hidden = false;
+    else opciones.hidden = true;
+    /* Las BANDAS no se abren solas NUNCA: para eso está su botón («Bandas EQ»).
+       Al entrar en la pestaña el panel está cerrado, se haya quedado abierto o
+       no (Albert, 04/12/2026: «solo debe aparecer si pulso en Bandas EQ»). */
+    const eq = $('esc-eq');
+    if (eq) eq.hidden = true;
+  }
   if (m === 'analisis') arrancarAnalisis();
   else pararAnalisis();
   if (m === 'karaoke') resaltarLetra();
