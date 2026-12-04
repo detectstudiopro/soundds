@@ -1059,7 +1059,7 @@ export const TEXTOS = {
     'resumen.saltos': 'Saltos tempranos',
     'resumen.sinComportamiento': 'Todavía no hay datos de comportamiento.',
     /* Las cinco vistas del modo disco (Albert, 01/12/2026). */
-    'vistas.dali': 'Carátula derritiéndose',
+    'vistas.copos': 'Copos',
     'vistas.cubo': 'Cubo',
     'vistas.lava': 'Bolas',
     'vistas.lampara': 'Lava',
@@ -2765,7 +2765,7 @@ export const TEXTOS = {
     'resumen.saltos': 'Salts primers',
     'resumen.sinComportamiento': 'Encara no hi ha dades de comportament.',
     /* Les cinc vistes del mode disc (Albert, 01/12/2026). */
-    'vistas.dali': 'Caràtula fent-se fons',
+    'vistas.copos': 'Flocs',
     'vistas.cubo': 'Cub',
     'vistas.lava': 'Boles',
     'vistas.lampara': 'Lava',

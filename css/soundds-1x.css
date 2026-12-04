@@ -1112,6 +1112,18 @@ select {
 .esc-panel[data-modo="disco"][data-vista="lampara"] .dali-lona,
 .esc-panel[data-modo="disco"][data-vista="lampara"] .x-disco-anillo,
 .esc-panel[data-modo="disco"][data-vista="lampara"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="vinilo"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="vinilo"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="vinilo"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="flotando"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="flotando"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="flotando"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="olas"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="olas"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="olas"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="copos"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-disco-ondas,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .dali-lona,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-anillo,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-ondas,
@@ -1127,6 +1139,10 @@ select {
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="lampara"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="vinilo"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="flotando"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="olas"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="cubo"] .x-disco { justify-content: flex-end; }
 
 /* El lienzo de la lava, la rueda y el CUBO llena TODO el panel: es la vista.
@@ -1136,6 +1152,10 @@ select {
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona,
 .esc-panel[data-modo="disco"][data-vista="lampara"] .x-lava-lona,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="vinilo"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="flotando"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="olas"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-lava-lona,
 .esc-panel[data-modo="disco"][data-vista="cubo"] .x-lava-lona {
   position: absolute; inset: 0; z-index: 0;
   width: 100%; height: 100%; min-height: 0;

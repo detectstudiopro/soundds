@@ -12368,7 +12368,10 @@ function abrirOrdenListaDe(id) {
    El motor (js/lava.js) dibuja cubo, lava y rueda. */
 
 const VISTAS_DISCO = [
-  { id: 'dali',  clave: 'vistas.dali' },
+  /* «Copos» sustituye a la vista de la portada derritiéndose, que Albert
+     encontró fea (04/12/2026): la carátula en el centro y copos de nieve
+     cayendo a su alrededor, al ritmo de la música. */
+  { id: 'copos',  clave: 'vistas.copos' },
   { id: 'cubo',  clave: 'vistas.cubo' },
   { id: 'lava',  clave: 'vistas.lava' },
   { id: 'lampara', clave: 'vistas.lampara' },

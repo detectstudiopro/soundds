@@ -95,8 +95,9 @@ const EN_TIEMPO_DE_EJECUCION = {
                'crearNueva'],
   'spotify': ['aviso100'],
   'youtube': ['avisoCorte'],
-  /* Las cinco vistas del modo disco: el nombre se pone en ejecución. */
-  'vistas': ['dali', 'cubo', 'lava', 'rueda', 'cinta']
+  /* Las vistas del modo disco: el nombre se pone en ejecución. «Copos» (ES)
+     / «Flocs» (CA) sustituyó a la de la portada derritida (Albert, 04/12). */
+  'vistas': ['copos', 'cubo', 'lava', 'lampara', 'rueda', 'cinta']
 };
 let hijos = 0;
 const fallosAntesDeEjecucion = fallos;

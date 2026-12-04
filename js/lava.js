@@ -33,6 +33,9 @@ export const ESCENAS = [
   { id: 'lava', clave: 'vistas.lava' },
   { id: 'lampara', clave: 'vistas.lampara' },
   { id: 'rueda', clave: 'vistas.rueda' },
+  /* La vista ELEGIDA por Albert para sustituir la de la portada
+     derritida (04/12/2026): copos de nieve cayendo alrededor de la carátula. */
+  { id: 'copos', clave: 'vistas.copos' },
 ];
 
 /* Paleta: la misma que el sistema de diseño (rosa → violeta → agua). */
@@ -43,6 +46,45 @@ const PALETA = [
 
 /* El color de la lava de verdad: naranja que se enfría a rojo y a violeta. */
 const COLOR_LAVA = [[255, 138, 61], [255, 82, 63], [226, 46, 99], [150, 40, 120]];
+
+/* Las TRES lámparas de lava, para que Albert elija la suya (04/12/2026:
+   «me tenías que dar 3 versiones de lava para escoger»). Cada una cambia la
+   forma del bote, el color de la cera y el carácter del movimiento:
+     · clasica: el cono de siempre, cera naranja que se enfría a violeta;
+     · burbuja: bote redondo, burbujas GRANDES y lentas, colores vivos;
+     · volcan: bote ancho y bajo, cera pequeña y RÁPIDA, rojo de magma. */
+const LAMPARAS = {
+  clasica: {
+    techo: 0.16, fondo: 0.88, semi: 0.40, cuello: 0.50, nivel: 0.26,
+    cera: 9, rMin: 0.045, rMax: 0.120, empuje: 0.034, vel: 1.0,
+    bamboleo: 0.06, colores: [[255, 168, 70], [255, 110, 55], [226, 46, 99],
+                              [150, 40, 120]],
+    liquido: ['rgba(60,12,60,0.55)', 'rgba(120,20,70,0.75)',
+              'rgba(255,110,40,0.85)', 'rgba(255,140,55,0.96)'],
+    forma: 0, sala: ['#07060e', '#0d0812', '#1a0a14'],
+    bombilla: [255, 120, 50],
+  },
+  burbuja: {
+    techo: 0.08, fondo: 0.90, semi: 0.33, cuello: 0.68, nivel: 0.30,
+    cera: 6, rMin: 0.075, rMax: 0.165, empuje: 0.020, vel: 0.55,
+    bamboleo: 0.09, colores: [[255, 94, 122], [255, 46, 99], [177, 77, 255],
+                              [31, 227, 189]],
+    liquido: ['rgba(30,20,60,0.50)', 'rgba(80,30,110,0.70)',
+              'rgba(255,94,122,0.80)', 'rgba(255,120,150,0.94)'],
+    forma: 1, sala: ['#06060f', '#0a0a18', '#160a20'],
+    bombilla: [255, 94, 122],
+  },
+  volcan: {
+    techo: 0.22, fondo: 0.92, semi: 0.46, cuello: 0.34, nivel: 0.32,
+    cera: 15, rMin: 0.028, rMax: 0.090, empuje: 0.055, vel: 1.9,
+    bamboleo: 0.03, colores: [[255, 190, 60], [255, 120, 30], [226, 40, 20],
+                              [120, 20, 10]],
+    liquido: ['rgba(50,6,6,0.50)', 'rgba(120,24,8,0.75)',
+              'rgba(255,90,20,0.90)', 'rgba(255,125,25,0.98)'],
+    forma: 2, sala: ['#0a0505', '#140808', '#200a06'],
+    bombilla: [255, 90, 20],
+  },
+};
 
 function mezcla(a, b, k) {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k,
@@ -63,6 +105,13 @@ export class Lava {
     this.t = 0;
     this.freq = null;
     this.gotas = [];                 /* partículas de lava que caen */
+    this.cera = {};                 /* la cera de cada lámpara */
+    /* La lámpara se dibuja en canvas 2D. El intento con shader
+       (js/lampara-gl.js) no arrancaba fiable dentro de la app y quedó
+       apartado: si algún día se retoma, el motor está hecho
+       (Albert, 04/12/2026). */
+    this.gl = null;
+    this.ceraH = {};                /* alto con el que nació */
     this.ultimo = 0;
   }
 
@@ -510,33 +559,77 @@ export class Lava {
     this.caratula(cx, cy, r, d);
   }
 
-  /* 4) LA LÁMPARA DE LAVA: la de verdad. Un quinqué de cristal con cera que
-         sube, se UNE con la que se cruza, se enfría y vuelve a bajar. La cera
-         se dibuja con mezcla ADITIVA: donde dos gotas se tocan se funden en
-         una sola masa, que es justo lo que hace la cera de verdad. */
-  escLampara(d, dt) {
+  /* 4) LAS LÁMPARAS DE LAVA: tres versiones para que Albert elija la suya
+          (04/12/2026). Un quinqué de cristal con cera que sube, se UNE con la
+          que se cruza, se enfría y vuelve a bajar. La cera se dibuja con mezcla
+          ADITIVA: donde dos gotas se tocan se funden en una sola masa, que es
+          justo lo que hace la cera de verdad. La forma, el color y el carácter
+          los pone LAMPARAS[variante]. */
+  escLampara(d, dt, variante) {
     const g = this.ctx, w = this.w, h = this.h;
+    const C = LAMPARAS[variante] || LAMPARAS.clasica;
     const cx = w / 2;
-    /* la lámpara: bote de cristal ancho abajo y estrecho arriba. Ocupa casi
-       todo el panel: es la vista, no un adorno (Albert, 04/12/2026). */
-    const techo = h * 0.16, fondo = h * 0.88;      /* el cristal */
-    const semiAbajo = Math.min(w * 0.40, h * 0.30);
-    const semiArriba = semiAbajo * 0.50;
+    /* el bote de cristal: ancho abajo y estrecho arriba */
+    const techo = h * C.techo, fondo = h * C.fondo;
+    const semiAbajo = Math.min(w * C.semi, h * C.semi * 0.78);
+    const semiArriba = semiAbajo * C.cuello;
     /* el líquido: desde aquí sube la cera */
-    const nivelLiquido = techo + (fondo - techo) * 0.26;
+    const nivelLiquido = techo + (fondo - techo) * C.nivel;
+
+    /* --- la cera: gotas que suben y bajan con el calor de la música --- */
+    /* Si la lona cambió de alto (la vista pasa a ocupar la pantalla entera),
+       la cera se vuelve a colocar: si no, se queda fuera del bote. */
+    if (!this.cera[variante] || this.ceraH[variante] !== h) {
+      this.cera[variante] = this.ceraNacer(h, variante);
+      this.ceraH[variante] = h;
+    }
+    const cera = this.cera[variante];
+    const H = fondo - nivelLiquido;
+    for (const b of cera) {
+      /* la primera vez se coloca con la fracción con la que nació */
+      if (!b.puesta) {
+        b.y = nivelLiquido + b.fy * H;
+        b.x = cx + b.fx * semiAbajo;
+        b.puesta = true;
+      }
+      /* la temperatura ES la altura: abajo hierve, arriba se enfría */
+      const temp = 1 - (b.y - nivelLiquido) / H;
+      b.temp = temp;
+      const empuje = (temp - 0.5) * h * C.empuje * (1 + d.graves * 1.6);
+      b.vy += empuje * dt * 3;
+      b.vy *= 0.982;                       /* la cera es espesa: no acelera */
+      b.y += b.vy * dt;
+      b.x += Math.sin(this.t * b.vel * C.vel + b.fase) * w * C.bamboleo * dt;
+      /* el radio late con la música */
+      b.r = b.r0 * (1 + d.graves * 0.35) *
+            (1 + Math.sin(this.t * (1.2 + b.vel * C.vel) + b.fase) * 0.07);
+      /* que no se salga del bote ni del líquido */
+      const ancho = semiArriba + (semiAbajo - semiArriba) *
+                    ((b.y - techo) / (fondo - techo));
+      b.x = Math.max(cx - ancho + b.r * 0.5, Math.min(cx + ancho - b.r * 0.5, b.x));
+      if (b.y < nivelLiquido + b.r * 0.3) { b.y = nivelLiquido + b.r * 0.3; b.vy *= -0.4; }
+      if (b.y > fondo - b.r * 0.3) { b.y = fondo - b.r * 0.3; b.vy *= -0.6; }
+    }
+
+    /* --- sin WebGL: la lámpara dibujada en canvas 2D --- */
 
     /* --- la habitación oscura, con el calor de la bombilla abajo --- */
     g.clearRect(0, 0, w, h);
     const sala = g.createLinearGradient(0, 0, 0, h);
-    sala.addColorStop(0, '#07060e');
-    sala.addColorStop(0.6, '#0d0812');
-    sala.addColorStop(1, '#1a0a14');
+    sala.addColorStop(0, C.sala[0]);
+    sala.addColorStop(0.6, C.sala[1]);
+    sala.addColorStop(1, C.sala[2]);
     g.fillStyle = sala;
     g.fillRect(0, 0, w, h);
 
-    const bombilla = g.createRadialGradient(cx, fondo, 10, cx, fondo, Math.max(w, h) * 0.55);
-    bombilla.addColorStop(0, 'rgba(255,120,50,' + (0.30 + d.nivel * 0.35) + ')');
-    bombilla.addColorStop(0.45, 'rgba(226,46,99,' + (0.10 + d.nivel * 0.12) + ')');
+    const bombilla = g.createRadialGradient(cx, fondo, 10, cx, fondo,
+                                            Math.max(w, h) * 0.55);
+    bombilla.addColorStop(0, 'rgba(' + C.bombilla[0] + ',' + C.bombilla[1] +
+                               ',' + C.bombilla[2] + ',' +
+                               (0.30 + d.nivel * 0.35) + ')');
+    bombilla.addColorStop(0.45, 'rgba(' + C.bombilla[0] + ',' + C.bombilla[1] +
+                                 ',' + C.bombilla[2] + ',' +
+                                 (0.10 + d.nivel * 0.12) + ')');
     bombilla.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = bombilla;
     g.fillRect(0, 0, w, h);
@@ -558,73 +651,75 @@ export class Lava {
     contorno();
     g.save();
     g.clip();
+    /* El líquido lleva una rampa SUAVE (seis paradas): con tres se veían
+       escalones, líneas horizontales de dibujo, y Albert lo llamó «robótico»
+       (04/12/2026). */
     const liquido = g.createLinearGradient(0, nivelLiquido, 0, fondo);
-    liquido.addColorStop(0, 'rgba(60,12,60,0.55)');
-    liquido.addColorStop(0.5, 'rgba(120,20,70,0.75)');
-    liquido.addColorStop(1, 'rgba(255,110,40,0.85)');
+    liquido.addColorStop(0, C.liquido[0]);
+    liquido.addColorStop(0.25, C.liquido[0]);
+    liquido.addColorStop(0.55, C.liquido[1]);
+    liquido.addColorStop(0.8, C.liquido[2]);
+    liquido.addColorStop(1, C.liquido[3]);
     g.fillStyle = liquido;
     g.fillRect(0, nivelLiquido, w, fondo - nivelLiquido);
 
-    /* --- la cera: gotas que suben y bajan con el calor de la música --- */
-    /* Si la lona cambió de alto (la vista pasa a ocupar la pantalla entera),
-       la cera se vuelve a colocar: si no, se queda fuera del bote. */
-    if (!this.cera || this.cera.length === 0 || this.ceraH !== h) {
-      this.ceraNacer(h);
-      this.ceraH = h;
-    }
-    const H = fondo - nivelLiquido;
-    for (const b of this.cera) {
-      /* la primera vez se coloca con la fracción con la que nació */
-      if (!b.puesta) {
-        b.y = nivelLiquido + b.fy * H;
-        b.x = cx + b.fx * semiAbajo;
-        b.puesta = true;
-      }
-      /* la temperatura ES la altura: abajo hierve, arriba se enfría */
-      const t = 1 - (b.y - nivelLiquido) / H;
-      b.temp = t;
-      const empuje = (t - 0.5) * h * (0.034 + d.graves * 0.075);
-      b.vy += empuje * dt * 3;
-      b.vy *= 0.982;                       /* la cera es espesa: no acelera */
-      b.y += b.vy * dt;
-      b.x += Math.sin(this.t * b.vel + b.fase) * w * 0.06 * dt;
-      /* el radio late con la música */
-      b.r = b.r0 * (1 + d.graves * 0.35) *
-            (1 + Math.sin(this.t * (1.2 + b.vel) + b.fase) * 0.07);
-      /* que no se salga del bote ni del líquido */
-      const ancho = semiArriba + (semiAbajo - semiArriba) *
-                    ((b.y - techo) / (fondo - techo));
-      b.x = Math.max(cx - ancho + b.r * 0.5, Math.min(cx + ancho - b.r * 0.5, b.x));
-      if (b.y < nivelLiquido + b.r * 0.3) { b.y = nivelLiquido + b.r * 0.3; b.vy *= -0.4; }
-      if (b.y > fondo - b.r * 0.3) { b.y = fondo - b.r * 0.3; b.vy *= -0.6; }
-    }
     /* la cera del fondo: la masa hirviendo, siempre encendida */
     const masa = g.createRadialGradient(cx, fondo, 10, cx, fondo, semiAbajo * 1.5);
-    masa.addColorStop(0, 'rgba(255,170,70,' + (0.55 + d.nivel * 0.35) + ')');
-    masa.addColorStop(0.5, 'rgba(255,96,50,0.35)');
-    masa.addColorStop(1, 'rgba(255,60,30,0)');
+    masa.addColorStop(0, 'rgba(' + C.colores[0][0] + ',' + C.colores[0][1] + ',' +
+                           C.colores[0][2] + ',' + (0.55 + d.nivel * 0.35) + ')');
+    masa.addColorStop(0.5, 'rgba(' + C.colores[1][0] + ',' + C.colores[1][1] + ',' +
+                             C.colores[1][2] + ',0.35)');
+    masa.addColorStop(1, 'rgba(' + C.colores[1][0] + ',' + C.colores[1][1] + ',' +
+                           C.colores[1][2] + ',0)');
     g.fillStyle = masa;
-    g.fillRect(cx - semiAbajo * 1.6, fondo - semiAbajo, semiAbajo * 3.2, semiAbajo * 2);
-    /* la mezcla aditiva: donde dos gotas se tocan, SE UNEN */
+    g.fillRect(cx - semiAbajo * 1.6, fondo - semiAbajo, semiAbajo * 3.2,
+               semiAbajo * 2);
+    /* La cera de VERDAD no es una esfera perfecta: se estira y se deforma
+       al subir, es translúcida (se ve el líquido detrás) y tiene un brillo
+       en el borde de arriba. Así dejó de parecer un dibujo de círculos
+       (Albert, 04/12/2026: «líneas muy artificiales y robóticas»). */
     g.globalCompositeOperation = 'lighter';
-    for (const b of this.cera) {
-      const col = mezcla([255, 168, 70], [160, 50, 130], 1 - b.temp);
-      const grd = g.createRadialGradient(b.x, b.y, b.r * 0.05, b.x, b.y, b.r);
-      grd.addColorStop(0, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
-                            (col[2] | 0) + ',' + (0.92 + d.nivel * 0.08) + ')');
-      grd.addColorStop(0.45, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
-                              (col[2] | 0) + ',0.55)');
-      grd.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
-                            (col[2] | 0) + ',0)');
-      g.fillStyle = grd;
+    for (const b of cera) {
+      const col = mezcla(C.colores[0], C.colores[C.colores.length - 1], 1 - b.temp);
+      const R = (col[0] | 0), G = (col[1] | 0), B = (col[2] | 0);
+      /* el contorno: un círculo con ondas, que respira con la música */
+      const puntas = 14;
+      const ondas = (a) =>
+        Math.sin(a * 3 + this.t * b.vel + b.fase) * 0.11 +
+        Math.sin(a * 5 - this.t * b.vel * 0.7 + b.fase) * 0.05;
       g.beginPath();
-      g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      for (let i = 0; i <= puntas; i++) {
+        const a = (i / puntas) * Math.PI * 2;
+        const r = b.r * (1 + ondas(a) * (1 + d.nivel * 0.6));
+        const x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath();
+      /* translúcida: clarito por el borde, densa por el centro */
+      const grd = g.createRadialGradient(b.x, b.y, b.r * 0.10, b.x, b.y, b.r);
+      grd.addColorStop(0, 'rgba(' + R + ',' + G + ',' + B + ',' +
+                            (0.55 + d.nivel * 0.25) + ')');
+      grd.addColorStop(0.45, 'rgba(' + R + ',' + G + ',' + B + ',0.42)');
+      grd.addColorStop(0.82, 'rgba(' + R + ',' + G + ',' + B + ',0.14)');
+      grd.addColorStop(1, 'rgba(' + R + ',' + G + ',' + B +
+                            ',0)');
+      g.fillStyle = grd;
+      g.fill();
+      /* el brillo de la cera: un reflejo pequeñito arriba, como el vidrio */
+      const hr = b.r * 0.30;
+      const hx = b.x - b.r * 0.28, hy = b.y - b.r * 0.34;
+      const bril = g.createRadialGradient(hx, hy, 1, hx, hy, hr);
+      bril.addColorStop(0, 'rgba(255,244,225,' + (0.30 + d.nivel * 0.20) + ')');
+      bril.addColorStop(1, 'rgba(255,244,225,0)');
+      g.fillStyle = bril;
+      g.beginPath();
+      g.arc(hx, hy, hr, 0, Math.PI * 2);
       g.fill();
     }
     g.globalCompositeOperation = 'source-over';
 
     /* el brillo de la superficie del líquido */
-    g.strokeStyle = 'rgba(255,190,140,' + (0.25 + d.nivel * 0.25) + ')';
+    g.strokeStyle = 'rgba(255,235,200,' + (0.25 + d.nivel * 0.25) + ')';
     g.lineWidth = 1.5;
     g.beginPath();
     g.moveTo(cx - semiArriba, nivelLiquido);
@@ -665,8 +760,10 @@ export class Lava {
     const luz = g.createRadialGradient(cx, fondo + baseAlto * 0.4, 2,
                                        cx, fondo + baseAlto * 0.4, semiAbajo);
     luz.addColorStop(0, 'rgba(255,226,170,' + (0.75 + d.nivel * 0.25) + ')');
-    luz.addColorStop(0.4, 'rgba(255,150,60,' + (0.30 + d.nivel * 0.25) + ')');
-    luz.addColorStop(1, 'rgba(255,120,40,0)');
+    luz.addColorStop(0.4, 'rgba(' + C.bombilla[0] + ',' + C.bombilla[1] + ',' +
+                           C.bombilla[2] + ',' + (0.30 + d.nivel * 0.25) + ')');
+    luz.addColorStop(1, 'rgba(' + C.bombilla[0] + ',' + C.bombilla[1] + ',' +
+                         C.bombilla[2] + ',0)');
     g.fillStyle = luz;
     g.fillRect(cx - semiAbajo, fondo, semiAbajo * 2, baseAlto * 1.6);
     /* el tapón de arriba */
@@ -685,22 +782,96 @@ export class Lava {
 
   /* Las gotas de cera de la lámpara: pocas y gordas, como las de verdad.
      Nacen en FRACCIONES del bote (fx, fy): el primer dibujo las pasa a
-     píxeles, cuando ya se sabe el tamaño de la lona. */
-  ceraNacer(h) {
-    const n = 9;
-    this.cera = [];
+     píxeles, cuando ya se sabe el tamaño de la lona. Cada variedad guarda
+     su cera aparte, con su tamaño y su cuenta. */
+  ceraNacer(h, variante) {
+    const C = LAMPARAS[variante] || LAMPARAS.clasica;
+    const n = C.cera;
+    const fuera = [];
     for (let i = 0; i < n; i++) {
-      this.cera.push({
+      fuera.push({
         fx: (i % 2 ? 0.30 : -0.30) + (Math.random() - 0.5) * 0.25,
         fy: 0.10 + (i / n) * 0.80,
         x: 0, y: 0, puesta: false,
-        r0: h * (0.045 + Math.random() * 0.075),
+        r0: h * (C.rMin + Math.random() * (C.rMax - C.rMin)),
         vy: (Math.random() - 0.5) * 8,
         vel: 0.4 + Math.random() * 0.8,
         fase: Math.random() * Math.PI * 2,
         temp: 1,
       });
     }
+    return fuera;
+  }
+
+  /* ============ LAS CUATRO OPCIONES PARA LA VISTA «A» ============
+     Albert no puede elegir sin verlas (04/12/2026), así que están las cuatro
+     montadas como vistas del modo disco. Cuando elija una, las otras tres se
+     van y la elegida se queda con su nombre de siempre. */
+
+  /* La portada en rectángulo, para las vistas que no la quieren redonda. */
+  portadaRect(cx, cy, w, h, d) {
+    const g = this.ctx;
+    const img = this.imagen();
+    g.save();
+    g.shadowColor = 'rgba(255,46,99,' + (0.25 + (d ? d.nivel : 0) * 0.35) + ')';
+    g.shadowBlur = 30 + (d ? d.graves * 30 : 0);
+    g.fillStyle = '#14141f';
+    const r = Math.min(w, h) * 0.06;
+    g.beginPath();
+    g.moveTo(cx - w / 2 + r, cy - h / 2);
+    g.arcTo(cx + w / 2, cy - h / 2, cx + w / 2, cy + h / 2, r);
+    g.arcTo(cx + w / 2, cy + h / 2, cx - w / 2, cy + h / 2, r);
+    g.arcTo(cx - w / 2, cy + h / 2, cx - w / 2, cy - h / 2, r);
+    g.arcTo(cx - w / 2, cy - h / 2, cx + w / 2, cy - h / 2, r);
+    g.closePath();
+    g.fill();
+    g.shadowBlur = 0;
+    if (img) {
+      g.clip();
+      const esc = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const aw = img.naturalWidth * esc, ah = img.naturalHeight * esc;
+      g.drawImage(img, cx - aw / 2, cy - ah / 2, aw, ah);
+    }
+    g.restore();
+  }
+
+
+
+
+  /* COPOS: la carátula en el centro y copos de nieve CAYENDO a su alrededor,
+     que se mueven con la música. La eligió Albert (04/12/2026): «si en vez de
+     estrellas le ponemos Copos, es más parecido a copos de nieve». */
+  escCopos(d, dt) {
+    const g = this.ctx, w = this.w, h = this.h;
+    g.clearRect(0, 0, w, h);
+    const fondo = g.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h * 0.45,
+                                         Math.max(w, h) * 0.7);
+    fondo.addColorStop(0, '#120e1e');
+    fondo.addColorStop(1, '#06050c');
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, w, h);
+    /* los copos: nacen ARRIBA y caen, más con los agudos */
+    if (Math.random() < 0.12 + (d ? d.agudos : 0) * 0.5) {
+      const blanco = [[255, 255, 255], [224, 236, 255], [186, 210, 255],
+                      [214, 198, 255]];
+      this.nuevaGota(Math.random() * w, -10,
+                     (Math.random() - 0.5) * 22,
+                     25 + Math.random() * 55 * (1 + (d ? d.nivel : 0)),
+                     1.6 + Math.random() * 3.0,
+                     blanco[Math.floor(Math.random() * blanco.length)]);
+    }
+    this.gotasDibujar(dt, 0.55);          /* la gravedad de toda la vida: caen */
+    /* la portada, con su halo frío */
+    const ancho = Math.min(w * 0.5, h * 0.42);
+    const cx = w / 2, cy = h * 0.46;
+    const col = [122, 92, 255];
+    const halo = g.createRadialGradient(cx, cy, ancho * 0.3, cx, cy, ancho * 1.3);
+    halo.addColorStop(0, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' +
+                           (0.28 + (d ? d.nivel : 0) * 0.3) + ')');
+    halo.addColorStop(1, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, w, h);
+    this.portadaRect(cx, cy, ancho, ancho, d);
   }
 
   /* ---------- el bucle ---------- */
@@ -709,7 +880,10 @@ export class Lava {
     const escena = ESCENAS[this.escena] ? ESCENAS[this.escena].id : 'cubo';
     if (escena === 'cubo') this.escCubo(d, dt);
     else if (escena === 'lava') this.escLava(d, dt);
-    else if (escena === 'lampara') this.escLampara(d, dt);
+    else if (escena === 'copos') this.escCopos(d, dt);
+    else if (escena === 'lampara') this.escLampara(d, dt, 'clasica');
+    else if (escena === 'lampara-burbuja') this.escLampara(d, dt, 'burbuja');
+    else if (escena === 'lampara-volcan') this.escLampara(d, dt, 'volcan');
     else this.escRueda(d, dt);
   }
 }

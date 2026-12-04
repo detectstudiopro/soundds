@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.18 — La vista del disco estrenada: «Copos»
+
+Albert eligió entre cuatro, y luego la afinó: en vez de estrellas que suben,
+**copos de nieve que caen** alrededor de la carátula, con su halo frío.
+
+La vista de la portada derritiéndose —la que encontraba fea, «como pixelada»,
+«como barras»— deja paso a «Copos» (**Flocs** en catalán). Las otras tres
+candidatas (vinilo, carátula flotando y olas) se probaron y se retiraron.
+
+```novedades-es
+Funciones: Vista nueva del modo disco, «Copos»: la carátula en el centro y copos de nieve cayendo a su alrededor al ritmo de la música
+Correcciones: La vista de la portada derritiéndose se veía pixelada y con barras; se retira del modo disco
+Mejoras: Su sitio lo ocupa «Copos», elegida entre cuatro candidatas
+```
+
+```novedades-ca
+Funcions: Vista nova del mode disc, «Flocs»: la caràtula al centre i flocs de neu caient al seu voltant al ritme de la música
+Correccions: La vista de la portada fent-se fons es veia pixelada i amb barres; es retira del mode disc
+Millores: El seu lloc l'ocupa «Flocs», triada entre quatre candidates
+```
+
+
 ## 2.1.17 — «Ver álbum» y «Ver artista» se ven, y devuelven a la música
 
 Dos fallos que Albert cazó en su móvil nada más estrenar la 2.1.16:
@@ -14,14 +36,14 @@ Dos fallos que Albert cazó en su móvil nada más estrenar la 2.1.16:
    vuelve A LA MÚSICA: la pantalla de escucha se reabre con la canción en
    marcha.
 
-```novedades-es
+````novedades-es
 Correcciones: «Ver álbum» ya muestra el resultado siempre: la pantalla de escucha se aparta antes de buscar, así se ve el álbum o el aviso de «no encontrado» aunque la búsqueda vaya lenta o falle
 Correcciones: El botón «‹ Volver» de la ficha de álbum o artista vuelve a la pantalla de escucha con la canción sonando, en vez de llevarte a Inicio
 Funciones: Desde el menú «⋯» de la pantalla de escucha puedes ir al álbum o al artista de la canción que suena, y volver a la música con un solo toque
 Mejoras: Abrir el álbum o el artista desde el menú «⋯» funciona con un solo toque y sin perder la música de fondo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: «Veure àlbum» ja mostra el resultat sempre: la pantalla d'escolta s'aparta abans de cercar, així es veu l'àlbum o l'avís de «no trobat» encara que la cerca vagi lenta o falli
 Correccions: El botó «‹ Tornar» de la fitxa d'àlbum o artista torna a la pantalla d'escolta amb la canció sonant, en comptes de portar-te a Inici
 Funcions: Des del menú «⋯» de la pantalla d'escolta pots anar a l'àlbum o a l'artista de la canció que sona, i tornar a la música amb un sol toc
@@ -56,7 +78,7 @@ recalcula sola cada pocas horas cuando la abres, y tiene un botón
 «Actualizar ahora» para cuando quieras verlo ya. Si el criterio deja de dar
 canciones, la lista no se vacía de golpe.
 
-```novedades-es
+````novedades-es
 Funciones: Al abrir «Ver álbum», «Ver artista» o «Escuchar parecida» desde el menú «⋯» el resultado se ve: la pantalla de escucha se aparta, la ficha se abre y la parecida empieza a sonar (la música no se corta)
 Funciones: Vista nueva «Lava»: una lámpara de lava de verdad, con cera que sube, se une y baja con la música. La vista de antes se llama ahora «Bolas»
 Funciones: Las listas inteligentes se actualizan solas: guardan su criterio, se recalculan cada pocas horas al abrirlas y tienen un botón «Actualizar ahora»
@@ -71,7 +93,7 @@ Mejoras: El menú «⋯» recibe el foco al abrirlo y lo devuelve a su botón al
 Correcciones: «Caràtula fent-se fon» es «Caràtula fent-se fons» (error de gramática)
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: En obrir «Veure àlbum», «Veure artista» o «Escoltar semblant» des del menú «⋯» el resultat es veu: la pantalla d'escolta s'aparta, la fitxa s'obre i la semblant comença a sonar (la música no es talla)
 Funcions: Vista nova «Lava»: una làmpada de lava de veritat, amb cera que puja, s'uneix i baixa amb la música. La vista d'abans es diu ara «Boles»
 Funcions: Les llistes intel·ligents s'actualitzen soles: guarden el seu criteri, es recalculen cada poques hores en obrir-les i tenen un botó «Actualitza ara»
@@ -98,13 +120,13 @@ El correo deja claro que no es una urgencia: mientras dure, las canciones
 suenan igual por los motores de respaldo. Y si no hay correo configurado, no
 se finge un aviso que no sale.
 
-```novedades-es
+````novedades-es
 Funciones: Aviso por correo si el motor de resolución falla varias veces en una hora (máximo uno por hora, para no acumular avisos)
 Mejoras: El correo explica que la música sigue sonando por los motivos de respaldo, para que no cunda el pánico
 Correcciones: La alarma de estrangulamiento solo se veía en el panel de administración; ahora también llega sola por correo
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Avís per correu si el motor de resolució falla diverses vegades en una hora (màxim un per hora, per no acumular avisos)
 Millores: El correu explica que la música continua sonant pels motors de reserva, perquè no cundi el pànic
 Correccions: L'alarma d'estrès només es veia al panell d'administració; ara també arriba sola per correu
@@ -121,13 +143,13 @@ persona se quedaba sin poder crear la lista. Ahora el nombre se recorta a 60
 letras y la lista se crea. Si está vacío, sigue diciendo «ponle un nombre», que
 eso sí es un fallo.
 
-```novedades-es
+````novedades-es
 Funciones: Al crear la lista desde el importador se ve su nombre tal y como quedará
 Mejoras: El nombre de la lista se avisa antes de crearla, recortado si hace falta, para que sepas cómo quedará
 Correcciones: No se podía crear una lista importando una de otra plataforma cuando su nombre pasaba de 60 letras: ahora se recorta y se crea
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: En crear la llista des de l'importador es veu el seu nom tal com quedarà
 Millores: El nom de la llista s'avisa abans de crear-la, retallat si cal, perquè sàpigues com quedarà
 Correccions: No es podia crear una llista important una d'una altra plataforma quan el seu nom passava de 60 lletres: ara es retalla i es crea
@@ -148,14 +170,14 @@ que abrir y cerrar «Conoce esta canción» para que se repintaran). Sube el men
 por encima de todo y sus filas van sobre la tarjeta: se abre y se pulsa a la
 primera.
 
-```novedades-es
+````novedades-es
 Correcciones: En el karaoke la letra no se veía: se quedaba por debajo del borde de la pantalla. Ahora se ve siempre, con desplazamiento si la canción es larga
 Funciones: La pantalla del karaoke se adapta al alto del móvil para que la letra siempre quepa
 Mejoras: La letra del karaoke se desplaza dentro de su caja, así la pantalla nunca se queda sin letra
 Correcciones: El menú de opciones del «⋯» se quedaba detrás de la pantalla y no se podían pulsar sus opciones
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Al karaoke la lletra no es veia: es quedava per sota del cantó de la pantalla. Ara es veu sempre, amb desplaçament si la cançó és llarga
 Funcions: La pantalla del karaoke s'adapta a l'alt del mòbil perquè la lletra sempre càpiga
 Millores: La lletra del karaoke es desplaça dins de la seva caixa, així la pantalla mai es queda sense lletra
@@ -192,13 +214,13 @@ no se entera de nada.
 cadena entera (un diccionario no vacío es «verdadero» en Python) y la canción
 se quedaba muda; ahora solo sigue el que traiga audio de verdad.
 
-```novedades-es
+````novedades-es
 Funciones: Si YouTube o yt-dlp fallan, la canción sale por SoundCloud (motor propio e independiente) sin que el usuario note el cambio
 Mejoras: yt-dlp lleva ya en el paquete su motor de JavaScript (QuickJS): menos canciones sin resolver cuando YouTube aprieta
 Correcciones: Un motor que contestaba «no he podido» dejaba la canción muda en lugar de probar el siguiente: ahora la cadena sigue hasta encontrar audio
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Si YouTube o yt-dlp fallen, la cançó surt per SoundCloud (motor propi i independent) sense que l'usuari noti el canvi
 Millores: yt-dlp porta ja al paquet el seu motor de JavaScript (QuickJS): menys cançons sense resoldre quan YouTube estreny
 Correccions: Un motor que contestava «no he pogut» deixava la cançó muda en lloc de provar el següent: ara la cadena segueix fins a trobar àudio
@@ -217,13 +239,13 @@ mientras YouTube apriete, la cadena de respaldo sigue haciendo su trabajo
 
 Sin cambios de configuración: se instala solo con el reinicio.
 
-```novedades-es
+````novedades-es
 Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
 Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
 Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
 Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
 Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
@@ -262,7 +284,7 @@ artista de la canción que suena, en letra escrita a mano** (Caveat,
 licencia libre, incrustada para que funcione sin conexión y se vea igual en
 todos los móviles).
 
-```novedades-es
+````novedades-es
 Mejoras: Las vistas del Disco (carátula derritiéndose, cubo, lava y rueda) ocupan toda la pantalla, ya no se ven en una columna estrecha
 Mejoras: El cubo va detrás del título y del artista y ya no se ve cortado ni con el anillo detrás
 Correcciones: Las bobinas del cassette dejaban de verse fuera de su pestaña y flotaban sobre la vista del derretido
@@ -274,7 +296,7 @@ Correcciones: En el dúo, tocar el campo del código saltaba a la vista siguient
 Mejoras: El cassette deja de ser una pestaña aparte: vive como una vista dentro de Disco, donde estaba el sentido
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: Les vistes del Disc (caràtula fent-se fòn, cub, lava i roda) ocupen tota la pantalla, ja no es veuen en una columna estreta
 Millores: El cub va darrere del títol i de l'artista i ja no es veu tallat ni amb l'anell darrere
 Correccions: Les bobines del cassette deixaven de veure's fora de la seva pestanya i flotaven sobre la vista fent-se fòn
@@ -309,13 +331,13 @@ tres botones del karaoke —**Dúo**, «Canta y puntúa» y «Poner la letra»�
 ahora **arriba de la letra**, siempre a la vista, y la caja del dúo se abre
 justo debajo de su botón.
 
-```novedades-es
+````novedades-es
 Funciones: El karaoke en dúo ya se ve siempre: el botón está arriba de la letra, no escondido detrás
 Correcciones: Al terminar una canción la siguiente no sonaba (la dirección se pedía dos veces y el servidor la rechazaba): ahora empieza a la primera, también con la pantalla bloqueada
 Mejoras: Los botones del karaoke (Dúo, Canta y puntúa, Poner la letra) están arriba de la letra: ya no se los lleva la pantalla cuando la letra es larga
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: El karaoke en dúo ja es veu sempre: el botó és a dalt de la lletra, no amagat darrere
 Correccions: En acabar una cançó la següent no sonava (la direcció es demanava dues vegades i el servidor la rebutjava): ara comença a la primera, també amb la pantalla bloquejada
 Millores: Els botons del karaoke (Dúo, Canta i puntua, Posa la lletra) són a dalt de la lletra: ja no se'ls emporta la pantalla quan la lletra és llarga
@@ -354,13 +376,13 @@ sola: la misma pantalla en los dos aparatos.
   cada móvil ve de un vistazo qué le toca cantar.
 - Solo se puntúan LAS PROPIAS frases: la voz del otro no cuenta.
 
-```novedades-es
+````novedades-es
 Funciones: Dúo de karaoke en dos móviles: cada uno con su mitad de frases y la nota juntada al final
 Mejoras: Si YouTube va lento o falla, la canción sale igual por SoundCloud o archive.org sin enterarse el usuario
 Correcciones: La nota del dúo se mandaba sin el código de sala y nunca llegaba al servidor
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Dúo de karaoke en dos mòbils: cadascú amb la seva meitat de frases i la nota junta al final
 Millores: Si YouTube va lent o falla, la cançó surt igual per SoundCloud o archive.org sense que se n’adoni l’usuari
 Correccions: La nota del dúo s’enviava sense el codi de sala i mai arribava al servidor
@@ -385,13 +407,13 @@ que es cuando Gmail y Yahoo las piden de verdad a los remitentes de volumen.
 Por debajo, el correo sale como uno normal y entra en el buzón. El enlace de
 baja sigue en el texto, que es donde lo lee la gente.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: Los correos de la app entran en «Recibidos» en vez de apartarse
 Correcciones: Las cabeceras de correo masivo hacían que Gmail no los mostrara en el buzón principal
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: Els correus de l'app entren a «Rebuts» en lloc d'apartar-se
 Correccions: Les capçaleres de correu massiu feien que Gmail no els mostrés a la bústia principal
@@ -429,13 +451,13 @@ al pulsarla.
   (Ajustes → Contraseña): es tuya y nadie más la debe saber.»* La contraseña que
   se escribió al registrarse ya no vale: es solo para pedir entrar.
 
-```novedades-es
+````novedades-es
 Funciones: Pestañas de Solicitudes y Cuentas Pro; el correo de bienvenida sale en español o catalán y con la contraseña provisional
 Mejoras: La pantalla de solicitud enviada se ve como una pantalla de verdad
 Correcciones: Pantalla negra al pedir entrar; la pestaña Correo no abría nada; el inicio se descoraba con títulos largos
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Pestanyes de Sol·licituds i Comptes Pro; el correu de benvinguda surt en castellà o català i amb la contrasenya provisional
 Millores: La pantalla de sol·licitud enviada es veu com una pantalla de debò
 Correccions: Pantalla negra al demanar entrar; la pestanya Correu no obria res; l'inici s'escorava amb títols llargs
@@ -476,13 +498,13 @@ filas se veían cortadas por la izquierda con los botones fuera. Ahora los
 títulos se parten y ni el cuerpo ni la caja de la app se desplazan en
 horizontal.
 
-```novedades-es
+````novedades-es
 Funciones: Pestañas de Solicitudes y Cuentas Pro en el panel, con el número de pendientes
 Mejoras: La pantalla de solicitud enviada se ve como una pantalla de verdad
 Correcciones: Pantalla negra al pedir entrar; el inicio se descoraba y cortaba las filas
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Pestanyes de Sol·licituds i Comptes Pro al panell, amb el nombre de pendents
 Millores: La pantalla de sol·licitud enviada es veu com una pantalla de debò
 Correccions: Pantalla negra al demanar entrar; l'inici s'escorava i tallava les files
@@ -508,13 +530,13 @@ Actualizar el paquete no cambiaba nada.
 del panel hay un **interruptor** por persona («Panel familiar»). Desmarcado, esa
 persona **no ve el botón** en su app. Por omisión se ve, como hasta ahora.
 
-```novedades-es
+````novedades-es
 Funciones: Interruptor de panel familiar por usuario en el panel de administración
 Mejoras: El motor de resolución del paquete es el que manda; la alarma distingue paquete y motor en uso
 Correcciones: La alarma leía la versión del sistema y podía mentir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Interruptor de panell familiar per usuari al panell d'administració
 Millores: El motor de resolució del paquet és el que mana; l'alarma distingeix paquet i motor en ús
 Correccions: L'alarma llegia la versió del sistema i podia mentir
@@ -537,13 +559,13 @@ que el del paquete. Traducción: actualizar el paquete no cambiaba nada.
    además enseña **la que se usa de verdad**, por si algún día vuelve a haber
    un motor fantasma: si una de las dos está vieja, salta.
 
-```novedades-es
+````novedades-es
 Funciones: La alarma distingue la versión del paquete de la que se usa de verdad
 Mejoras: El motor de resolución del paquete es el que manda (no el del sistema)
 Correcciones: La alarma leía la versión del sistema y podía mentir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: L'alarma distingeix la versió del paquet de la que s'usa de veritat
 Millores: El motor de resolució del paquet és el que mana (no el del sistema)
 Correccions: L'alarma llegia la versió del sistema i podia mentir
@@ -571,7 +593,7 @@ ROJA y avisa cuando:
 Así se actualiza cuando toca, no cuando ya no suena nada. Si no se puede
 consultar la red, no salta la alarma: no se inventa.
 
-```novedades-es
+````novedades-es
 Funciones: Alarma en el panel cuando yt-dlp se queda atrás o YouTube estrangula la IP
 Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
 Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
@@ -579,7 +601,7 @@ Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuel
 Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Alarma al panell quan yt-dlp es queda enrere o YouTube estrangula la IP
 Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
 Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
@@ -604,7 +626,7 @@ extractores). Comprobado de verdad antes de subirlo:
 
 La copia vieja queda guardada por si hubiera que volver atrás.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
 Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
@@ -612,7 +634,7 @@ Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuel
 Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
 Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
@@ -637,13 +659,13 @@ sonaba nada. Desde el móvil de Albert había funcionado toda la mañana.
    diciéndolo con una nota. No se inventa nada: es el fragmento que legalmente
    se puede oír. Suena algo en lugar de nada.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: La resolución de YouTube se reintenta con más clientes y, si falla, suena la audición de 30 s de la misma canción
 Correcciones: Las canciones dejaban de sonar con «no se ha podido resolver» cuando YouTube estrangula la IP del servidor
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: La resolució de YouTube es reintenta amb més clients i, si falla, sona l'audiència de 30 s de la mateixa cançó
 Correccions: Les cançons deixaven de sonar amb «no s'ha pogut resoldre» quan YouTube estrangula la IP del servidor
@@ -664,13 +686,13 @@ cuentas Pro y de administración**.
 **Arreglado:** se mira si está, y si no hay prueba se dice solo «Cuenta Pro
 activa», sin inventar días.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: Nada
 Correcciones: La app no arrancaba para cuentas Pro y de administración
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: Res
 Correccions: L'app no arrancava per a comptes Pro i d'administració
@@ -704,13 +726,13 @@ en «Sin contenido».
 - Si la canción no se puede resolver, la sesión de medios vuelve a la anterior,
   que sí sonaba.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: La pantalla de bloqueo enseña la canción que viene y sigue sola al desbloquear
 Correcciones: La siguiente canción se quedaba colgada con el móvil bloqueado
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: La pantalla de bloqueo ensenya la cançó que ve i segueix sola al desbloquejar
 Correccions: La cançó següent es quedava penjada amb el mòbil bloquejat
@@ -762,13 +784,13 @@ costaba encontrar). El rol se sigue cambiando desde el ✎.
   con sesión pero sin rol de administrador → 403. (Antes el servidor cerraba la
   conexión sin responder.)
 
-```novedades-es
+````novedades-es
 Funciones: Registro con aprobación del administrador; solicitudes de ingreso y de cuenta Pro en el panel; correo de bienvenida y de rechazo automáticos; cuenta Pro de 15 €/año
 Mejoras: El correo de cada usuario se ve en el panel; las cuentas nuevas empiezan con 7 días de prueba
 Correcciones: Las rutas de administración sin sesión ya no dejan la conexión colgada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Registre amb aprovació de l'administrador; sol·licituds d'ingrés i de compte Pro al panell; correu de benvinguda i de rebuig automàtics; compte Pro de 15 €/any
 Millores: El correu de cada usuari es veu al panell; els comptes nous comencen amb 7 dies de prova
 Correccions: Les rutes d'administració sense sessió ja no deixen la connexió penjada
@@ -837,13 +859,13 @@ otra y te lo dice. No molesta: solo cambia.
 - El correo con «Tus datos» ya salta de línea (enseñaba `<br>` escrito).
 - `tests/test_enlace_cliente.js` estaba en rojo por un marcador viejo.
 
-```novedades-es
+````novedades-es
 Funciones: Cinco vistas en el modo Disco (Dalí, Cubo, Lava, Rueda del tiempo, Cassette); Descubre esta semana, Joyas escondidas, Décadas, Tu día musical; ranking de karaoke de la casa
 Mejoras: La letra se enciende cuando cantas afinado; Spotify se lee en el Buscador; la nota del karaoke se guarda en el servidor
 Correcciones: Una cuenta nueva ya no ve los datos de la anterior; ninguna cuenta nace con id repetido
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Cinc vistes al mode Disc (Dalí, Cub, Lava, Roda del temps, Cassette); Descobreix aquesta setmana, Joies amagades, Dècades, El teu dia musical; rànquing de karaoke de casa
 Millores: La lletra s'encén quan cantes afinat; Spotify es llegeix al Cercador; la nota del karaoke es guarda al servidor
 Correccions: Un compte nou ja no veu les dades de l'anterior; cap compte neix amb id repetit
@@ -868,13 +890,13 @@ Correcciones sobre la marcha, con lo que Albert fue viendo en su móvil:
   gota, **cubo**, **marcos** (la puerta) y **vinilo**— y se cambian tocando
   dentro.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: El derretido es el fondo; el disco se ve entero con sus escenas
 Correcciones: La carátula cambiaba sola; el aro salía cortado
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: El derretiment és el fons; el disc es veu sencer amb les seves escenes
 Correccions: La caràtula canviava sola; l'arc sortia tallat
@@ -906,13 +928,13 @@ en un navegador—. Es la carátula real estirándose y goteando, con ondas de
 color alrededor. Si al verlo quieres más o menos derretido, se cambia en cuatro
 números.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: La carátula se derrite en el modo Disco, como en las imágenes de referencia
 Correcciones: La vista dejaba huecos vacíos al escurrirse
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: La caràtula es derriteix al mode Disc, com a les imatges de referència
 Correccions: La vista deixava buits buits en relliscar
@@ -933,13 +955,13 @@ Correccions: La vista deixava buits buits en relliscar
   acotado** (ni negativo ni exagerado). Verificado: el tiempo se mantiene
   sano y el lienzo pinta de verdad.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: El modo Dalí ya funciona
 Correcciones: La vista Dalí se quedaba en negro
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: El mode Dalí ja funciona
 Correccions: La vista Dalí es quedava en negre
@@ -970,13 +992,13 @@ Correccions: La vista Dalí es quedava en negre
   mantiene como segunda vía —es mejor música de fuera que nada— pero ahora se
   dice claramente en la respuesta («deezer-fuera»), para saber de dónde salió.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: El álbum de cada canción es el álbum real, no un recopilatorio
 Correcciones: «Malamente» no encontraba su álbum
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: L'àlbum de cada cançó és l'àlbum real, no un recopilatori
 Correccions: «Malamente» no trobava el seu àlbum
@@ -1006,13 +1028,13 @@ Correccions: «Malamente» no trobava el seu àlbum
   relojes de Dalí. **Está a medias**: el motor funciona pero la versión que
   llega hoy no lo pinta; lo termino en la siguiente. No rompe nada más.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: «Música parecida» busca fuera; el álbum se busca desde la canción
 Correcciones: «Veure àlbum» no servía de nada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: «Música semblant» busca fora; l'àlbum es busca des de la cançó
 Correccions: «Veure àlbum» no servia de res
@@ -1047,13 +1069,13 @@ Correccions: «Veure àlbum» no servia de res
 - **La ventana de la cola se titula con lo que suena**, no con un título
   genérico: así se entiende de dónde ha salido esa lista.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: Los filtros del Inicio ya se notan; «Descobrir» y «Ràdio» se entienden
 Correcciones: El texto de ayuda se cortaba en una ventana baja
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: Els filtres de l'Inici ja es noten; «Descobrir» i «Ràdio» s'entenen
 Correccions: El text d'ajuda es tallava en una finestra baixa
@@ -1090,13 +1112,13 @@ Correccions: El text d'ajuda es tallava en una finestra baixa
   biblioteca, y «Coneix aquesta cançó» con el resumen de la Wikipedia del
   artista en lugar de una pantalla en blanco.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: ▶ reproduce la lista directa; «Conoce esta canción» te cuenta algo
 Correcciones: La lista no pasaba a la siguiente; la Ayuda se quedaba con las novedades
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: ▶ reprodueix la llista directa; «Coneix aquesta cançó» t'explica alguna cosa
 Correccions: La llista no passava a la següent; l'Ajuda es quedava amb les novetats
@@ -1116,13 +1138,13 @@ Correccions: La llista no passava a la següent; l'Ajuda es quedava amb les nove
   roto.
 - **Prueba nueva** (`tests/test_disc_descubrir.js`) para los tres.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: «Descubrir» busca aunque no tengas biblioteca; «Conoce esta canción» te cuenta algo
 Correcciones: La vista «Disco» quedaba cortada por abajo
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: «Descobrir» busca encara que no tinguis biblioteca; «Coneix aquesta cançó» t'explica alguna cosa
 Correccions: La vista «Disc» quedava tallada per avall
@@ -1164,13 +1186,13 @@ Todo esto lo encontró Albert en el iPhone el 01/12/2026, uno por uno.
   del DJ y los botones, el radar y las claves crudas, y el nombre accesible
   del calendario.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: El radar se lee con palabras; el ecualizador abre marcado y se cierra; el botón «Jugar» se lee
 Correcciones: La voz del DJ no sonaba; la pantalla se desbordaba con textos largos
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: El radar es llegeix amb paraules; l'equalitzador obre marcat i es tanca; el botó «Jugar» es llegeix
 Correccions: La veu del DJ no sonava; la pantalla es desbordava amb textos llargs
@@ -1192,13 +1214,13 @@ Correccions: La veu del DJ no sonava; la pantalla es desbordava amb textos llarg
 - **Prueba nueva** (`tests/test_capas.js`): vigila el orden de apilamiento
   para que la pantalla de escucha no vuelva a tapar los diálogos.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: Las ventanas y los avisos se ven otra vez desde la pantalla de escucha
 Correcciones: «Dormir» y «Ràdio de este artista» parecían no hacer nada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: Les finestres i els avisos es veuen una altra vegada des de la pantalla d'escolta
 Correccions: «Dormir» i «Ràdio d'aquest artista» semblava que no feien res
@@ -1228,13 +1250,13 @@ Correccions: «Dormir» i «Ràdio d'aquest artista» semblava que no feien res
   ve: `node --check` solo mira sintaxis) y que la fila de pestañas vuelva a
   depender del scroll.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: La app se da cuenta si el navegador le guarda una versión antigua y se arregla sola
 Correcciones: La pantalla de escucha se quedaba a medias y varios botones no hacían nada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: L'aplicació s'adona si el navegador li desa una versió antiga i s'arregla sola
 Correccions: La pantalla d'escolta es quedava a mitges i diversos botons no feien res
@@ -1267,13 +1289,13 @@ Correccions: La pantalla d'escolta es quedava a mitges i diversos botons no feie
   también las de JavaScript. (Con `unittest discover` varios ficheros se
   pisaban entre ellos y salían rojos sin estarlo.)
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: La app se recarga sola si el navegador la tenía guardada de una versión anterior
 Correcciones: La letra del karaoke salía pegada; la pestaña «Cassette» no hacía nada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: L'aplicació es recarrega sola si el navegador la tenia desada d'una versió anterior
 Correccions: La lletra del karaoke eixia enganxada; la pestanya «Cassette» no feia res
@@ -1288,13 +1310,13 @@ Correccions: La lletra del karaoke eixia enganxada; la pestanya «Cassette» no 
 - **Voz del DJ**: menos robótica. Se elige la buena voz del sistema (la
   neural, no la local de mentira) y se habla algo más despacio y grave.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: Las pestañas de la pantalla de escucha se deslizan; la voz del DJ suena mejor
 Correcciones: La pestaña «Cassette» quedaba cortada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: Les pestanyes de la pantalla d'escolta es llisquen; la veu del DJ sona millor
 Correccions: La pestanya «Cassette» quedava tallada
@@ -1311,13 +1333,13 @@ que habla) no llegaba a ejecutarse.
   siguiente).
 - El otro DJ pasa a llamarse **«DJ por energía»**, con su propio botón.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: El «DJ de casa» presenta la canción en cuanto se enciende
 Correcciones: Había dos botones de DJ y el de casa no hacía nada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: El «DJ de casa» presenta la cançó en quant s'encén
 Correccions: Hi havia dos botons de DJ i el de casa no feia res
@@ -1334,13 +1356,13 @@ Correcciones menores tras probar la 1.6.0:
 - La prueba de descargas se ejecutaba por dos caminos distintos y una ruta
   relativa no valía para los dos.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: Nada que mejorar
 Correcciones: El botón «Dormir» y la biografía a veces no aparecían; faltaba «Cancelar» traducido
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: Res a millorar
 Correccions: El botó «Dormir» i la biografia de vegades no apareixien; faltava «Cancel·lar» traduït
@@ -1411,7 +1433,7 @@ la música. Se puede parar antes.
 Comparte la canción que suena con un texto ya escrito, por WhatsApp o lo que
 sea; si el navegador no deja compartir, copia el enlace.
 
-```novedades-es
+````novedades-es
 Funciones: «DJ de casa»: la app te presenta cada canción con la voz del navegador
 Funciones: «Modo cassette»: bobinas que giran y aguja que se mueve con la música
 Funciones: comentarios en las canciones («esta la ponía papá»)
@@ -1426,7 +1448,7 @@ Mejoras: Nada más cambia
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «DJ de casa»: l'app et presenta cada cançó amb la veu del navegador
 Funcions: «Mode cassette»: bobines que giren i agulla que es mou amb la música
 Funcions: comentaris a les cançons («aquesta la posava el pare»)
@@ -1467,7 +1489,7 @@ Está en dos sitios:
 La sexta no es de servicios externos, pero pasó el mismo día: el botón de
 Invitaciones se quedó en un panel que nadie abre, con el servidor verde.
 
-```novedades-es
+````novedades-es
 Mejoras: documentado el fallo del reconocimiento para que no se repita
 - docs/LECCIONES-INTEGRACIONES.md: la historia y el cómo se depura
 - CONTRIBUTING.md: seis reglas para funciones con servicios externos
@@ -1475,7 +1497,7 @@ Correcciones: Nada que corregir
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: documentat el fall del reconeixement perquè no es repeteixi
 - docs/LECCIONES-INTEGRACIONES.md: la història i com es depura
 - CONTRIBUTING.md: sis regles per a funcions amb serveis externs
@@ -1513,7 +1535,7 @@ suele estar la canción.
 **Lo que sigue siendo límite, no fallo:** si grabas mientras suena una intro o
 hablando, Shazam no va a reconocerlo. Es límite del motor, no nuestro.
 
-```novedades-es
+````novedades-es
 Correcciones: «¿Qué suena?» reconoce: el audio iba a 44100 Hz y debe ir a 16000
 - La firma salía 2,7 veces más larga y Shazam no encontraba nada
 Correcciones: la grabación elegida ya no se toma del principio
@@ -1522,7 +1544,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: «Què sona?» reconeix: l'àudio anava a 44100 Hz i ha d'anar a 16000
 - La signatura sortia 2,7 vegades més llarga i Shazam no trobava res
 Correccions: la gravació triada ja no es pren del principi
@@ -1571,7 +1593,7 @@ privado, no un servicio público. Si algún día se quiere la vía 100 % legal
 2. La prueba del audio gigante se rompía porque el servidor corta la conexión
    antes de leer 7 MB: eso **es** rechazarlo, y la prueba ahora lo acepta.
 
-```novedades-es
+````novedades-es
 Funciones: «¿Qué suena?» reconoce cualquier canción, no solo lo que has oído
 - El servidor la identifica con el catálogo de Shazam y la busca entera
 - En el iPhone funciona con una grabación de Notas de Voz
@@ -1582,7 +1604,7 @@ Correcciones: la beta privada viene APAGADA por defecto (la 1.3.0 la anunciaba e
 Mejoras: fuera el motor viejo de huellas: ocupaba sitio y mentía
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Què sona?» reconeix qualsevol cançó, no només el que has escoltat
 - El servidor la identifica amb el catàleg de Shazam i la cerca sencera
 - A l'iPhone funciona amb una gravació de Notes de Veu
@@ -1615,7 +1637,7 @@ mira que el botón esté dentro del modal, otra que el panel esté, otra que no
 haya duplicados en los dos paneles, y otra que al abrir la pestaña se cargue la
 lista de códigos.
 
-```novedades-es
+````novedades-es
 Correcciones: la pestaña «Invitaciones» ya se ve en Administración
 - Estaba en el panel amplio, que no es el que se abre: no había forma de llegar
 - Ahora está junto a «Usuarios», en la ventana que se usa
@@ -1623,7 +1645,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: la pestanya «Convitats» ja es veu a Administració
 - Era al panell ampli, que no és el que s'obre: no hi havia forma d'arribar
 - Ara és al costat de «Usuaris», a la finestra que es fa servir
@@ -1651,7 +1673,7 @@ nadie se quite a sí mismo el rol de administrador sin querer.
 Quien administraba creía que lo había puesto. Ahora se rechaza con un error
 claro.
 
-```novedades-es
+````novedades-es
 Mejoras: editar una cuenta es un diálogo, no dos ventanas emergentes
 - El rol se elige de una lista: admin o pro, no se puede escribir mal
 - Debajo se explica qué hace cada rol
@@ -1660,7 +1682,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: editar un compte és un diàleg, no dues finestres emergents
 - El rol s'elegeix d'una llista: admin o pro, no es pot escriure malament
 - A sota s'explica què fa cada rol
@@ -1698,7 +1720,7 @@ de un solo uso (o de los que tú digas) y quedan anotadas.
 - Revocado, gastado o borrado: el servidor lo dice con su error, no con un
   «no se puede» genérico.
 
-```novedades-es
+````novedades-es
 Funciones: registro por invitación (beta privada)
 - Códigos de un solo uso o de varios, con nota de para quién son
 - Se pueden revocar y borrar; queda anotado quién usó cada uno
@@ -1707,7 +1729,7 @@ Mejoras: el campo del código solo aparece cuando hace falta
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: registre per convitació (beta privada)
 - Codis d'un sol ús o de diversos, amb nota de per a qui són
 - Es poden revocar i esborrar; queda anotat qui va fer servir cada un
@@ -1741,7 +1763,7 @@ robots deja claro qué se indexa y qué no:
 - **no** se indexa la app (`/index.html`, `/api/`, `/musica/`): hace falta
   usuario y contraseña, así que un buscador no vería nada útil y solo molesta.
 
-```novedades-es
+````novedades-es
 Funciones: «Radar de la semana», que cambia solo cada lunes
 - Comunidad, tops del día y géneros que no has tocado nunca
 Funciones: «Nunca has oído a…»: joyas escondidas de tus artistas
@@ -1750,7 +1772,7 @@ Mejoras: enlace público a «¿Qué es SoundDS?» desde la pantalla de entrada
 Correcciones: el radar ya no repite la misma canción por dos caminos
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Radar de la setmana», que canvia sol cada dilluns
 - Comunitat, tops del dia i gèneres que no has tocat mai
 Funcions: «No has escoltat mai a…»: joies amagades dels teus artistes
@@ -1781,7 +1803,7 @@ bloque está vacío, se dice que está vacío —no se rellena con lo que haya.
 Deezer, porque su lista de radios trae festivales y marcas («Forbes España»,
 «tuenti»). Eso no es música.
 
-```novedades-es
+````novedades-es
 Funciones: sección «Novedades» con tops, álbumes, artistas y géneros
 - Las 10 de hoy, los álbumes del día y los artistas de moda de Deezer
 - Géneros para explorar con canciones de verdad, enteras
@@ -1790,7 +1812,7 @@ Mejoras: los géneros se cruzan con la lista real: se han quitado festivales y m
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: secció «Novetats» amb tops, àlbums, artistes i gèneres
 - Les 10 d'avui, els àlbums del dia i els artistes de moda de Deezer
 - Gèneres per explorar amb cançons de debò, senceres
@@ -1825,7 +1847,7 @@ esas fuentes, no solo para el top.
 directo, un remix). Es un riesgo que se asume, como pediste: no se pregunta
 cada vez. La ficha siempre dice de dónde viene.
 
-```novedades-es
+````novedades-es
 Funciones: «Descubrir» te busca música que NO tienes
 - De la comunidad (sin decir de quién), del top de Deezer y de tus artistas
 - Lo de Deezer se busca en YouTube y suena ENTERO, no 30 segundos
@@ -1833,7 +1855,7 @@ Correcciones: cualquier canción de esas fuentes suena entera, no el adelanto
 Mejoras: Nada más cambia
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Descobrir» et busca música que NO tens
 - De la comunitat (sense dir de qui), del top de Deezer i dels teus artistes
 - El de Deezer es cerca a YouTube i sona SENCER, no 30 segons
@@ -1865,7 +1887,7 @@ sincronizar, **los versos se reparten por la duración de la canción** y la
 letra avanza con ella. No es el tiempo exacto de cada verso, pero se puede
 cantar.
 
-```novedades-es
+````novedades-es
 Correcciones: la carátula ya sale en el mini-reproduct y en el Resum
 - El ranking no mandaba la portada ni la duración de cada canción
 Correcciones: la letra del karaoke se lee (blanco, no gris)
@@ -1876,7 +1898,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: la caràtula ja surt al mini-reproductor i al Resum
 - El rànquing no enviava la portada ni la duració de cada cançó
 Correccions: la lletra del karaoke es llegeix (blanc, no gris)
@@ -1912,7 +1934,7 @@ que sepamos de verdad qué pasa en cada aparato en vez de adivinar.
 **Lo que funciona hoje:** en Android y en el ordenador, el micro. En el iPhone,
 elegir una grabación de Notas de Voz (ahora sí, con el fallo arreglado).
 
-```novedades-es
+````novedades-es
 Correcciones: «elegir una grabación» ya funciona en el iPhone
 - El AudioContext llegaba suspendido y no se decodificaba nada
 - Ahora se reanuda antes de decodificar
@@ -1922,7 +1944,7 @@ Mejoras: en el iPhone ya no se promete el micro en Safari: no funciona
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: «triar una gravació» ja funciona a l'iPhone
 - L'AudioContext arribava suspès i no es decodificava res
 - Ara es reprèn abans de decodificar
@@ -1950,7 +1972,7 @@ nueva.
 Las versiones de antes quedan en este registro tal cual: la historia no se
 borra.
 
-```novedades-es
+````novedades-es
 Funciones: SoundDS llega a la 1.0.0
 - Once funcionalidades nuevas desde la 0.26.50, todas con prueba propia
 - A partir de aquí: 1.0.x arreglos, 1.x.0 cosas nuevas
@@ -1958,7 +1980,7 @@ Mejoras: Nada más cambia
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: SoundDS arriba a la 1.0.0
 - Onze funcionalitats noves des de la 0.26.50, totes amb prova pròpia
 - A partir d'aquí: 1.0.x correccions, 1.x.0 coses noves
@@ -1991,7 +2013,7 @@ canción». Las tres Actions operan sobre la canción que suena:
 La cola de parecidas lleva su origen, así que la radio infinita sigue
 alargándola por ese camino.
 
-```novedades-es
+````novedades-es
 Funciones: la carátula se ve detrás de la letra del karaoke
 - Muy tenue y con velo: la letra siempre se lee
 Funciones: «Ver álbum», «Ver artista» y «Escuchar música parecida» en el menú «⋯»
@@ -2000,7 +2022,7 @@ Mejoras: la radio infinita sigue también por una cola de parecidas
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: la caràtula es veu darrere de la lletra del karaoke
 - Molt tènue i amb vel: la lletra sempre es llegeix
 Funcions: «Veure àlbum», «Veure artista» i «Escoltar música semblant» al menú «⋯»
@@ -2035,7 +2057,7 @@ salidas en vez de decir «en el iPhone no se puede».
 calcula la misma huella y se compara igual. La app no puede borrar el archivo
 que has elegido: se queda en Notas de Voz hasta que lo borres tú.
 
-```novedades-es
+````novedades-es
 Funciones: «¿Qué suena?» acepta una grabación de Notas de Voz
 - Se elige el audio y se hace la misma huella: mismo resultado que el micro
 - En iPhone da las dos salidas reales en vez de un «no se puede»
@@ -2043,7 +2065,7 @@ Correcciones: el aviso de iOS saltaba donde el micro sí funciona
 Mejoras: Nada más cambia
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Què sona?» accepta una gravació de Notes de Veu
 - Es tria l'àudio i es fa la mateixa empremta: mateix resultat que el micròfon
 - A l'iPhone dóna les dues sortides reals en lloc d'un «no es pot»
@@ -2061,7 +2083,7 @@ límite de iOS. En Android y en el ordenador sí funciona entero.
 Como seguís trovando el mensaje confuso, ahora la app lo dice claro en vez de
 dejar que pulses y esperes.
 
-```novedades-es
+````novedades-es
 Correcciones: En el iPhone, «¿Qué suena?» dice por qué no puede
 - iOS no deja usar el micrófono a las apps web
 - En Android y ordenador funciona igual que antes
@@ -2069,7 +2091,7 @@ Mejoras: El mensaje es claro en vez de confuso
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: A l'iPhone, «Què sona?» diu per què no pot
 - iOS no deixa fer servir el micròfon a les apps web
 - A Android i ordinador funciona com abans
@@ -2086,13 +2108,13 @@ reconocedor se busca junto a la lupa.
 Ahora está en **Buscar**, debajo de los resultados, al lado de «Pegar un
 enlace». Mismo botón, mismo comportamiento.
 
-```novedades-es
+````novedades-es
 Mejoras: «¿Qué suena?» está en Buscar, no en «Amb els teus»
 Correcciones: Nada que corregir
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: «Què sona?» és a Cercar, no a «Amb els teus»
 Correccions: Res a corregir
 Funcions: Res de nou
@@ -2115,7 +2137,7 @@ trobo entre lo que has escolto» y no se oía el micro.
 
 Y la prueba cubre los cuatro caminos.
 
-```novedades-es
+````novedades-es
 Correcciones: «¿Qué suena?» guarda la huella de lo que escuchas
 - Antes no guardaba nada: por eso nunca encontraba la canción
 - El mensaje ahora dice si es el micro, la falta de huellas o que no está
@@ -2123,7 +2145,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: «Què sona?» desa l'empremta del que escoltes
 - Abans no desava res: per això mai no trobava la cançó
 - El missatge ara diu si és el micròfon, la manca d'empremtes o que no hi és
@@ -2148,7 +2170,7 @@ coincidencia dudosa.
 
 Si el enlace no se sabe leer, la app lo dice y no inventa nada.
 
-```novedades-es
+````novedades-es
 Funciones: «Pegar un enlace» en Buscar, con alternativas
 - YouTube, Deezer y Apple Music: se lee el título sin pagar
 - La primera coincidencia se ve destacada y se puede descartar
@@ -2157,7 +2179,7 @@ Mejoras: Buscar por enlace es más rápido que escribir el nombre
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Enganxar un enllaç» a Cercar, amb alternatives
 - YouTube, Deezer i Apple Music: es llegeix el títol sense pagar
 - La primera coincidència es veu destacada i es pot descartar
@@ -2186,7 +2208,7 @@ la nueva sube. Si algo falla —no se puede cargar, el navegador no deja dos
 audios a la vez— el puente se para y la música sigue su camino normal: el
 automix nunca puede dejar la app sin sonido.
 
-```novedades-es
+````novedades-es
 Funciones: «Modo fiesta» — los demás añaden canciones a tu cola
 - Abres la fiesta, pasas el código y cada uno añade desde su móvil
 - Se ve quién ha puesto cada canción
@@ -2194,7 +2216,7 @@ Mejoras: Las canciones se funden al final en vez de cortarse
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Mode festa» — els altres afegeixen cançons a la teva cua
 - Obras la festa, passes el codi i cadascú hi afegeix des del seu mòbil
 - Es veu qui ha posat cada cançó
@@ -2238,7 +2260,7 @@ ha escuchado y ha marcado, y da un empujón extra a lo que los dos tenéis en
 común, que es la gracia de la mezcla. Está en «Amb els teus», con las demás
 cosas de grupo.
 
-```novedades-es
+````novedades-es
 Mejoras: La app se tiñe con los colores de la carátula
 Mejoras: La barra de progreso enseña la onda de la canción
 Mejoras: El karaoke marca cada palabra, no solo la frase
@@ -2248,7 +2270,7 @@ Correcciones: Nada que corregir
 Funciones: Las cinco mejoras de arriba
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: L'app es teny amb els colors de la caràtula
 Millores: La barra de progrés ensenya l'onada de la cançó
 Millores: El karaoke marca cada paraula, no només la frase
@@ -2288,7 +2310,7 @@ teus»** (en castellano, «Con los tuyos»).
 **Sin coste:** ni servicios externos ni dependencias nuevas. Solo el servidor
 de casa, que ya tenemos.
 
-```novedades-es
+````novedades-es
 Funciones: «Amb els teus» — escuchad la misma canción a la vez
 - Crea una sala y pasa el código de 5 letras
 - Quien crea la sala lleva la voz: los demás la siguen
@@ -2298,7 +2320,7 @@ Mejoras: Nada de servicios externos: tira del servidor de casa
 Correcciones: Nada que corregir
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: «Amb els teus» — escolteu la mateixa cançó alhora
 - Crea una sala i passa el codi de 5 lletres
 - Qui crea la sala porta la veu: els altres la segueixen
@@ -2326,7 +2348,7 @@ No se borra: cuando se recupere el ±10 s, hay que devolverle la vida.
 Para recuperarlo: el bloque comentado en `publicarMediaSession` (js/app.js) y
 la opción «saltos» del perfil (index.html).
 
-```novedades-es
+````novedades-es
 Correcciones: El reproductor de la pantalla de bloqueo enseña anterior/siguiente
 - Fuera el ±10 s, que era el que iOS siempre enseñaba
 - Ya no se recarga la app al guardar el ajuste
@@ -2334,7 +2356,7 @@ Mejoras: Nada más cambia
 Funciones: Se quita la opción de saltar 10 segundos (a petición vuestra)
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: El reproductor de la pantalla de bloqueig ensenya anterior/següent
 - Fora els ±10 s, que era el que iOS sempre ensenyava
 - Ja no es recarrega l'app en desar l'ajust
@@ -2352,14 +2374,14 @@ Así que al guardar el ajuste, la app se recarga. Es la única forma de que
 iOS vuelva a leer los botones. La canción se corta un instante, que es el
 precio que Albert ha preferido pagar a que el ajuste no se aplique.
 
-```novedades-es
+````novedades-es
 Correcciones: Cambiar los botones se aplica de verdad
 - La app se recarga al guardar: es lo único que hace cambiar a iOS
 Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Canviar els botons s'aplica de debò
 - L'app es recarrega en desar: és l'únic que fa canviar iOS
 Millores: Res més canvia
@@ -2378,7 +2400,7 @@ publican con el juego elegido y se da un respiro a la canción. Puede pararse un
 instante: es el precio para que el cambio se aplique sin tener que salir de
 Configuración.
 
-```novedades-es
+````novedades-es
 Correcciones: Cambiar los botones se aplica sin salir de Configuración
 - Se recrea la sesión multimedia al guardar el ajuste
 - La canción puede pararse un instante: es el precio del cambio
@@ -2386,7 +2408,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Canviar els botons s'aplica sense sortir de Configuració
 - Es recrea la sessió multimèdia en desar l'ajust
 - La cançó pot parar-se un instant: és el preu del canvi
@@ -2401,14 +2423,14 @@ enseñaba siempre los de saltar ±10 s, aunque en Configuración se eligiera
 *canción anterior/siguiente*. Ahora se **borran** (handler a `null`) los que no
 se quieren antes de registrar los elegidos.
 
-```novedades-es
+````novedades-es
 Correcciones: Elegir «anterior/siguiente» o «±10 s» funciona de verdad
 - Se borran los botones que no se usan, no solo se añaden los nuevos
 Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Triar «anterior/següent» o «±10 s» funciona de debò
 - Es borren els botons que no s'usen, no només s'afegeixen els nous
 Millores: Res més canvia
@@ -2424,14 +2446,14 @@ buscando la canción en la biblioteca o la cola, y con las canciones que vienen
 de una búsqueda o de una referencia no la encontraba, así que no re-registraba
 los botones. Ahora usa la canción que está sonando de verdad.
 
-```novedades-es
+````novedades-es
 Correcciones: Cambiar los botones del minirreproductor surte efecto
 - Se usa la canción que suena, no la que esté en la biblioteca
 Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Canviar els botons del minirreproductor fa efecte
 - S'usa la cançó que sona, no la que sigui a la biblioteca
 Millores: Res més canvia
@@ -2446,14 +2468,14 @@ acababa en el icono de la app. Y es que **todas** nuestras carátulas son rutas
 relativas («img/…», «musica/…»). Ahora se mandan tal cual: se resuelven contra
 nuestro servidor, la dirección es nuestra, y se ve la portada de verdad.
 
-```novedades-es
+````novedades-es
 Correcciones: Las carátulas de la biblioteca se ven otra vez
 - Se mandan tal cual, no el icono de la app
 Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Les caràtules de la biblioteca es tornen a veure
 - Es manden tal qual, no la icona de l'app
 Millores: Res més canvia
@@ -2473,7 +2495,7 @@ Dos cosas que salieron de la incidencia del 29/11/2026:
   carátula. Ahora se publica la última canción oída, en pausa, con la carátula
   servida por nuestro propio servidor (`/api/caratula`).
 
-```novedades-es
+````novedades-es
 Correcciones: El minirreproductor enseña el título y la carátula otra vez
 - La sesión ya no dice «playing» cuando no suena nada
 - Al reabrir la app se ve la última canción, no un reproductor vacío
@@ -2481,7 +2503,7 @@ Mejoras: Nada más cambia
 Funciones: Nada nuevo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: El minirreproductor ensenya el títol i la caràtula un altre cop
 - La sessió ja no diu «playing» quan no sona res
 - En reobrir l'app es veu l'última cançó, no un reproductor buit
@@ -2508,7 +2530,7 @@ lugar del icono de la app.
   abrir el panel de Configuración y además con una condición. Ahora se
   restauran al entrar, con los demás ajustes de la cuenta.
 
-```novedades-es
+````novedades-es
 Correcciones: La carátula ya no manda al iPhone a otra app
 - La portada pasa por nuestro servidor: dirección propia, app propia
 - Los ajustes de Perfil se guardan y se muestran al abrir la app
@@ -2517,7 +2539,7 @@ Mejoras: /api/caratula cachea la portada un día en el aparato
 Funciones: Nada nuevo: se arregla lo que ya estaba
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: La caràtula ja no envia l'iPhone a una altra app
 - La portada passa pel nostre servidor: adreça pròpia, app pròpia
 - Els ajustos del Perfil es guarden i es mostren en obrir l'app
@@ -2543,7 +2565,7 @@ el servidor escribe `?v=` con la versión con la que arrancó (0.26.48), así qu
 las URLs no cambiaban y los navegadores seguían sirviendo la caché. Subir la
 versión cambia **todas** las direcciones de golpe.
 
-```novedades-es
+````novedades-es
 Correcciones: Los ajustes de Perfil se guardan y se muestran bien
 - El de la notificación ya no se vuelve a «No» sin permiso
 - Los desplegables muestran lo que hay guardado al abrir la app
@@ -2551,7 +2573,7 @@ Mejoras: Subir la versión renueva todas las direcciones de la app
 Funciones: Nada nuevo: se arreglan dos ajustes que no se guardaban
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: Els ajustes del Perfil es guarden i es mostren bé
 - El de la notificació ja no torna a «No» sense permís
 - Els desplegables mostren el que hi ha guardat en obrir l'app
@@ -2589,7 +2611,7 @@ congelada.
 Para desactivarlo: quitar la línea `<script src="js/diag.js…">` de index.html
 (o `?diag=0`), sin necesidad de reiniciar nada.
 
-```novedades-es
+````novedades-es
 Mejoras: Registrador de diagnóstico para entender un fallo del iPhone
 - Solo mira: no cambia la música, los controles, CarPlay ni la pantalla bloqueada
 - Solo graba la sesión de Albert; de las demás, nada
@@ -2598,7 +2620,7 @@ Funciones: Un botón «DIAG» en la esquina para leer el registro a mano
 Correcciones: Nada que corregir: esta versión solo añade un registrador temporal
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: Registrador de diagnòstic per entendre una fallada de l'iPhone
 - Només mira: no canvia la música, els controls, CarPlay ni la pantalla de bloqueig
 - Només grava la sessió d'en Albert; de les altres, res
@@ -2620,14 +2642,14 @@ absolutos que ya tenía. Con el `id` puesto a mano, la app web de SoundDS es
 *sin ninguna duda* una app distinta de cualquier otra que haya en el teléfono:
 iOS no puede confundir el «suena ahora» con otro acceso directo.
 
-```novedades-es
+````novedades-es
 Mejoras: La app web de SoundDS tiene ahora una identidad única e inequívoca
 - El icono del iPhone vuelve a abrir SoundDS al tocar el reproductor
 Correcciones: No arrastraba identidad propia: dependía de cómo la resolviera el teléfono
 Funciones: Nada más cambia: misma música, mismos controles, misma sesión multimedia
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: L'app web de SoundDS té ara una identitat única i inequívoca
 - La icona de l'iPhone torna a obrir SoundDS en tocar el reproductor
 Correccions: No arrossegava identitat pròpia: depenia de com la resolia el telèfon
@@ -2650,14 +2672,14 @@ siguen en caché, así que la app arranca igual sin conexión.
 - Si **sigue abriendo lo otro**: es del teléfono, y usaremos SoundDS desde
   Safari, que va bien.
 
-```novedades-es
+````novedades-es
 Mejoras: Prueba: la app ya no la abre el service worker, la abre el navegador
 - Si el minirreproductor de la pantalla de bloqueo abría otro sitio, esto lo resuelve
 Funciones: Los css, js e imágenes siguen en caché: arranca sin conexión igual
 Correcciones: Nada que corregir aquí: es una prueba para acotar un fallo del icono
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: Prova: l'app ja no la obre el service worker, l'obre el navegador
 - Si el minireproductor de la pantalla de bloqueig obria un altre lloc, això ho resol
 Funcions: Els css, js i imatges segueixen en memòria: arranca sense connexió igual
@@ -2679,7 +2701,7 @@ y al tocar el minirreproductor abría ese sitio en lugar de la app.
 (las que empiezan por `/`). Si la carátula está en otro sitio, se usa el icono
 de SoundDS. Nada de direcciones ajenas sale ya de la app hacia el sistema.
 
-```novedades-es
+````novedades-es
 Correcciones: La PWA ya abre SoundDS al tocar el reproductor de la pantalla de bloqueo
 - Se publicaba la dirección de internet de la carátula: si no era nuestra, el sistema iba a ese sitio
 - Ahora solo se publican portadas de nuestra dirección; si no, el icono de SoundDS
@@ -2688,7 +2710,7 @@ Mejoras: Ninguna dirección ajena a SoundDS sale ya hacia el sistema
 Funciones: Nada nuevo: esta versión solo quita esa fuga de direcciones
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: La PWA ja obre SoundDS en tocar el reproductor de la pantalla de bloqueig
 - Es publicava l'adreça d'internet de la portada: si no era nostra, el sistema anava a eixe lloc
 - Ara només es publiquen portades de la nostra adreça; si no, la icona de SoundDS
@@ -2716,7 +2738,7 @@ el icono podía acabar apuntando a otro dominio `.duckdns.org`. Ahora van
 
 Para que el icono lo coja hay que **borrarlo y crearlo otra vez** desde Safari.
 
-```novedades-es
+````novedades-es
 Correcciones: El icono del iPhone abre SoundDS al tocar el reproductor
 - El manifiesto llevaba direcciones relativas que se resolvían a otro sitio
 - Ahora la dirección es absoluta: el icono solo puede apuntar a SoundDS
@@ -2724,7 +2746,7 @@ Mejoras: El alcance de la PWA también queda fijado con la dirección completa
 Funciones: Nada nuevo: esta versión solo arregla a dónde apunta el icono
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: La icona de l'iPhone obre SoundDS en tocar el reproductor
 - El manifest portava adreces relatives que es resolvien a un altre lloc
 - Ara l'adreça és absoluta: la icona només pot apuntar a SoundDS
@@ -2743,14 +2765,14 @@ que son los que funcionaban.
 Si tenías el icono creado, bórralo y crea uno nuevo desde Safari: cojerá el
 manifiesto bueno.
 
-```novedades-es
+````novedades-es
 Correcciones: El icono del iPhone vuelve a abrir SoundDS desde la pantalla de bloqueo
 - Al tocar el minirreproductor se abría otra cosa: vuelve a salir SoundDS
 Mejoras: El manifiesto de la app queda como estaba, que era el que funcionaba
 Funciones: Nada nuevo: esta versión solo vuelve a dejar el icono como antes
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: La icona de l'iPhone torna a obrir SoundDS des de la pantalla de bloqueig
 - En tocar el minireproductor s'obria una altra cosa: torna a eixir SoundDS
 Millores: El manifest de l'app queda com estava, que era el que funcionava
@@ -2795,7 +2817,7 @@ obligaría a pasar el sonido por el procesador). Es el precio de que la música
 no se corte al bloquear la pantalla. Si se prefiere el ecualizador de verdad,
 se puede volver a procesar el sonido y aceptar el corte.
 
-```novedades-es
+````novedades-es
 Correcciones: En Android la música ya no se para al bloquear la pantalla
 - La canción se paraba de golpe y no volvía ni con pausa y play: arreglado
 - El sonido sale directo a los altavoces: nada lo puede suspender
@@ -2804,7 +2826,7 @@ Mejoras: El vigilá de medidas ya no enciende el procesador de audio al escuchar
 Funciones: En Android el sonido se copia para analizarlo en vez de desviarlo
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: A l'Android la música ja no es talla en bloquejar la pantalla
 - La cançó es tallava de cop i no tornava ni amb pausa i play: arreglat
 - El so surt directe als altaveus: res no pot suspendre'l
@@ -2840,7 +2862,7 @@ segundos**: cerrábamos la respuesta y el móvil se quedaba sin canción.
 3. De paso, el vigilá de medidas ya no enciende el procesador de audio al
    poner una canción (0.26.42): quien solo escucha música no lo necesita.
 
-```novedades-es
+````novedades-es
 Correcciones: La música ya NO se para al bloquear la pantalla del móvil
 - En el iPhone y en Android la canción se cortaba del todo al bloquear: arreglado
 - Al desbloquear, el sonido vuelve solo (no hace falta darle otra vez al play)
@@ -2849,7 +2871,7 @@ Mejoras: El vigilá de medidas ya no enciende el procesador de audio al escuchar
 Funciones: El audio de internet se transmite sin caducidad, aunque el móvil deje de leer un rato
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: La música ja NO es talla en bloquejar la pantalla del mòbil
 - A l'iPhone i a l'Android la cançó es tallava del tot en bloquejar: arreglat
 - En desbloquejar, el so torna sol (no cal donar-li una altra vegada al play)
@@ -2894,7 +2916,7 @@ Funcions: L'àudio d'internet es transmet sense caducitat, encara que el mòbil 
 Y una prueba nueva (`tests/test_rutas_return.py`) que impide que una ruta sin
 `return` vuelva a salir en un paquete: habría cazado el fallo del audio.
 
-```novedades-es
+````novedades-es
 Correcciones: La música ya no se corta al bloquear la pantalla
 - En el iPhone, la canción seguía sonando con la pantalla bloqueada, como antes
 - La pantalla ya no se apaga de golpe al bloquearla
@@ -2906,7 +2928,7 @@ Funciones: Prueba nueva que impide que una ruta del servidor se quede sin return
 - Revisa las 136 rutas de la API: una sin return dejaba una respuesta de más
 ```
 
-```novedades-ca
+````novedades-ca
 Correccions: La música ja no es talla en bloquejar la pantalla
 - A l'iPhone, la cançó seguia sonant amb la pantalla bloquejada, com abans
 - La pantalla ja no s'apaga de cop en bloquejar-la
@@ -2948,7 +2970,7 @@ los navegadores seguían ejecutando el guardado.
    vaciar la caché a la fuerza sin esperar a un reinicio: era lo que permitió
    desbloquear el acceso subiendo dos ficheros, sin tocar producción.
 
-```novedades-es
+````novedades-es
 Mejoras: La caché de la PWA se vacía sola cuando un fichero estaba roto
 - Nueva revisión de caché: se puede limpiar a la fuerza sin reiniciar el servidor
 Funciones: Prueba nueva que impide que salga un paquete con un import roto
@@ -2959,7 +2981,7 @@ Correcciones: Arreglado el acceso: nadie podía entrar
 - La caché de la PWA guardaba el fichero malo: ya se vacía sola
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: La memòria cau de la PWA es buida sola quan un fitxer estava trencat
 - Nova revisió de memòria: es pot netejar a la força sense reiniciar el servidor
 Funcions: Prova nova que impedeix que ixca un paquet amb un import trencat
@@ -3006,7 +3028,7 @@ tiempos estén bien. Ahora el LRC sale ordenado por tiempo.
 Las razones de cada recomendación (`gustos.*`) no estaban en los dos idiomas:
 se habrían visto las claves crudas en pantalla.
 
-```novedades-es
+````novedades-es
 Mejoras: SoundDS aprende qué te gusta y te dice por qué
 - Recomendaciones con el motivo: favoritos, artistas que escuchas o energía
 - Lo que ya te sabes de memoria pesa menos: «Para ti» descubre música nueva
@@ -3016,7 +3038,7 @@ Correcciones: El karaoke puntuado funcionaba mal
 - Faltaban cuatro textos traducidos
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: SoundDS aprèn què t’agrada i et diu per què
 - Recomanacions amb el motiu: favorits, artistes que escoltes o energia
 - El que ja te saps de memòria pesa menys: «Per a tu» descobreix música nova
@@ -3083,7 +3105,7 @@ la anterior, así «siguiente» es instantáneo.
 - Un solo correo de aviso por dirección que no se puede entregar.
 - Cabeceras y cuerpo de correo preparados para no acabar en spam.
 - robots.txt, sitemap.xml y datos estructurados para los buscadores.
-```novedades-es
+````novedades-es
 Mejoras: La pantalla ya no se apaga mientras se importa una lista
 - SoundDS mantiene la pantalla encendida durante la importación
 - La barra de arriba rediseñada: la versión bajo el título y los botones centrados
@@ -3101,7 +3123,7 @@ Correcciones: La letra se busca en dos fuentes
 - Si lrclib no tiene la canción, se busca en otra fuente antes de rendirse
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: La pantalla ja no s’apaga mentre s’importa una llista
 - SoundDS manté la pantalla encesa durant la importació
 - La barra de dalt, redissenyada: la versió sota el títol i els botons centrats
@@ -3119,7 +3141,7 @@ Correccions: La lletra es busca en dues fonts
 - Si lrclib no té la cançó, es busca en una altra font abans de rendir-se
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: La pantalla ja no s’apaga mentre s’importa una llista
 - SoundDS manté la pantalla encesa durant la importació
 - La barra de dalt, redissenyada: la versió sota el títol i els botons centrats
@@ -3196,7 +3218,7 @@ claves que se piden con las que están definidas:
   (`x.filtroTendencia`, `x.filtroNovedad`).
 - «Invitar» en catalán es **«Convidar»**: corregido allí donde se veía.
 
-```novedades-es
+````novedades-es
 Mejoras: Importar una lista sin que el iPhone se duerma
 - La pantalla se mantiene encendida mientras se carga la lista
 - La barra de arriba rediseñada: la versión bajo el título y los botones centrados
@@ -3209,7 +3231,7 @@ Correcciones: Repaso de textos en los dos idiomas
 - Ninguna frase se queda sin traducción
 ```
 
-```novedades-ca
+````novedades-ca
 Millores: Importar una llista sense que el mòbil s'adormi
 - La pantalla es manté encesa mentre es carrega la llista
 - La barra de dalt, redissenyada: la versió sota el títol i els botons centrats
@@ -5643,13 +5665,13 @@ favoritos, historial, portada de reserva y panel de administración.
   relojes de Dalí. **Está a medias**: el motor funciona pero la versión que
   llega hoy no lo pinta; lo termino en la siguiente. No rompe nada más.
 
-```novedades-es
+````novedades-es
 Funciones: Nada nuevo
 Mejoras: «Música parecida» busca fuera; el álbum se busca desde la canción
 Correcciones: «Veure àlbum» no servía de nada
 ```
 
-```novedades-ca
+````novedades-ca
 Funcions: Res de nou
 Millores: «Música semblant» busca fora; l'àlbum es busca des de la cançó
 Correccions: «Veure àlbum» no servia de res
