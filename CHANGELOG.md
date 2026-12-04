@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 2.1.24 — El año musical vuelve a verse
+
+Un fallo nuestro de la versión anterior: al mover el dibujo del shader para
+poder AVISAR si fallaba, el método se quedó sin nombre y «Tu año musical» se
+quedaba en pantalla negra con un aviso rojo. Ya está: el motor pinta de nuevo
+(comprobado en el navegador, con la nébula, el vinilo y la iridiscencia).
+
+```novedades-es
+Funciones: El fondo de luz de «Tu año musical» se dibuja otra vez, con sus tres escenas
+Correcciones: «Tu año musical» se quedaba en pantalla negra por un fallo nuestro al revisar el motor; ya se ve
+Mejoras: Si el shader fallara alguna vez, se anota el error en vez de dejar la pantalla a oscuras
+```
+
+```novedades-ca
+Funcions: El fons de llum d'«El teu any musical» es dibuixa una altra vegada, amb les seves tres escenes
+Correccions: «El teu any musical» es quedava en pantalla negra per un fallo nostre en revisar el motor; ja es veu
+Millores: Si el shader fallés alguna vegada, s'anota l'error en comptes de deixar la pantalla a les fosques
+```
+
+
 ## 2.1.23 — «Tu año musical»: tu memoria contada como una historia
 
 La pantalla Experience estrena **«Tu año musical»**: tu año en SoundDS contado

@@ -413,7 +413,18 @@ export class WrappedGL {
     this.raf = null;
   }
 
-  _dibujar() {
+  dibujar() {
+    if (!this.listo) return;
+    try {
+      this._pintar();
+    } catch (e) {
+      /* Un fallo del shader no puede dejar la pantalla negra sin más: se
+         anota para poder mirarlo y se deja el último cuadro puesto. */
+      window.__glDraw = String(e && e.message || e);
+    }
+  }
+
+  _pintar() {
     const gl = this.gl;
     const [w, h] = this.res;
     const bw = Math.max(1, (w / 4) | 0), bh = Math.max(1, (h / 4) | 0);
