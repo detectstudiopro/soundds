@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 2.1.19 — «Ver álbum» busca en internet de verdad (y siempre se ve)
+
+Dos fallos que Albert cazó en su móvil:
+
+1. **«Ver álbum» no abría nada cuando no encontraba el álbum**: el mensaje se
+   escribía en una vista que nunca se llegaba a mostrar, así que la pantalla se
+   quedaba en Inicio y no se veía nada. Ahora la vista del álbum se abre
+   SIEMPRE, antes de buscar: se ve el «buscando» y, si no está, el aviso con un
+   consejo para buscarla a mano.
+2. **Solo miraba en un sitio**: cuando MusicBrainz falla (límite de ritmo, red
+   cortada) o no tiene la canción, se decía «no encontrado». Ahora hay un
+   RESPALDO: se pregunta también al catálogo de Deezer, que es comercial y
+   tiene casi todo. Si el artista guardado está mal —pasa mucho al importar— se
+   busca solo por el título y se avisa del artista bueno.
+
+```novedades-es
+Funciones: «Ver álbum» busca ahora también en el catálogo de Deezer cuando MusicBrainz no puede o no encuentra la canción: se abren muchos más álbumes
+Correcciones: «Ver álbum» no mostraba nada cuando no encontraba el álbum: te quedabas en Inicio sin saber por qué. Ahora se ve el aviso y cómo buscarla a mano
+Mejoras: La vista del álbum se abre desde el primer momento, así que mientras busca ya ves que está buscando
+Mejoras: Si el artista guardado en la canción está mal, se busca por el título y se te dice cuál es el artista bueno
+```
+
+```novedades-ca
+Funcions: «Veure àlbum» cerca ara també al catàleg de Deezer quan MusicBrainz no pot o no troba la cançó: s'obren molt més àlbums
+Correccions: «Veure àlbum» no mostrava res quan no trobava l'àlbum: et quedaves a Inici sense saber per què. Ara es veu l'avís i com cercar-la a mà
+Millores: La vista de l'àlbum s'obre des del primer moment, així que mentre cerca ja veus que està cercant
+Millores: Si l'artista guardat a la cançó està malament, es cerca pel títol i es diu quin és l'artista bo
+```
+
+
 ## 2.1.18 — La vista del disco estrenada: «Copos»
 
 Albert eligió entre cuatro, y luego la afinó: en vez de estrellas que suben,

@@ -11327,6 +11327,11 @@ $('esc-menu-album').onclick = async () => {
   const caja = $('ficha-contenido-b');
   const cab = $('ficha-cabecera-b');
   if (!caja || !cab) return;
+  /* La vista del álbum se abre YA, antes de buscar: así se ve el «buscando» y,
+     si no se encuentra, el aviso. Antes solo se abría al final, así que cuando
+     la búsqueda no daba resultado el mensaje se quedaba en una vista que nunca
+     se mostraba y la persona acabía en Inicio sin ver nada (Albert, 04/12/2026). */
+  irA('album');
   caja.innerHTML = `<p class="ayuda">${t('buscar.buscando')}</p>`;
   cab.innerHTML = '';
   let r;
@@ -11334,20 +11339,23 @@ $('esc-menu-album').onclick = async () => {
     r = await api('/api/album-de-cancion?artista=' +
                   encodeURIComponent(c.artista) +
                   '&titulo=' + encodeURIComponent(c.titulo));
-  } catch (e) { aviso(t('err.red'), true); return; }
-  if (!r || !r.ok) {
+  } catch (e) {
     cab.innerHTML = `<h2 class="vista-tit">${esc(c.titulo)}</h2>`;
-    caja.innerHTML = `<p class="ayuda">${t('albumes.noEncontradoFuera')}</p>`;
+    caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
     return;
   }
-  irA('album');
-  /* Se aparta la pantalla de escucha para que el álbum se VEa: estaba
-     abriéndose detrás y el usuario no veía nada (Albert, 04/12/2026).
-     (Antes se pulsaba #p-texto, que encima REABRE la pantalla de escucha.) */
-  cerrarEscucha();
+  if (!r || !r.ok) {
+    cab.innerHTML = `<h2 class="vista-tit">${esc(c.titulo)}</h2>`;
+    caja.innerHTML = `<p class="ayuda">${t('albumes.noEncontradoFuera')}</p>
+      <p class="ayuda">${t('albumes.buscaEnBuscar')}</p>`;
+    return;
+  }
   cab.innerHTML = `<h2 class="vista-tit">${esc(r.titulo_album)}</h2>
     <p class="ayuda">${esc(r.artista)}${r.anio ? ' · ' + esc(r.anio) : ''} ·
-      ${t('albumes.de').replace('{cancion}', esc(c.titulo))}</p>`;
+      ${t('albumes.de').replace('{cancion}', esc(c.titulo))}</p>
+    ${r.artista_corregido
+      ? `<p class="ayuda">${t('albumes.artistaCorregido')
+          .replace('{artista}', esc(r.artista_corregido))}</p>` : ''}`;
   caja.innerHTML = `<div class="rejilla">${
     r.pistas.map(p => `<button class="fila" data-album-fuera="${esc(p.titulo)}"
         data-artista="${esc(p.artista)}">

@@ -3844,6 +3844,21 @@ def _mb_apagado():
     return bool(os.environ.get("SOUNDDS_MB_APAGADO"))
 
 
+def _json_fuera(url, tiempo=12):
+    """Un GET de JSON a un servicio de fuera. None si no se puede.
+
+    Sin red o con el servicio caído: nunca una excepción que rompa la página
+    que se estaba enseñando."""
+    try:
+        import urllib.request
+        pet = urllib.request.Request(url, headers={"User-Agent": MB_UA,
+                                                   "Accept": "application/json"})
+        with urllib.request.urlopen(pet, timeout=tiempo) as f:
+            return json.loads(f.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
 def _mb_json(ruta):
     """Una consulta a MusicBrainz. Devuelve None si no se puede.
 
@@ -9123,6 +9138,86 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                                                else "casa")))})
             return
 
+        def _deezer_album_de_cancion(artista, titulo):
+            """El álbum de UNA canción según el catálogo de Deezer.
+
+            Es el RESPALDO de MusicBrainz: si la base de datos libre falla, va
+            lenta o no encuentra la canción, se pregunta aquí, que es catálogo
+            comercial y tiene casi todo. Devuelve el álbum con sus pistas, o
+            None. Nunca inventa uno que no es.
+
+            Se busca por título y, si el artista guardado está mal —pasa mucho
+            al importar—, se busca SOLO por título y se devuelve también el
+            artista bueno (Albert, 04/12/2026: «debe buscar la info de
+            internet»)."""
+            import urllib.parse
+
+            def _pistas_del_album(id_album):
+                a = _json_fuera("https://api.deezer.com/album/%s" % id_album)
+                if not isinstance(a, dict):
+                    return []
+                fuera = []
+                for tr in (a.get("tracks") or {}).get("data") or []:
+                    fuera.append({
+                        "titulo": tr.get("title") or "",
+                        "artista": ((tr.get("artist") or {}).get("name") or ""),
+                        "duracion": float(tr.get("duration") or 0)})
+                return [p for p in fuera if p["titulo"]]
+
+            def _buscar(q):
+                d = _json_fuera("https://api.deezer.com/search?q=" +
+                                urllib.parse.quote(q) + "&limit=15")
+                return (d or {}).get("data") or []
+
+            def _valor(r):
+                """Cuánto se parece este resultado a la canción que buscamos."""
+                tt = r.get("title") or ""
+                base = _parecido(titulo, tt)
+                if " - " in titulo:            # «Ja t'ho diré-Si vens»
+                    base = max(base, _parecido(titulo.split(" - ")[0], tt))
+                art = ((r.get("artist") or {}).get("name") or "")
+                return min(base, max(_coincidencia_artista(artista, art), 0.35))
+
+            # pasada 1: con artista y título
+            for r in sorted(_buscar("%s %s" % (artista, titulo)),
+                            key=_valor, reverse=True):
+                if _valor(r) < 0.55:
+                    break
+                alb = r.get("album") or {}
+                if not alb.get("id"):
+                    continue
+                pistas = _pistas_del_album(alb["id"])
+                if not pistas:
+                    continue
+                return {"titulo_album": alb.get("title") or "",
+                        "artista": ((r.get("artist") or {}).get("name")
+                                    or artista),
+                        "artista_corregido": "",
+                        "anio": (alb.get("release_date") or "")[:4],
+                        "portada": alb.get("cover_big") or "",
+                        "pistas": pistas[:30]}
+            # pasada 2: solo por el título (el artista guardado está mal)
+            for r in sorted(_buscar(titulo), key=_valor, reverse=True):
+                if _parecido(titulo, r.get("title") or "") < 0.55:
+                    break
+                alb = r.get("album") or {}
+                if not alb.get("id"):
+                    continue
+                pistas = _pistas_del_album(alb["id"])
+                if not pistas:
+                    continue
+                artista_bueno = ((r.get("artist") or {}).get("name") or "")
+                return {"titulo_album": alb.get("title") or "",
+                        "artista": artista_bueno or artista,
+                        "artista_corregido": (artista_bueno
+                                              if artista_bueno
+                                              and artista_bueno != artista
+                                              else ""),
+                        "anio": (alb.get("release_date") or "")[:4],
+                        "portada": alb.get("cover_big") or "",
+                        "pistas": pistas[:30]}
+            return None
+
         if ruta == "/api/album-de-cancion":
             """El álbum al que pertenece UNA canción, buscado FUERA.
 
@@ -9146,6 +9241,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                          quote('recording:(%s) AND artist:(%s)'
                                % (titulo, artista)))
             if not isinstance(d, dict):
+                # MusicBrainz no ha podido (límite de ritmo, red…): antes se
+                # decía «no encontrado» y la persona se quedaba sin saber. Se
+                # pregunta a Deezer, que es catálogo comercial (Albert).
+                deezer = _deezer_album_de_cancion(artista, titulo)
+                if deezer:
+                    self._json({"ok": True, "de": "deezer", **deezer})
+                    return
                 self._json({"ok": False, "error": "sin_datos"}, 404)
                 return
             mejor, mejor_val = None, 0.0
@@ -9171,11 +9273,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if val > mejor_val:
                     mejor, mejor_val = rec, val
             if not mejor or mejor_val < 0.75:
+                deezer = _deezer_album_de_cancion(artista, titulo)
+                if deezer:
+                    self._json({"ok": True, "de": "deezer", **deezer})
+                    return
                 self._json({"ok": False, "error": "no_encontrado"}, 404)
                 return
             # 2) sus ediciones: de ahí sale el álbum
             ediciones = (mejor.get("releases") or [])
             if not ediciones:
+                deezer = _deezer_album_de_cancion(artista, titulo)
+                if deezer:
+                    self._json({"ok": True, "de": "deezer", **deezer})
+                    return
                 self._json({"ok": False, "error": "sin_album"}, 404)
                 return
             # Se prefiere el álbum de ESTUDIO de verdad, no el recopilatorio ni el

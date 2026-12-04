@@ -871,6 +871,8 @@ export const TEXTOS = {
     'parecida.sinAlbum': 'Esta canción no tiene álbum guardado.',
     /* Buscar el álbum FUERA, desde la canción. */
     'albumes.noEncontradoFuera': 'No he encontrado a qué álbum pertenece esta canción.',
+    'albumes.buscaEnBuscar': 'Puedes buscarla a mano desde «Buscar» y añadirla a una lista.',
+    'albumes.artistaCorregido': 'El artista que tenías guardado estaba mal: este es el bueno ({artista}).',
     'albumes.de': 'El álbum de «{cancion}» · {detalle}',
     'parecida.sinArtista': 'Esta canción no tiene artista guardado.',
     'fiesta.rolAnfitrion': 'llevas la voz',
@@ -2582,6 +2584,8 @@ export const TEXTOS = {
     'parecida.soloCasa': 'Sense dades de fora: sona més de {artista} i el que se li sembla a casa',
     'parecida.sinAlbum': 'Aquesta cançó no té àlbum guardat.',
     'albumes.noEncontradoFuera': "No he trobat a quin àlbum pertany aquesta cançó.",
+    'albumes.buscaEnBuscar': 'Pots cercar-la a mà des de «Cerca» i afegir-la a una llista.',
+    'albumes.artistaCorregido': "L'artista que tenies guardat estava malament: aquest és el bo ({artista}).",
     'albumes.de': "L'àlbum de «{cancion}» · {detalle}",
     'parecida.sinArtista': "Aquesta cançó no té artista guardat.",
     'fiesta.rolAnfitrion': 'portes la veu',
