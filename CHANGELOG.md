@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 2.1.25 — Tu año musical, con datos y con luz de verdad
+
+Dos fallos que se veían de inmediato, ya resueltos: los datos del resumen
+salían todos a cero y el fondo se veía como una mancha borrosa.
+
+- Los datos ya salen: tus minutos, tu artista, tu canción, las que más has
+  puesto, tu mes, tus descubrimientos y tu comportamiento.
+- La canción del año lleva su CARÁTULA de verdad, flotando.
+- El fondo ya no es una mancha: filamentos de gas anisótropicos en la
+  nébula y lámina arrugada con interferencia en la iridiscencia, con el
+  cielo casi negro para que la luz explote.
+- Compartir ya guarda una IMAGEN (PNG) de la tarjeta, lista para WhatsApp
+  o Instagram; en el móvil se comparte directamente.
+- Tarjeta nueva: «veces que te la acabaste / veces que saltaste».
+
+```novedades-es
+Funciones: «Tu año musical» ya muestra tus datos de verdad (minutos, artista, canción del año, tu mes, comportamiento) y la canción del año con su carátula
+Mejoras: El fondo tiene filamentos y pliegues de verdad (nébula anisótropa y lámina arrugada), con cielos negros que hacen brillar la luz; compartir guarda la tarjeta como imagen PNG
+Correcciones: Los datos del resumen salían a cero y el fondo se veía como una mancha borrosa
+```
+
+```novedades-ca
+Funcions: «El teu any musical» ja mostra les teves dades de veritat (minuts, artista, cançó de l'any, el teu mes, comportament) i la cançó de l'any amb la seva portada
+Millores: El fons té filaments i plecs de veritat (nebulosa anisotropa i làmina arrugada), amb cels negres que fan brillar la llum; compartir desa la targeta com a imatge PNG
+Correccions: Les dades del resum sortien a zero i el fons es veia com una taca borrosa
+```
+
+
 ## 2.1.24 — El año musical vuelve a verse
 
 Un fallo nuestro de la versión anterior: al mover el dibujo del shader para

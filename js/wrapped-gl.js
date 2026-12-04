@@ -55,6 +55,19 @@ float fbm(vec2 p) {
   }
   return s;
 }
+/* fbm de CRESTAS (ridged): en lugar de nubes da HEBRAS de gas con
+   filamentos definidos, que es lo que hace que una nebulosa parezca real
+   y no una mancha difusa. */
+float ridge(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    float n = 1.0 - abs(ruido(p) * 2.0 - 1.0);
+    s += a * n * n;
+    p = p * 2.07 + vec2(3.1, 7.7);
+    a *= 0.52;
+  }
+  return s;
+}
 float fbm3(vec3 p) {
   float s = 0.0, a = 0.5;
   for (int i = 0; i < 5; i++) {
@@ -107,7 +120,7 @@ float rayos(vec2 p, float ang, float ancho, float intensidad) {
     float d = float(i) / 24.0;
     vec2 q = p * (1.0 - d * 0.55);
     /* el polvo se mueve: nubes que atraviesan el rayo */
-    float n = fbm(q * 3.0 + vec2(u_t * 0.06, -u_t * 0.04) + d * 2.0);
+    float n = ridge(q * 2.6 + vec2(u_t * 0.05, -u_t * 0.035) + d * 1.5);
     float haz = exp(-pow((q.y - 0.15) * 3.2, 2.0)) *
                 smoothstep(0.25, 0.75, n);
     s += haz * (1.0 - d) * intensidad;
@@ -123,20 +136,26 @@ void main() {
 
   /* ================= 1 · LA NÉBULA ================= */
   if (u_escena < 1.5) {
-    /* el núcleo brillante del que sale la luz */
     float r = length(q);
-    float nucleo = exp(-r * 1.7);
-    /* nebulosa: fbm que se desplaza y se deforma */
-    vec2 w = q * 1.35 + vec2(u_t * 0.035, u_t * -0.02);
-    float n = fbm(w + fbm(w * 0.6) * 1.6);
-    vec3 neb = mix(u_colorA, u_colorB, n);
-    /* la nebulosa VIVE en el centro: en el borde del marco queda cielo oscuro */
-    float aire = (1.0 - smoothstep(0.55, 2.1, r)) * pow(n, 1.6);
-    neb *= aire;
-    col += neb * 0.9;
-    /* la luz del núcleo */
-    col += LUZ * nucleo * 0.55;
-    /* rayos volumétricos */
+    /* filamentos de gas: TRES capas de crestas encadenadas (grueso × medio
+       × fino) y ESTIRADAS en distinto eje. Multiplicar capas estiradas es lo
+       que hace hebras largas y orientadas, no burbujas: sin anisotropia el
+       ruido siempre cae en manchas redondas. */
+    vec2 w1 = q * 3.2 + vec2(u_t * 0.022, u_t * -0.013);
+    float n1 = ridge(w1 + ridge(w1 * 0.8) * 1.2);
+    vec2 w2 = q * vec2(8.0, 3.2) - vec2(u_t * 0.016, u_t * 0.010) + 5.0;
+    float n2 = ridge(w2);
+    float fino = ridge(q * vec2(20.0, 8.0) + vec2(u_t * 0.008, 0.0));
+    float gas = pow(n1, 2.5) * (0.45 + 0.85 * n2) * (0.55 + 0.75 * fino);
+    /* la nebulosa VIVE en el centro; el borde del marco queda a oscuras */
+    gas *= 1.0 - smoothstep(0.45, 1.85, r);
+    vec3 neb = mix(u_colorA, u_colorB, clamp(n1 * 1.4, 0.0, 1.0));
+    /* las crestas más densas QUEMAN a luz blanca: núcleo caliente */
+    neb = mix(neb, LUZ, pow(clamp(gas * 1.8, 0.0, 1.0), 3.0) * 0.80);
+    col += neb * gas * 0.95;
+    /* el núcleo: punto de luz pequeño, no un foco que inunde todo */
+    col += LUZ * (exp(-r * 6.0) * 0.90 + exp(-r * 3.4) * 0.10);
+    /* rayos volumétricos que barren el polvo */
     col += LUZ * rayos(q, 0.0, 0.4, 0.55 + u_nivel * 0.45) * 0.30 *
            (0.55 + 0.45 * exp(-r * 0.9));
     /* estrellas de fondo, tres capas */
@@ -145,7 +164,8 @@ void main() {
                                    estrellas(q * 0.7 + 23.0, 13.0, 0.35) * 0.14);
     /* velo oscuro en las esquinas: la mirada va al centro */
     col *= 1.0 - 0.55 * smoothstep(0.35, 1.35, r);
-    col += vec3(0.03, 0.02, 0.06);
+    /* CIELO NEGRO: sin esto el fondo gris mata el contraste de la luz */
+    col += vec3(0.010, 0.008, 0.020);
   }
 
   /* ================= 2 · EL VINILO ================= */
@@ -185,37 +205,42 @@ void main() {
 
   /* ================= 3 · IRIDISCENCIA ================= */
   else {
-    /* superficie de película fina: el color sale del ESPESOR, que se mueve */
-    vec2 w = q * 2.0;
-    float d1 = fbm(w * 0.9 + u_t * 0.05);
-    float d2 = fbm(w * 1.7 - u_t * 0.04);
-    float espesor = 0.5 + 0.5 * sin(d1 * 3.1 + d2 * 2.3 + u_t * 0.25);
-    /* interferencia de película fina, de verdad */
+    /* lámina arrugada: los pliegues son crestas ESTIRADAS, no burbujas */
+    vec2 w1 = q * 2.4 + vec2(u_t * 0.03, u_t * -0.02);
+    float pl = ridge(w1 * 1.5 + ridge(w1) * 0.9);
+    float d1 = fbm(w1 * 0.45 + u_t * 0.04);
+    /* solo hay película donde la lámina se arruga: el resto, fondo negro */
+    float lamina = smoothstep(0.18, 0.62, pl);
+    /* el ESPESOR manda el color, y cambia con la fase de la luz */
+    float fase = pl * 3.4 + d1 * 1.6 + u_t * 0.22;
+    float espesor = 0.5 + 0.5 * sin(fase);
+    /* interferencia de película fina: varias vueltas de fase, colores
+       que se recorren enteros según el espesor */
     vec3 t1 = vec3(0.35, 0.55, 0.95);
     vec3 t2 = vec3(0.95, 0.35, 0.65);
     vec3 t3 = vec3(0.98, 0.75, 0.35);
-    vec3 iris = t1 * pow(espesor, 0.8) + t2 * pow(1.0 - espesor, 1.2);
+    vec3 iris = t1 * pow(espesor, 0.7) + t2 * pow(1.0 - espesor, 1.3);
     iris = mix(iris, t3, pow(espesor * (1.0 - espesor) * 4.0, 2.0));
-    iris = mix(iris, u_colorA, 0.28);
-    /* relieve: normales de la superficie para el brillo especular */
-    float e = 0.012;
-    float hx = fbm((w + vec2(e, 0.0)) * 0.9 + u_t * 0.05) - d1;
-    float hy = fbm((w + vec2(0.0, e)) * 0.9 + u_t * 0.05) - d1;
-    vec3 n = normalize(vec3(-hx, -hy, 0.35));
+    iris = mix(iris, u_colorA, 0.30);
+    /* relieve: las normales salen del PROPIO pliegue */
+    float e = 0.02;
+    float hx = ridge((w1 + vec2(e, 0.0)) * 1.5) - pl;
+    float hy = ridge((w1 + vec2(0.0, e)) * 1.5) - pl;
+    vec3 n = normalize(vec3(-hx * 3.0, -hy * 3.0, 0.45));
     vec3 v = normalize(vec3(q * 0.35, 1.0));
-    /* especular duro (el punto de luz) */
+    /* especular duro: el reflejo solo cae en las crestas de la lámina */
     vec3 l = normalize(vec3(-0.5, 0.7, 0.9));
-    float espec = pow(max(dot(reflect(-v, n), l), 0.0), 32.0);
-    /* Fresnel: en el borde se ve más el ambiente */
+    float espec = pow(max(dot(reflect(-v, n), l), 0.0), 48.0);
+    /* Fresnel: la lámina vista de canto devuelve más color */
     float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
     /* volumen: la luz entra en el material y sale teñida */
     float subsuperficie = pow(max(dot(n, LUZ * vec3(0.0, -1.0, 1.0)), 0.0), 2.0);
-    col += iris * (0.42 + 0.5 * subsuperficie);
-    col += iris * fres * 0.9;
-    col += LUZ * espec * (0.55 + u_nivel * 0.30);
+    col += iris * lamina * (0.30 + 0.45 * subsuperficie);
+    col += iris * fres * lamina * 0.85;
+    col += LUZ * espec * lamina * (0.50 + u_nivel * 0.30);
     /* partículas que flotan sobre la superficie */
     col += vec3(1.0) * estrellas(q * 1.1 + u_t * 0.02, 5.0, 0.5) * 0.4;
-    col += vec3(0.03, 0.02, 0.05);
+    col += vec3(0.012, 0.010, 0.022);
   }
 
   /* ni quemar las luces ni empastar las sombras */

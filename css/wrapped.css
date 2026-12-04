@@ -111,3 +111,33 @@
   background: linear-gradient(90deg, #ff2e88, #ff8a3d); color: #14060f;
   border: 0; font-weight: 700;
 }
+/* ---------- la carátula de verdad: flota, con reflejo y sombra ---------- */
+.w-foto {
+  width: min(58vw, 300px); height: min(58vw, 300px);
+  object-fit: cover; border-radius: 20px;
+  margin: 4px 0 18px;
+  box-shadow: 0 30px 70px rgba(0,0,0,.65), 0 0 90px rgba(255,255,255,.10);
+  animation: w-flotar 6s ease-in-out infinite;
+}
+@keyframes w-flotar {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg) }
+  50%      { transform: translateY(-16px) rotate(1.2deg) }
+}
+.w-grande.w-tit { font-size: clamp(34px, 9vw, 66px); letter-spacing: -1.4px }
+
+/* ---------- la lista del 2 al 6: numero pequeño y titulo ---------- */
+.w-lista li { display: flex; flex-direction: row; align-items: baseline; gap: 14px }
+.w-lista li b {
+  font-size: 22px; font-weight: 800; min-width: 26px;
+  color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums;
+}
+.w-lista li span { display: flex; flex-direction: column; gap: 1px; flex: 1 }
+.w-lista li i { font-style: normal; font-size: 13.5px; color: rgba(255,255,255,.66) }
+
+/* ---------- dos columnas: numeros pequenos uno al lado del otro ---------- */
+.w-dos {
+  display: flex; gap: 12vw; justify-content: center; align-items: flex-start;
+  margin-top: 10px;
+}
+.w-dos h1 { font-size: clamp(56px, 15vw, 118px); margin: 0 }
+.w-dos .w-chico { margin-top: 6px; max-width: 14ch }
