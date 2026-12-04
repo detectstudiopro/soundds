@@ -3825,8 +3825,25 @@ $('smtp-guardar') && ($('smtp-guardar').onclick = smtpGuardarDatos);
 $('smtp-probar') && ($('smtp-probar').onclick = smtpProbar);
 $('smtp-cargar') && ($('smtp-cargar').onclick = smtpCargar);
 
-$('ficha-volver').onclick = () => irA('biblioteca');
-$('ficha-volver-b').onclick = () => irA(fichaArtista ? 'artista' : 'biblioteca');
+/* De dónde se vuelve al pulsar «‹ Volver» en una ficha. Si la ficha se abrió
+   desde la pantalla de escucha (el menú «⋯»), se vuelve A LA MÚSICA, no a
+   Inicio: la canción sigue sonando y quien mira no debe perderla de vista
+   (Albert, 04/12/2026). */
+let fichaVuelta = null;
+const vistaActiva = () => {
+  const s = document.querySelector('.vista.activa');
+  return (s && s.dataset.vista) || 'inicio';
+};
+const volverDeFicha = (porDefecto) => {
+  const vuelta = fichaVuelta;
+  fichaVuelta = null;
+  if (vuelta) { irA(vuelta); abrirEscucha(); return; }
+  irA(porDefecto);
+};
+
+$('ficha-volver').onclick = () => volverDeFicha('biblioteca');
+$('ficha-volver-b').onclick = () => volverDeFicha(fichaArtista ? 'artista'
+                                                              : 'biblioteca');
 
 function irA(v) {
   /* El inicio se repinta al entrar: así «Suena ahora» está al día (siempre
@@ -11293,16 +11310,19 @@ $('esc-menu-album').onclick = async () => {
   cerrarMenuEscucha();
   const c = cancionSonando();
   if (!c) { aviso(t('ctx.sinCancion'), true); return; }
+  /* La pantalla de escucha tapa TODA la app: se aparta SIEMPRE y ANTES de
+     buscar, para que se vea el resultado (o el «no encontrado») pase lo que
+     pase. Antes se cerraba solo al final del todo: si la búsqueda iba lenta o
+     fallaba, el usuario se quedaba mirando la escucha sin ver nada
+     (Albert, 04/12/2026). */
+  cerrarEscucha();
+  /* Se recuerda desde dónde se vino: el «‹ Volver» de la ficha tiene que
+     devolver a la pantalla de escucha, con la música sonando. */
+  fichaVuelta = vistaActiva();
   /* Si la canción tiene álbum en casa, se abre como siempre. Si NO —el caso
      de casi todas, porque al importar no se guarda el álbum— se busca FUERA a
      qué álbum pertenece y se muestran sus pistas, que se pueden tocar. */
-  if (c.album) {
-    abrirAlbum(c.artista || '', c.album);
-    /* El álbum se ve en la app de detrás: si la pantalla de escucha sigue
-       abierta (ocupa todo), el usuario no ve nada (Albert, 04/12/2026). */
-    cerrarEscucha();
-    return;
-  }
+  if (c.album) { abrirAlbum(c.artista || '', c.album); return; }
   if (!c.titulo || !c.artista) { aviso(t('parecida.sinAlbum'), true); return; }
   const caja = $('ficha-contenido-b');
   const cab = $('ficha-cabecera-b');
@@ -11358,8 +11378,9 @@ $('esc-menu-artista').onclick = () => {
   cerrarMenuEscucha();
   const c = cancionSonando();
   if (c && c.artista) {
-    abrirArtista(c.artista);
     cerrarEscucha();          // que se vea el artista, no la app de detrás
+    fichaVuelta = vistaActiva();   // y volver a la música al terminar
+    abrirArtista(c.artista);
   }
   else aviso(t('parecida.sinArtista'), true);
 };

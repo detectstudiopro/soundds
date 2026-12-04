@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 2.1.17 — «Ver álbum» y «Ver artista» se ven, y devuelven a la música
+
+Dos fallos que Albert cazó en su móvil nada más estrenar la 2.1.16:
+
+1. **«Ver álbum» seguía sin mostrar nada.** La pantalla de escucha ocupa
+   TODA la app: se apartaba solo cuando la búsqueda del álbum terminaba
+   bien, así que si iba lenta o no encontraba nada, el usuario se quedaba
+   mirando la escucha sin ver el resultado. Ahora se aparta SIEMPRE y antes
+   de buscar: se ve el álbum, o el «no encontrado», pase lo que pase.
+2. **El «‹ Volver» de la ficha te llevaba a Inicio.** Si habías abierto el
+   álbum o el artista desde el menú «⋯» de la pantalla de escucha, volver te
+   devolvía a Inicio y perdías de vista la canción que estaba sonando. Ahora
+   vuelve A LA MÚSICA: la pantalla de escucha se reabre con la canción en
+   marcha.
+
+```novedades-es
+Correcciones: «Ver álbum» ya muestra el resultado siempre: la pantalla de escucha se aparta antes de buscar, así se ve el álbum o el aviso de «no encontrado» aunque la búsqueda vaya lenta o falle
+Correcciones: El botón «‹ Volver» de la ficha de álbum o artista vuelve a la pantalla de escucha con la canción sonando, en vez de llevarte a Inicio
+Funciones: Desde el menú «⋯» de la pantalla de escucha puedes ir al álbum o al artista de la canción que suena, y volver a la música con un solo toque
+Mejoras: Abrir el álbum o el artista desde el menú «⋯» funciona con un solo toque y sin perder la música de fondo
+```
+
+```novedades-ca
+Correccions: «Veure àlbum» ja mostra el resultat sempre: la pantalla d'escolta s'aparta abans de cercar, així es veu l'àlbum o l'avís de «no trobat» encara que la cerca vagi lenta o falli
+Correccions: El botó «‹ Tornar» de la fitxa d'àlbum o artista torna a la pantalla d'escolta amb la canció sonant, en comptes de portar-te a Inici
+Funcions: Des del menú «⋯» de la pantalla d'escolta pots anar a l'àlbum o a l'artista de la canció que sona, i tornar a la música amb un sol toc
+Millores: Obrir l'àlbum o l'artista des del menú «⋯» funciona amb un sol toc i sense perdre la música de fons
+```
+
+
 ## 2.1.16 — El menú «⋯» por fin se ve y se usa (y tres encargos más)
 
 Cuatro cosas, tres de ellas pedidas por Albert para esta misma noche:
