@@ -25,10 +25,13 @@
    ============================================================ */
 
 /* Cada escena se identifica por su clave de traducción: los NOMBRES los pone
-   la aplicación (js/app.js), que es quien conoce el idioma de quien mira. */
+   la aplicación (js/app.js), que es quien conoce el idioma de quien mira.
+   La «Lava» de siempre son bolas que saltan: se llamó BOLAS (Albert,
+   04/12/2026) y la LAMPARA es la lámpara de lava de verdad, nueva. */
 export const ESCENAS = [
   { id: 'cubo', clave: 'vistas.cubo' },
   { id: 'lava', clave: 'vistas.lava' },
+  { id: 'lampara', clave: 'vistas.lampara' },
   { id: 'rueda', clave: 'vistas.rueda' },
 ];
 
@@ -507,12 +510,206 @@ export class Lava {
     this.caratula(cx, cy, r, d);
   }
 
+  /* 4) LA LÁMPARA DE LAVA: la de verdad. Un quinqué de cristal con cera que
+         sube, se UNE con la que se cruza, se enfría y vuelve a bajar. La cera
+         se dibuja con mezcla ADITIVA: donde dos gotas se tocan se funden en
+         una sola masa, que es justo lo que hace la cera de verdad. */
+  escLampara(d, dt) {
+    const g = this.ctx, w = this.w, h = this.h;
+    const cx = w / 2;
+    /* la lámpara: bote de cristal ancho abajo y estrecho arriba. Ocupa casi
+       todo el panel: es la vista, no un adorno (Albert, 04/12/2026). */
+    const techo = h * 0.16, fondo = h * 0.88;      /* el cristal */
+    const semiAbajo = Math.min(w * 0.40, h * 0.30);
+    const semiArriba = semiAbajo * 0.50;
+    /* el líquido: desde aquí sube la cera */
+    const nivelLiquido = techo + (fondo - techo) * 0.26;
+
+    /* --- la habitación oscura, con el calor de la bombilla abajo --- */
+    g.clearRect(0, 0, w, h);
+    const sala = g.createLinearGradient(0, 0, 0, h);
+    sala.addColorStop(0, '#07060e');
+    sala.addColorStop(0.6, '#0d0812');
+    sala.addColorStop(1, '#1a0a14');
+    g.fillStyle = sala;
+    g.fillRect(0, 0, w, h);
+
+    const bombilla = g.createRadialGradient(cx, fondo, 10, cx, fondo, Math.max(w, h) * 0.55);
+    bombilla.addColorStop(0, 'rgba(255,120,50,' + (0.30 + d.nivel * 0.35) + ')');
+    bombilla.addColorStop(0.45, 'rgba(226,46,99,' + (0.10 + d.nivel * 0.12) + ')');
+    bombilla.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = bombilla;
+    g.fillRect(0, 0, w, h);
+
+    /* --- el contorno del cristal (para recortar la cera dentro) --- */
+    const contorno = () => {
+      g.beginPath();
+      g.moveTo(cx - semiArriba, techo);
+      g.lineTo(cx + semiArriba, techo);
+      g.quadraticCurveTo(cx + semiAbajo * 1.02, (techo + fondo) / 2,
+                         cx + semiAbajo, fondo);
+      g.lineTo(cx - semiAbajo, fondo);
+      g.quadraticCurveTo(cx - semiAbajo * 1.02, (techo + fondo) / 2,
+                         cx - semiArriba, techo);
+      g.closePath();
+    };
+
+    /* --- el líquido: oscuro, cálido abajo --- */
+    contorno();
+    g.save();
+    g.clip();
+    const liquido = g.createLinearGradient(0, nivelLiquido, 0, fondo);
+    liquido.addColorStop(0, 'rgba(60,12,60,0.55)');
+    liquido.addColorStop(0.5, 'rgba(120,20,70,0.75)');
+    liquido.addColorStop(1, 'rgba(255,110,40,0.85)');
+    g.fillStyle = liquido;
+    g.fillRect(0, nivelLiquido, w, fondo - nivelLiquido);
+
+    /* --- la cera: gotas que suben y bajan con el calor de la música --- */
+    /* Si la lona cambió de alto (la vista pasa a ocupar la pantalla entera),
+       la cera se vuelve a colocar: si no, se queda fuera del bote. */
+    if (!this.cera || this.cera.length === 0 || this.ceraH !== h) {
+      this.ceraNacer(h);
+      this.ceraH = h;
+    }
+    const H = fondo - nivelLiquido;
+    for (const b of this.cera) {
+      /* la primera vez se coloca con la fracción con la que nació */
+      if (!b.puesta) {
+        b.y = nivelLiquido + b.fy * H;
+        b.x = cx + b.fx * semiAbajo;
+        b.puesta = true;
+      }
+      /* la temperatura ES la altura: abajo hierve, arriba se enfría */
+      const t = 1 - (b.y - nivelLiquido) / H;
+      b.temp = t;
+      const empuje = (t - 0.5) * h * (0.034 + d.graves * 0.075);
+      b.vy += empuje * dt * 3;
+      b.vy *= 0.982;                       /* la cera es espesa: no acelera */
+      b.y += b.vy * dt;
+      b.x += Math.sin(this.t * b.vel + b.fase) * w * 0.06 * dt;
+      /* el radio late con la música */
+      b.r = b.r0 * (1 + d.graves * 0.35) *
+            (1 + Math.sin(this.t * (1.2 + b.vel) + b.fase) * 0.07);
+      /* que no se salga del bote ni del líquido */
+      const ancho = semiArriba + (semiAbajo - semiArriba) *
+                    ((b.y - techo) / (fondo - techo));
+      b.x = Math.max(cx - ancho + b.r * 0.5, Math.min(cx + ancho - b.r * 0.5, b.x));
+      if (b.y < nivelLiquido + b.r * 0.3) { b.y = nivelLiquido + b.r * 0.3; b.vy *= -0.4; }
+      if (b.y > fondo - b.r * 0.3) { b.y = fondo - b.r * 0.3; b.vy *= -0.6; }
+    }
+    /* la cera del fondo: la masa hirviendo, siempre encendida */
+    const masa = g.createRadialGradient(cx, fondo, 10, cx, fondo, semiAbajo * 1.5);
+    masa.addColorStop(0, 'rgba(255,170,70,' + (0.55 + d.nivel * 0.35) + ')');
+    masa.addColorStop(0.5, 'rgba(255,96,50,0.35)');
+    masa.addColorStop(1, 'rgba(255,60,30,0)');
+    g.fillStyle = masa;
+    g.fillRect(cx - semiAbajo * 1.6, fondo - semiAbajo, semiAbajo * 3.2, semiAbajo * 2);
+    /* la mezcla aditiva: donde dos gotas se tocan, SE UNEN */
+    g.globalCompositeOperation = 'lighter';
+    for (const b of this.cera) {
+      const col = mezcla([255, 168, 70], [160, 50, 130], 1 - b.temp);
+      const grd = g.createRadialGradient(b.x, b.y, b.r * 0.05, b.x, b.y, b.r);
+      grd.addColorStop(0, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                            (col[2] | 0) + ',' + (0.92 + d.nivel * 0.08) + ')');
+      grd.addColorStop(0.45, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                              (col[2] | 0) + ',0.55)');
+      grd.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
+                            (col[2] | 0) + ',0)');
+      g.fillStyle = grd;
+      g.beginPath();
+      g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+
+    /* el brillo de la superficie del líquido */
+    g.strokeStyle = 'rgba(255,190,140,' + (0.25 + d.nivel * 0.25) + ')';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(cx - semiArriba, nivelLiquido);
+    g.lineTo(cx + semiArriba, nivelLiquido);
+    g.stroke();
+    g.restore();
+
+    /* --- el cristal: filo y reflejo --- */
+    contorno();
+    g.strokeStyle = 'rgba(255,255,255,' + (0.22 + d.nivel * 0.15) + ')';
+    g.lineWidth = 2;
+    g.stroke();
+    contorno();
+    g.save();
+    g.clip();
+    const brillo = g.createLinearGradient(cx - semiAbajo, 0, cx - semiAbajo * 0.2, 0);
+    brillo.addColorStop(0, 'rgba(255,255,255,.16)');
+    brillo.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = brillo;
+    g.fillRect(cx - semiAbajo, techo, semiAbajo * 0.8, fondo - techo);
+    g.restore();
+
+    /* --- la base y el tapón, de metal, con la bombilla encendida --- */
+    const baseAlto = h * 0.045;
+    const base = g.createLinearGradient(0, fondo, 0, fondo + baseAlto);
+    base.addColorStop(0, '#2a2233');
+    base.addColorStop(0.5, '#171320');
+    base.addColorStop(1, '#0c0a12');
+    g.fillStyle = base;
+    g.beginPath();
+    g.moveTo(cx - semiAbajo * 1.05, fondo);
+    g.lineTo(cx + semiAbajo * 1.05, fondo);
+    g.lineTo(cx + semiAbajo * 0.72, fondo + baseAlto);
+    g.lineTo(cx - semiAbajo * 0.72, fondo + baseAlto);
+    g.closePath();
+    g.fill();
+    /* el halo de la bombilla asomando por abajo */
+    const luz = g.createRadialGradient(cx, fondo + baseAlto * 0.4, 2,
+                                       cx, fondo + baseAlto * 0.4, semiAbajo);
+    luz.addColorStop(0, 'rgba(255,226,170,' + (0.75 + d.nivel * 0.25) + ')');
+    luz.addColorStop(0.4, 'rgba(255,150,60,' + (0.30 + d.nivel * 0.25) + ')');
+    luz.addColorStop(1, 'rgba(255,120,40,0)');
+    g.fillStyle = luz;
+    g.fillRect(cx - semiAbajo, fondo, semiAbajo * 2, baseAlto * 1.6);
+    /* el tapón de arriba */
+    const tapa = g.createLinearGradient(0, techo - h * 0.05, 0, techo);
+    tapa.addColorStop(0, '#241d2e');
+    tapa.addColorStop(1, '#100c18');
+    g.fillStyle = tapa;
+    g.beginPath();
+    g.moveTo(cx - semiArriba * 1.15, techo);
+    g.lineTo(cx + semiArriba * 1.15, techo);
+    g.lineTo(cx + semiArriba * 0.8, techo - h * 0.05);
+    g.lineTo(cx - semiArriba * 0.8, techo - h * 0.05);
+    g.closePath();
+    g.fill();
+  }
+
+  /* Las gotas de cera de la lámpara: pocas y gordas, como las de verdad.
+     Nacen en FRACCIONES del bote (fx, fy): el primer dibujo las pasa a
+     píxeles, cuando ya se sabe el tamaño de la lona. */
+  ceraNacer(h) {
+    const n = 9;
+    this.cera = [];
+    for (let i = 0; i < n; i++) {
+      this.cera.push({
+        fx: (i % 2 ? 0.30 : -0.30) + (Math.random() - 0.5) * 0.25,
+        fy: 0.10 + (i / n) * 0.80,
+        x: 0, y: 0, puesta: false,
+        r0: h * (0.045 + Math.random() * 0.075),
+        vy: (Math.random() - 0.5) * 8,
+        vel: 0.4 + Math.random() * 0.8,
+        fase: Math.random() * Math.PI * 2,
+        temp: 1,
+      });
+    }
+  }
+
   /* ---------- el bucle ---------- */
   dibujar(dt) {
     const d = this.leer();
     const escena = ESCENAS[this.escena] ? ESCENAS[this.escena].id : 'cubo';
     if (escena === 'cubo') this.escCubo(d, dt);
     else if (escena === 'lava') this.escLava(d, dt);
+    else if (escena === 'lampara') this.escLampara(d, dt);
     else this.escRueda(d, dt);
   }
 }

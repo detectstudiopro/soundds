@@ -1,4 +1,62 @@
 # SoundDS — registro de cambios
+## 2.1.16 — El menú «⋯» por fin se ve y se usa (y tres encargos más)
+
+Cuatro cosas, tres de ellas pedidas por Albert para esta misma noche:
+
+**1. El menú «⋯» y lo que abre.** Dos fallos con el mismo síntoma («no se ve,
+se queda detrás»): las opciones de debajo (ecualizador, radio, velocidad,
+descarga) no salían NUNCA en la vista del disco y del cassette y en las demás
+había que pulsar DOS veces; y «Ver álbum», «Ver artista» y «Escuchar parecida»
+abrían el resultado tapado por la pantalla de escucha, o directamente no
+empezaban. Ahora salen con un clic, la pantalla se aparta y la música sigue.
+
+**2. La lámpara de lava de verdad.** La vista que había se llamaba «Lava» pero
+parecía bolas que saltan: se ha renombrado a **Bolas** y se ha añadido una
+vista nueva, **Lava**, con un quinqué de cristal y cera que sube, se une, se
+enfía y baja, al ritmo de la música.
+
+**3. Aviso al importar cuando una canción no se encuentra.** El resumen final
+nombra ahora LAS QUE FALTAN y cada una lleva un botón para buscarla a mano y
+añadirla. Además, el contador de «no encontradas» ya no se vuelve loco en el
+flujo de lista nueva (sumaba textos en vez de números).
+
+**4. Listas inteligentes que se actualizan solas.** Una lista inteligente
+guarda su criterio (lo que más escucho, mis favoritas, descubrimientos…), se
+recalcula sola cada pocas horas cuando la abres, y tiene un botón
+«Actualizar ahora» para cuando quieras verlo ya. Si el criterio deja de dar
+canciones, la lista no se vacía de golpe.
+
+```novedades-es
+Funciones: Al abrir «Ver álbum», «Ver artista» o «Escuchar parecida» desde el menú «⋯» el resultado se ve: la pantalla de escucha se aparta, la ficha se abre y la parecida empieza a sonar (la música no se corta)
+Funciones: Vista nueva «Lava»: una lámpara de lava de verdad, con cera que sube, se une y baja con la música. La vista de antes se llama ahora «Bolas»
+Funciones: Las listas inteligentes se actualizan solas: guardan su criterio, se recalculan cada pocas horas al abrirlas y tienen un botón «Actualizar ahora»
+Funciones: Al importar una lista, el resumen final nombra las canciones que no se encontraron y ofrece buscarlas a mano una por una
+Correcciones: Las opciones de debajo (ecualizador, radio, velocidad…) salen con UN clic en «⋯ → Opciones» también en la vista del disco y del cassette; antes no salían nunca ahí y en las demás hacía falta pulsar dos veces
+Correcciones: Las pistas del álbum encontrado fuera se leían en blanco sobre el fondo claro del botón; ahora se ven con el fondo normal de la app
+Correcciones: El título del álbum ocupaba la pantalla entera cuando el nombre era largo; ahora se ve en dos líneas como máximo
+Correcciones: El triangulito de jugar de las pistas a veces no se veía (salía del color de la portada); ahora usa el color del texto
+Correcciones: El número de canciones no encontradas al importar se contaba mal en el flujo de lista nueva (sumaba texto en vez de números)
+Mejoras: El cassette tiene aire por arriba y ya no repite debajo el título y el artista, que están escritos en su etiqueta
+Mejoras: El menú «⋯» recibe el foco al abrirlo y lo devuelve a su botón al cerrar, así se ve sin abrir y cerrar otra cosa
+Correcciones: «Caràtula fent-se fon» es «Caràtula fent-se fons» (error de gramática)
+```
+
+```novedades-ca
+Funcions: En obrir «Veure àlbum», «Veure artista» o «Escoltar semblant» des del menú «⋯» el resultat es veu: la pantalla d'escolta s'aparta, la fitxa s'obre i la semblant comença a sonar (la música no es talla)
+Funcions: Vista nova «Lava»: una làmpada de lava de veritat, amb cera que puja, s'uneix i baixa amb la música. La vista d'abans es diu ara «Boles»
+Funcions: Les llistes intel·ligents s'actualitzen soles: guarden el seu criteri, es recalculen cada poques hores en obrir-les i tenen un botó «Actualitza ara»
+Funcions: En importar una llista, el resum final nomena les cançons que no s'han trobat i ofereix cercar-les a mà una per una
+Correccions: Les opcions de sota (equalitzador, ràdio, velocitat…) surten amb UN clic a «⋯ → Opcions» també a la vista del disc i del cassette; abans no sortien mai allà i a les altres calia prémer dos cops
+Correccions: Les pistes de l'àlbum trobat fora es llegien en blanc sobre el fons clar del botó; ara es veuen amb el fons normal de l'app
+Correccions: El títol de l'àlbum ocupava tota la pantalla quan el nom era llarg; ara es veu en dues línies com a màxim
+Correccions: El triangle de reproduir de les pistes a vegades no es veia (sortia del color de la portada); ara fa servir el color del text
+Correccions: El nombre de cançons no trobades en importar es comptava malament al flux de llista nova (sumava text en comptes de números)
+Millores: El cassette respira per dalt i ja no repeteix a baix el títol i l'artista, que estan escrits a la seva etiqueta
+Millores: El menú «⋯» rep el focus en obrir-se i el torna al seu botó en tancar, així es veu sense obrir i tancar una altra cosa
+Correccions: «Caràtula fent-se fon» és «Caràtula fent-se fons» (error de gramàtica)
+```
+
+
 ## 2.1.15 — Si el motor de resolución falla, te llega un correo
 
 La alarma del panel de administración solo se ve si alguien entra a mirarla.

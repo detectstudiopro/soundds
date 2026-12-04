@@ -3782,6 +3782,53 @@ def _canciones_inteligentes(uid, criterio, limite=50):
     return limpios
 
 
+# ------------------------------------------------- listas que se refrescan solas
+# Cuánto tiempo tiene que pasar para que una lista inteligente se recalcule
+# sola al abrirla. No se refresca en cada apertura: si alguien la está
+# escuchando, la lista NO debe cambiarle debajo (Albert, 04/12/2026).
+HORAS_REFRESCO_INTELIGENTE = 6
+
+
+def _lista_inteligente_refrescar(lid, forzar=False):
+    """Recalcula una lista inteligente y devuelve cuántas canciones tiene.
+
+    Lalista se llena con lo que cumple su criterio AHORA. Si el criterio ya no
+    devuelve nada (se han borrado las canciones, p. ej.), la lista se queda
+    como estaba: mejor una lista quieta que una vacía de golpe.
+    """
+    filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+    if not filas or not filas[0].get("regla"):
+        return None
+    regla = filas[0]["regla"]
+    if regla not in CRITERIOS_INTELIGENTES:
+        return None
+    limite = filas[0].get("regla_limite") or 50
+    ids = _canciones_inteligentes(filas[0]["usuario_id"], regla, limite)
+    if not ids:
+        return None
+    _db("DELETE FROM lista_canciones WHERE lista_id=?", (lid,))
+    for orden, cid in enumerate(ids):
+        _db("INSERT INTO lista_canciones VALUES (?,?,?)", (lid, cid, orden))
+    _db("UPDATE listas SET refrescada=? WHERE id=?",
+        (time.strftime("%Y-%m-%d %H:%M:%S"), lid))
+    return len(ids)
+
+
+def _lista_inteligente_toca(lid):
+    """¿Ha pasado el tiempo suficiente para refrescar esta lista?"""
+    filas = _db("SELECT regla, refrescada FROM listas WHERE id=?", (lid,))
+    if not filas or not filas[0]["regla"]:
+        return False                     # no es inteligente: no se refresca
+    cuando = filas[0]["refrescada"] or ""
+    if not cuando:
+        return True                      # nunca se ha refrescado: toca
+    try:
+        antes = time.mktime(time.strptime(cuando, "%Y-%m-%d %H:%M:%S"))
+    except Exception:
+        return True
+    return (time.time() - antes) >= HORAS_REFRESCO_INTELIGENTE * 3600
+
+
 # ---------------------------------------------------------------- MusicBrainz
 # Base de metadatos abierta, sin cuenta y sin clave. Pide dos cosas: una
 # consulta por segundo como máximo (si te pasas, deja de contestar un rato) y
@@ -4260,6 +4307,23 @@ def _db_init():
     # Visibilidad de las listas: 0 privada (por defecto) / 1 pública.
     try:
         _conn.c.execute("ALTER TABLE listas ADD COLUMN publica INTEGER DEFAULT 0")
+    except Exception:
+        pass
+    # Listas INTELIGENTES: una lista normal que guarda con qué criterio se
+    # llenó (mas_escuchadas, favoritas…) y cuándo se refrescó por última vez.
+    # La lista se refresca sola al abrirla si ha pasado el tiempo: así
+    # «lo que más escucho» se mueve con lo que de verdad escuchas sin que
+    # nadie tenga que acordarse (Albert, 04/12/2026).
+    try:
+        _conn.c.execute("ALTER TABLE listas ADD COLUMN regla TEXT")
+    except Exception:
+        pass
+    try:
+        _conn.c.execute("ALTER TABLE listas ADD COLUMN regla_limite INTEGER")
+    except Exception:
+        pass
+    try:
+        _conn.c.execute("ALTER TABLE listas ADD COLUMN refrescada TEXT")
     except Exception:
         pass
     # Origen de cada reproducción (búsqueda, lista, aleatoria, experiencia,
@@ -6410,8 +6474,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             lid = "l_" + secrets.token_hex(6)
             cuando = time.strftime("%Y-%m-%d %H:%M:%S")
             _db("INSERT INTO listas (id, usuario_id, nombre, compartida, "
-                "publica, cuando) VALUES (?,?,?,?,?,?)",
-                (lid, u["id"], nombre, 0, 0, cuando))
+                "publica, regla, regla_limite, refrescada, cuando) "
+                "VALUES (?,?,?,?,?,?,?,?,?)",
+                (lid, u["id"], nombre, 0, 0, criterio,
+                 int(cuerpo.get("limite") or 50), cuando, cuando))
             for orden, cid in enumerate(ids):
                 _db("INSERT INTO lista_canciones VALUES (?,?,?)",
                     (lid, cid, orden))
@@ -6431,13 +6497,52 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "lista desconocida"}, 404)
                 return
             filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+            # Si es una lista inteligente y ha pasado el tiempo, se refresca
+            # AQUÍ, en silencio: quien la abre ve ya lo que toca hoy, sin
+            # pulsar nada (Albert, 04/12/2026). Si el servidor falla, la
+            # lista se sirve como estaba: peor es no servirla.
+            refrescada = False
+            if filas and filas[0].get("regla") and _lista_inteligente_toca(lid):
+                try:
+                    _lista_inteligente_refrescar(lid)
+                    refrescada = True
+                    filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+                except Exception as e:
+                    print("[SoundDS] lista inteligente sin refrescar: %s" % e)
             canciones = _db("SELECT c.* FROM canciones c JOIN lista_canciones lc "
                             "ON lc.cancion_id = c.id WHERE lc.lista_id=? "
                             "ORDER BY lc.orden, lc.rowid", (lid,))
             self._json({"ok": True, "lista": filas[0],
                         "canciones": canciones,
                         "puedoEditar": edita,
-                        "esMia": filas[0]["usuario_id"] == u["id"]})
+                        "esMia": filas[0]["usuario_id"] == u["id"],
+                        "refrescada": refrescada})
+            return
+
+        if ruta == "/api/lista-refrescar":
+            # El botón «Actualizar» de una lista inteligente: la recalcula
+            # YA, sin esperar a que pase el tiempo.
+            lid = cuerpo.get("lista") or ""
+            ve, edita = _permiso_lista(u, lid)
+            if not ve:
+                self._json({"ok": False, "error": "lista desconocida"}, 404)
+                return
+            filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
+            if not filas or not filas[0].get("regla"):
+                self._json({"ok": False,
+                            "error": "esta lista no se actualiza sola"}, 400)
+                return
+            n = _lista_inteligente_refrescar(lid, forzar=True)
+            if n is None:
+                self._json({"ok": False,
+                            "error": "no hay canciones que cumplan ese "
+                                     "criterio ahora mismo"}, 400)
+                return
+            canciones = _db("SELECT c.* FROM canciones c JOIN lista_canciones lc "
+                            "ON lc.cancion_id = c.id WHERE lc.lista_id=? "
+                            "ORDER BY lc.orden, lc.rowid", (lid,))
+            self._json({"ok": True, "lista": filas[0], "canciones": canciones,
+                        "total": n, "refrescada": True})
             return
 
         if ruta == "/api/lista-anadir":

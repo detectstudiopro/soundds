@@ -420,6 +420,11 @@ body {
    un sello en medio de una hoja. */
 .caja-escucha:has(.esc-panel[data-modo="disco"].activo)
   .esc-controles:not(.esc-controles-principales) { display: none; }
+/* ...salvo que el usuario las pida: si abre «⋯ → Opciones» estando en la
+   vista del disco (o del cassette), quien pregunta manda. Anto no salían
+   NUNCA en ese modo y el botón parecía roto (Albert, 04/12/2026). */
+.caja-escucha.pidiendo-opciones:has(.esc-panel[data-modo="disco"].activo)
+  .esc-controles:not(.esc-controles-principales):not([hidden]) { display: flex; }
 .caja-escucha:has(.esc-panel[data-modo="disco"].activo) .esc-cuerpo { min-height: 0; }
 /* En una pantalla muy baja el disco puede no caber entero: que se pueda
    desplazar en vez de cortar la lava por abajo. */
@@ -604,10 +609,19 @@ body {
    en cuadrícula y las canciones en lista compacta.
    ============================================================ */
 #ficha-cabecera .vista-tit, #ficha-cabecera-b .vista-tit {
-  font-size: clamp(28px, 8vw, 40px); font-weight: 800; letter-spacing: -.8px;
+  font-size: clamp(19px, 5.4vw, 25px); font-weight: 800; letter-spacing: -.4px;
   margin: 8px 0 2px;
+  /* Los nombres de álbum pueden ser larguísimos («2009-07-19: Stripped
+     Acoustic Session, Capitol Records Studio, Hollywood, CA, USA»): a tamaño
+     titular se comía la pantalla. Dos líneas y fuera (Albert, 04/12/2026). */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; line-height: 1.18;
 }
 #ficha-cabecera .ayuda, #ficha-cabecera-b .ayuda { color: var(--x-texto-suave); }
+/* El triangulito de jugar de las pistas: el color de acento lo saca la app de
+   la portada que suena y a veces es oscuro sobre el fondo oscuro, que no se
+   veía (Albert, 04/12/2026). Texto normal, que siempre contrasta. */
+#ficha-contenido-b .fila-play { color: var(--x-texto); }
 .vista .vista-sub { font-size: 17px; font-weight: 800; color: var(--x-texto); }
 #ficha-volver, #ficha-volver-b {
   background: var(--x-superficie); border: 1px solid var(--x-borde);
@@ -1095,6 +1109,9 @@ select {
 .esc-panel[data-modo="disco"][data-vista="lava"] .dali-lona,
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-disco-anillo,
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="lampara"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="lampara"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="lampara"] .x-disco-ondas,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .dali-lona,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-anillo,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-ondas,
@@ -1108,6 +1125,7 @@ select {
    se queda arriba, flotando en medio de la imagen. */
 .esc-panel[data-modo="disco"][data-vista="dali"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="lampara"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco,
 .esc-panel[data-modo="disco"][data-vista="cubo"] .x-disco { justify-content: flex-end; }
 
@@ -1116,6 +1134,7 @@ select {
    cortado, debe ir detrás de la letra… todo ocupando pantalla»), y en el cubo
    el anillo desaparece: el cubo ya ES el centro. */
 .esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="lampara"] .x-lava-lona,
 .esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona,
 .esc-panel[data-modo="disco"][data-vista="cubo"] .x-lava-lona {
   position: absolute; inset: 0; z-index: 0;
@@ -1126,6 +1145,15 @@ select {
 
 /* El cassette, cuando vive dentro del disco, se hace ancho del panel. */
 .esc-panel[data-modo="disco"] .x-disco .cinta { width: 100%; }
+/* En la vista del cassette sobra el título de abajo: ya está ESCRITO en la
+   etiqueta del propio cassette (Albert, 04/12/2026). Y se le da aire por
+   arriba, que quedaba pegado al borde. */
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco-tit,
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco-art { display: none; }
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco .cinta {
+  margin-top: 22px; margin-bottom: 6px;
+}
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-lava-pista { margin-top: 14px; }
 /* Todo lo del panel va POR ENCIMA del lienzo del derretido. El lienzo es
    absoluto con z-index 0, y un absoluto con z-index gana a cualquier elemento
    estático: sin esto, la lava y las escenas quedaban debajo y solo se veía el

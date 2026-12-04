@@ -407,6 +407,16 @@ a:focus-visible, [tabindex]:focus-visible {
 
 .fila { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
 .fila:active { background: var(--fondo-alto); }
+/* Las filas que son BOTONES (las pistas del álbum que se busca fuera): el
+   navegador les pone su fondo CLARO de botón y, con el texto blanco del tema
+   oscuro, no se leía nada (Albert, 04/12/2026). Fondo transparente y el
+   texto como el de las demás filas. */
+button.fila {
+  width: 100%; border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left;
+  -webkit-appearance: none; appearance: none;
+}
+button.fila:active { background: var(--fondo-alto); }
 .fila img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--fondo-alto); }
 .fila-info { flex: 1; min-width: 0; }
 .fila-tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -776,6 +786,19 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 .imp-resumen-fila span { color: var(--texto-suave); }
 .imp-resumen-fila strong { font-variant-numeric: tabular-nums; text-align: right; }
+/* Las canciones que no se encontraron, con su nombre y su botón para
+   buscarlas a mano (Albert, 04/12/2026). */
+.imp-resumen-no-tit {
+  font-weight: 600; margin: 12px 0 4px; font-size: 13px;
+  color: var(--acento-osc);
+}
+.imp-resumen-no-fila {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; font-size: 13px; padding: 4px 0;
+  border-top: 1px solid var(--borde);
+}
+.imp-resumen-no-fila span { flex: 1; min-width: 0; }
+.imp-resumen-no-fila .mini { flex: none; }
 
 /* Botón «Ver más» al final de los resultados de búsqueda. */
 #ver-mas-resultados {

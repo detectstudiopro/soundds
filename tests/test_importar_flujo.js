@@ -132,6 +132,8 @@ const TEXTOS = {
   'impLista.resAuto': 'Identificadas automáticamente:',
   'impLista.resConfirmadas': 'Confirmadas por ti:',
   'impLista.resNoEncontradas': 'No encontradas:',
+  'impLista.resNoEncontradasTitulo': 'No se encontraron ({n}): búscalas a mano y añádelas',
+  'impLista.buscarMano': 'Buscar',
   'impLista.resLista': 'Lista creada en SoundDS:',
   'plataforma.spotify': 'Spotify', 'plataforma.youtube': 'YouTube',
   'plataforma.deezer': 'Deezer',
@@ -444,6 +446,43 @@ for (const id of ['imp-lista', 'imp-lista-progreso']) els[id] = new Fake(id);  c
   comprueba('importó en la lista abierta',
             ctx5.srv.pedidos.filter(p => p.confirmar)
               .every(p => p.lista === 'l_1'));
+
+  /* ---------- 6) una canción que NO se encuentra ----------
+     Albert (04/12/2026): «algunas se quedan sin identificar y no se ve
+     cuáles». El resumen debe nombrarlas y ofrecer buscarlas a mano. */
+  console.log('\nflujo con una canción no encontrada (lista de 3):');
+  const entradas6 = [{ titulo: 'Tema A', artista: 'Artista A' },
+                     { titulo: 'Rara', artista: 'Grupo Raro' },
+                     { titulo: 'Tema C', artista: 'Artista C' }];
+  const srv6 = servidorFalso({ entradas: entradas6, candidatos: (t) => {
+      if (t.titulo === 'Rara') return [];                 // no se encuentra
+      return [{ titulo: t.titulo, artista: t.artista, album: '', duracion: 100,
+                fuente: 'deezer', id_externo: 'd:' + t.titulo, confianza: 1.0 }];
+    } });
+  const ctx6 = montar(srv6, 'l_1');
+  ctx6.els['imp-lista-origen'].value = 'texto';
+  ctx6.els['imp-lista-datos'].value =
+    'Tema A - Artista A\nRara - Grupo Raro\nTema C - Artista C';
+  await ctx6.M.impListaLeer();
+  ex = null;
+  try { await ctx6.M.handlerSi(); } catch (e) { ex = e; }
+  comprueba('sin excepción', ex === null, ex && ex.message);
+  const res6 = ctx6.els['imp-lista-resumen'];
+  comprueba('el resumen se pinta', res6.hidden === false);
+  comprueba('el resumen NOMBRA la canción que falta',
+            res6.innerHTML.indexOf('Rara — Grupo Raro') >= 0,
+            res6.innerHTML.slice(0, 200));
+  comprueba('y ofrece un botón para buscarla a mano',
+            res6.innerHTML.indexOf('data-buscar-no="Rara — Grupo Raro"') >= 0,
+            res6.innerHTML.slice(0, 200));
+  comprueba('las que sí entraron no salen en esa lista',
+            res6.innerHTML.indexOf('Tema A') < 0 ||
+            res6.innerHTML.indexOf('data-buscar-no="Tema A') < 0);
+  comprueba('la lista guardó las otras dos en orden',
+            ctx6.srv.db.lista.length === 2 &&
+            ctx6.srv.db.lista[0] === 'deezer:d:Tema A' &&
+            ctx6.srv.db.lista[1] === 'deezer:d:Tema C',
+            JSON.stringify(ctx6.srv.db.lista));
 
   console.log('\n' + (fallos === 0 ? 'OK todo el flujo de importar' : fallos + ' FALLOS'));
   process.exit(fallos === 0 ? 0 : 1);

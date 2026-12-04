@@ -1611,7 +1611,7 @@ async function pintarListas() {
     return `<div class="fila lista-fila" data-lista="${l.id}">
       <div class="fila-info">
         <div class="fila-tit">${esc(l.nombre)}</div>
-        <div class="fila-sub">${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${mia ? ' · ' + t('listas.mia') : ''}</div>
+        <div class="fila-sub">${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}${mia ? ' · ' + t('listas.mia') : ''}</div>
       </div>
       <div class="fila-acciones">
         <button class="mini" id="lista-expandir-${l.id}" data-lista="${l.id}" aria-label="${t('listas.verContenido')}">▼</button>
@@ -1876,12 +1876,13 @@ async function abrirLista(id) {
     <div class="lista-cab">
       <button class="mini" id="lista-volver">‹ ${t('comun.volver')}</button>
       <h3>${esc(l.nombre)}</h3>
-      <span class="suave">${canciones.length} ${t('listas.canciones')} · ${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}</span>
+      <span class="suave">${canciones.length} ${t('listas.canciones')} · ${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}</span>
     </div>
     <div class="lista-acciones">
       <button class="mini" id="lista-anadir">+ ${t('listas.anadirCanciones')}</button>
       <button class="mini" id="lista-orden">${t('listas.elegirOrden')}</button>
       <button class="mini" id="lista-importar">${t('listas.importar')}</button>
+      ${l.regla ? `<button class="mini primario" id="lista-actualizar">${t('intel.actualizar')}</button>` : ''}
       <button class="mini" id="lista-renombrar">${t('listas.renombrar')}</button>
       <button class="mini peligro" id="lista-borrar">${t('listas.borrar')}</button>
     </div>
@@ -1909,7 +1910,24 @@ async function abrirLista(id) {
   /* Elegir el orden es la EXCEPCIÓN (lo normal es que ▶ la reproduzca tal
      cual). Este botón abre la ventana del orden para esta lista. */
   $('lista-orden').onclick = () => abrirOrdenLista(id);
-$('lista-importar').onclick = () => abrirImportarALista(id);
+  $('lista-importar').onclick = () => abrirImportarALista(id);
+  /* Las listas que se actualizan solas tienen su botón: la recalcule AHORA,
+     no cuando toque (Albert, 04/12/2026: «listas inteligentes que se
+     actualicen solas… esta tb YA»). */
+  const btActualizar = $('lista-actualizar');
+  if (btActualizar) {
+    btActualizar.onclick = async () => {
+      btActualizar.disabled = true;
+      btActualizar.textContent = t('intel.actualizando');
+      try {
+        const r = await api('/api/lista-refrescar', { lista: id });
+        if (!r || !r.ok) { aviso(t('intel.vacia'), true); return; }
+        aviso(t('intel.actualizada').replace('{n}', r.total || 0));
+        await abrirLista(id);
+      } catch (e) { aviso(t('err.red'), true); }
+      finally { btActualizar.disabled = false; }
+    };
+  }
   $('lista-borrar').onclick = async () => {
     // Borrar una lista no se deshace: se pregunta siempre con el nombre.
     if (!window.confirm(t('listas.confirmarBorrada').replace('{n}', l.nombre))) return;
@@ -8201,7 +8219,8 @@ function abrirImportarListas() {
      elegida. Tras leer el enlace se pregunta si crear una nueva o añadirla a
      una que ya exista (nunca se decide en silencio). */
   impListaTanda = { lista: null, origen: 'deezer', datos: '', total: 0,
-                    desde: 0, anadidas: 0, fallidas: [], sinDestino: true };
+                    desde: 0, anadidas: 0, fallidas: 0, noLista: [],
+                    sinDestino: true };
   $('imp-lista-datos').value = '';
   $('imp-lista-info').textContent = '';
   $('imp-lista-confirmar').hidden = true;
@@ -8217,7 +8236,7 @@ async function _destinosDisponibles() {
 
 function abrirImportarALista(lid) {
   impListaTanda = { lista: lid, origen: 'deezer', datos: '', total: 0,
-                    desde: 0, anadidas: 0, fallidas: 0 };
+                    desde: 0, anadidas: 0, fallidas: 0, noLista: [] };
   $('imp-lista-datos').value = '';
   $('imp-lista-info').textContent = '';
   $('imp-lista-confirmar').hidden = true;
@@ -8595,6 +8614,16 @@ $('imp-lista-si').onclick = async () => {
     // canciones que han entrado en la lista en esta tanda
     T.anadidas += (r.anadidas || 0);
     T.fallidas += (r.noEncontradas || []).length;
+    /* Las que no se encontraron se guardan TAMBIÉN con su nombre: al final se
+       listan con un botón para buscar cada una a mano (Albert, 04/12/2026:
+       «algunas se quedan sin identificar y no se ve cuáles»). */
+    if (!T.noLista) T.noLista = [];
+    for (const x of (r.noEncontradas || [])) {
+      const clave = (x.titulo || '') + '\u0001' + (x.artista || '');
+      if (!T.noLista.some(y => (y.titulo || '') + '\u0001' + (y.artista || '') === clave)) {
+        T.noLista.push({ titulo: x.titulo || '', artista: x.artista || '' });
+      }
+    }
     T.confirmadas += Object.keys(elegidas).length;  // elegidas a mano
     /* Las dudas que el sistema ha resuelto solo por llevar «vídeo oficial»
        en el nombre: se cuentan para poder decirlo al terminar. */
@@ -8651,7 +8680,12 @@ $('imp-lista-si').onclick = async () => {
   pintarResumenImportacion(T);
   if (listaAbierta === T.lista) await abrirLista(T.lista);
   pintarListas();
-  $('imp-lista').hidden = true;
+  /* El resumen SE QUEDA en pantalla: la ventana no se cierra sola. Antes se
+     cerraba justo después de pintarlo y nadie veía qué había pasado —ni las
+     canciones que faltaban por buscar (Albert, 04/12/2026). Se va a la
+     pantalla de listas por detrás y el resumen espera el «Listo». */
+  $('imp-lista-progreso').hidden = true;
+  $('imp-lista-confirmar').hidden = true;
   irA('listas');
   } catch (err) {
     /* Si algo falla, se ve AQUÍ y no en silencio: nunca más un retorno mudo
@@ -8694,6 +8728,43 @@ function pintarResumenImportacion(T) {
     + filas.map(f => '<div class="imp-resumen-fila"><span>'
         + esc(t(f[0])) + '</span><strong>' + esc(f[1]) + '</strong></div>')
       .join('');
+  /* Las que no se encontraron, CON SU NOMBRE y un botón para buscar cada una
+     a mano: antes solo se veía un número y no había manera de saber cuáles
+     eran (Albert, 04/12/2026). */
+  const no = (T.noLista || []).filter(x => (x.titulo || '').trim() ||
+                                        (x.artista || '').trim());
+  if (no.length) {
+    caja.innerHTML += '<p class="imp-resumen-no-tit">'
+      + esc(t('impLista.resNoEncontradasTitulo', { n: no.length })) + '</p>'
+      + no.map(x => {
+          const texto = ((x.titulo || '') +
+                         (x.artista ? ' — ' + x.artista : '')).trim();
+          return '<div class="imp-resumen-no-fila"><span>' + esc(texto) +
+                 '</span><button class="mini" data-buscar-no="' + esc(texto) +
+                 '">' + esc(t('impLista.buscarMano')) + '</button></div>';
+        }).join('');
+    caja.querySelectorAll('[data-buscar-no]').forEach(b => {
+      b.onclick = () => {
+        /* Se cierra el importador y se busca esa canción: si está, se añade
+           a la lista desde el resultado, como siempre. */
+        $('imp-lista').hidden = true;
+        irA('buscar');
+        const campo = $('campo-buscar');
+        if (campo) campo.value = b.dataset.buscarNo;
+        buscar(b.dataset.buscarNo, (_buscaN += 1));
+      };
+    });
+    /* «Listo»: con el resumen a la vista, la ventana se cierra cuando la
+       persona lo dice, no antes (Albert, 04/12/2026). */
+    caja.innerHTML += '<div class="imp-resumen-pie">'
+      + '<button type="button" class="mini primario" id="imp-resumen-listo">'
+      + esc(t('impLista.resListo')) + '</button></div>';
+    const listo = $('imp-resumen-listo');
+    if (listo) listo.onclick = () => {
+      $('imp-lista').hidden = true;
+      irA('listas');
+    };
+  }
   caja.hidden = false;
 }
 
@@ -10031,12 +10102,24 @@ let fichaActual = null;
 function abrirEscucha() {
   if (estado.indice < 0 && !fichaActual) { aviso(t('est.vacio'), true); return; }
   $('escucha').hidden = false;
+  /* Las opciones de debajo entran plegadas: la lava manda. Se fuerza aquí
+     para no depender de cómo quedaron la vez anterior (Albert, 04/12/2026). */
+  const opciones = document.querySelector('.caja-escucha .esc-controles');
+  if (opciones) opciones.hidden = true;
+  const caja = document.querySelector('.caja-escucha');
+  if (caja) caja.classList.remove('pidiendo-opciones');
   actualizarEscucha(fichaActual || cancionSonando());
   if (escModo === 'ecualizador') arrancarEcualizador();
 }
 
 function cerrarEscucha() {
   $('escucha').hidden = true;
+  /* Al salir, las opciones vuelven a su sitio plegadas: la próxima vez que se
+     abra la pantalla, el disco manda otra vez (Albert, 04/12/2026). */
+  const opciones = document.querySelector('.caja-escucha .esc-controles');
+  if (opciones && !opciones.hidden) opciones.hidden = true;
+  const caja = document.querySelector('.caja-escucha');
+  if (caja) caja.classList.remove('pidiendo-opciones');
   pararEcualizador();
   cintaParar();                       // el cassette no sigue girando a escondidas
   if (xOndasTimer) { clearInterval(xOndasTimer); xOndasTimer = null; }
@@ -11012,6 +11095,16 @@ $('esc-mas-opciones').onclick = () => {
   const menu = $('esc-menu');
   menu.hidden = !menu.hidden;
   $('esc-mas-opciones').setAttribute('aria-expanded', String(!menu.hidden));
+  /* El FOCO entra en el menú: si se queda en la página de detrás, el teclado
+     (y quien usa lector de pantalla) sigue en el contenido y las opciones
+     «se quedan detrás» (Albert, 04/12/2026). Al abrir, la primera fila; al
+     cerrar, el botón que lo abrió. */
+  if (!menu.hidden) {
+    const primera = menu.querySelector('.x-menu-fila');
+    if (primera) primera.focus();
+  } else {
+    $('esc-mas-opciones').focus();
+  }
 };
 
 /* «Opciones» despliega los controles de debajo (radio, muestras, velocidad…),
@@ -11021,6 +11114,11 @@ $('esc-menu-opciones').onclick = () => {
   $('esc-mas-opciones').setAttribute('aria-expanded', 'false');
   const opciones = document.querySelector('.caja-escucha .esc-controles');
   if (opciones) opciones.hidden = !opciones.hidden;
+  /* En modo disco esas opciones están escondidas a propósito (el disco llena
+     la pantalla): al pedirlas hay que marcar que se quieren ver, o el CSS
+     sigue mandando y el botón no hace nada (Albert, 04/12/2026). */
+  const caja = document.querySelector('.caja-escucha');
+  if (caja) caja.classList.toggle('pidiendo-opciones', !opciones.hidden);
 };
 
 /* «Conoce esta canción»: lo que SoundDS sabe de verdad de la que suena. */
@@ -11184,7 +11282,10 @@ function cerrarMenuEscucha() {
   const menu = $('esc-menu');
   if (menu) menu.hidden = true;
   const boton = $('esc-mas-opciones');
-  if (boton) boton.setAttribute('aria-expanded', 'false');
+  if (boton) {
+    boton.setAttribute('aria-expanded', 'false');
+    boton.focus();          // el foco vuelve a donde estaba
+  }
 }
 
 /* --- Las tres acciones «pro» del menú «⋯» --- */
@@ -11195,7 +11296,13 @@ $('esc-menu-album').onclick = async () => {
   /* Si la canción tiene álbum en casa, se abre como siempre. Si NO —el caso
      de casi todas, porque al importar no se guarda el álbum— se busca FUERA a
      qué álbum pertenece y se muestran sus pistas, que se pueden tocar. */
-  if (c.album) { abrirAlbum(c.artista || '', c.album); return; }
+  if (c.album) {
+    abrirAlbum(c.artista || '', c.album);
+    /* El álbum se ve en la app de detrás: si la pantalla de escucha sigue
+       abierta (ocupa todo), el usuario no ve nada (Albert, 04/12/2026). */
+    cerrarEscucha();
+    return;
+  }
   if (!c.titulo || !c.artista) { aviso(t('parecida.sinAlbum'), true); return; }
   const caja = $('ficha-contenido-b');
   const cab = $('ficha-cabecera-b');
@@ -11213,8 +11320,11 @@ $('esc-menu-album').onclick = async () => {
     caja.innerHTML = `<p class="ayuda">${t('albumes.noEncontradoFuera')}</p>`;
     return;
   }
-  document.querySelector('#p-texto').click();
   irA('album');
+  /* Se aparta la pantalla de escucha para que el álbum se VEa: estaba
+     abriéndose detrás y el usuario no veía nada (Albert, 04/12/2026).
+     (Antes se pulsaba #p-texto, que encima REABRE la pantalla de escucha.) */
+  cerrarEscucha();
   cab.innerHTML = `<h2 class="vista-tit">${esc(r.titulo_album)}</h2>
     <p class="ayuda">${esc(r.artista)}${r.anio ? ' · ' + esc(r.anio) : ''} ·
       ${t('albumes.de').replace('{cancion}', esc(c.titulo))}</p>`;
@@ -11247,7 +11357,10 @@ $('esc-menu-album').onclick = async () => {
 $('esc-menu-artista').onclick = () => {
   cerrarMenuEscucha();
   const c = cancionSonando();
-  if (c && c.artista) abrirArtista(c.artista);
+  if (c && c.artista) {
+    abrirArtista(c.artista);
+    cerrarEscucha();          // que se vea el artista, no la app de detrás
+  }
   else aviso(t('parecida.sinArtista'), true);
 };
 
@@ -11269,7 +11382,10 @@ $('esc-menu-parecida').onclick = async () => {
   estado.indice = 0;
   notifListaActual = t('parecida.de').replace('{artista}', artista);
   pintarSiguiente();
-  if (audio.paused) await sonarFicha(estado.cola[0]);
+  /* «Escucha música parecida» tiene que ESCUCHARLA: antes, si ya había música
+     sonando, solo cambiaba la cola y no se oía ni se veía nada (Albert
+     pulsaba y no pasaba nada, 04/12/2026). Ahora entra la primera parecida. */
+  await sonarFicha(estado.cola[0]);
   aviso(r.origen === 'musicbrainz'
     ? t('parecida.empezada').replace('{artista}', artista)
     : t('parecida.soloCasa').replace('{artista}', artista));
@@ -12234,6 +12350,7 @@ const VISTAS_DISCO = [
   { id: 'dali',  clave: 'vistas.dali' },
   { id: 'cubo',  clave: 'vistas.cubo' },
   { id: 'lava',  clave: 'vistas.lava' },
+  { id: 'lampara', clave: 'vistas.lampara' },
   { id: 'rueda', clave: 'vistas.rueda' },
   { id: 'cinta', clave: 'vistas.cinta' },
 ];
