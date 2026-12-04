@@ -2847,10 +2847,33 @@ function reanudarEn(segundos) {
   }, 200);
 }
 
-/* ================= GUARDAR EL PROGRESO =================
- * Es lo que hace posible "seguid escuchando" en otro aparato: cada 15
- * segundos, al pausar y al salir se guarda por dónde va la canción. */
-let _guardadoT = null;
+/* ================= LA PANTALLA DE BLOQUEO AL DÍA =================
+ * iOS calcula la posición que enseña a partir de la última que se le dio: si
+ * no se la refrescas, su reloj se separa del de verdad y sigue contando
+ * cuando la canción ya acabó (Albert, 04/12/2026: «acaba la canción y sigue el
+ * tiempo corriendo»). Cada 5 segundos, y al parar, se le dice la verdad. */
+let _sesionT = null;
+function sesionRefrescar() {
+  if (!('mediaSession' in navigator)) return;
+  if (!navigator.mediaSession.setPositionState) return;
+  const c = cancionSonando() || sonandoAhora;
+  if (!c) return;
+  publicarMediaSession(c, audio && audio.paused ? 'paused' : 'playing');
+}
+function sesionAlDia() {
+  clearInterval(_sesionT);
+  _sesionT = setInterval(() => {
+    if (!audio || audio.paused) return;
+    sesionRefrescar();
+    audioCtxDespertar();          // y que el sonido no se quede dormido
+  }, 5000);
+}
+
+/* Al acabar la canción la sesión se pone en pausa YA: si no, la pantalla de
+   bloqueo se queda con el reloj en marcha sobre una canción que terminó. */
+audio.addEventListener('ended', () => {
+  try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+});
 
 /* La canción que está sonando, esté en la cola que esté: la cola puede ser la
  * biblioteca entera o una selección (aleatorio de lo mío, una lista, los
@@ -2881,6 +2904,7 @@ function guardarProgreso() {
 function programarGuardado() {
   clearInterval(_guardadoT);
   _guardadoT = setInterval(guardarProgreso, 15000);
+  sesionAlDia();                 // la pantalla de bloqueo, al día también
 }
 
 window.addEventListener('pagehide', () => {
@@ -3171,13 +3195,28 @@ function publicarMediaSession(c, estado) {
       });
     }
     publicarMediaSession._juego = 'canciones';
-    /* La barra de progreso del coche necesita saber dónde estamos. */
-    if (navigator.mediaSession.setPositionState && audio.duration) {
+    /* La barra de progreso del coche (y la pantalla de bloqueo) necesita
+       saber dónde estamos y cuánto dura la canción.
+
+       La duración se coge de la FICHA, no del elemento de audio: en los
+       directos (HLS) Safari cuenta lo que cuenta la lista de segmentos, que
+       poco tiene que ver con la canción —Albert veía «0:24 … -8:07» y «8:31»
+       para una canción de 4:44—. Solo si la ficha no trae duración se mira el
+       elemento, y nunca un valor imposible (04/12/2026). */
+    let durSesion = 0;
+    if (c && typeof c.duracion === 'number' && isFinite(c.duracion)
+        && c.duracion > 5) {
+      durSesion = c.duracion;
+    } else if (audio.duration && isFinite(audio.duration)
+               && audio.duration > 5) {
+      durSesion = audio.duration;
+    }
+    if (durSesion && navigator.mediaSession.setPositionState) {
       try {
         navigator.mediaSession.setPositionState({
-          duration: audio.duration,
+          duration: durSesion,
           playbackRate: audio.playbackRate || 1,
-          position: Math.min(audio.currentTime, audio.duration)
+          position: Math.max(0, Math.min(audio.currentTime || 0, durSesion))
         });
       } catch (e) {}
     }
@@ -10442,6 +10481,22 @@ function asegurarAnalizador(pedido) {
     analizador = null;
   }
 }
+
+/* En el iPhone el sonido sale POR el grafo de Web Audio (no hay captureStream):
+   cuando la pantalla se bloquea, iOS suspende ese grafo y la canción se queda
+   muda MIENTRAS el reproductor sigue contando —«arranca, corre el tiempo y no
+   suena; desbloqueo y la vuelvo a poner y entonces sí» (Albert, 04/12/2026)—.
+   Se vigila y se reanuda solo: al volver a ver la página, al darle a play y
+   cada pocos segundos. */
+function audioCtxDespertar() {
+  if (audioCtx && audioCtx.state === 'suspended' && audio && !audio.paused) {
+    audioCtx.resume().catch(() => {});
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) audioCtxDespertar();
+});
+audio.addEventListener('play', audioCtxDespertar);
 
 /* ---- ecualizador: lee el espectro real del audio ---- */
 function arrancarEcualizador() {

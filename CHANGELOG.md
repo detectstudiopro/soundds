@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 2.1.21 — La pantalla de bloqueo cuenta lo que cuenta la canción
+
+Tres cosas raras que Albert vio con la pantalla bloqueada:
+
+1. **La duración que se enseñaba no era la de la canción**: una de 4:44 salía
+   como 8:31, y el tiempo restante llegaba a ponerse negativo («0:24 · -8:07»).
+   En los directos el elemento de audio cuenta lo que cuenta la lista de
+   segmentos, que no es la canción. Ahora la duración se saca de la ficha, que
+   es la que sabe de verdad cuánto dura.
+2. **Al acabar la canción, el reloj seguía corriendo**. iOS calcula la
+   posición a partir de la última que se le diste: ahora se le refresca cada
+   5 segundos y se pone en pausa en cuanto acaba la canción.
+3. **«Arranca, corre el tiempo y no suena; desbloqueo y la vuelvo a poner y
+   entonces sí»**. En el iPhone el sonido sale por el grafo de Web Audio e iOS
+   lo suspende al blojar la pantalla: el reproductor sigue contando pero no se
+   oye nada. Ahora se despierta solo al volver a la app, al darle a play y
+   cada pocos segundos.
+
+```novedades-es
+Funciones: El sonido se reanuda solo si el iPhone lo suspende al blojar la pantalla: no hace falta desbloquear y volver a darle a play
+Correcciones: La pantalla de bloqueo enseñaba una duración que no era la de la canción (una de 4:44 salía como 8:31) y el tiempo restante podía salir negativo; ahora usa la duración de verdad
+Correcciones: Al acabar la canción el reloj de la pantalla de bloqueo seguía corriendo; ahora se para y se refresca cada 5 segundos
+Correcciones: Con la pantalla bloqueada algunas canciones contaban el tiempo pero no se oían (iOS suspende el sonido); ahora se reanuda solo, sin tener que desbloquear y volver a darle a play
+Mejoras: La posición de la pantalla de bloqueo se refresca cada 5 segundos, así su reloj no se separa del de la canción
+```
+
+```novedades-ca
+Funcions: El so es repren sol si l'iPhone el suspende en blojar la pantalla: no cal desbloquejar i tornar a posar-ho en marxa
+Correccions: La pantalla de bloqueo ensenyava una durada que no era la de la cançó (una de 4:44 sortia com 8:31) i el temps restant podia sortir negatiu; ara fa servir la durada de veritat
+Correccions: En acabar la cançó el rellotge de la pantalla de bloqueo seguia corrent; ara es para i es refresca cada 5 segons
+Correccions: Amb la pantalla bloquejada algunes cançons comptaven el temps però no se sentien (iOS suspende el so); ara es repren sol, sense haver de desbloquejar i tornar a posar-ho en marxa
+Millores: La posició de la pantalla de bloqueo es refresca cada 5 segons, així el seu rellotge no se separa del de la cançó
+```
+
+
 ## 2.1.20 — El ecualizador y el DJ de casa, a la vista
 
 Albert preguntaba «¿dónde está la opción del ecualizador? ¿y todo lo de DJ de
