@@ -2694,8 +2694,19 @@ function reproducir(i, opciones) {
      ahora» se quedaban con la canción anterior. */
   sonandoAhora = c;
   callejonAnotar(c);          // para el callejón sin salida
-  estado.cola = biblioteca.slice();
-  estado.indice = i;
+  /* Si esta canción ya está en la cola que suena (una lista, una búsqueda),
+     la cola se RESPETA y solo cambia el índice. Antes se sustituía por la
+     biblioteca entera y una lista se convertía sin avisar en el catálogo
+     completo: al acabar la canción sonaba CUALQUIERA, no la siguiente de la
+     lista (Albert, 05/12/2026). */
+  if (estado.cola !== biblioteca && estado.cola && estado.cola.length) {
+    const j = estado.cola.findIndex(x => (x.id && x.id === c.id) || x === c);
+    if (j >= 0) { estado.indice = j; }
+    else { estado.cola = biblioteca.slice(); estado.indice = i; }
+  } else {
+    estado.cola = biblioteca.slice();
+    estado.indice = i;
+  }
   pararSonido();                // nada de la pista anterior mientras carga
   pintarPlayerVacia();          // nada de la pista anterior mientras carga
   /* Las canciones de la biblioteca que son solo REFERENCIA (se guardó la
@@ -2973,7 +2984,7 @@ let _ultimoSaltoAuto = 0;
 
 function siguienteAutomatico() {
   const ahora = Date.now();
-  if (ahora - _ultimoSaltoAuto < 1500) return;        // ya se saltó hace poco
+  if (ahora - _ultimoSaltoAuto < 2500) return;        // ya se saltó hace poco
   _ultimoSaltoAuto = ahora;
   if (estado.repeticion === 'una') {
     experienceCerrar('repeticion');       // la misma canción, otra vez
@@ -6467,7 +6478,12 @@ audio.addEventListener('timeupdate', () => {
      La guarda de `siguienteAutomatico` evita el doble salto. */
   if (!audio.paused && audio.duration && isFinite(audio.duration)
       && audio.currentTime >= audio.duration - 0.4) {
-    siguienteAutomatico();
+    /* Que la canción haya sonado DE VERDAD: con audios remotos la duración a
+       veces no es fiable y un fragmento hacía saltar en cadena, una canción
+       tras otra, hasta perder el control (Albert, 05/12/2026). */
+    const suficiente = audio.currentTime >= 15 ||
+        audio.currentTime >= audio.duration * 0.6;
+    if (suficiente) siguienteAutomatico();
   }
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */

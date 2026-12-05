@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 2.1.29 — La lista ya no se pierde al acabar una canción
+
+Dos fallos de la lista que se notaban sobre todo con el móvil bloqueado:
+
+- Al acabar una canción podía sonar CUALQUIERA, no la siguiente de la lista.
+  Pasaba porque el reproductor cambiaba la cola por la biblioteca entera en
+  cuanto la canción era de casa. Ahora, si la canción ya está en la cola
+  que suena, la cola se respeta y solo cambia el índice.
+- El respaldo del salto (para cuando el iPhone con la pantalla bloqueada no
+  avisa de que la canción acabó) saltaba en cadena si la duración del audio
+  remoto no era fiable: una canción tras otra hasta perder el control.
+  Ahora exige que la canción haya sonado de verdad antes de saltar.
+
+```novedades-es
+Funciones: La lista que eliges se mantiene de principio a fin, también con el móvil bloqueado
+Correcciones: Al acabar una canción de una lista ya no salta a cualquier otra: sigue la lista que habías puesto
+Correcciones: Con el móvil bloqueado ya no encadena saltos sin control cuando la duración del audio no es fiable
+Mejoras: El reproductor respeta la cola de la lista aunque la canción que suene sea de la biblioteca
+```
+
+```novedades-ca
+Funcions: La llista que tries es manté de principi a final, també amb el mòbil bloquejat
+Correccions: Quan acaba una cançó d'una llista ja no salta a qualsevol altra: segueix la llista que havies posat
+Correccions: Amb el mòbil bloquejat ja no encadena salts sense control quan la durada de l'àudio no és fiable
+Millores: El reproductor respecta la cua de la llista encara que la cançó que soni sigui de la biblioteca
+```
+
+
 ## 2.1.28 — Tu año musical, ahora en vídeo
 
 El botón 🎬 Vídeo graba tu tarjeta del año durante 7 segundos: el fondo de
