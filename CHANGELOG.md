@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 2.1.26 — Tu año musical, edición Wrapped
+
+Mas tarjetas (rachas y records), un fondo nuevo que late con la música, un
+narrador que lee cada tarjeta en voz alta y el podio de tus cinco primeras
+como discos de verdad.
+
+- **Rachas y records**: los días seguidos escuchando música, tu día más
+  musical, tu hora sagrada y tu día de la semana campeón.
+- **El podio**: tus cinco canciones mas puestas sobre tres discos que giran,
+  cada uno a su velocidad.
+- **Narrador**: un botón para que el año se lea solo, en español o catalán.
+- **El fondo late con la música** que suena mientras lo miras.
+- **Al final, confeti de luz** y un botón para volver a escuchar tu canción
+  del año.
+- Compartir en dos formatos: **post 4:5** e **historia 9:16**, con la foto de
+  la canción y tus textos dentro.
+- Preparado el botón para publicar el año en la cuenta de SoundDS cuando
+  Albert conecte Instagram.
+
+```novedades-es
+Funciones: Rachas y récords del año (días seguidos, tu día más musical, tu hora sagrada, tu día de la semana) y el podio de tus 5 primeras sobre discos que giran
+Mejoras: Narrador en voz alta por tarjeta (español o catalán), el fondo late con la música que suena, confeti de luz al final, botón para volver a escuchar tu canción del año y compartir en formato post e historia
+Correcciones: Todo medido y comprobado en el navegador antes de subir: las tres escenas pintan, los datos salen y la imagen se genera
+```
+
+```novedades-ca
+Funcions: Ratxes i rècords de l'any (dies seguits, el teu dia més musical, la teva hora sagrada, el teu dia de la setmana) i el podi de les teves 5 primeres sobre discs que giren
+Millores: Narrador en veu alta per targeta (espanyol o català), el fons batega amb la música que sona, confeti de llum al final, botó per tornar a escoltar la teva cançó de l'any i compartir en format post i història
+Correccions: Tot mesurat i comprovat al navegador abans de pujar: les tres escenes pinten, les dades surten i la imatge es genera
+```
+
+
 ## 2.1.25 — Tu año musical, con datos y con luz de verdad
 
 Dos fallos que se veían de inmediato, ya resueltos: los datos del resumen

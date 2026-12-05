@@ -365,6 +365,30 @@ let _ultimaCancionCuando = 0;
 function actNombre(id) { return t('experience.act.' + id); }
 function actTexto(id) { return t('experience.act.' + id + '.texto'); }
 
+/* ---- puentes del «Tu año musical» (05/12/2026) ----
+   El visor vive en su propio módulo; estos puentes le dejan usar lo que solo
+   la app tiene: el reproductor y el analizador de audio. */
+
+/* Reproducir una canción por su id (el botón «escucharla otra vez»). */
+window.wrappedEscucharCancion = (id) => {
+  const i = biblioteca.findIndex((c) => c.id === id);
+  if (i < 0) { aviso(t('err.red'), true); return; }
+  reproducir(i);
+};
+
+/* Nivel de audio 0..1: con esto el fondo del visor LATE con la música que
+   está sonando. Sin analizador o sin sonido, devuelve 0 y el fondo se mueve
+   solo, como siempre. */
+window.nivelMusica = () => {
+  if (!analizador) return 0;
+  try {
+    analizador.getByteFrequencyData(freq);
+    let s = 0;
+    for (let i = 0; i < freq.length; i++) s += freq[i];
+    return Math.min(1, (s / Math.max(1, freq.length)) / 130);
+  } catch (e) { return 0; }
+};
+
 async function experienceEstado() {
   try {
     const r = await api('/api/experience/estado');

@@ -9,18 +9,20 @@
          font-family:system-ui,sans-serif; }
   #lona { position:fixed; inset:0; width:100%; height:100%; display:block; }
   #mando { position:fixed; top:10px; left:10px; z-index:10; display:flex;
-           gap:6px; flex-wrap:wrap; max-width:60vw }
+           flex-wrap:wrap; gap:6px; max-width:60vw; }
   #mando button { background:rgba(255,255,255,.14); color:#fff; border:1px solid
                   rgba(255,255,255,.3); border-radius:99px; padding:7px 13px;
-                  font:600 13px system-ui; cursor:pointer }
+                  font:600 13px system-ui; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="css/wrapped.css?v=__VERSION__">
 </head>
 <body>
 <canvas id="lona"></canvas>
 <div id="mando">
   <button data-e="1">Nébula</button>
   <button data-e="2">Vinilo</button>
-  <button data-e="3">Iridiscencia</button>
+  <button data-e="3">Podio</button>
+  <button data-e="4">Iridiscencia</button>
   <button id="visor">Abrir visor con datos reales</button>
 </div>
 <script type="module">

@@ -141,3 +141,28 @@
 }
 .w-dos h1 { font-size: clamp(56px, 15vw, 118px); margin: 0 }
 .w-dos .w-chico { margin-top: 6px; max-width: 14ch }
+
+/* ---------- el confeti de luz del final ---------- */
+.w-confeti {
+  position: absolute; inset: 0; z-index: 4;
+  pointer-events: none; overflow: hidden;
+}
+.w-confeti i {
+  position: absolute; top: -24px; border-radius: 2px; opacity: 0;
+  animation-name: w-caer; animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes w-caer {
+  0%   { transform: translateY(-12vh) rotate(0deg);   opacity: 0 }
+  8%   { opacity: 1 }
+  85%  { opacity: 1 }
+  100% { transform: translateY(108vh) rotate(560deg); opacity: .85 }
+}
+
+/* ---------- el narrador: se ve cuando está puesto ---------- */
+.w-pie .mini.activo {
+  background: linear-gradient(90deg, #ff2e88, #ff8a3d);
+  color: #14060f; border: 0;
+}
+/* la firma en dos idiomas y botones pequeños: que no se amontonen */
+.w-pie .mini { padding: 7px 12px; font-size: 13px }

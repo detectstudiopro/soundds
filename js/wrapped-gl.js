@@ -203,7 +203,51 @@ void main() {
     col += vec3(0.025, 0.02, 0.05);
   }
 
-  /* ================= 3 · IRIDISCENCIA ================= */
+  /* ================= 3 · EL PODIO ================= */
+  /* Tres discos apilados, inclinados, girando cada uno a su velocidad:
+     el top 5 de la tarjeta, pero de verdad (plastico, surcos, etiqueta
+     de color y reflejo que barre). Reutiliza el aspect de «vinilo». */
+  else if (u_escena < 3.5) {
+    vec3 colp = vec3(0.008, 0.007, 0.016);
+    /* estrellas detras del podio */
+    colp += vec3(1.0) * estrellas(q * 0.9 + 3.0, 4.0, 0.7) * 0.30;
+    for (int k = 0; k < 3; k++) {
+      float f = float(k);
+      /* giro propio: el de arriba gira mas lento */
+      float giro = u_t * (0.30 - f * 0.07) + f * 2.0;
+      /* centro del disco: apilados hacia arriba */
+      vec2 cen = q - vec2(0.0, -0.62 + f * 0.40);
+      /* inclinacion: se aplana en vertical (elipse) */
+      vec2 pq = vec2(cen.x, cen.y * 0.34);
+      float pr = length(pq);
+      float R = 1.02 - f * 0.13;
+      float disco = smoothstep(R, R - 0.014, pr);
+      float ang = atan(cen.y / 0.34, cen.x) + giro;
+      /* surcos concentricos, como el vinilo */
+      float surcos = 0.5 + 0.5 * sin(pr * 150.0 - ang * 1.5);
+      vec3 vinilo = vec3(0.02, 0.02, 0.024) + surcos * 0.032;
+      /* brillo: una franja barre cada disco */
+      float franja = exp(-pow((pq.x * 0.6 + pq.y * 1.4 + f * 0.3) * 2.4, 2.0));
+      vinilo += LUZ * franja * (0.14 + 0.10 * surcos) * disco;
+      /* el plastico devuelve el color de la tarjeta */
+      vinilo += mix(u_colorA, u_colorB, f / 2.0) * (0.06 + 0.10 * surcos) * disco;
+      colp = mix(colp, vinilo, disco);
+      /* la etiqueta del centro, con su color */
+      vec3 et = mix(u_colorA, u_colorB, f / 2.0);
+      colp = mix(colp, et * (0.55 + 0.35 * surcos),
+                 smoothstep(0.33, 0.32, pr));
+      /* el agujero central */
+      colp = mix(colp, vec3(0.004), smoothstep(0.045, 0.04, pr));
+      /* sombra del disco sobre el de abajo */
+      colp *= 1.0 - 0.30 * (1.0 - disco) * smoothstep(0.0, R, pr) * 0.5;
+    }
+    /* halo de luz detras de la pila */
+    colp += mix(u_colorA, u_colorB, 0.5) *
+            exp(-length(q - vec2(0.0, 0.05)) * 2.0) * 0.10;
+    col += colp + vec3(0.010, 0.009, 0.020);
+  }
+
+  /* ================= 4 · IRIDISCENCIA ================= */
   else {
     /* lámina arrugada: los pliegues son crestas ESTIRADAS, no burbujas */
     vec2 w1 = q * 2.4 + vec2(u_t * 0.03, u_t * -0.02);

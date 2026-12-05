@@ -6,20 +6,25 @@
    js/wrapped-gl.js) y avance con un toque, como las historias de siempre.
 
    Nada de líneas ni formas planas: cada tarjeta tiene SU escena
-   (nébula, vinilo, iridiscencia), sus colores y, si los datos traen
+   (nébula, vinilo, podio, iridiscencia), sus colores y, si los datos traen
    carátula, la foto de verdad de la canción.
+
+   Se lee sola en voz alta si quieres, late con la música que suena, se
+   comparte como imagen (post 4:5 o historia 9:16) y al final lanza confeti.
 
    Sin tocar el servidor: los datos salen de /api/musica/resumen-anual, que ya
    existe. Si el navegador no da WebGL, se ve igual con un fondo degradado.
    ============================================================ */
 
 import { WrappedGL } from './wrapped-gl.js?v=__VERSION__';
+import { t as _t } from './i18n.js?v=__VERSION__';
 
 /* cada tarjeta: su escena y sus dos colores */
 const PALOS = [
   { escena: 1, a: [0.36, 0.16, 0.60], b: [1.00, 0.20, 0.55] },  /* nébula violeta */
   { escena: 2, a: [0.16, 0.20, 0.42], b: [0.35, 0.72, 1.00] },  /* vinilo azul */
-  { escena: 3, a: [0.85, 0.28, 0.24], b: [1.00, 0.78, 0.30] },  /* iridiscencia fuego */
+  { escena: 4, a: [0.85, 0.28, 0.24], b: [1.00, 0.78, 0.30] },  /* iridiscencia fuego */
+  { escena: 3, a: [0.20, 0.32, 0.55], b: [0.98, 0.55, 0.85] },  /* podio magenta */
   { escena: 1, a: [0.12, 0.42, 0.40], b: [0.20, 0.95, 0.72] },  /* nébula agua */
   { escena: 2, a: [0.40, 0.14, 0.50], b: [0.98, 0.36, 0.78] },  /* vinilo magenta */
   { escena: 3, a: [0.16, 0.24, 0.52], b: [0.55, 0.42, 1.00] },  /* iridiscencia añil */
@@ -29,39 +34,60 @@ const PALOS = [
 let cont = null;         /* el contenedor del visor */
 let lona = null;
 let motor = null;
-let tarjetas = [];       /* [{html, escena, colores}] */
+let tarjetas = [];       /* [{html, escena, colores, voz}] */
 let actual = 0;
 let palActual = PALOS[0];
 let reloj = null;
+let vozOn = false;       /* el narrador se enciende a mano */
+let hablando = null;
+let nivelRaf = null;
+let cancionTopId = '';   /* para el botón «escucharla otra vez» */
 
 /* ---------- los textos: los mismos que usa la app ---------- */
-const T = {
-  titulo: 'Tu año musical',
-  pista: 'Toca para seguir',
-  compartir: 'Compartir',
-  empezar: 'Empezar',
-  sinDatos: 'Todavía no hay suficientes escuchas para contarlo.',
-  minutos: 'minutos de música',
-  canciones: 'canciones distintas',
-  artistaTop: 'Tu artista del año',
-  cancionTop: 'Tu canción del año',
-  topCanciones: 'Las que más has puesto',
-  decada: 'Tu década',
-  genero: 'Género',
-  mesTop: 'Tu mes',
-  descubrimientos: 'Descubriste',
-  nuevas: 'canciones que no conocías',
-  acabadas: 'Veces que te la acabaste',
-  saltos: 'Veces que saltaste',
-  final: 'Y esto solo es el principio',
+const _tx = (k, d) => {
+  try { const v = _t(k); return (v && v !== k) ? v : d; } catch (e) { return d; }
 };
+const T = {
+  titulo: _tx('wrapped.titulo', 'Tu año musical'),
+  pista: _tx('wrapped.pista', 'Toca para seguir'),
+  compartir: _tx('wrapped.compartir', 'Compartir'),
+  historia: _tx('wrapped.historia', 'Historia'),
+  escuchar: _tx('wrapped.escuchar', 'Escucharla otra vez'),
+  empezar: _tx('wrapped.empezar', 'Empezar'),
+  sinDatos: _tx('wrapped.sinDatos', 'Todavía no hay suficientes escuchas para contarlo.'),
+  minutos: _tx('wrapped.minutos', 'minutos de música'),
+  canciones: _tx('wrapped.canciones', 'canciones distintas'),
+  artistaTop: _tx('wrapped.artistaTop', 'Tu artista del año'),
+  cancionTop: _tx('wrapped.cancionTop', 'Tu canción del año'),
+  topCanciones: _tx('wrapped.topCanciones', 'Las que más has puesto'),
+  decada: _tx('wrapped.decada', 'Tu década'),
+  genero: _tx('wrapped.genero', 'Género'),
+  mesTop: _tx('wrapped.mesTop', 'Tu mes'),
+  racha: _tx('wrapped.racha', 'Tu racha'),
+  diasSeguidos: _tx('wrapped.diasSeguidos', 'días seguidos con música'),
+  recordDia: _tx('wrapped.recordDia', 'Tu día más musical'),
+  horaTop: _tx('wrapped.horaTop', 'Tu hora sagrada'),
+  semanaTop: _tx('wrapped.semanaTop', 'Tu día de la semana'),
+  descubrimientos: _tx('wrapped.descubrimientos', 'Descubriste'),
+  nuevas: _tx('wrapped.nuevas', 'canciones que no conocías'),
+  acabadas: _tx('wrapped.acabadas', 'Veces que te la acabaste'),
+  saltos: _tx('wrapped.saltos', 'Veces que saltaste'),
+  final: _tx('wrapped.final', 'Y esto solo es el principio'),
+  vozOn: _tx('wrapped.vozOn', 'Narrador activado'),
+  vozOff: _tx('wrapped.vozOff', 'Narrador silenciado'),
+  faltaToken: _tx('wrapped.faltaToken', 'Falta conectar Instagram en Ajustes; cuando lo conectes, este botón publica solo'),
+};
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+               'julio', 'agosto', 'septiembre', 'octubre', 'noviembre',
+               'diciembre'];
 
 /* ============================================================
    Las tarjetas, con los datos de verdad
    ============================================================
    El endpoint responde {ok, resumen: {anio, resumen:{...}, afinidades:{...},
-   canciones:[...], comportamiento:{...}, actividad:[...], evolucion:[...]}}
-   — todo dentro de «resumen», un nivel más adentro de lo que parece.
+   canciones:[...], comportamiento:{...}, actividad:[...], evolucion:[...],
+   records:{...}}} — todo dentro de «resumen», un nivel más adentro.
    ============================================================ */
 function tarjetasDe(datos) {
   const env = (datos && datos.resumen) || {};
@@ -70,6 +96,7 @@ function tarjetasDe(datos) {
   const canciones = env.canciones || [];
   const comp = env.comportamiento || {};
   const evolucion = env.evolucion || [];
+  const rec = env.records || {};
   const anio = env.anio || (evolucion.length ? evolucion[evolucion.length - 1].mes.slice(0, 4) : '');
   const fuera = [];
 
@@ -80,9 +107,12 @@ function tarjetasDe(datos) {
   /* el mes con más segundos, de la evolución que ya se calcula */
   const mesTop = evolucion.reduce((m, e) => (!m || e.segundos > m.segundos ? e : m), null);
 
+  cancionTopId = cancionTop.id || '';
+
   /* 1 · portada */
   fuera.push({
     escena: 1,
+    voz: `${T.titulo} ${anio}`,
     html: `<p class="w-etiqueta">${T.titulo}</p>
            <h1 class="w-grande">${esc(anio)}</h1>
            <p class="w-medio">${T.empezar}</p>`,
@@ -91,7 +121,8 @@ function tarjetasDe(datos) {
   /* 2 · minutos y canciones */
   const minutos = Math.round(r.total_minutos || 0);
   fuera.push({
-    escena: 3,
+    escena: 4,
+    voz: `${minutos} ${T.minutos}, ${r.canciones_distintas || 0} ${T.canciones}`,
     html: `<p class="w-etiqueta">${T.titulo}</p>
            <h1 class="w-num">${minutos.toLocaleString('es-ES')}</h1>
            <p class="w-medio">${T.minutos}</p>
@@ -102,6 +133,7 @@ function tarjetasDe(datos) {
   if (artistaTop) {
     fuera.push({
       escena: 2,
+      voz: `${T.artistaTop}: ${artistaTop}`,
       html: `<p class="w-etiqueta">${T.artistaTop}</p>
              <h1 class="w-grande">${esc(artistaTop)}</h1>
              ${generoTop ? `<p class="w-medio">${esc(generoTop)}</p>` : ''}`,
@@ -111,7 +143,8 @@ function tarjetasDe(datos) {
   /* 4 · canción top, con su carátula de verdad */
   if (cancionTop.titulo) {
     fuera.push({
-      escena: 5,
+      escena: 2,
+      voz: `${T.cancionTop}: ${cancionTop.titulo}, de ${cancionTop.artista || ''}`,
       html: `<p class="w-etiqueta">${T.cancionTop}</p>
              ${foto(cancionTop.portada)}
              <h1 class="w-grande w-tit">${esc(cancionTop.titulo)}</h1>
@@ -119,11 +152,12 @@ function tarjetasDe(datos) {
     });
   }
 
-  /* 5 · las 5 que más, en miniatura */
+  /* 5 · las 5 que más */
   if (canciones.length > 1) {
     const cinco = canciones.slice(1, 6);
     fuera.push({
-      escena: 4,
+      escena: 3,
+      voz: `${T.topCanciones}: ` + cinco.map(c => c.titulo).join(', '),
       html: `<p class="w-etiqueta">${T.topCanciones}</p>
              <ol class="w-lista">${cinco.map((c, i) =>
                `<li><b>${i + 2}</b><span>${esc(c.titulo || '')}<i>${esc(c.artista || '')}</i></span></li>`
@@ -131,39 +165,90 @@ function tarjetasDe(datos) {
     });
   }
 
-  /* 6 · tu mes */
-  if (mesTop && mesTop.mes) {
-    const nombre = new Date(mesTop.mes + '-01').toLocaleString('es-ES', { month: 'long' });
+  /* 6 · tu racha de días seguidos */
+  if (rec.racha_dias >= 2) {
     fuera.push({
-      escena: 7,
+      escena: 1,
+      voz: `${rec.racha_dias} ${T.diasSeguidos}`,
+      html: `<p class="w-etiqueta">${T.racha}</p>
+             <h1 class="w-num">${rec.racha_dias}</h1>
+             <p class="w-medio">${T.diasSeguidos}</p>
+             <p class="w-chico">${esc(fechaLarga(rec.racha_desde))} → ${esc(fechaLarga(rec.racha_hasta))}</p>`,
+    });
+  }
+
+  /* 7 · tu día más musical */
+  if (rec.dia_top) {
+    fuera.push({
+      escena: 4,
+      voz: `${T.recordDia}: ${Math.round(rec.dia_top_minutos || 0)} minutos`,
+      html: `<p class="w-etiqueta">${T.recordDia}</p>
+             <h1 class="w-grande">${esc(fechaLarga(rec.dia_top))}</h1>
+             <h1 class="w-num">${Math.round(rec.dia_top_minutos || 0)}</h1>
+             <p class="w-medio">${T.minutos}</p>`,
+    });
+  }
+
+  /* 8 · tu mes */
+  if (mesTop && mesTop.mes) {
+    const mm = mesTop.mes.split('-');
+    const nombre = MESES[(parseInt(mm[1], 10) || 1) - 1] || '—';
+    fuera.push({
+      escena: 1,
+      voz: `${T.mesTop}: ${nombre}`,
       html: `<p class="w-etiqueta">${T.mesTop}</p>
              <h1 class="w-grande">${esc(nombre)}</h1>
              <p class="w-medio">${Math.round((mesTop.segundos || 0) / 60).toLocaleString('es-ES')} ${T.minutos}</p>`,
     });
   }
 
-  /* 7 · década */
-  if (decadaTop) {
+  /* 9 · tu hora sagrada */
+  if (rec.hora_top >= 0) {
     fuera.push({
       escena: 6,
+      voz: `${T.horaTop}: las ${rec.hora_top} horas`,
+      html: `<p class="w-etiqueta">${T.horaTop}</p>
+             <h1 class="w-grande">${String(rec.hora_top).padStart(2, '0')}:00</h1>
+             <p class="w-medio">${Math.round(rec.hora_top_minutos || 0).toLocaleString('es-ES')} ${T.minutos}</p>`,
+    });
+  }
+
+  /* 10 · tu día de la semana */
+  if (rec.dia_semana_top) {
+    fuera.push({
+      escena: 7,
+      voz: `${T.semanaTop}: ${rec.dia_semana_top}`,
+      html: `<p class="w-etiqueta">${T.semanaTop}</p>
+             <h1 class="w-grande">${esc(rec.dia_semana_top)}</h1>
+             <p class="w-medio">${Math.round(rec.dia_semana_top_minutos || 0).toLocaleString('es-ES')} ${T.minutos}</p>`,
+    });
+  }
+
+  /* 11 · década */
+  if (decadaTop) {
+    fuera.push({
+      escena: 5,
+      voz: `${T.decada}: ${decadaTop}`,
       html: `<p class="w-etiqueta">${T.decada}</p>
              <h1 class="w-grande">${esc(decadaTop)}</h1>
              <p class="w-medio">${esc(generoTop || '')}</p>`,
     });
   }
 
-  /* 8 · descubrimientos */
+  /* 12 · descubrimientos */
   fuera.push({
-    escena: 4,
+    escena: 3,
+    voz: `${T.descubrimientos}: ${r.canciones_nuevas || 0} ${T.nuevas}`,
     html: `<p class="w-etiqueta">${T.descubrimientos}</p>
            <h1 class="w-num">${r.canciones_nuevas || 0}</h1>
            <p class="w-medio">${T.nuevas}</p>`,
   });
 
-  /* 9 · comportamiento: lo que hiciste con la música */
+  /* 13 · comportamiento: lo que hiciste con la música */
   if (comp.completas || comp.saltos) {
     fuera.push({
       escena: 6,
+      voz: `${T.acabadas}: ${comp.completas || 0}. ${T.saltos}: ${comp.saltos || 0}`,
       html: `<div class="w-dos">
                <div><h1 class="w-num">${comp.completas || 0}</h1>
                     <p class="w-chico">${T.acabadas}</p></div>
@@ -173,25 +258,30 @@ function tarjetasDe(datos) {
     });
   }
 
-  /* 10 · final */
+  /* 14 · final, con el botón de escucharla otra vez */
   fuera.push({
-    escena: 3,
+    escena: 4,
+    voz: T.final,
     html: `<p class="w-etiqueta">${T.titulo}</p>
            <h1 class="w-grande">${T.final}</h1>
            <p class="w-medio">${T.pista}</p>`,
   });
   return fuera.length > 1 ? fuera : [{
     escena: 1,
+    voz: T.sinDatos,
     html: `<p class="w-etiqueta">${T.titulo}</p>
            <h1 class="w-grande">${T.sinDatos}</h1>`,
   }];
 }
 
+function fechaLarga(iso) {
+  if (!iso || iso.length < 10) return '';
+  const p = iso.slice(0, 10).split('-');
+  return `${p[2]} de ${MESES[(parseInt(p[1], 10) || 1) - 1] || ''}`;
+}
+
 function foto(url) {
   if (!url) return '';
-  /* crossOrigin: sin él el navegador no deja dibujarla en el canvas del
-     compartir; si el servidor de la foto no lo permite, la imagen se ve
-     igual (solo falla el compartir). */
   return `<img class="w-foto" src="${esc(url)}" alt="" crossorigin="anonymous"
                onerror="this.style.display='none'">`;
 }
@@ -225,8 +315,12 @@ function asegurar() {
     <button class="w-toque w-der" id="wrapped-der" aria-label="Siguiente"></button>
     <div class="w-pie">
       <button class="mini primario" id="wrapped-compartir">${T.compartir}</button>
+      <button class="mini" id="wrapped-historia">${T.historia}</button>
+      <button class="mini" id="wrapped-escuchar">${T.escuchar}</button>
+      <button class="mini" id="wrapped-voz" aria-pressed="false">🎙️</button>
       <button class="mini" id="wrapped-cerrar">✕</button>
-    </div>`;
+    </div>
+    <div class="w-confeti" id="wrapped-confeti"></div>`;
   document.body.appendChild(cont);
   lona = document.querySelector('#wrapped-lona');
   motor = new WrappedGL(lona);
@@ -241,7 +335,16 @@ function asegurar() {
     e.stopPropagation(); cerrar();
   };
   document.querySelector('#wrapped-compartir').onclick = (e) => {
-    e.stopPropagation(); compartir();
+    e.stopPropagation(); compartir(0);
+  };
+  document.querySelector('#wrapped-historia').onclick = (e) => {
+    e.stopPropagation(); compartir(1);
+  };
+  document.querySelector('#wrapped-escuchar').onclick = (e) => {
+    e.stopPropagation(); escucharOtraVez();
+  };
+  document.querySelector('#wrapped-voz').onclick = (e) => {
+    e.stopPropagation(); conmutarVoz();
   };
   return true;
 }
@@ -260,6 +363,10 @@ function pintar() {
   caja.innerHTML = tarjetas.map((_, i) =>
     `<i class="${i <= actual ? 'vista' : ''} ${i === actual ? 'ahora' : ''}"></i>`
   ).join('');
+  /* el narrador, si está puesto */
+  if (vozOn) hablar(t.voz || '');
+  /* confeti al llegar al final */
+  if (actual === tarjetas.length - 1) confeti();
 }
 
 function irA(i) {
@@ -269,6 +376,20 @@ function irA(i) {
   pintar();
 }
 
+/* El fondo LATE con la música que suena: la app publica el nivel de audio
+   en window.nivelMusica (puente de app.js). Si no está, el fondo se mueve
+   solo con el tiempo, como siempre. */
+function latir() {
+  if (cont && cont.hidden) return;
+  if (motor && motor.listo && typeof window.nivelMusica === 'function') {
+    try {
+      const v = window.nivelMusica();
+      motor.nivel = motor.nivel * 0.7 + Math.max(0, Math.min(1, v)) * 0.3;
+    } catch (e) { /* sin nivel: se queda como estaba */ }
+  }
+  nivelRaf = requestAnimationFrame(latir);
+}
+
 function abrir(datos) {
   tarjetas = tarjetasDe(datos);
   asegurar();
@@ -276,50 +397,114 @@ function abrir(datos) {
   cont.hidden = false;
   pintar();
 }
+  if (nivelRaf) cancelAnimationFrame(nivelRaf);
+  nivelRaf = requestAnimationFrame(latir);
 
 function cerrar() {
   if (!cont) return;
   cont.hidden = true;
   if (motor && motor.listo) motor.parar();
   if (reloj) { clearTimeout(reloj); reloj = null; }
+  if (hablando) { try { speechSynthesis.cancel(); } catch (e) {} hablando = null; }
+  if (nivelRaf) { cancelAnimationFrame(nivelRaf); nivelRaf = null; }
+  const cf = document.querySelector('#wrapped-confeti');
+  if (cf) cf.innerHTML = '';
+}
+
+/* ============================================================
+   El narrador: cada tarjeta se lee sola en voz alta
+   ============================================================ */
+function hablar(texto) {
+  if (!texto || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const v = new SpeechSynthesisUtterance(texto);
+    const idioma = (document.documentElement.lang || 'es').slice(0, 2);
+    v.lang = idioma === 'ca' ? 'ca-ES' : 'es-ES';
+    v.rate = 1.02;
+    hablando = v;
+    speechSynthesis.speak(v);
+  } catch (e) { /* si el navegador no da voz, no pasa nada */ }
+}
+
+function conmutarVoz() {
+  vozOn = !vozOn;
+  const b = document.querySelector('#wrapped-voz');
+  if (b) {
+    b.setAttribute('aria-pressed', String(vozOn));
+    b.classList.toggle('activo', vozOn);
+  }
+  if (vozOn) hablar(tarjetas[actual] ? tarjetas[actual].voz || '' : '');
+  else if (hablando) { try { speechSynthesis.cancel(); } catch (e) {} hablando = null; }
+  avisoLocal(vozOn ? T.vozOn : T.vozOff);
+}
+
+function avisoLocal(m) { if (window.aviso) window.aviso(m); }
+
+/* ============================================================
+   Confeti de luz al final
+   ============================================================ */
+function confeti() {
+  const cf = document.querySelector('#wrapped-confeti');
+  if (!cf) return;
+  const total = 26;
+  let html = '';
+  for (let i = 0; i < total; i++) {
+    const izq = Math.random() * 100;
+    const retraso = (Math.random() * 2.4).toFixed(2);
+    const dura = (2.6 + Math.random() * 2.2).toFixed(2);
+    const tam = (5 + Math.random() * 9).toFixed(1);
+    const tono = Math.round(200 + Math.random() * 120);
+    html += `<i style="left:${izq}%;animation-delay:${retraso}s;`
+         + `animation-duration:${dura}s;width:${tam}px;height:${tam}px;`
+         + `background:hsl(${tono},95%,68%)"></i>`;
+  }
+  cf.innerHTML = html;
+}
+
+/* ============================================================
+   Escuchar otra vez tu canción del año
+   ============================================================ */
+function escucharOtraVez() {
+  if (!cancionTopId) { avisoLocal(T.sinDatos); return; }
+  cerrar();
+  /* el puente lo pone la app: reproduce por id y cierra el visor */
+  if (window.wrappedEscucharCancion) {
+    window.wrappedEscucharCancion(cancionTopId);
+  } else {
+    avisoLocal('Abre la canción desde tu biblioteca mientras conecto el reproductor');
+  }
 }
 
 /* ============================================================
    Compartir: imagen de verdad, lista para Instagram o WhatsApp
+   formato 0 = post 4:5 · formato 1 = historia 9:16
    ============================================================ */
 function textoPlano(t) {
   return (t ? t.html : '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
 
-async function compartir() {
+async function compartir(formato) {
   const t = tarjetas[actual];
   if (!t) return;
-  const avisoLocal = (m) => { if (window.aviso) window.aviso(m); };
-
   try {
-    /* 1 · la imagen: lienzo cuadrado-grando con los colores de la tarjeta */
-    const blob = await imagenTarjeta(t);
-    const fichero = new File([blob], 'soundds-ano-musical.png',
-                             { type: 'image/png' });
-    /* 2 · en el móvil se comparte la imagen directamente */
+    const blob = await imagenTarjeta(t, formato);
+    const nombre = formato ? 'soundds-historia.png' : 'soundds-mi-ano-musical.png';
+    const fichero = new File([blob], nombre, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [fichero] })) {
-      await navigator.share({ files: [fichero],
-                              title: 'SoundDS · ' + T.titulo });
+      await navigator.share({ files: [fichero], title: 'SoundDS · ' + T.titulo });
       return;
     }
-    /* 3 · en el escritorio, se descarga (y se avisa) */
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'soundds-mi-ano-musical.png';
+    a.download = nombre;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     avisoLocal('Imagen guardada en tu carpeta de descargas');
     return;
-  } catch (e) {
-    /* el usuario canceló, o el navegador no deja compartir: texto al menos */
-  }
+  } catch (e) { /* el usuario canceló, o el navegador no deja compartir */ }
 
   const texto = textoPlano(t) + ' — ' + location.origin;
   try {
@@ -333,15 +518,14 @@ async function compartir() {
 }
 
 /* El lienzo de la tarjeta: fondo con los colores de la escena, la foto si la
-   hay, los textos en grande y la firma. 1080x1350 (post de Instagram). */
-async function imagenTarjeta(t) {
-  const AN = 1080, AL = 1350;
+   hay, los textos en grande y la firma. */
+async function imagenTarjeta(t, formato) {
+  const AN = 1080, AL = formato ? 1920 : 1350;
   const c = document.createElement('canvas');
   c.width = AN; c.height = AL;
   const g = c.getContext('2d');
   const p = PALOS[(t.escena - 1) % PALOS.length];
 
-  /* fondo: dos focos de luz con los colores de la tarjeta sobre negro */
   g.fillStyle = '#05040a';
   g.fillRect(0, 0, AN, AL);
   const foco = (x, y, rr, col) => {
@@ -352,15 +536,17 @@ async function imagenTarjeta(t) {
     g.fillRect(0, 0, AN, AL);
   };
   const rgba = (v, a) => `rgba(${v[0] * 255 | 0},${v[1] * 255 | 0},${v[2] * 255 | 0},${a})`;
-  foco(AN * 0.5, AL * 0.38, AN * 0.75, rgba(p.a, 'ALPHA'));
-  foco(AN * 0.2, AL * 0.85, AN * 0.6, rgba(p.b, 'ALPHA'));
+  foco(AN * 0.5, AL * 0.36, AN * 0.8, rgba(p.a, 'ALPHA'));
+  foco(AN * 0.25, AL * 0.8, AN * 0.6, rgba(p.b, 'ALPHA'));
 
   /* la foto, si la tarjeta la trae y el navegador la deja dibujar */
   const img = document.querySelector('#wrapped-tarjeta img.w-foto');
-  if (img && img.style.display !== 'none' && img.naturalWidth) {
+  const conFoto = img && img.style.display !== 'none' && img.naturalWidth;
+  if (conFoto) {
     try {
-      const lado = Math.round(AN * 0.62);
-      const x = (AN - lado) / 2, y = Math.round(AL * 0.62);
+      const lado = Math.round(AN * (formato ? 0.66 : 0.62));
+      const x = (AN - lado) / 2;
+      const y = formato ? Math.round(AL * 0.56) : Math.round(AL * 0.62);
       g.save();
       g.shadowColor = 'rgba(0,0,0,.65)';
       g.shadowBlur = 60; g.shadowOffsetY = 18;
@@ -377,16 +563,14 @@ async function imagenTarjeta(t) {
   g.textAlign = 'center';
   g.fillStyle = 'rgba(255,255,255,.78)';
   g.font = '600 30px system-ui, sans-serif';
-  let y = 120;
-  lineas.slice(0, 1).forEach(l => { g.fillText(l.toUpperCase(), AN / 2, y); y += 54; });
+  let y = formato ? 150 : 120;
+  if (lineas[0]) { g.fillText(lineas[0].toUpperCase(), AN / 2, y); y += 56; }
   if (grande) {
     y += 60;
     g.fillStyle = '#fff';
     const tam = grande.length > 12 ? 108 : 150;
     g.font = `800 ${tam}px system-ui, sans-serif`;
-    /* si no cabe, se parte en dos líneas */
-    const mid = g.measureText(grande).width;
-    if (mid > AN - 120) {
+    if (g.measureText(grande).width > AN - 120) {
       const palabras = grande.split(' ');
       const mitad = Math.ceil(palabras.length / 2);
       const l1 = palabras.slice(0, mitad).join(' ');
@@ -395,11 +579,11 @@ async function imagenTarjeta(t) {
     } else {
       g.fillText(grande, AN / 2, y);
     }
-    y += 90;
+    y += 100;
   }
   g.fillStyle = 'rgba(255,255,255,.72)';
   g.font = '600 40px system-ui, sans-serif';
-  lineas.slice(1).forEach(l => { g.fillText(l, AN / 2, y); y += 56; });
+  lineas.slice(1, 3).forEach(l => { g.fillText(l, AN / 2, y); y += 56; });
 
   /* la firma */
   g.fillStyle = 'rgba(255,255,255,.45)';

@@ -7702,6 +7702,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     "actividad": memoria["actividad"],
                     "evolucion": evolucion,
                     "descubrimientos": memoria["descubrimientos_recientes"],
+                    "records": memoria["records"],
                 }
                 self._json({"ok": True, "resumen": resumen})
             except Exception as e:

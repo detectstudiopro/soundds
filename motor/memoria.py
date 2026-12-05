@@ -361,6 +361,10 @@ class MemoriaMusical:
                                   primera_por_artista, veces_por_cancion,
                                   completas, completas + saltos + repeticiones,
                                   descubrimientos)
+        records = self._records(por_dia, segundos_por_dia, por_hora,
+                                segundos_por_hora, por_dia_semana,
+                                segundos_por_dia_semana, veces_por_cancion,
+                                canciones)
 
         # El radar se calcula AQUÍ, en el servidor: el navegador solo pinta el
         # SVG y no inventa ningún número (motor/radar.py). Por eso el perfil
@@ -407,6 +411,7 @@ class MemoriaMusical:
             "descubrimientos_recientes": canciones_ranking[:10],
             "preferencias_expresas": expresas_resumen,
             "origen_contador": dict(por_origen),
+            "records": records,
             "cuando": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
@@ -438,6 +443,90 @@ class MemoriaMusical:
     DIAS_CALENDARIO = 56          # 8 semanas: se lee de un vistazo
     HORAS_DIA = 24
     DIAS_SEMANA = 7
+
+    # Nombres de los dias de la semana (lunes = 0, como date.weekday()).
+    NOMBRES_DIA = ["lunes", "martes", "miercoles", "jueves", "viernes",
+                   "sabado", "domingo"]
+
+    def _records(self, por_dia, segundos_por_dia, por_hora, segundos_por_hora,
+                 por_dia_semana, segundos_por_dia_semana, veces_por_cancion,
+                 canciones):
+        """Rachas y records: dias seguidos escuchando, el dia mas musical,
+        la hora sagrada, el dia de la semana campeon y la cancion que mas
+        has repetido. Lo que no sale en ningun resumen y a la gente le
+        encanta encontrarse (02/12/2026, para el «ano musical»)."""
+        rec = {}
+
+        # --- la racha mas larga de dias SEGUIDOS con musica ---
+        mejor = (0, "", "")
+        racha = 0
+        anterior = None
+        inicio = ""
+        for dia in sorted(por_dia.keys()):
+            if por_dia.get(dia, 0) <= 0:
+                racha, anterior, inicio = 0, None, ""
+                continue
+            try:
+                d = date.fromisoformat(dia)
+            except ValueError:
+                continue
+            if anterior is not None and (d - anterior).days == 1:
+                racha += 1
+            else:
+                racha, inicio = 1, dia
+            anterior = d
+            if racha > mejor[0]:
+                mejor = (racha, inicio, dia)
+        rec["racha_dias"] = mejor[0]
+        rec["racha_desde"] = mejor[1]
+        rec["racha_hasta"] = mejor[2]
+
+        # --- el dia con mas minutos de musica ---
+        if segundos_por_dia:
+            dia_top, seg = max(segundos_por_dia.items(), key=lambda kv: kv[1])
+            rec["dia_top"] = dia_top
+            rec["dia_top_minutos"] = round(seg / 60, 1)
+        else:
+            rec["dia_top"] = ""
+            rec["dia_top_minutos"] = 0.0
+
+        # --- la hora sagrada ---
+        if segundos_por_hora and any(segundos_por_hora.values()):
+            h, seg = max(segundos_por_hora.items(), key=lambda kv: kv[1])
+            rec["hora_top"] = int(h)
+            rec["hora_top_minutos"] = round(seg / 60, 1)
+        else:
+            rec["hora_top"] = -1
+            rec["hora_top_minutos"] = 0.0
+
+        # --- el dia de la semana campeon ---
+        if segundos_por_dia_semana and any(segundos_por_dia_semana.values()):
+            ds, seg = max(segundos_por_dia_semana.items(), key=lambda kv: kv[1])
+            rec["dia_semana_top"] = self.NOMBRES_DIA[int(ds) % 7]
+            rec["dia_semana_top_minutos"] = round(seg / 60, 1)
+        else:
+            rec["dia_semana_top"] = ""
+            rec["dia_semana_top_minutos"] = 0.0
+
+        # --- la cancion que mas has repetido ---
+        if veces_por_cancion:
+            cid, veces = max(veces_por_cancion.items(), key=lambda kv: kv[1])
+            c = canciones.get(cid, {}) or {}
+            rec["cancion_mas_repetida"] = c.get("titulo", "")
+            rec["cancion_mas_repetida_artista"] = c.get("artista", "")
+            rec["cancion_mas_repetida_portada"] = c.get("portada", "")
+            rec["cancion_mas_repetida_veces"] = int(veces)
+            rec["cancion_mas_repetida_id"] = cid
+        else:
+            rec["cancion_mas_repetida"] = ""
+            rec["cancion_mas_repetida_artista"] = ""
+            rec["cancion_mas_repetida_portada"] = ""
+            rec["cancion_mas_repetida_veces"] = 0
+            rec["cancion_mas_repetida_id"] = ""
+
+        # --- cuantos dias distintos hubo musica ---
+        rec["dias_con_musica"] = sum(1 for v in por_dia.values() if v > 0)
+        return rec
 
     def _graficas(self, por_dia, segundos_por_dia, por_semana, por_hora,
                   segundos_por_hora, por_dia_semana, segundos_por_dia_semana,
