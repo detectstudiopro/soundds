@@ -2711,6 +2711,7 @@ function reproducir(i, opciones) {
   callejonAnotar(c);          // para el callejón sin salida
   /* Se va a la biblioteca a propósito: la lista recordada ya no manda. */
   colaOrigen = null;
+  if (_enFundido) { _enFundido = false; try { audio.volume = _volUsuario; } catch (e) {} }
   /* Si esta canción ya está en la cola que suena (una lista, una búsqueda),
      la cola se RESPETA y solo cambia el índice. Antes se sustituía por la
      biblioteca entera y una lista se convertía sin avisar en el catálogo
@@ -2785,6 +2786,7 @@ async function sonarFicha(ficha, opciones) {
   callejonAnotar(ficha);      // para el callejón sin salida
   /* Se anota YA, antes de resolver: si el disco o la lava preguntan mientras
      se busca la dirección de audio, tienen la canción buena. */
+  if (_enFundido) { _enFundido = false; try { audio.volume = _volUsuario; } catch (e) {} }
   sonandoAhora = ficha;
   /* Canción nueva: se empieza a contar los reintentos desde cero. */
   if (!(opciones && opciones.reintento)) _reintentosAudio = 0;
@@ -3057,6 +3059,8 @@ function mover(n) {
    «ponme al artista ese en bucle» sin decirte nada: simplemente cambia. */
 const CALLEJON_SEGUIDAS = 3;
 let colaOrigen = null;   /* la lista con la que se empezó */
+let _volUsuario = 1;      /* el volumen de la persona, para el fundido */
+let _enFundido = false;
 let _ultimosArtistas = [];
 
 function artistaDe(f) {
@@ -6501,14 +6505,32 @@ audio.addEventListener('timeupdate', () => {
      esa para siempre (Albert, 01/12/2026). Si la canción está a menos de
      medio segundo del final y sigue sonando, se pasa a la siguiente por aquí.
      La guarda de `siguienteAutomatico` evita el doble salto. */
-  if (!audio.paused && audio.duration && isFinite(audio.duration)
-      && audio.currentTime >= audio.duration - 0.4) {
+  if (!audio.paused && audio.duration && isFinite(audio.duration)) {
     /* Que la canción haya sonado DE VERDAD: con audios remotos la duración a
        veces no es fiable y un fragmento hacía saltar en cadena, una canción
        tras otra, hasta perder el control (Albert, 05/12/2026). */
     const suficiente = audio.currentTime >= 15 ||
         audio.currentTime >= audio.duration * 0.6;
-    if (suficiente) siguienteAutomatico();
+    if (!suficiente) return;
+    /* SALTAR UN POCO ANTES del final (Albert, 05/12/2026): con el móvil
+       bloqueado, el hueco que deja el final de una canción es el momento en
+       que iOS le retira al navegador el permiso de audio, y la siguiente
+       empezaba muda. Como pulsar «siguiente» a mano SÍ funciona, se hace lo
+       mismo solo: 1,5 s antes se baja el volumen y se cambia. */
+    const queda = audio.duration - audio.currentTime;
+    if (queda <= 1.5 && queda > 0.2 && estado.repeticion !== 'una') {
+      if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
+      /* fundido sobre el volumen de la persona: si lo tenía al 50 %, baja
+         desde ahí, no hasta el doble de lo suyo */
+      const vol = Math.max(0.25, (queda - 0.2) / 1.3) * _volUsuario;
+      try { audio.volume = Math.min(audio.volume, vol); } catch (e) {}
+      if (queda <= 0.35) {
+        siguienteAutomatico();
+        return;
+      }
+    }
+    /* respaldo clásico: si llegó el final sin que saltase antes */
+    if (audio.currentTime >= audio.duration - 0.4) siguienteAutomatico();
   }
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */

@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.35 — La canción siguiente empieza antes, no cuando toca
+
+Idea de Albert: como pulsar «siguiente» a mano con el móvil bloqueado funciona
+sin problemas, ¿por qué no hacerlo solo un poco antes de que acabe?
+
+Ahora, un segundo y medio antes del final, la canción baja de volumen suavemente
+y pasa a la siguiente. El fundido respeta el volumen que tengas puesto (si lo
+tienes al 50 %, baja desde ahí) y al empezar la nueva se restaura. Así se evita
+el hueco entre canción y canción, que es justo el momento en que el iPhone
+desconectaba el audio.
+
+```novedades-es
+Funciones: La canción siguiente empieza un segundo y medio antes, con un fundido suave, para que no se oiga ningún corte
+Mejoras: El fundido respeta tu volumen y se restaura al empezar la canción nueva; si repites una sola canción, no se aplica
+Correcciones: Con el móvil bloqueado ya no hay hueco de silencio entre una canción y la siguiente
+```
+
+```novedades-ca
+Funcions: La cançó següent comença un segon i mig abans, amb un esvaïment suau, perquè no s'escoli cap tall
+Millores: L'esvaïment respecta el teu volum i es restaura en començar la cançó nova; si repeteixes una sola cançó, no s'aplica
+Correccions: Amb el mòbil bloquejat ja no hi ha buit de silenci entre una cançó i la següent
+```
+
+
 ## 2.1.34 — La canción siguiente suena también con el móvil bloqueado
 
 Con el iPhone bloqueado, al acabar una canción la siguiente empezaba sin
