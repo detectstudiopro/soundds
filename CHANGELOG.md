@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 2.1.33 — La lista no se pierde por donde la abras, y el vídeo cierra bien
+
+Dós arreglos:
+
+- Al abrir una lista y tocar una canción suelta, el «siguiente» se volvía a
+  perder y sonaba cualquiera. Esa ruta (la más usada) no recordaba la lista;
+  ahora la recuerda igual que las demás.
+- El vídeo del «año musical» se cierra ahora con medio segundo de margen:
+  sin él, el MP4 que fabrica el navegador se queda con la duración mal
+  calculada y la línea de tiempo del reproductor hace cosas raras.
+
+```novedades-es
+Funciones: La lista se recuerda en todas las formas de abrirla (entera, por una canción o por la ventana del orden)
+Correcciones: Al abrir una lista y tocar una canción, el «siguiente» ya no se pierde y suena la que toca de esa lista
+Correcciones: El vídeo del «año musical» se cierra con su duración bien calculada: la línea de tiempo ya avanza como debe
+Mejoras: La lista se recuerda en todas las formas de abrirla (entera, por una canción o por la ventana del orden)
+```
+
+```novedades-ca
+Funcions: La llista es recorda en totes les maneres d'obrir-la (sencera, per una cançó o per la finestra de l'ordre)
+Correccions: En obrir una llista i tocar una cançó, el «següent» ja no es perd i sona la que toca d'aquesta llista
+Correccions: El vídeo de «l'any musical» es tanca amb la seva durada ben calculada: la línia del temps ja avança com cal
+Millores: La llista es recorda en totes les maneres d'obrir-la (sencera, per una cançó o per la finestra de l'ordre)
+```
+
+
 ## 2.1.32 — La lista se defiende por la via que sea
 
 El fallo seguía: al acabar una canción de una lista sonaba otra que no era

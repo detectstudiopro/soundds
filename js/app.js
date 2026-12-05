@@ -1905,7 +1905,12 @@ async function reproducirDesdeLista(listaId, cancionId) {
     // Crear cola de reproducción con el orden de la lista
     estado.cola = canciones;
     estado.indice = indiceEnLista;
-    notifListaActual = '';   // se rellena al abrir la lista
+    notifListaActual = (r.lista && r.lista.nombre) ? r.lista.nombre : '';
+    /* También se recuerda la lista aquí: es la ruta de «abrir la lista y
+       tocar una canción», la más usada, y sin este recuerdo el «siguiente»
+       se volvía a perder (Albert, 05/12/2026). */
+    colaOrigen = { nombre: notifListaActual, canciones: canciones.slice(),
+                   indice: indiceEnLista };
     sonarFicha(canciones[indiceEnLista]);
   } catch (e) {
     aviso(t('err.red'), true);

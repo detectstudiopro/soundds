@@ -69,7 +69,14 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
   }
   if (!tipo) throw new Error('sin-codec');
 
-  const stream = c.captureStream(25);
+  /* captureStream(0) = sin tasa fija: los fotogramas los mando YO con
+     requestFrame(), y el navegador les pone el tiempo real de cada uno.
+     Así la duración del vídeo queda bien calculada y la línea de tiempo del
+     reproductor avanza como debe. Antes se capturaba a 25 fps fijas y los
+     tiempos se acumulaban mal: la barra corría y volvía atrás (Albert,
+     05/12/2026). */
+  const stream = c.captureStream(0);
+  const pista = stream.getVideoTracks()[0];
   const trozos = [];
   const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 6000000 });
   rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
@@ -85,6 +92,8 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
       motor.tiempo(t);
       motor.dibujar();
     }
+    /* este frame, con su hora de verdad */
+    if (pista && pista.requestFrame) pista.requestFrame();
     /* el fondo del shader, escalado al tamaño de la historia */
     g.drawImage(lona, 0, 0, AN, AL);
 
@@ -170,9 +179,9 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
     g.restore();
   };
 
+  rec.start(200);          /* trozos de 200 ms: así el cierre es limpio */
   pinta(0);
   if (conFoto) pintaFoto();
-  rec.start(200);
 
   /* ---- el bucle: un cuadro cada 40 ms, 25 por segundo ---- */
   const PASO = 1000 / 25;
@@ -188,6 +197,11 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
     setTimeout(paso, PASO);
   });
 
+  /* Un margen de medio segundo antes de cerrar: sin él, el MP4 que fabrica
+     el navegador se queda con la duración mal calculada y la línea de tiempo
+     del reproductor hace cosas raras (no avanza, marca el doble, no se deja
+     mover). Con el margen el muxer cierra bien el último trozo. */
+  await new Promise(res => setTimeout(res, 500));
   rec.stop();
   const blob = await acabado;
 
