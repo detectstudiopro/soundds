@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.1.36 — Lo aprendido, explicado para quien venga detrás
+
+Nuevo documento en docs/PROBLEMAS-Y-SOLUCIONES.md: los ocho fallos reales que
+hemos arreglado esta semana, cada uno con el síntoma que se veía, la causa de
+verdad y el arreglo probado en producción. No es teoría: es lo que le pasaba a
+Albert con el móvil bloqueado, con la lista, con el vídeo y con el teclado.
+
+Sirve para que cualquier persona que se encuentre lo mismo lo resuelva en
+minutos en lugar de tardar un día.
+
+```novedades-es
+Funciones: Nuevo documento «Problemas y soluciones» con los ocho fallos reales arreglados y su arreglo paso a paso, para compartir con la comunidad
+Mejoras: Cada lección viene con el síntoma que veía el usuario, la causa real y el código listo para copiar
+Correcciones: Se han revisado también los caminos que quedaban sin documentar en el changelog anterior
+```
+
+```novedades-ca
+Funcions: Nou document «Problemes i solucions» amb els vuit errors reals resolts i la seva solució pas a pas, per compartir amb la comunitat
+Millores: Cada lliçó ve amb el símptoma que veia l'usuari, la causa real i el codi llest per copiar
+Correccions: S'han revisat també els camins que quedaven sense documentar al changelog anterior
+```
+
+
 ## 2.1.35 — La canción siguiente empieza antes, no cuando toca
 
 Idea de Albert: como pulsar «siguiente» a mano con el móvil bloqueado funciona
