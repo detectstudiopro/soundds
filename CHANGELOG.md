@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 2.1.31 — Cuatro fallos del año musical, uno serio
+
+- **Fallo serio**: cada aviso del visor daba un error rojo («no va bien»).
+  Culpa de un choque de nombres: en la página hay un aviso con id «aviso», así
+  que el visor llamaba al dibujo en vez de a la función. Los avisos vuelven a
+  funcionar.
+- **Al compartir la lista de las 5 que más, la imagen salía VACÍA**: solo se
+  dibujaba el texto grande. Ahora la imagen y el vídeo llevan las 5 filas con
+  su número, su título y su artista.
+- Los botones de abajo ya **no se desbordan**: envuelven y se acortan.
+- El cartel rojo de emergencia ahora sale en **catalán** si la app está en
+  catalán (antes siempre salía en español).
+
+```novedades-es
+Funciones: La tarjeta de «las 5 que más has puesto» se comparte completa, con sus 5 canciones
+Correcciones: Los avisos del «año musical» daban un error rojo cada vez; ya funcionan
+Correcciones: Al compartir la tarjeta de «las 5 que más has puesto» la imagen salía vacía; ahora lleva las 5 canciones
+Mejoras: Los botones de abajo ya no se desbordan y el cartel de error sale en tu idioma
+```
+
+```novedades-ca
+Funcions: La targeta de «les 5 que més has posat» es comparteix completa, amb les seves 5 cançons
+Correccions: Els avisos de «l'any musical» donaven un error vermell cada vegada; ja funcionen
+Correccions: En compartir la targeta de «les 5 que més has posat» la imatge sortia buida; ara porta les 5 cançons
+Millores: Els botons de baix ja no es desborden i el cartell d'error surt en el teu idioma
+```
+
+
 ## 2.1.30 — Buscar con el teclado abierto ya no tapa la biblioteca
 
 Cuando tocabas «Buscar» en la biblioteca, el teclado del iPhone se comía las

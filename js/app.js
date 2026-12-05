@@ -370,6 +370,10 @@ function actTexto(id) { return t('experience.act.' + id + '.texto'); }
    la app tiene: el reproductor y el analizador de audio. */
 
 /* Reproducir una canción por su id (el botón «escucharla otra vez»). */
+/* La función de avisar, con nombre que NO choque con el <div id="aviso">:
+   el visor del «año musical» la usa para sus avisos (05/12/2026). */
+window.avisoSoundDS = aviso;
+
 window.wrappedEscucharCancion = (id) => {
   const i = biblioteca.findIndex((c) => c.id === id);
   if (i < 0) { aviso(t('err.red'), true); return; }

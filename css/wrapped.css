@@ -98,9 +98,10 @@
 
 /* el pie: compartir y cerrar */
 .w-pie {
-  position: absolute; left: 0; right: 0;
+  position: absolute; left: 8px; right: 8px;
   bottom: calc(18px + env(safe-area-inset-bottom));
-  z-index: 3; display: flex; gap: 10px; justify-content: center;
+  z-index: 3; display: flex; gap: 8px; justify-content: center;
+  flex-wrap: wrap;              /* cinco botones nunca desbordan */
 }
 .w-pie .mini {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -165,7 +166,11 @@
   color: #14060f; border: 0;
 }
 /* la firma en dos idiomas y botones pequeños: que no se amontonen */
-.w-pie .mini { padding: 7px 12px; font-size: 13px }
+.w-pie .mini {
+  padding: 7px 11px; font-size: 13px;
+  max-width: 46vw; flex: 0 1 auto;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
 /* el boton del video: ancho para que quepa el porcentaje */
 #wrapped-video { min-width: 92px }

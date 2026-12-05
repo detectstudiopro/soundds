@@ -47,6 +47,16 @@ export async function grabarTarjeta({ lona, motor, tarjeta, formato, duracion,
   if (motor && motor.listo) motor.parar();
 
   const tx = textosDe(tarjeta.html);
+const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
+  const limpio = (x) => x.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ')
+                          .replace(/\s+/g, ' ').trim();
+  const cuerpo = (l.match(/<span>([\s\S]*?)<\/span>/) || [])[1] || '';
+  return {
+    num: limpio((l.match(/<b>([\s\S]*?)<\/b>/) || [])[1] || ''),
+    titulo: limpio(cuerpo.replace(/<i>[\s\S]*?<\/i>/g, '')),
+    artista: limpio((cuerpo.match(/<i>([\s\S]*?)<\/i>/) || [])[1] || '')
+  };
+});
   const foto = document.querySelector('#wrapped-tarjeta img.w-foto');
   const conFoto = foto && foto.style.display !== 'none' && foto.naturalWidth;
 
@@ -114,6 +124,31 @@ export async function grabarTarjeta({ lona, motor, tarjeta, formato, duracion,
     g.font = '600 ' + Math.round(AN * 0.042) + 'px system-ui, sans-serif';
     g.fillStyle = 'rgba(255,255,255,.82)';
     tx.medio.forEach(l => { y += AL * 0.035; g.fillText(l, cx, y); });
+
+    /* las filas de la lista (top 5): sin esto el vídeo se quedaba solo con
+       la etiqueta y las canciones no se veían (Albert, 05/12/2026). */
+    if (items.length) {
+      y += AL * 0.02;
+      const ind = AN * 0.42;
+      items.forEach((it) => {
+        if (it.num) {
+          g.font = '800 ' + Math.round(AN * 0.030) + 'px system-ui, sans-serif';
+          g.fillStyle = 'rgba(255,255,255,.55)';
+          g.fillText(it.num, cx - ind, y);
+        }
+        g.font = '700 ' + Math.round(AN * 0.044) + 'px system-ui, sans-serif';
+        g.fillStyle = '#fff';
+        g.fillText(it.titulo, cx, y);
+        if (it.artista) {
+          g.font = '400 ' + Math.round(AN * 0.028) + 'px system-ui, sans-serif';
+          g.fillStyle = 'rgba(255,255,255,.66)';
+          g.fillText(it.artista, cx, y + AN * 0.042);
+          y += AL * 0.058;
+        } else {
+          y += AL * 0.042;
+        }
+      });
+    }
 
     /* la firma */
     g.font = '600 ' + Math.round(AN * 0.026) + 'px system-ui, sans-serif';

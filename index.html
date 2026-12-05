@@ -2188,8 +2188,15 @@ if ('serviceWorker' in navigator) {
     }
     /* Se pintan TODOS los que han pasado, no solo el primero: si hay dos
        fallos distintos, ver uno solo lleva a arreglar medio problema. */
-    b.textContent = '⚠ SoundDS no va bien (' + fallos.length + '): '
-      + fallos.join(' · ') + ' (toca para cerrar)';
+    /* El aviso de emergencia va en el idioma de la página: si no, quien
+       tiene la app en catalán veía este cartel en español (Albert,
+       05/12/2026). */
+    var _es = (document.documentElement.lang || 'es').slice(0, 2) !== 'ca';
+    b.textContent = (_es
+      ? '⚠ SoundDS no va bien (' + fallos.length + '): '
+      : '⚠ SoundDS no va bé (' + fallos.length + '): ')
+      + fallos.join(' · ')
+      + (_es ? ' (toca para cerrar)' : ' (toca per tancar)');
   };
 
   window.addEventListener('error', function (e) {

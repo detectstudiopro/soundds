@@ -448,7 +448,12 @@ function conmutarVoz() {
   avisoLocal(vozOn ? T.vozOn : T.vozOff);
 }
 
-function avisoLocal(m) { if (window.aviso) window.aviso(m); }
+function avisoLocal(m) {
+  /* OJO: hay un <div id="aviso"> en la página, así que window.aviso es ese
+     div y NO la función de avisar. La función se expone a propósito como
+     window.avisoSoundDS (puente de app.js), 05/12/2026. */
+  if (typeof window.avisoSoundDS === 'function') window.avisoSoundDS(m);
+}
 
 /* ============================================================
    Confeti de luz al final
@@ -596,6 +601,41 @@ async function imagenTarjeta(t, formato) {
   g.fillStyle = 'rgba(255,255,255,.72)';
   g.font = '600 40px system-ui, sans-serif';
   lineas.slice(1, 3).forEach(l => { g.fillText(l, AN / 2, y); y += 56; });
+
+  /* --- Si la tarjeta es una LISTA (el top 5), se dibujan sus filas. Sin
+     esto, la imagen se quedaba solo con la etiqueta y las canciones
+     DESAPARECÍAN al compartirla (Albert, 05/12/2026). --- */
+  const items = (t.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
+    const limpio = (x) => x.replace(/<[^>]+>/g, '')
+        .replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+    const num = limpio((l.match(/<b>([\s\S]*?)<\/b>/) || [])[1] || '');
+    const cuerpo = (l.match(/<span>([\s\S]*?)<\/span>/) || [])[1] || '';
+    const artista = limpio((cuerpo.match(/<i>([\s\S]*?)<\/i>/) || [])[1] || '');
+    const titulo = limpio(cuerpo.replace(/<i>[\s\S]*?<\/i>/g, ''));
+    return { num: num, titulo: titulo, artista: artista };
+  });
+  if (items.length) {
+    y += 24;
+    const cx = AN / 2;
+    items.forEach((it) => {
+      if (it.num) {
+        g.font = '800 30px system-ui, sans-serif';
+        g.fillStyle = 'rgba(255,255,255,.55)';
+        g.fillText(it.num, cx - Math.round(AN * 0.42), y);
+      }
+      g.font = '700 40px system-ui, sans-serif';
+      g.fillStyle = '#fff';
+      g.fillText(it.titulo, cx, y);
+      if (it.artista) {
+        g.font = '400 28px system-ui, sans-serif';
+        g.fillStyle = 'rgba(255,255,255,.66)';
+        g.fillText(it.artista, cx, y + 40);
+        y += 104;
+      } else {
+        y += 74;
+      }
+    });
+  }
 
   /* la firma */
   g.fillStyle = 'rgba(255,255,255,.45)';
