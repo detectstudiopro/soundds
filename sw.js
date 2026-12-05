@@ -47,6 +47,7 @@ const ESQUELETO = [
   /* El visor del «año musical» y su motor de escenas: tienen que
      estar en el esqueleto o sin conexión se abre sin fondo. */
   './js/wrapped.js?v=__VERSION__',
+  './js/wrapped-video.js?v=__VERSION__',
   './js/wrapped-gl.js?v=__VERSION__',
   './manifest.webmanifest?v=__VERSION__',
   './img/favicon.png?v=__VERSION__',

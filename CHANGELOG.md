@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.1.28 — Tu año musical, ahora en vídeo
+
+El botón 🎬 Vídeo graba tu tarjeta del año durante 7 segundos: el fondo de
+luz se mueve de verdad (el shader, no un vídeo de archivo), tus textos
+encima y tu carátula si la tarjeta la lleva. Sale listo para mandarlo a
+Instagram o WhatsApp como cualquier vídeo.
+
+Si el navegador no sabe grabar (pasa en algunos iPhone), el botón lo dice y
+entrega la imagen de siempre: nadie se queda sin nada.
+
+```novedades-es
+Funciones: Botón 🎬 Vídeo en «Tu año musical»: graba 7 segundos con el fondo de luz en movimiento y tus datos encima, listo para Instagram o WhatsApp
+Mejoras: El botón indica el porcentaje mientras graba y, si el navegador no puede grabar vídeo, entrega la imagen automáticamente
+Correcciones: Todo comprobado en el navegador antes de subir: el vídeo se genera, pesa poco y se comparte
+```
+
+```novedades-ca
+Funcions: Botó 🎬 Vídeo a «El teu any musical»: grava 7 segons amb el fons de llum en moviment i les teves dades a sobre, llest per a Instagram o WhatsApp
+Millores: El botó indica el percentatge mentre grava i, si el navegador no pot gravar vídeo, lliura la imatge automàticament
+Correccions: Tot comprovat al navegador abans de pujar: el vídeo es genera, pesa poc i es comparteix
+```
+
+
 ## 2.1.27 — El año musical lleva la dirección de la app
 
 Lo que se comparte de «Tu año musical» ya enlaza con SoundDS: la imagen

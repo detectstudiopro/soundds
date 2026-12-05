@@ -166,3 +166,7 @@
 }
 /* la firma en dos idiomas y botones pequeños: que no se amontonen */
 .w-pie .mini { padding: 7px 12px; font-size: 13px }
+
+/* el boton del video: ancho para que quepa el porcentaje */
+#wrapped-video { min-width: 92px }
+#wrapped-video:disabled { opacity: .75 }

@@ -423,6 +423,10 @@ export class WrappedGL {
     this.fboBloom = gl.createFramebuffer();
     this.res = [1, 1];
     this.start = performance.now();
+    /* tiempo forzado: cuando se GRABA el video, el motor dibuja con el
+       tiempo que le digo yo y no con el reloj, para que los fotogramas
+       salgan iguales siempre (05/12/2026). */
+    this.tForzado = null;
   }
 
   _textura() {
@@ -454,6 +458,9 @@ export class WrappedGL {
 
   /* Poner la escena vuelve a pintar: cambiar de tarjeta no puede dejar un
      cuadro de más. */
+  /* Fijar el tiempo a mano (grabacion de video): null = volver al reloj. */
+  tiempo(t) { this.tForzado = (t === null ? null : Number(t)); }
+
   ponerEscena(n) {
     this.escena = n;
     if (this.listo) this.dibujar();
@@ -497,7 +504,8 @@ export class WrappedGL {
     const gl = this.gl;
     const [w, h] = this.res;
     const bw = Math.max(1, (w / 4) | 0), bh = Math.max(1, (h / 4) | 0);
-    const t = (performance.now() - this.start) / 1000;
+    const t = this.tForzado !== null ? this.tForzado
+                                   : (performance.now() - this.start) / 1000;
 
     /* --- pasada 1: la escena a su textura --- */
     gl.bindTexture(gl.TEXTURE_2D, this.texEscena);

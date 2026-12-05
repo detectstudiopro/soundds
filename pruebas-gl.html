@@ -1,58 +1,27 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
+<html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wrapped GL — prueba de escenas</title>
-<style>
-  body { margin:0; background:#05040a; color:#fff;
-         font-family:system-ui,sans-serif; }
-  #lona { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #mando { position:fixed; top:10px; left:10px; z-index:10; display:flex;
-           flex-wrap:wrap; gap:6px; max-width:60vw; }
-  #mando button { background:rgba(255,255,255,.14); color:#fff; border:1px solid
-                  rgba(255,255,255,.3); border-radius:99px; padding:7px 13px;
-                  font:600 13px system-ui; cursor:pointer; }
-</style>
+<title>Prueba Wrapped</title>
 <link rel="stylesheet" href="css/wrapped.css?v=__VERSION__">
-</head>
-<body>
-<canvas id="lona"></canvas>
-<div id="mando">
-  <button data-e="1">Nébula</button>
-  <button data-e="2">Vinilo</button>
-  <button data-e="3">Podio</button>
-  <button data-e="4">Iridiscencia</button>
-  <button id="visor">Abrir visor con datos reales</button>
-</div>
+<style>body{margin:0;background:#05040a;color:#fff;font-family:system-ui}
+#lona{position:fixed;inset:0;width:100%;height:100%;display:block}
+#mando{position:fixed;top:10px;left:10px;z-index:100;display:flex;gap:6px;flex-wrap:wrap}
+#mando button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);
+border-radius:99px;padding:8px 14px;font:600 13px system-ui;cursor:pointer}</style></head>
+<body><canvas id="lona"></canvas>
+<div id="mando"><button id="visor">Abrir visor</button></div>
 <script type="module">
-/* import DINAMICO con query nueva: si el navegador (o su service worker)
-   tiene cacheada la URL vieja, sin esto se prueba codigo antiguo. */
 const cb = Date.now();
 const M = await import('./js/wrapped-gl.js?v=__VERSION__&p=' + cb);
 const W = await import('./js/wrapped.js?v=__VERSION__&p=' + cb);
-
 const lona = document.querySelector('#lona');
-const m = new M.WrappedGL(lona);
-m.medir();
-m.dibujar();
-m.arrancar();
+const m = new M.WrappedGL(lona); m.medir(); m.dibujar(); m.arrancar();
 window.__m = m;
-
-document.querySelectorAll('#mando button[data-e]').forEach(b => {
-  b.onclick = () => { m.ponerEscena(+b.dataset.e); };
-});
 document.querySelector('#visor').onclick = async () => {
   try {
-    const r = await fetch('/api/musica/resumen-anual', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' }, body: '{}'
-    });
+    const r = await fetch('/api/musica/resumen-anual', { method: 'POST',
+      credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: '{}' });
     W.wrappedAbrir(await r.json());
-  } catch (e) {
-    document.title = 'error: ' + e.message;
-  }
+  } catch (e) { document.title = 'error ' + e.message; }
 };
-</script>
-</body>
-</html>
+</script></body></html>

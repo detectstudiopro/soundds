@@ -18,6 +18,7 @@
 
 import { WrappedGL } from './wrapped-gl.js?v=__VERSION__';
 import { t as _t } from './i18n.js?v=__VERSION__';
+import { grabarTarjeta, videoSoportado } from './wrapped-video.js?v=__VERSION__';
 
 /* cada tarjeta: su escena y sus dos colores */
 const PALOS = [
@@ -73,6 +74,10 @@ const T = {
   acabadas: _tx('wrapped.acabadas', 'Veces que te la acabaste'),
   saltos: _tx('wrapped.saltos', 'Veces que saltaste'),
   final: _tx('wrapped.final', 'Y esto solo es el principio'),
+  video: _tx('wrapped.video', 'Vídeo'),
+  grabando: _tx('wrapped.grabando', 'Grabando'),
+  videoListo: _tx('wrapped.videoListo', 'Vídeo listo'),
+  sinVideo: _tx('wrapped.sinVideo', 'Tu navegador no deja grabar vídeo; te doy la imagen'),
   vozOn: _tx('wrapped.vozOn', 'Narrador activado'),
   vozOff: _tx('wrapped.vozOff', 'Narrador silenciado'),
   faltaToken: _tx('wrapped.faltaToken', 'Falta conectar Instagram en Ajustes; cuando lo conectes, este botón publica solo'),
@@ -318,6 +323,7 @@ function asegurar() {
       <button class="mini" id="wrapped-historia">${T.historia}</button>
       <button class="mini" id="wrapped-escuchar">${T.escuchar}</button>
       <button class="mini" id="wrapped-voz" aria-pressed="false">🎙️</button>
+      <button class="mini primario" id="wrapped-video">🎬 ${T.video}</button>
       <button class="mini" id="wrapped-cerrar">✕</button>
     </div>
     <div class="w-confeti" id="wrapped-confeti"></div>`;
@@ -345,6 +351,9 @@ function asegurar() {
   };
   document.querySelector('#wrapped-voz').onclick = (e) => {
     e.stopPropagation(); conmutarVoz();
+  };
+  document.querySelector('#wrapped-video').onclick = (e) => {
+    e.stopPropagation(); hacerVideo();
   };
   return true;
 }
@@ -594,6 +603,53 @@ async function imagenTarjeta(t, formato) {
   g.fillText('soundds.duckdns.org · ' + T.titulo, AN / 2, AL - 54);
 
   return await new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+/* ============================================================
+   El vídeo: fondo de luz moviéndose, con los textos encima
+   ============================================================ */
+async function hacerVideo() {
+  const t = tarjetas[actual];
+  if (!t) return;
+  const b = document.querySelector('#wrapped-video');
+  if (!b) return;
+
+  if (!videoSoportado()) {
+    avisoLocal(T.sinVideo);
+    compartir(1);              /* que no se quede sin nada: la imagen */
+    return;
+  }
+
+  b.disabled = true;
+  const textoAntes = b.textContent;
+  try {
+    const blob = await grabarTarjeta({
+      lona: lona, motor: motor, tarjeta: t, formato: 1, duracion: 7,
+      alProgreso: (p) => { b.textContent = T.grabando + ' ' + Math.round(p * 100) + '%'; }
+    });
+    b.textContent = T.videoListo;
+    const nombre = 'soundds-mi-ano-musical.mp4';
+    const fichero = new File([blob], nombre, { type: blob.type || 'video/mp4' });
+    if (navigator.canShare && navigator.canShare({ files: [fichero] })) {
+      await navigator.share({ files: [fichero], title: 'SoundDS · ' + T.titulo,
+                              text: T.titulo + ' — soundds.duckdns.org',
+                              url: location.origin });
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nombre;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    avisoLocal(T.videoListo);
+  } catch (e) {
+    /* el usuario canceló, o el código de vídeo no ha podido: imagen */
+    avisoLocal(T.sinVideo);
+    compartir(1);
+  } finally {
+    b.disabled = false;
+    b.textContent = textoAntes;
+  }
 }
 
 export function wrappedAbrir(datos) { abrir(datos); }
