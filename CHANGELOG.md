@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.34 — La canción siguiente suena también con el móvil bloqueado
+
+Con el iPhone bloqueado, al acabar una canción la siguiente empezaba sin
+sonido y no se oía hasta desbloquear. Pasaba porque iOS le retira al
+navegador el permiso de reproducir cuando lleva un rato sin audio.
+
+Ahora, en cuanto suena la primera canción, la app pone de fondo una pista de
+silencio de un segundo en bucle: es inaudible, pero mantiene el permiso
+concedido y el cambio de canción suena siempre. No se anuncia como
+«reproduciendo» hasta que no pones música tú.
+
+```novedades-es
+Funciones: Con el móvil bloqueado, la canción siguiente suena sin tener que desbloquear el iPhone
+Mejoras: El permiso de audio se mantiene con una pista de silencio inaudible, que solo arranca cuando pones música
+Correcciones: Al cambiar de canción con la pantalla bloqueada, el audio no empezaba hasta desbloquear
+```
+
+```novedades-ca
+Funcions: Amb el mòbil bloquejat, la cançó següent sona sense haver de desbloquejar l'iPhone
+Millores: El permís d'àudio es manté amb una pista de silenci inaudible, que només arrenca quan poses música
+Correccions: En canviar de cançó amb la pantalla bloquejada, l'àudio no començava fins a desbloquejar
+```
+
+
 ## 2.1.33 — La lista no se pierde por donde la abras, y el vídeo cierra bien
 
 Dós arreglos:

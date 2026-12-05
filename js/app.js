@@ -11868,6 +11868,38 @@ audio.addEventListener('error', () => {
 });
 
 /* ================= ARRANQUE ================= */
+/* ================= EL SILENCIO QUE MANTIENE EL AUDIO =================
+   En el iPhone, si pasa un rato sin que suene NADA, iOS le retira al navegador
+   el permiso de reproducir: al cambiar de canción con la pantalla bloqueada
+   empezaba sin sonido hasta que se desbloqueaba el móvil (Albert, 05/12/2026).
+   Una pista de silencio de un segundo, en bucle y casi inaudible, mantiene el
+   permiso concedido para que el cambio de canción suene siempre. */
+const SILENCIO_WAV = "' + b64 + '";
+
+window.silencioMantener = function () {
+  if (window.__silencio) return;
+  let a;
+  try { a = new Audio(); } catch (e) { return; }
+  a.loop = true;
+  a.preload = 'auto';
+  a.volume = 0.0001;
+  a.src = 'data:audio/wav;base64,' + SILENCIO_WAV;
+  a.id = 'silencio';
+  a.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(a);
+  window.__silencio = a;
+  /* En iOS 17+ se puede declarar además que esta página es de reproducción. */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const sonar = () => {
+    try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  };
+  sonar();
+  /* Si el sistema lo para (corte de batería, otra app), se vuelve a poner en
+     la siguiente oportunidad buena: al desbloquear o al tocar la pantalla. */
+  ['pointerdown', 'keydown', 'visibilitychange'].forEach(ev =>
+    document.addEventListener(ev, () => { if (a.paused) sonar(); }, true));
+};
+
 /* ================= EL TECLADO EN EL IPHONE =================
    Al abrirse el teclado, iOS encoge la ventana visible pero la página no
    siempre se desplaza lo suficiente: las ultimas filas de la biblioteca
@@ -11904,6 +11936,13 @@ audio.addEventListener('error', () => {
   }
 })();
 
+/* El silencio que mantiene el permiso de audio arranca solo cuando suena
+   MÚSICA de verdad: así la app no se anuncia como «reproduciendo» en el
+   centro de control sin que nadie haya puesto nada (05/12/2026). */
+audio.addEventListener('play', function silencioUnaVez() {
+  if (window.silencioMantener) window.silencioMantener();
+  audio.removeEventListener('play', silencioUnaVez);
+});
 refrescarDescargas().catch(() => {});
 aplicarTextos();
 comprobarSesion();
