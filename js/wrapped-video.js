@@ -61,12 +61,24 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
   const conFoto = foto && foto.style.display !== 'none' && foto.naturalWidth;
 
   /* ---- la cinta de vídeo ---- */
-  let tipo = 'video/mp4;codecs=avc1.42E01E';
-  if (typeof MediaRecorder.isTypeSupported === 'function' &&
-      !MediaRecorder.isTypeSupported(tipo)) {
-    tipo = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9'
-         : MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
+  /* Con sonido: hace falta que el contenedor admita audio (mp4a/opus).
+     Se prueba de mejor a peor y se queda el primero que el navegador sepa. */
+  const CANDIDATOS = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4;codecs=avc1.42E01E',
+  ];
+  let tipo = '';
+  if (typeof MediaRecorder.isTypeSupported === 'function') {
+    for (const c of CANDIDATOS) {
+      if (MediaRecorder.isTypeSupported(c)) { tipo = c; break; }
+    }
   }
+  if (!tipo) tipo = 'video/mp4';
   if (!tipo) throw new Error('sin-codec');
 
   /* captureStream(0) = sin tasa fija: los fotogramas los mando YO con
@@ -78,6 +90,57 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
   const stream = c.captureStream(0);
   const pista = stream.getVideoTracks()[0];
   const trozos = [];
+
+  /* ---- EL PAD AMBIENTAL (Albert, 05/12/2026) ----
+     Un colchón de sonido sintetizado aquí mismo: tres osciladores graves,
+     envolvente que sube y baja con el vídeo y un filtro para que no pite.
+     Sin ficheros y sin derechos, así que ninguna plataforma lo silencia.
+     Si algo falla, el vídeo sale sin audio como hasta ahora. */
+  let audioCtx = null;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      audioCtx = new AC();
+      const dest = audioCtx.createMediaStreamDestination();
+      const mezcla = audioCtx.createGain();
+      mezcla.gain.value = 0;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 850;
+      /* tres alturas: la fundamental, su quinta y una octava muy floja */
+      const voces = [
+        { f: 110.00, g: 1.0, tipo: 'sine' },
+        { f: 164.81, g: 0.6, tipo: 'sine' },
+        { f: 220.00, g: 0.22, tipo: 'triangle' },
+      ];
+      voces.forEach(v => {
+        const o = audioCtx.createOscillator();
+        o.type = v.tipo;
+        o.frequency.value = v.f;
+        const gv = audioCtx.createGain();
+        gv.gain.value = v.g;
+        o.connect(gv); gv.connect(mezcla);
+        o.start();
+      });
+      mezcla.connect(lp); lp.connect(dest);
+      /* que «respire»: un temblor lento sobre el volumen */
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.25;
+      const lfoG = audioCtx.createGain();
+      lfoG.gain.value = 0.025;
+      lfo.connect(lfoG); lfoG.connect(mezcla.gain);
+      lfo.start();
+      /* envolvente: sube, se sostiene, baja al final */
+      const t0 = audioCtx.currentTime;
+      mezcla.gain.setValueAtTime(0.0001, t0);
+      mezcla.gain.linearRampToValueAtTime(0.085, t0 + 1.6);
+      mezcla.gain.setValueAtTime(0.085, t0 + Math.max(2.2, SEG - 1.8));
+      mezcla.gain.linearRampToValueAtTime(0.0001, t0 + SEG);
+      /* la pista de audio entra en la cinta del vídeo */
+      const pistaAudio = dest.stream.getAudioTracks()[0];
+      if (pistaAudio) stream.addTrack(pistaAudio);
+    }
+  } catch (e) { audioCtx = null; }
   /* 2,5 Mbps es la tasa que el codificador del móvil puede sostener de verdad
      a 1080x1920. Con 6 Mbps se atascaba y soltaba fotogramas con tiempos
      irregulares: la línea de tiempo del reproductor se descuadraba (Albert,
@@ -108,9 +171,23 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
       g.translate(AN / 2, AL / 2); g.scale(k, k); g.translate(-AN / 2, -AL / 2);
     }
 
-    /* los textos */
+    /* ----- El bloque ENTERO, centrado en la pantalla -----
+       Antes se empezaba a pintar en el 11 % del alto y se iba acumulando
+       hacia abajo: en las tarjetas sin foto (la racha, el récord, la lista)
+       todo el texto se quedaba en la mitad de ARRIBA y la de abajo se veía
+       vacía (Albert, 05/12/2026). Ahora se mide el bloque y se coloca su
+       mitad justo en el centro. */
     const cx = AN / 2;
-    let y = AL * 0.11;
+    let alto = 0;
+    if (tx.etiqueta) alto += AL * 0.035;
+    if (tx.grande) alto += AL * (g.measureText(tx.grande).width > AN - 140
+                                 ? 0.090 : 0.045);
+    alto += tx.medio.length * AL * 0.035;
+    items.forEach(it => {
+      alto += it.artista ? AL * 0.058 : AL * 0.042;
+    });
+    if (conFoto) alto += Math.round(AN * 0.60) + AL * 0.03;
+    let y = Math.max(AL * 0.10, Math.round((AL - alto) / 2));
     g.textAlign = 'center';
     if (tx.etiqueta) {
       g.font = '600 ' + Math.round(AN * 0.030) + 'px system-ui, sans-serif';
@@ -208,6 +285,8 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
   await new Promise(res => setTimeout(res, 500));
   rec.stop();
   const blob = await acabado;
+
+  if (audioCtx) { try { audioCtx.close(); } catch (e) {} }
 
   /* ---- el motor vuelve a su ritmo ---- */
   if (motor) motor.tiempo(null);

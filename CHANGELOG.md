@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 2.1.38 — Lo que compartes, centrado de verdad
+
+Cinco arreglos, todos medidos en pantalla:
+
+- En la **imagen** que se comparte (historia, publicación y mensajes) la foto
+  caía demasiado abajo porque se colocaba a una altura fija. Ahora va justo
+  debajo del texto, así el bloque entero queda centrado.
+- En el **vídeo** pasaba lo contrario: el texto se quedaba en la mitad de
+  arriba y la de abajo se veía vacía. Ahora se mide el bloque y se centra.
+- El **calendario** por fin lleva el número del día en cada cuadro.
+- Los **meses** del calendario salen en tu idioma («des» y no «dic» en catalán).
+- El **vídeo** del «año musical» ya lleva un **pad ambiental** de fondo: un
+  colchón de sonido sintetizado por la propia app (tres osciladores graves con
+  envolvente) que sube y baja con el vídeo. Sin ficheros y sin derechos, así
+  que ninguna plataforma lo silencia.
+
+```novedades-es
+Funciones: El calendario de escucha lleva el número del día en cada cuadro, y lo que compartes va centrado de verdad
+Mejoras: El calendario y los meses usan tu idioma, no el del sistema
+Correcciones: La imagen que compartías quedaba descentrada en historias, publicaciones y mensajes; ahora el bloque va centrado
+Correcciones: En el vídeo del «año musical» el texto se quedaba demasiado alto y la mitad de abajo salía vacía
+Correcciones: Los meses del calendario salían en español con la app en catalán
+Mejoras: El vídeo del «año musical» lleva un pad ambiental de fondo, sintetizado por la app, que no depende de derechos de nadie
+```
+
+```novedades-ca
+Funcions: El calendari d'escolta porta el número del dia a cada quadre, i el que comparteix va centrat de veritat
+Millores: El calendari i els mesos usen el teu idioma, no el del sistema
+Correccions: La imatge que comparties quedava descentrada en històries, publicacions i missatges; ara el bloc va centrat
+Correccions: Al vídeo de «l'any musical» el text es quedava massa alt i la meitat de baix sortia buida
+Correccions: Els mesos del calendari sortien en castellà amb l'app en català
+Millores: El vídeo de «l'any musical» porta un pad ambiental de fons, sintetitzat per l'app, que no depèn de drets de ningú
+```
+
+
 ## 2.1.37 — La barra de la canción ya no retrocede
 
 Con los audios de internet, la duración que declara el stream no es la real:

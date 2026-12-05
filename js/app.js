@@ -650,10 +650,14 @@ function pintarCalendario(b) {
   rejilla.innerHTML = dias.map(d => {
     const nivel = _calNivel(d.segundos, max);
     const min = Math.round((d.segundos || 0) / 60);
+    /* El número del día, dentro del cuadro. Antes el cuadro iba VACÍO y no
+       se sabía qué día era cada uno (Albert, 05/12/2026). */
+    const diaMes = (d.fecha || '').slice(8, 10).replace(/^0/, '');
     return `<div class="cal-dia cal-n${Math.min(1, nivel)}"
       data-nivel="${nivel}" title="${
         esc(d.fecha + ' · ' + min + ' min · ' + (d.reproducciones || 0)
-            + ' ' + t('graf.rep'))}"></div>`;
+            + ' ' + t('graf.rep'))}"><span class="cal-num">${
+        esc(diaMes)}</span></div>`;
   }).join('');
   if (etiqueta) {
     /* El nombre accesible del calendario. Antes eran los 56 días uno a uno
@@ -678,8 +682,13 @@ function pintarCalendario(b) {
 /* Mes en dos letras, traducible: el calendario no depende del locale. */
 function _mesCorto(claveMes) {
   const m = Number((claveMes || '').slice(5, 7));
-  const n = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
-             'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  /* En el idioma de la persona: estaban fijos en español y con la app en
+     catalán seguían saliendo «dic» en vez de «des» (Albert, 05/12/2026). */
+  const es = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
+              'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const ca = ['gen', 'feb', 'mar', 'abr', 'mai', 'juny',
+              'jul', 'ag', 'set', 'oct', 'nov', 'des'];
+  const n = (typeof idioma === 'function' && idioma() === 'ca') ? ca : es;
   return n[m - 1] || '';
 }
 
@@ -6507,33 +6516,13 @@ audio.addEventListener('timeupdate', () => {
      esa para siempre (Albert, 01/12/2026). Si la canción está a menos de
      medio segundo del final y sigue sonando, se pasa a la siguiente por aquí.
      La guarda de `siguienteAutomatico` evita el doble salto. */
+  /* El desvanecido largo y el salto anticipado los lleva la VIGÍA DEL FINAL
+     (cada 250 ms). Es la única forma fiable con el móvil bloqueado: el
+     «timeupdate» llega a saltos y la canción se cortaba en seco. Aquí solo
+     queda el respaldo, por si la vigía no llegó a tiempo. */
   const durF = duracionFiable();
-  if (!audio.paused && durF) {
-    /* Que la canción haya sonado DE VERDAD: con audios remotos la duración a
-       veces no es fiable y un fragmento hacía saltar en cadena, una canción
-       tras otra, hasta perder el control (Albert, 05/12/2026). */
-    const suficiente = audio.currentTime >= 15 ||
-        audio.currentTime >= audio.duration * 0.6;
-    if (!suficiente) return;
-    /* SALTAR UN POCO ANTES del final (Albert, 05/12/2026): con el móvil
-       bloqueado, el hueco que deja el final de una canción es el momento en
-       que iOS le retira al navegador el permiso de audio, y la siguiente
-       empezaba muda. Como pulsar «siguiente» a mano SÍ funciona, se hace lo
-       mismo solo: 1,5 s antes se baja el volumen y se cambia. */
-    const queda = durF - audio.currentTime;
-    if (queda <= 1.5 && queda > 0.2 && estado.repeticion !== 'una') {
-      if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
-      /* fundido sobre el volumen de la persona: si lo tenía al 50 %, baja
-         desde ahí, no hasta el doble de lo suyo */
-      const vol = Math.max(0.25, (queda - 0.2) / 1.3) * _volUsuario;
-      try { audio.volume = Math.min(audio.volume, vol); } catch (e) {}
-      if (queda <= 0.35) {
-        siguienteAutomatico();
-        return;
-      }
-    }
-    /* respaldo clásico: si llegó el final sin que saltase antes */
-    if (audio.currentTime >= durF - 0.4) siguienteAutomatico();
+  if (!audio.paused && durF && audio.currentTime >= durF - 0.4) {
+    siguienteAutomatica();
   }
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */
@@ -6573,8 +6562,10 @@ function duracionFiable() {
   if (clave !== _durDe) { _durDe = clave; _durFija = buena ? d : 0; return _durFija; }
   if (!buena) return _durFija;
   if (!_durFija) { _durFija = d; return _durFija; }
-  if (Math.abs(d - _durFija) > _durFija * 0.15) return _durFija;   // cambio bestia: no es esta
-  _durFija = d;
+  /* YA ESTÁ FIJADA y no se vuelve a tocar para esta canción. Antes se
+     aceptaba cualquier corrección pequeña, y como el stream sigue ajustando
+     poco a poco, la barra se recolocaba cada pocos segundos: iba al final y
+     retrocedía (Albert, 05/12/2026). */
   return _durFija;
 }
 
@@ -11912,6 +11903,34 @@ audio.addEventListener('error', () => {
 });
 
 /* ================= ARRANQUE ================= */
+/* ================= LA VIGÍA DEL FINAL =================
+   Con el móvil bloqueado, el navegador deja de mandar «timeupdate» a menudo:
+   llega a saltos, una vez por segundo o peor. El fundido y el salto
+   anticipado se quedaban sin ejecutar y la canción se CORTABA en seco en el
+   último segundo (Albert, 05/12/2026). Esta vigía mira cada 250 ms por su
+   cuenta, así que no depende de que el navegador avise. */
+function vigiaDelFinal() {
+  if (_enFundido && audio.paused) {
+    /* si se pausa a mitad del fundido, el volumen vuelve a su sitio */
+    _enFundido = false;
+    try { audio.volume = _volUsuario; } catch (e) {}
+  }
+  if (!audio.paused && audio.src) {
+    const dur = duracionFiable();
+    if (dur > 0) {
+      const queda = dur - audio.currentTime;
+      if (queda <= 3.0 && queda > 0.05 && estado.repeticion !== 'una') {
+        /* tres segundos de desvanecido antes del salto, como pedía Albert */
+        if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
+        const vol = Math.max(0.06, (queda / 3.0)) * _volUsuario;
+        try { audio.volume = Math.min(audio.volume, vol); } catch (e) {}
+        if (queda <= 0.30) { siguienteAutomatica(); return; }
+      }
+    }
+  }
+}
+setInterval(vigiaDelFinal, 250);
+
 /* ================= EL SILENCIO QUE MANTIENE EL AUDIO =================
    En el iPhone, si pasa un rato sin que suene NADA, iOS le retira al navegador
    el permiso de reproducir: al cambiar de canción con la pantalla bloqueada

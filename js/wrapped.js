@@ -559,15 +559,15 @@ async function imagenTarjeta(t, formato) {
   /* la foto, si la tarjeta la trae y el navegador la deja dibujar */
   const img = document.querySelector('#wrapped-tarjeta img.w-foto');
   const conFoto = img && img.style.display !== 'none' && img.naturalWidth;
+  let yFoto = formato ? Math.round(AL * 0.52) : Math.round(AL * 0.60);
   if (conFoto) {
     try {
-      const lado = Math.round(AN * (formato ? 0.66 : 0.62));
+      const lado = Math.round(AN * (formato ? 0.60 : 0.62));
       const x = (AN - lado) / 2;
-      const y = formato ? Math.round(AL * 0.56) : Math.round(AL * 0.62);
       g.save();
       g.shadowColor = 'rgba(0,0,0,.65)';
       g.shadowBlur = 60; g.shadowOffsetY = 18;
-      g.drawImage(img, x, y, lado, lado);
+      g.drawImage(img, x, yFoto, lado, lado);
       g.restore();
     } catch (e) { /* sin foto: la tarjeta se comparte igual */ }
   }
@@ -580,12 +580,15 @@ async function imagenTarjeta(t, formato) {
   g.textAlign = 'center';
   g.fillStyle = 'rgba(255,255,255,.78)';
   g.font = '600 30px system-ui, sans-serif';
-  let y = formato ? 150 : 120;
+  /* En la historia el texto baja un poco: antes empezaba demasiado arriba y
+     la foto se quedaba sola en la mitad de abajo (Albert, 05/12/2026). */
+  let y = formato ? Math.round(AL * 0.155) : 120;
   if (lineas[0]) { g.fillText(lineas[0].toUpperCase(), AN / 2, y); y += 56; }
   if (grande) {
     y += 60;
     g.fillStyle = '#fff';
-    const tam = grande.length > 12 ? 108 : 150;
+    const tam = grande.length > 12 ? (formato ? 98 : 108)
+                                   : (formato ? 132 : 150);
     g.font = `800 ${tam}px system-ui, sans-serif`;
     if (g.measureText(grande).width > AN - 120) {
       const palabras = grande.split(' ');
@@ -601,6 +604,10 @@ async function imagenTarjeta(t, formato) {
   g.fillStyle = 'rgba(255,255,255,.72)';
   g.font = '600 40px system-ui, sans-serif';
   lineas.slice(1, 3).forEach(l => { g.fillText(l, AN / 2, y); y += 56; });
+
+  /* La foto va justo debajo del texto, no en una altura fija: así el bloque
+     entero queda centrado en la historia en vez de caerse hacia abajo. */
+  if (conFoto) { yFoto = Math.round(y + (formato ? 40 : 30)); }
 
   /* --- Si la tarjeta es una LISTA (el top 5), se dibujan sus filas. Sin
      esto, la imagen se quedaba solo con la etiqueta y las canciones
