@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.32 — La lista se defiende por la via que sea
+
+El fallo seguía: al acabar una canción de una lista sonaba otra que no era
+de la lista. La causa era que, por alguna ruta, la cola se cambiaba por el
+camino y el «siguiente» se perdía.
+
+Ahora, al empezar una lista, se RECUERDA tal cual era. Si algo la sustituye
+mientras suena (una recomendación, un ajuste, la biblioteca entera), al dar
+al siguiente se vuelve a la lista y se avisa de cuál es. Y cuando eliges ir
+a la biblioteca a propósito, la lista recordada se suelta, para no molestarte.
+
+```novedades-es
+Funciones: La lista que eliges se defiende aunque algo intente cambiarla por el camino, y te avisa de cuál está sonando
+Correcciones: Al acabar una canción de una lista podía sonar otra que no era de ella; ya no ocurre
+Mejoras: Si eliges ir a la biblioteca a propósito, la lista recordada se suelta y no vuelve a molestarte
+```
+
+```novedades-ca
+Funcions: La llista que tries es defensa encara que alguna cosa intenti canviar-la pel camí, i t'avisa de quina està sonant
+Correccions: Quan acaba una cançó d'una llista podia sonar una altra que no era d'ella; ja no passa
+Millores: Si tries anar a la biblioteca a propòsit, la llista recordada es deixa i no torna a molestar-te
+```
+
+
 ## 2.1.31 — Cuatro fallos del año musical, uno serio
 
 - **Fallo serio**: cada aviso del visor daba un error rojo («no va bien»).

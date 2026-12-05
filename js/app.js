@@ -1869,6 +1869,12 @@ async function reproducirLista(listaId) {
   estado.cola = canciones;
   estado.indice = 0;
   notifListaActual = (r.lista && r.lista.nombre) ? r.lista.nombre : '';
+  /* Se recuerda la lista TAL CUAL era al empezar. Si algo la sustituye por
+     el camino (una recomendación, un ajuste, la biblioteca entera), al dar
+     al siguiente se vuelve a ella en vez de sonar cualquiera (Albert,
+     05/12/2026). */
+  colaOrigen = { nombre: notifListaActual, canciones: canciones.slice(),
+                 indice: 0 };
   await sonarFicha(canciones[0]);
   pintarSiguiente();
   aviso((r.lista && r.lista.nombre
@@ -2698,6 +2704,8 @@ function reproducir(i, opciones) {
      ahora» se quedaban con la canción anterior. */
   sonandoAhora = c;
   callejonAnotar(c);          // para el callejón sin salida
+  /* Se va a la biblioteca a propósito: la lista recordada ya no manda. */
+  colaOrigen = null;
   /* Si esta canción ya está en la cola que suena (una lista, una búsqueda),
      la cola se RESPETA y solo cambia el índice. Antes se sustituía por la
      biblioteca entera y una lista se convertía sin avisar en el catálogo
@@ -2990,6 +2998,13 @@ function siguienteAutomatico() {
   const ahora = Date.now();
   if (ahora - _ultimoSaltoAuto < 2500) return;        // ya se saltó hace poco
   _ultimoSaltoAuto = ahora;
+  /* Si la cola se perdió por el camino (algo la sustituyó), se vuelve a la
+     lista con la que se empezó: es lo que el usuario espera oír. */
+  if (colaOrigen && colaOrigen.canciones.length && estado.cola !== colaOrigen.canciones) {
+    estado.cola = colaOrigen.canciones;
+    if (estado.indice < 0 || estado.indice >= estado.cola.length) estado.indice = 0;
+    aviso(t('listas.reproduciendoLista') + (colaOrigen.nombre ? ' · ' + colaOrigen.nombre : ''));
+  }
   if (estado.repeticion === 'una') {
     experienceCerrar('repeticion');       // la misma canción, otra vez
     musicaCerrar('repeticion', 'directo');
@@ -3036,6 +3051,7 @@ function mover(n) {
    seguidas del mismo artista, el automático salta a otro. Rompe el bucle de
    «ponme al artista ese en bucle» sin decirte nada: simplemente cambia. */
 const CALLEJON_SEGUIDAS = 3;
+let colaOrigen = null;   /* la lista con la que se empezó */
 let _ultimosArtistas = [];
 
 function artistaDe(f) {
