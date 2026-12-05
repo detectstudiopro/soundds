@@ -493,7 +493,10 @@ async function compartir(formato) {
     const nombre = formato ? 'soundds-historia.png' : 'soundds-mi-ano-musical.png';
     const fichero = new File([blob], nombre, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [fichero] })) {
-      await navigator.share({ files: [fichero], title: 'SoundDS · ' + T.titulo });
+      await navigator.share({ files: [fichero],
+                              title: 'SoundDS · ' + T.titulo,
+                              text: T.titulo + ' — soundds.duckdns.org',
+                              url: location.origin });
       return;
     }
     const url = URL.createObjectURL(blob);
@@ -506,7 +509,7 @@ async function compartir(formato) {
     return;
   } catch (e) { /* el usuario canceló, o el navegador no deja compartir */ }
 
-  const texto = textoPlano(t) + ' — ' + location.origin;
+  const texto = textoPlano(t) + ' — soundds.duckdns.org';
   try {
     if (navigator.share) { await navigator.share({ title: 'SoundDS · ' + T.titulo,
                                                    text: texto }); return; }
@@ -588,7 +591,7 @@ async function imagenTarjeta(t, formato) {
   /* la firma */
   g.fillStyle = 'rgba(255,255,255,.45)';
   g.font = '600 26px system-ui, sans-serif';
-  g.fillText('SoundDS · ' + T.titulo, AN / 2, AL - 54);
+  g.fillText('soundds.duckdns.org · ' + T.titulo, AN / 2, AL - 54);
 
   return await new Promise(res => c.toBlob(res, 'image/png'));
 }

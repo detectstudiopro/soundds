@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 2.1.27 — El año musical lleva la dirección de la app
+
+Lo que se comparte de «Tu año musical» ya enlaza con SoundDS: la imagen
+lleva escrita la dirección abajo, y al compartirla el móvil manda también el
+enlace (donde el navegador lo permite), para que quien la vea pueda entrar y
+ver la suya.
+
+```novedades-es
+Funciones: Lo que compartes de «Tu año musical» lleva escrito el enlace a SoundDS y lo comparte como enlace, para que quien lo reciba pueda abrir la app
+Mejoras: La firma de la tarjeta ahora es la dirección de la app, no un texto suelto, y se lee bien incluso pequeña
+Correcciones: Al compartir la imagen en algunos móviles no se enviaba el enlace a la app; ahora viaja junto con la foto
+```
+
+```novedades-ca
+Funcions: El que comparteixes d'«El teu any musical» porta escrit l'enllaç a SoundDS i el comparteix com a enllaç, perquè qui el rebi pugui obrir l'app
+Millores: La signatura de la targeta ara és l'adreça de l'app, no un text sol, i es llegeix bé fins i tot petita
+Correccions: En compartir la imatge en alguns mòbils no s'enviava l'enllaç a l'app; ara viatja juntament amb la foto
+```
+
+
 ## 2.1.26 — Tu año musical, edición Wrapped
 
 Mas tarjetas (rachas y records), un fondo nuevo que late con la música, un
