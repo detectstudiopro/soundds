@@ -11843,6 +11843,42 @@ audio.addEventListener('error', () => {
 });
 
 /* ================= ARRANQUE ================= */
+/* ================= EL TECLADO EN EL IPHONE =================
+   Al abrirse el teclado, iOS encoge la ventana visible pero la página no
+   siempre se desplaza lo suficiente: las ultimas filas de la biblioteca
+   se quedaban DEBAJO del teclado y habia que andar buscándolas (Albert,
+   05/12/2026). Con visualViewport se mide cuánto ocupa el teclado y se le
+   suma espacio a la app, para que todo llegue a verse. */
+(function tecladoVisible() {
+  const vv = window.visualViewport;
+  const app = $('app');
+  if (!vv || !app) return;
+  const altoPleno = vv.height;
+
+  const medir = () => {
+    const enfocado = document.activeElement;
+    const esCampo = enfocado && /^(INPUT|TEXTAREA)$/.test(enfocado.tagName);
+    if (!esCampo) { app.style.paddingBottom = ''; return; }
+    const teclado = altoPleno - vv.height;
+    app.style.paddingBottom = (teclado > 80) ? Math.round(teclado + 20) + 'px' : '';
+  };
+  ['resize', 'scroll'].forEach(ev => vv.addEventListener(ev, medir));
+  document.addEventListener('focusin', medir);
+  document.addEventListener('focusout', () => setTimeout(medir, 140));
+
+  /* Al buscar, los resultados suben para que se vean sin tener que ir
+     deslizando con el teclado abierto. */
+  const campo = $('bib-buscar-campo');
+  if (campo) {
+    campo.addEventListener('focus', () => {
+      setTimeout(() => {
+        const res = $('biblioteca-lista');
+        if (res) res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }, 260);
+    });
+  }
+})();
+
 refrescarDescargas().catch(() => {});
 aplicarTextos();
 comprobarSesion();

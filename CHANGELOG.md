@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 2.1.30 — Buscar con el teclado abierto ya no tapa la biblioteca
+
+Cuando tocabas «Buscar» en la biblioteca, el teclado del iPhone se comía las
+ultimas filas y habia que andar deslizando para encontrarlas. Ahora la app
+mide cuánto ocupa el teclado y hace sitio, y los resultados suben solos para
+que se vean.
+
+```novedades-es
+Funciones: Al buscar en la biblioteca con el teclado abierto, la app hace sitio y sube los resultados para que se vean sin deslizar
+Correcciones: Las últimas filas de la biblioteca quedaban debajo del teclado y no se podían alcanzar
+Mejoras: La medida usa visualViewport, así que funciona también con el teclado partido o en horizontal
+```
+
+```novedades-ca
+Funcions: En cercar a la biblioteca amb el teclat obert, l'app fa lloc i puja els resultats perquè es vegin sense lliscar
+Correccions: Les últimes files de la biblioteca quedaven sota del teclat i no es podien assolir
+Millores: La mesura usa visualViewport, així que funciona també amb el teclat partit o en horitzontal
+```
+
+
 ## 2.1.29 — La lista ya no se pierde al acabar una canción
 
 Dos fallos de la lista que se notaban sobre todo con el móvil bloqueado:
