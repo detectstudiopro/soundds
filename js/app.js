@@ -6486,13 +6486,15 @@ $('p-siguiente').onclick = siguiente;
 $('p-prior').onclick = anterior;
 $('p-barra').onclick = (ev) => {
   const r = ev.currentTarget.getBoundingClientRect();
-  if (audio.duration) player.seekTo(audio.duration * ((ev.clientX - r.left) / r.width));
+  const dbs = duracionFiable();
+  if (dbs) player.seekTo(dbs * ((ev.clientX - r.left) / r.width));
 };
 audio.addEventListener('timeupdate', () => {
   if (!audio.duration || audio.duration === Infinity) return;
   /* La posición en la sesión del sistema (pantalla de bloqueo, CarPlay). */
   publicarPosicionSistema();
-  const pct = (audio.currentTime / audio.duration * 100).toFixed(2) + '%';
+  const dfp = duracionFiable();
+  const pct = (audio.currentTime / (dfp || audio.duration) * 100).toFixed(2) + '%';
   $('p-progreso').style.width = pct;
   if (!$('escucha').hidden) {
     $('esc-progreso').style.width = pct;
@@ -6505,7 +6507,8 @@ audio.addEventListener('timeupdate', () => {
      esa para siempre (Albert, 01/12/2026). Si la canción está a menos de
      medio segundo del final y sigue sonando, se pasa a la siguiente por aquí.
      La guarda de `siguienteAutomatico` evita el doble salto. */
-  if (!audio.paused && audio.duration && isFinite(audio.duration)) {
+  const durF = duracionFiable();
+  if (!audio.paused && durF) {
     /* Que la canción haya sonado DE VERDAD: con audios remotos la duración a
        veces no es fiable y un fragmento hacía saltar en cadena, una canción
        tras otra, hasta perder el control (Albert, 05/12/2026). */
@@ -6517,7 +6520,7 @@ audio.addEventListener('timeupdate', () => {
        que iOS le retira al navegador el permiso de audio, y la siguiente
        empezaba muda. Como pulsar «siguiente» a mano SÍ funciona, se hace lo
        mismo solo: 1,5 s antes se baja el volumen y se cambia. */
-    const queda = audio.duration - audio.currentTime;
+    const queda = durF - audio.currentTime;
     if (queda <= 1.5 && queda > 0.2 && estado.repeticion !== 'una') {
       if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
       /* fundido sobre el volumen de la persona: si lo tenía al 50 %, baja
@@ -6530,7 +6533,7 @@ audio.addEventListener('timeupdate', () => {
       }
     }
     /* respaldo clásico: si llegó el final sin que saltase antes */
-    if (audio.currentTime >= audio.duration - 0.4) siguienteAutomatico();
+    if (audio.currentTime >= durF - 0.4) siguienteAutomatico();
   }
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */
@@ -6556,10 +6559,29 @@ audio.addEventListener('timeupdate', () => {
   }
 });
 
+/* La duración que declara un stream no es de fiar: al principio larga una
+   ESTIMACIÓN y cuando llegan más datos la corrige. La barra de progreso
+   avanzaba con la estimación y, al corregirse, RETROCABA y daba saltos
+   (Albert, 05/12/2026). Se fija la primera vez que es fiable y ya no se
+   mueve; si cambia de verdad, se acepta (sería otra canción). */
+let _durFija = 0;
+let _durDe = '';               /* a qué audio pertenece la duración fijada */
+function duracionFiable() {
+  const d = audio.duration;
+  const buena = d && isFinite(d) && d > 1;
+  const clave = audio.src || '';
+  if (clave !== _durDe) { _durDe = clave; _durFija = buena ? d : 0; return _durFija; }
+  if (!buena) return _durFija;
+  if (!_durFija) { _durFija = d; return _durFija; }
+  if (Math.abs(d - _durFija) > _durFija * 0.15) return _durFija;   // cambio bestia: no es esta
+  _durFija = d;
+  return _durFija;
+}
+
 function pintarTiempos() {
   const trans = fmtTiempo(audio.currentTime || 0);
-  const dur = audio.duration && isFinite(audio.duration)
-    ? fmtTiempo(audio.duration) : '0:00';
+  const df = duracionFiable();
+  const dur = df ? fmtTiempo(df) : '0:00';
   const texto = trans + ' / ' + dur;
   if ($('p-tiempo')) $('p-tiempo').textContent = texto;
   if ($('esc-tiempo')) $('esc-tiempo').textContent = texto;

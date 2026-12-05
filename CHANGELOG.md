@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 2.1.37 — La barra de la canción ya no retrocede
+
+Con los audios de internet, la duración que declara el stream no es la real:
+al principio larga una ESTIMACIÓN y cuando llegan más datos la corrige. La
+barra de tiempo avanzaba con la estimación y al corregirse RETROCABA y daba
+saltos, aunque la canción siguiera sonando bien.
+
+Ahora la duración se fija la primera vez que es fiable y ya no se mueve; si
+cambia de verdad (otra canción), se acepta. La barra, el tiempo, el saltar al
+pinchar y el salto automático usan todos esa misma duración fiable.
+
+```novedades-es
+Funciones: La duración de la canción se fija y ya no cambia a mitad, así que la barra avanza pareja de principio a fin
+Correcciones: La barra de progreso de la canción retrocedía y daba saltos con audios de internet; ya avanza sola y pareja
+Mejoras: El tiempo, la barra, buscar pinchando y el salto automático usan todos la misma duración fiable
+Correcciones: El vídeo del «año musical» baja su tasa de bits a la que el móvil puede sostener de verdad
+```
+
+```novedades-ca
+Funcions: La duració de la cançó es fixa i ja no canvia a mitjà, així que la barra avança regular de principi a final
+Correccions: La barra de progrés de la cançó retrocedia i donava salts amb audios d'internet; ja avança sola i regular
+Millores: El temps, la barra, cercar punxant i el salt automàtic utilitzen tots la mateixa durada fiable
+Correccions: El vídeo de «l'any musical» baixa la seva taxa de bits a la que el mòbil pot sostenir de veritat
+```
+
+
 ## 2.1.36 — Lo aprendido, explicado para quien venga detrás
 
 Nuevo documento en docs/PROBLEMAS-Y-SOLUCIONES.md: los ocho fallos reales que

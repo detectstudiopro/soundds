@@ -78,7 +78,11 @@ const items = (tarjeta.html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => {
   const stream = c.captureStream(0);
   const pista = stream.getVideoTracks()[0];
   const trozos = [];
-  const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 6000000 });
+  /* 2,5 Mbps es la tasa que el codificador del móvil puede sostener de verdad
+     a 1080x1920. Con 6 Mbps se atascaba y soltaba fotogramas con tiempos
+     irregulares: la línea de tiempo del reproductor se descuadraba (Albert,
+     05/12/2026). */
+  const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 2500000 });
   rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
 
   const acabado = new Promise((listo, mal) => {
