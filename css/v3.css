@@ -1141,3 +1141,155 @@ nav {
   backdrop-filter: blur(6px);
 }
 .v3-lista-comp:active { transform: scale(.92); }
+
+/* ============================================================
+   EXPERIENCE y AMB ELS TEUS con la cara v3
+   ============================================================ */
+.v3-pantalla .panel {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+  padding: 16px;
+}
+.v3-pantalla .panel h3 {
+  margin: 0 0 6px;
+}
+.v3-pantalla .panel h3::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  vertical-align: middle;
+}
+
+/* --- Experience: los ambientes --- */
+.v3-pantalla .experience-rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.v3-pantalla .act-boton {
+  position: relative;
+  min-height: 132px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 2px;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 16px 34px -24px rgba(143, 92, 255, .95);
+  transition: transform .18s ease;
+}
+.v3-pantalla .act-boton img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .6;
+  z-index: 0;
+  transition: transform .5s ease, opacity .3s ease;
+}
+.v3-pantalla .act-boton:hover img { transform: scale(1.06); opacity: .72; }
+.v3-pantalla .act-nombre,
+.v3-pantalla .act-texto { position: relative; z-index: 1; }
+.v3-pantalla .act-nombre { font-size: 1.1rem; font-weight: 800; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+.v3-pantalla .act-texto { font-size: .82rem; color: rgba(255,255,255,.9); text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+/* el ambiente elegido se marca con un aro rosa, no con un color plano */
+.v3-pantalla .act-boton.activa {
+  box-shadow: 0 0 0 3px #ff2e88, 0 18px 36px -22px rgba(255, 46, 136, 1);
+}
+.v3-pantalla .act-boton.activa::after {
+  content: "✓";
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ff2e88;
+  color: #fff;
+  font-weight: 900;
+  font-size: .9rem;
+  display: grid;
+  place-items: center;
+}
+/* la barra de «estás en…» */
+.v3-pantalla .experience-activa {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 46, 136, .35);
+  background: rgba(255, 46, 136, .1);
+  padding: 10px 14px;
+}
+.v3-pantalla .experience-punto { background: #ff2e88; box-shadow: 0 0 12px #ff2e88; }
+
+/* ============================================================
+   KARAOKE (panel del reproductor) con la cara v3
+   ============================================================ */
+.esc-panel[data-modo="karaoke"] .kar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.esc-panel[data-modo="karaoke"] .kar-acciones .mini {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-weight: 700;
+}
+.esc-panel[data-modo="karaoke"] .kar-acciones .mini.primario {
+  border: 0;
+  background: linear-gradient(120deg, #ff2e88, #8f5cff);
+  box-shadow: 0 12px 28px -18px rgba(255, 46, 136, 1);
+}
+/* la letra, en su tarjeta */
+.esc-panel[data-modo="karaoke"] .letra {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+  padding: 16px;
+  backdrop-filter: blur(10px);
+}
+/* el marcador de puntos */
+.esc-panel[data-modo="karaoke"] .x-kar {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: linear-gradient(140deg, rgba(143, 92, 255, .16), rgba(27, 21, 51, .6));
+}
+.esc-panel[data-modo="karaoke"] .x-kar-puntos span {
+  background: linear-gradient(140deg, #ff2e88, #a8d92f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.esc-panel[data-modo="karaoke"] .x-kar-afinador {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(0, 0, 0, .3);
+}
+.esc-panel[data-modo="karaoke"] .x-kar-aguja { background: #ff2e88; box-shadow: 0 0 14px #ff2e88; }
+.esc-panel[data-modo="karaoke"] .x-kar-botones .mini {
+  border-radius: 999px;
+  font-weight: 700;
+}
+/* la nota final, en grande y con color */
+.esc-panel[data-modo="karaoke"] .x-kar-nota-num {
+  background: linear-gradient(140deg, #ff2e88, #8f5cff 60%, #12b8ab);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

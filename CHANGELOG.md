@@ -1,4 +1,31 @@
 # SoundDS — registro de cambios
+## 2.1.47 — Experience, Karaoke y «Amb els teus» se pasan a la v3
+
+Con esto **todas las pantallas** llevan el sistema visual nuevo.
+
+- **Experience**: los ambientes en tarjetas grandes con su foto, en dos
+  columnas; el elegido se marca con un **aro rosa y un ✓**, y la barra de
+  «estás en…» va en rosa. Los botones de ajuste son píldoras.
+- **Amb els teus** (salas y modo fiesta): paneles como tarjetas redondeadas,
+  botones principales con el degradado rosa → violeta y campos redondos.
+- **Karaoke** (en el reproductor): pestañas y botones tipo píldora, la letra
+  en su tarjeta translúcida, el marcador de puntos con degradado y el afinador
+  con la aguja en rosa.
+
+Nada de lógica tocada: solo color, esquinas y botones (`css/v3.css`).
+
+```novedades-es
+Funciones: —
+Mejoras: Experience, Karaoke y «Amb els teus» usan el sistema visual v3: ambientes en tarjetas con foto y marca rosa en el elegido, paneles redondeados, botones píldora y letra del karaoke en tarjeta
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Experience, Karaoke i «Amb els teus» usen el sistema visual v3: ambients en targetes amb foto i marca rosa a l'escollit, panells arrodonits, botons píndola i lletra del karaoke en targeta
+Correccions: —
+```
+
 ## 2.1.46 — yt-dlp actualizado de verdad (2026.12.02 → 2026.12.06)
 
 La alarma roja decía la verdad: **reiniciar el servidor no actualiza yt-dlp**,
