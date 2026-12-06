@@ -54,6 +54,46 @@ from motor.auth_externo import NucleoAuthExterno, ResultadoAuth
 from motor.auth_google import AdaptadorGoogle
 from motor.auth_microsoft import AdaptadorMicrosoft
 
+# ============================================================
+# MEMORIA CORTA DE RESOLUCIONES
+# ============================================================
+# Albert (06/12/2026): «al pulsar play tarda 5-6 segundos». La dirección de
+# una fuente remota caduca, pero no en 10 minutos: con esta memoria, volver a
+# poner la MISMA canción es instantáneo. Si una dirección guardada ya no
+# vale, el frontal lo arregla solo (falloDeAudio reintenta con reintento), así
+# que nadie se queda sin música por una dirección vieja.
+_RESUELTOS = {}
+_RESUELTOS_MAX = 200
+_RESUELTOS_TTL = 600          # segundos (10 min)
+
+
+def _clave_resolucion(ficha):
+    return (
+        str(ficha.get("fuente") or ""),
+        str(ficha.get("id_externo") or ""),
+        str(ficha.get("id") or ""),
+        str(ficha.get("titulo") or "")[:80],
+        str(ficha.get("artista") or "")[:60],
+    )
+
+
+def _resolver_con_memoria(ficha):
+    """Resuelve la dirección del audio, con memoria corta de 10 minutos."""
+    clave = _clave_resolucion(ficha)
+    ahora = time.time()
+    fila = _RESUELTOS.get(clave)
+    if fila and ahora - fila[0] < _RESUELTOS_TTL:
+        return dict(fila[1])
+    res = fuentes.resolver(ficha)
+    if res.get("ok"):
+        if len(_RESUELTOS) >= _RESUELTOS_MAX:
+            # se tiran las más viejas antes de añadir
+            for k in sorted(_RESUELTOS, key=lambda k: _RESUELTOS[k][0])[:\
+                    max(1, _RESUELTOS_MAX // 4)]:
+                _RESUELTOS.pop(k, None)
+        _RESUELTOS[clave] = (ahora, res)
+    return res
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 # SOUNDDS_DATOS permite apuntar a otro directorio de datos: lo usa la suite de
 # pruebas para no tocar los datos reales de casa. Si no se pone, es el de
@@ -6352,7 +6392,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     ficha["artista"] = g["artista"] or ""
                     ficha["duracion"] = g["duracion"] or 0
             try:
-                res = fuentes.resolver(ficha)
+                res = _resolver_con_memoria(ficha)
             except Exception as e:
                 res = {"ok": False, "error": str(e)[:200]}
             # Si YouTube no ha dado audio, se apunta: la alarma del panel

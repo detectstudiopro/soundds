@@ -979,3 +979,112 @@ nav {
 #wrapped .w-izq, #wrapped .w-der {
   color: rgba(255, 255, 255, .8);
 }
+
+/* ============================================================
+   LISTAS, FAVORITOS, TU MÚSICA Y NOVEDADES con la cara v3
+   ============================================================
+   Esas cuatro pantallas llevan la clase `v3-pantalla` en el HTML. Quitarla
+   (o quitar este CSS) y vuelven exactamente a como estaban: aquí solo se
+   cambia color, esquinas y botones; nada de estructura ni de lógica.
+   ============================================================ */
+.v3-pantalla .vista-sub {
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.v3-pantalla .ayuda { color: rgba(255, 255, 255, .58); line-height: 1.5; }
+.v3-pantalla h3 {
+  margin: 20px 0 10px;
+  font-size: .82rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .85);
+}
+.v3-pantalla h3::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  vertical-align: middle;
+}
+
+/* las filas pasan a tarjetas */
+.v3-pantalla .fila {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+  margin-bottom: 8px;
+  transition: transform .18s ease, background .18s ease;
+}
+.v3-pantalla .fila:active { transform: scale(.985); background: rgba(255, 255, 255, .09); }
+.v3-pantalla .fila img { border-radius: 12px; }
+.v3-pantalla .fila-tit { font-weight: 700; }
+.v3-pantalla .fila-sub { color: rgba(255, 255, 255, .55); }
+.v3-pantalla .fila-play { color: rgba(255, 46, 136, .9); font-weight: 800; }
+.v3-pantalla .top-num {
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+}
+
+/* los botones, tipo píldora */
+.v3-pantalla .mini {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-weight: 700;
+  transition: transform .18s ease, background .18s ease;
+}
+.v3-pantalla .mini:active { transform: scale(.95); }
+.v3-pantalla .mini.peligro { border-color: rgba(255, 90, 90, .45); color: #ff8a8a; }
+.v3-pantalla .primario,
+.v3-pantalla .ancho.primario {
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #ff2e88, #8f5cff);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 14px 30px -18px rgba(255, 46, 136, 1);
+}
+.v3-pantalla input[type="text"],
+.v3-pantalla input[type="search"] {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06);
+}
+
+/* las tarjetas grandes (Novedades: álbumes; favoritos: carátulas) */
+.v3-pantalla .tarjeta {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .05);
+  box-shadow: 0 16px 34px -24px rgba(143, 92, 255, .9);
+  transition: transform .18s ease;
+}
+.v3-pantalla .tarjeta:active { transform: scale(.97); }
+.v3-pantalla .tarjeta img { border-radius: 14px; }
+.v3-pantalla .tarjeta-nombre { font-weight: 700; }
+.v3-pantalla .tarjeta-artista { color: rgba(255, 255, 255, .55); }
+
+.v3-sin-datos {
+  margin: 10px 2px 4px;
+  font-size: .92rem;
+  color: rgba(255, 255, 255, .7);
+  line-height: 1.5;
+}
+.v3-vaciar-btn {
+  background: rgba(255, 90, 90, .16);
+  border: 1px solid rgba(255, 90, 90, .4);
+  color: #ffb3b3;
+  box-shadow: none;
+  font-weight: 700;
+}

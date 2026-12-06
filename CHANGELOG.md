@@ -1,4 +1,42 @@
 # SoundDS — registro de cambios
+## 2.1.43 — v3: las 4 pantallas que quedaban, y el «play» más rápido
+
+Y sin datos NO se inventa nada: si la memoria musical todavía no tiene
+suficiente, las Estadísticas lo dicen y ofrecen **empezar de cero** (el
+reinicio de siempre), en vez de enseñar números que no significan nada.
+
+Las cuatro pantallas que quedaban pasan al sistema visual nuevo **sin tocar
+su lógica**: llevan la clase `v3-pantalla` en el HTML y el CSS de `css/v3.css`
+hace el resto. Quitar la clase y vuelven a como estaban.
+
+Y la lentitud al dar play, que se iba en el **resolver**: **memoria
+corta de 10 minutos** en el servidor. Volver a poner una canción que acabas
+de oír ya no espera 5-6 segundos: sale de la memoria. La primera vez de cada
+canción sigue resolviéndose igual (es lo que tarda de verdad), y si una
+dirección guardada caduca, la app reintenta sola como hasta ahora.
+
+- Títulos grandes y en negrita, secciones con su cuadradito de color.
+- Las filas pasan a **tarjetas redondeadas** semitransparentes, con el
+  borde suave y la flecha de reproducir en rosa.
+- Los botones son **píldoras**; el de acción principal va con el degradado
+  rosa → violeta de la v3.
+- Las carátulas grandes (Novedades, Favoritos) con esquinas amables y sombra
+  de color.
+- En Tu música, el número del top 10 va en degradado, como el podio de las
+  Estadísticas.
+
+```novedades-es
+Funciones: —
+Mejoras: Si la memoria musical no tiene datos suficientes, las Estadísticas lo dicen y ofrecen empezar de cero en vez de inventar números; Mejoras: Listas, Favoritos, Tu música y Novedades usan el sistema visual v3: títulos grandes, filas en tarjetas redondeadas, botones tipo píldora y carátulas con sombra de color; y volver a dar play a una canción recién oída ya no espera 5-6 segundos (memoria corta de resoluciones en el servidor)
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Si la memòria musical no té dades suficients, les Estadístiques ho diuen i ofereixen començar de zero en lloc d'inventar números; Millores: Llistes, Preferits, La teva música i Novetats usen el sistema visual v3: títols grans, files en targetes arrodonides, botons tipus píndola i caràtules amb ombra de color; i tornar a donar play a una canció tot just escoltada ja no espera 5-6 segons (memòria curta de resolucions al servidor)
+Correccions: —
+```
+
 ## 2.1.42 — v3: Biblioteca, Estadísticas y el Wrapped se visten de gala
 
 - **Biblioteca en v3** (`js/biblioteca-v3.js`): tres pestañas —

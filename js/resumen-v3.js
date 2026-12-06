@@ -74,6 +74,23 @@ export function resumenV3Pintar(mem) {
   bloque.innerHTML += `
     <button class="v3-wrapped-btn" id="resumen-v3-wrapped">✨ ${esc(T('wrapped.boton', 'Tu año musical'))}</button>`;
 
+  /* Sin datos NO se inventa nada: se dice y se ofrece el reinicio (Albert,
+     06/12/2026). El botón es el de siempre de la pantalla, el que ya borra
+     la memoria musical de verdad. */
+  if (!minutos && !canciones.length) {
+    bloque.innerHTML += `
+      <p class="ayuda v3-sin-datos">${esc(T('v3.stats.sinDatos',
+        'Todavía no hay datos suficientes para contar tu música. Si ves números que no tienen sentido, puedes empezar de cero la memoria musical.'))}</p>
+      <button class="v3-wrapped-btn v3-vaciar-btn" id="resumen-v3-reiniciar">
+        ${esc(T('resumen.reiniciar', 'Reiniciar mi memoria musical'))}</button>`;
+    const re = bloque.querySelector('#resumen-v3-reiniciar');
+    if (re) re.onclick = () => {
+      const original = document.getElementById('resumen-reiniciar');
+      if (original) original.click();
+      else if (window.irA) { window.irA('resumen-musical'); }
+    };
+  }
+
   /* las canciones del podio se pueden poner (las que estén en la biblioteca) */
   bloque.querySelectorAll('.v3-podio-fila[data-cancion]').forEach((b) => {
     b.onclick = () => {
