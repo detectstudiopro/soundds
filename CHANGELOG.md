@@ -1,4 +1,33 @@
 # SoundDS — registro de cambios
+## 2.1.49 — Cuando YouTube estrangula, se deja de insistir
+
+Albert (06/12/2026, 13:22): el aviso rojo y el correo de alarma avisaron de
+que **YouTube está estrangulando la IP del servidor** (3 fallos en una hora).
+La música sonaba igual por los motores de respaldo, pero cada canción se pasaba
+decenas de segundos intentando YouTube antes de rendirse.
+
+- **Atajo de estrangulamiento**: con varios fallos de YouTube seguidos, las
+  siguientes canciones van **directas a la cadena de respaldo** (SoundCloud →
+  archive.org → audición de 30 s) durante 5 minutos, y se vuelve a probar
+  YouTube cuando toca. Se mide desde el propio motor (`motor/fuentes.py`), con
+  prueba nueva (`tests/test_estrangulamiento.py`).
+- Nada cambia cuando YouTube va bien: se intenta igual que siempre.
+
+El aviso rojo y el correo siguen ahí, y ahora sí sirven para algo: **avisan de
+que las canciones pueden sonar por respaldo** mientras dure.
+
+```novedades-es
+Funciones: —
+Mejoras: Cuando YouTube estrangula la IP del servidor, las canciones ya no pierden decenas de segundos en intentos inútiles: se va directo al respaldo y se reintenta YouTube a los pocos minutos
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Quan YouTube estrangula la IP del servidor, les cançons ja no perden desenes de segons en intents inútils: es va directe al respal i es torna a provar YouTube als pocs minuts
+Correccions: —
+```
+
 ## 2.1.48 — Géneros de verdad (y la subida de música, por fin conectada)
 
 Albert (06/12/2026): «vamos con los Hash/géneros». Las canciones no tenían

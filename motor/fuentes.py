@@ -65,6 +65,35 @@ VELOCIDAD_MINIMA_KBS = 150      # por debajo suena a trompicones: se salta
 PROBA_TAMANO = 96 * 1024        # bytes que se tiran para medir la velocidad
 PROBA_SEGUNDOS = 3.0            # tope de la medición (no se puede colgar)
 
+# ------------------------------------- estrangulamiento de la IP (YouTube)
+# Cuando la IP del servidor está estrangulada, CADA intento de yt-dlp se pasa
+# decenas de segundos para acabar fallando: el usuario espera 5-6 s (o más) y
+# encima se gasta la paciencia. Con esta memoria, en cuanto hay varios fallos
+# seguidos se va DIRECTO a la cadena de respaldo durante unos minutos, y se
+# vuelve a probar YouTube cuando toca (Albert, 06/12/2026: el aviso rojo del
+# panel y el correo de alarma ya existen; esto es para que no se note).
+FALLOS_PARA_ESTRANGULAR = 3     # fallos de YouTube seguidos
+VENTANA_ESTRANGULACION = 600    # segundos que se miran hacia atrás (10 min)
+ESTRANGULADO_DURANTE = 300      # segundos que se evita YouTube (5 min)
+_fallos_youtube = []            # marcas de tiempo de los fallos recientes
+_estrangulado_hasta = 0.0       # hasta cuándo se considera estrangulada la IP
+
+
+def _anotar_fallo_youtube():
+    """Apunta un fallo de YouTube y decide si la IP está estrangulada."""
+    global _estrangulado_hasta
+    ahora = time.time()
+    _fallos_youtube.append(ahora)
+    while _fallos_youtube and _fallos_youtube[0] < ahora - VENTANA_ESTRANGULACION:
+        _fallos_youtube.pop(0)
+    if len(_fallos_youtube) >= FALLOS_PARA_ESTRANGULAR:
+        _estrangulado_hasta = ahora + ESTRANGULADO_DURANTE
+
+
+def youtube_estrangulado():
+    """¿Está la IP estrangulada AHORA mismo?"""
+    return time.time() < _estrangulado_hasta
+
 
 class Candidato:
     """Una canción que ha encontrado el buscador.
@@ -731,6 +760,19 @@ def resolver(ficha):
     return resultado
 
 
+def _nota_audicion():
+    """Por qué suena solo un fragmento, dicho sin rodeos.
+
+    Si la IP está estrangulada se dice: es la causa habitual y el usuario
+    debe saber que no es un fallo suyo ni de la canción (Albert, 06/12/2026:
+    «¿no dijimos que pasaba a SoundCloud y no a los 30 segundos?»)."""
+    if youtube_estrangulado():
+        return ("Audición de 30 segundos: YouTube está estrangulando la IP del "
+                "servidor y las fuentes de audio completo no tienen esta canción")
+    return ("Audición de 30 segundos: YouTube no ha dejado sacar el audio "
+            "completo y las fuentes de respaldo no tienen esta canción")
+
+
 def _audicion_de_respaldo(ficha):
     """La audición de 30 segundos de la MISMA canción, de Deezer o iTunes.
 
@@ -1343,6 +1385,15 @@ def _resolver_sin_cache(ficha):
         referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
         if not referencia:
             return {"ok": False, "error": "falta la referencia"}
+        # IP estrangulada (mediado): se va DIRECTO al respaldo. Intentarlo otra
+        # vez sería perder decenas de segundos para nada. Va DESPUÉS de saber
+        # que hay referencia: sin ella no hay nada que resolver.
+        if youtube_estrangulado():
+            respaldo = _cadena_de_respaldo(ficha)
+            if respaldo:
+                return respaldo
+            return {"ok": False,
+                    "error": "YouTube está estrangulando la IP del servidor"}
         # Se prueban varios clientes: el que funciona hoy en YouTube puede no
         # funcionar mañana, y las IP de centro de datos las estrangula más
         # (medido el 16/11/2026: 32 KB/s con el cliente de siempre frente a
@@ -1369,6 +1420,9 @@ def _resolver_sin_cache(ficha):
         # pasa a menudo) o va lento. Antes de rendirse sube la cadena de
         # respaldo: SoundCloud → archive.org → audición de 30 s. Suena algo
         # en lugar de nada (Albert, 02/12/2026: «necesito que funcione»).
+        # Y se apunta el fallo: con varios seguidos, la IP está estrangulada y
+        # las próximas van directas al respaldo (no se gastan 30 s en balde).
+        _anotar_fallo_youtube()
         respaldo = _cadena_de_respaldo(ficha)
         if respaldo:
             return respaldo
@@ -1389,7 +1443,7 @@ def _resolver_sin_cache(ficha):
         if previa:
             return {"ok": True, "tipo": "remoto", "url": previa,
                     "mime": "audio/mp4", "parcial": True,
-                    "nota": "Fragmento de 30 segundos de audición"}
+                    "nota": _nota_audicion()}
         return {"ok": False, "error": "esta canción no tiene audición legal"}
     if fuente == "archive.org":
         identificador = ficha.get("referencia") or ficha.get("id_externo") or ""
