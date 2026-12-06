@@ -5261,6 +5261,10 @@ $('esc-ecualizador').onclick = async () => {
   if (!caja) return;
   if (!caja.hidden) { caja.hidden = true; return; }
   eqAsegurar();
+  /* Al abrirse, el panel BAJA hasta verse entero: vive dentro de un
+     contenedor que se desplaza y si no, las bandas se quedaban debajo de
+     todo, fuera de la vista (Albert, 06/12/2026). */
+  setTimeout(() => caja.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
   eqPintarPresets();
   /* Las bandas se pintan SIEMPRE, incluso si no hay canción identificada: si
      no, el panel se abría vacío y parecía que el ecualizador no funcionaba
@@ -7766,9 +7770,14 @@ let novedadesCargadas = null;
 async function cargarNovedades() {
   const cajas = ['nov-canciones', 'nov-albumes', 'nov-artistas',
                  'nov-generos', 'nov-radar', 'nov-nunca', 'nov-comunidad'];
-  cajas.forEach(id => {
+  /* El mensaje de espera va UNA sola vez, en la primera caja, y con un
+     texto que no parezca que la app se ha roto: esto tarda de verdad y sin
+     avisar daba esa sensación (Albert, 06/12/2026). */
+  cajas.forEach((id, i) => {
     const c = $(id);
-    if (c) c.innerHTML = `<p class="ayuda">${t('esc.cargando')}</p>`;
+    if (c) c.innerHTML = i === 0
+      ? `<p class="ayuda nov-espera">${t('nov.cargando')}</p>`
+      : '';
   });
   let r;
   try { r = await api('/api/musica/novedades'); }

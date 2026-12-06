@@ -1009,7 +1009,11 @@ select {
    ============================================================ */
 .esc-eq { margin: 6px 0 10px; padding: 10px 12px 6px;
           border: 1px solid var(--x-borde); border-radius: 14px;
-          background: var(--x-superficie); }
+          background: var(--x-superficie);
+          /* Que se vea POR DELANTE y no por detrás del resto de controles:
+             sin esto, al abrirlo, las bandas quedaban tapadas (Albert,
+             06/12/2026). */
+          position: relative; z-index: 3; }
 .esc-eq[hidden] { display: none; }
 .esc-eq-cab { display: flex; align-items: center; gap: 10px; }
 .esc-eq-cab .ayuda { margin-left: auto; font-size: 11.5px; }

@@ -1442,3 +1442,11 @@ svg .oculto { display: none; }
   white-space: nowrap;
   border: 0;
 }
+
+/* El mensaje de «estoy recuperando datos» de Novedades: se lee solo y no
+   da la sensación de que la app se ha quedado colgada (Albert, 06/12/2026). */
+.nov-espera {
+  font-size: 15px; line-height: 1.5; font-weight: 600;
+  color: var(--texto); text-align: center;
+  padding: 18px 14px; margin: 8px 0 4px;
+}

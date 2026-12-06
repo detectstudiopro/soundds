@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.39 — El ecualizador se ve, y Novedades avisa
+
+- El panel de bandas del ecualizador se abría **por detrás** de los demás
+  controles y había que deslizar para encontrarlo. Ahora va por delante y,
+  al abrirlo, baja solo hasta verse entero.
+- Novedades tarda de verdad en cargar (es mucha música). Antes se veía un
+  «Cargando…» pequeñito que parecía un fallo. Ahora sale un mensaje claro y
+  con buen ánimo, una sola vez, que desaparece en cuanto llegan los datos.
+
+```novedades-es
+Funciones: Al abrir las bandas del ecualizador, el panel baja solo hasta verse y ya no queda tapado por los otros controles
+Mejoras: Novedades avisa de que está recuperando datos y que vale la pena esperar, en vez de un «cargando» que parecía un fallo
+Correcciones: Las bandas del ecualizador quedaban por detrás del resto de controles al abrirse
+```
+
+```novedades-ca
+Funcions: En obrir les bandes de l'equalitzador, el panell baixa sol fins a veure's i ja no queda tapabat pels altres controls
+Millores: Novetats avisa que està recuperant dades i que val la pena esperar, en comptes d'un «carregant» que semblava una fallada
+Correccions: Les bandes de l'equalitzador quedaven darrere dels altres controls en obrir-se
+```
+
+
 ## 2.1.38 — Lo que compartes, centrado de verdad
 
 Cinco arreglos, todos medidos en pantalla:
