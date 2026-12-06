@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 2.1.45 — «¿qué cambiará de qué?»: los avisos se explican
+
+Albert (06/12/2026): el aviso rojo del motor y el botón «Ver qué cambiaría»
+no se entendían. Ahora sí.
+
+- **«Ver qué cambiaría»** (metadatos) ya no enseña solo números: **lista canción
+  por canción** qué campos se rellenarían (álbum, portada, duración, artista) y
+  de qué fuente salen, antes de escribir nada. La ayuda de la tarjeta dice
+  también qué puede cambiar: solo lo que esté **vacío**; lo que ya tienes
+  puesto no se toca.
+- **El aviso del motor de resolución (yt-dlp)** explica de qué habla: es el
+  programa con el que se baja el audio de YouTube, una versión nueva significa
+  que las canciones siguen sonando aunque YouTube cambie las reglas, **no
+  cambia nada de tu música ni de tus listas** y se actualiza solo al reiniciar
+  el servidor con el paquete nuevo.
+- El aviso de estrangulamiento aclara que **no se pierde ninguna canción**:
+  suena la audición de 30 segundos y vuelve la completa en cuanto se puede.
+
+```novedades-es
+Funciones: «Ver qué cambiaría» lista canción por canción qué campos se rellenarían (álbum, portada, duración, artista) y de qué fuente salen
+Mejoras: El aviso del motor de resolución explica qué es yt-dlp, qué cambia (nada de tu música) y cuándo se actualiza; y el aviso de estrangulamiento dice que no se pierde ninguna canción
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: «Veure què canviaria» llista cançó per cançó quins camps s’omplirien (àlbum, portada, durada, artista) i de quina font surten
+Millores: L’avís del motor de resolució explica què és yt-dlp, què canvia (res de la teva música) i quan s’actualitza; i l’avís d’estrangulament diu que no es perd cap cançó
+Correccions: —
+```
+
 ## 2.1.44 — el Shazam y los enlaces, a la vista (y los nombres en catalán)
 
 Albert (06/12/2026, madrugada): «¿está el shazam nuestro? y lo de los enlaces

@@ -3827,7 +3827,26 @@ async function enriquecer(seco) {
   if (r.quedaban) {
     partes.push(t('bib.enriquecerQuedan') + ' ' + r.quedaban);
   }
-  estado.textContent = partes.join(' · ');
+  /* La lista de QUÉ cambiaría, canción por canción: sin esto el botón
+     «Ver qué cambiaría» solo enseñaba números y no se entendía qué iba a
+     pasar (Albert, 06/12/2026: «¿qué cambiará de qué?»). */
+  const cambios = (r.cambios || []).filter(c => c && c.campos && Object.keys(c.campos).length);
+  let lista = '';
+  if (cambios.length) {
+    const nombreCampo = (k) => t('bib.enriquecer.campo.' + k) || k;
+    lista = '<b class="enr-tit">' + esc(seco ? t('bib.enriquecer.queCambiaria')
+                                             : t('bib.enriquecer.aplicado')) + '</b><ul class="enr-lista">'
+      + cambios.map((c) => {
+          const campos = Object.keys(c.campos).map(nombreCampo).join(', ');
+          return '<li><b>' + esc(c.titulo || '') + '</b>'
+            + (c.artista ? ' <i>' + esc(c.artista) + '</i>' : '')
+            + '<span>' + esc(t('bib.enriquecer.seRellenan')) + ' ' + esc(campos)
+            + (c.fuente ? ' · ' + esc(c.fuente) : '') + '</span></li>';
+        }).join('') + '</ul>';
+  } else if (r.revisadas) {
+    lista = '<b class="enr-tit">' + esc(t('bib.enriquecer.nada')) + '</b>';
+  }
+  estado.innerHTML = partes.join(' · ') + lista;
   aviso(partes.join(' · '));
   if (!seco && r.completadas) {
     await cargarBiblioteca();

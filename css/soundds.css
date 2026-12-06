@@ -1450,3 +1450,42 @@ svg .oculto { display: none; }
   color: var(--texto); text-align: center;
   padding: 18px 14px; margin: 8px 0 4px;
 }
+
+/* ============================================================
+   LA LISTA DE «VER QUÉ CAMBIARÍA» (enriquecer metadatos)
+   Sin esto el botón solo enseñaba números y no se entendía qué iba a
+   pasar (Albert, 06/12/2026: «¿qué cambiará de qué?»).
+   ============================================================ */
+#bib-enriquecer-estado { line-height: 1.5; }
+#bib-enriquecer-estado .enr-tit {
+  display: block;
+  margin-top: 8px;
+  font-weight: 800;
+  color: #fff;
+}
+#bib-enriquecer-estado .enr-lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#bib-enriquecer-estado .enr-lista li {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .04);
+  font-size: .92rem;
+}
+#bib-enriquecer-estado .enr-lista li b { font-weight: 700; }
+#bib-enriquecer-estado .enr-lista li i {
+  font-style: normal;
+  color: rgba(255, 255, 255, .55);
+}
+#bib-enriquecer-estado .enr-lista li span {
+  display: block;
+  margin-top: 2px;
+  font-size: .85rem;
+  color: rgba(255, 255, 255, .75);
+}
