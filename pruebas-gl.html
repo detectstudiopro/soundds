@@ -9,7 +9,7 @@
 #mando button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);
 border-radius:99px;padding:8px 14px;font:600 13px system-ui;cursor:pointer}</style></head>
 <body><canvas id="lona"></canvas>
-<div id="mando"><button id="visor">Abrir visor</button></div>
+<div id="mando"><button id="visor">Abrir visor</button><button id="p-inicio">Pintar Inicio v3</button></div>
 <script type="module">
 const cb = Date.now();
 const M = await import('./js/wrapped-gl.js?v=__VERSION__&p=' + cb);
@@ -17,6 +17,12 @@ const W = await import('./js/wrapped.js?v=__VERSION__&p=' + cb);
 const lona = document.querySelector('#lona');
 const m = new M.WrappedGL(lona); m.medir(); m.dibujar(); m.arrancar();
 window.__m = m;
+document.querySelector('#p-inicio').onclick = async () => {
+  const M = await import('./js/inicio-v3.js?v=' + Date.now());
+  await M.inicioV3();
+  const b = document.querySelector('#inicio-1x');
+  if (b) b.hidden = false;
+};
 document.querySelector('#visor').onclick = async () => {
   try {
     const r = await fetch('/api/musica/resumen-anual', { method: 'POST',

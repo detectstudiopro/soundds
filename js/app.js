@@ -17,6 +17,7 @@ import { moverIndice, quitarIndice, siguienteMuestra } from './cola.js?v=__VERSI
 import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
 import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
+import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
 
 /* La versión que lleva ESTE fichero. El servidor sustituye `__VERSION__` al
    servirlo, así que esta constante dice la versión del app.js que se está
@@ -3986,6 +3987,7 @@ function irA(v) {
   if (v === 'inicio') { pintarInicio1x(); }
   if (v === 'tumusica') { pintarTuMusica(); }
   if (v === 'experience') { experienceEstado(); }
+  if (v === 'inicio') { inicioV3(); }
   if (v === 'resumen-musical') { pintarResumenMusical(); }
   if (v === 'hitos') { pintarHitos(); }
   if (v === 'admin') {
@@ -12013,6 +12015,9 @@ window.silencioMantener = function () {
    centro de control sin que nadie haya puesto nada (05/12/2026). */
 audio.addEventListener('play', function silencioUnaVez() {
   if (window.silencioMantener) window.silencioMantener();
+/* La portada v3 del Inicio también se pinta al ARRANCAR: si no, había que
+   salir y volver a entrar para verla (Albert, 06/12/2026). */
+inicioV3().catch(() => {});
   audio.removeEventListener('play', silencioUnaVez);
 });
 refrescarDescargas().catch(() => {});

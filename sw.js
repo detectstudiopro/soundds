@@ -47,6 +47,9 @@ const ESQUELETO = [
   /* El visor del «año musical» y su motor de escenas: tienen que
      estar en el esqueleto o sin conexión se abre sin fondo. */
   './js/wrapped.js?v=__VERSION__',
+  /* v3: el sistema visual nuevo y la portada de Inicio (06/12/2026). */
+  './css/v3.css?v=__VERSION__',
+  './js/inicio-v3.js?v=__VERSION__',
   './js/wrapped-video.js?v=__VERSION__',
   './js/wrapped-gl.js?v=__VERSION__',
   './manifest.webmanifest?v=__VERSION__',

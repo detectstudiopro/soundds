@@ -1,0 +1,567 @@
+/* ============================================================
+   SoundDS v3 — SISTEMA VISUAL NUEVO
+   ============================================================
+   Se carga AL FINAL, encima del resto: así cambia la cara de la app sin
+   romper nada. Si algo no gusta, se quita una línea del index.html.
+
+   Dirección (Albert, 06/12/2026): juvenil, divertido, colorido, con
+   imágenes impactantes y menús cuidados. Referencias: Spotify (cuadrados
+   de color, Wrapped, estadísticas con portada) y SoundCloud (vibraciones,
+   canales).
+
+   Este fichero lleva:
+     1. La paleta nueva y el fondo con luz (no negro plano).
+     2. Los CUADRADOS DE COLOR de categoría (música, pódcasts, vibras…).
+     3. Las TARJETAS VERTICALES con foto (Descubrir, Wrapped).
+     4. Los ARTISTAS EN CÍRCULO con su foto.
+     5. Las TARJETAS DE ESTADÍSTICA con portada y número enorme.
+     6. Los RECTÁNGULOS SEMITRANSPARENTES (seguir escuchando, emisoras).
+     7. Botones, píldoras y menús con más vida.
+   ============================================================ */
+
+/* ============ 1 · LA PALETA ============ */
+:root {
+  /* los seis colores de la casa: vivos pero no chillones */
+  --v3-rosa: #ff2e88;
+  --v3-violeta: #8f5cff;
+  --v3-lima: #c8f24a;
+  --v3-cian: #2ee6d6;
+  --v3-naranja: #ff8a3d;
+  --v3-azul: #3d8bff;
+
+  /* fondo con tinte, no negro plano: da profundidad */
+  --v3-fondo: #08060f;
+  --v3-fondo2: #0d0a18;
+  --v3-tarjeta: rgba(255, 255, 255, 0.055);
+  --v3-tarjeta-fuerte: rgba(255, 255, 255, 0.10);
+  --v3-borde: rgba(255, 255, 255, 0.10);
+  --v3-borde-fuerte: rgba(255, 255, 255, 0.20);
+
+  /* el acento por defecto pasa a rosa: es el color con más energía */
+  --acento: var(--v3-rosa);
+  --acento-osc: #ff5fa3;
+  --acento-texto: #fff;
+  --acento-claro: rgba(255, 46, 136, 0.14);
+  --acento-oscuro: rgba(255, 46, 136, 0.26);
+
+  /* radios grandes: todo más amable */
+  --radio: 20px;
+  --x-radio: 20px;
+
+  /* sombras con color, no solo negras */
+  --v3-sombra: 0 18px 40px rgba(0, 0, 0, 0.45);
+  --v3-sombra-luz: 0 10px 30px rgba(255, 46, 136, 0.22);
+}
+
+/* ============ 2 · EL FONDO CON LUZ ============ */
+/* Dos manchas de color muy suaves detrás de todo: la app respira. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 12% 4%,  rgba(255, 46, 136, 0.16), transparent 70%),
+    radial-gradient(55% 40% at 92% 22%, rgba(143, 92, 255, 0.16), transparent 70%),
+    radial-gradient(70% 50% at 50% 100%, rgba(46, 230, 214, 0.10), transparent 70%),
+    var(--v3-fondo);
+}
+#app { background: transparent; }
+
+/* ============ 3 · LOS CUADRADES DE COLOR ============ */
+/* Como los de Spotify: bloque de color con la foto del artista
+   asomando por la esquina. Es lo que da ganas de tocar. */
+.v3-cuadros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 18px;
+}
+.v3-cuadro {
+  position: relative;
+  min-height: 84px;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--v3-sombra);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.v3-cuadro:active { transform: scale(0.97); }
+.v3-cuadro span {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+  max-width: 62%;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  position: relative;
+  z-index: 2;
+}
+/* la foto, asomando y girada, como en las listas de Spotify */
+.v3-cuadro img {
+  position: absolute;
+  right: -14px;
+  bottom: -10px;
+  width: 74px;
+  height: 74px;
+  object-fit: cover;
+  border-radius: 10px;
+  transform: rotate(7deg);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  z-index: 1;
+}
+/* los colores, uno por categoría */
+.v3-c-rosa    { background: linear-gradient(135deg, #ff2e88, #ff5fa3); }
+.v3-c-violeta { background: linear-gradient(135deg, #8f5cff, #b389ff); }
+.v3-c-lima    { background: linear-gradient(135deg, #a8d92f, #c8f24a); }
+.v3-c-cian    { background: linear-gradient(135deg, #12b8ab, #2ee6d6); }
+.v3-c-naranja { background: linear-gradient(135deg, #f2691e, #ff8a3d); }
+.v3-c-azul    { background: linear-gradient(135deg, #2b6fd6, #3d8bff); }
+.v3-c-noche   { background: linear-gradient(135deg, #1b1533, #322a5c); }
+
+/* ============ 4 · LAS TARJETAS VERTICALES CON FOTO ============ */
+/* «Descubrir algo nuevo» y las historias del Wrapped. */
+.v3-verticales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 4px 0 20px;
+}
+.v3-vertical {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background: var(--v3-tarjeta);
+  border: 1px solid var(--v3-borde);
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+  box-shadow: var(--v3-sombra);
+  transition: transform 0.16s ease;
+}
+.v3-vertical:active { transform: scale(0.97); }
+.v3-vertical img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+/* sin foto: un degradado de color, nunca un hueco vacío */
+.v3-vertical.sin-foto { background: linear-gradient(160deg, #3a2350, #16213c); }
+.v3-vertical .v3-v-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 8%, transparent 55%);
+}
+.v3-vertical .v3-v-texto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 12px 13px 14px;
+}
+.v3-vertical .v3-v-texto b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.v3-vertical .v3-v-texto i {
+  display: block;
+  font-style: normal;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 3px;
+}
+
+/* ============ 5 · LOS ARTISTAS EN CÍRCULO ============ */
+/* «Tus artistas favoritos»: foto redonda y nombre debajo. */
+.v3-artistas {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 4px 2px 12px;
+  scrollbar-width: none;
+}
+.v3-artistas::-webkit-scrollbar { display: none; }
+.v3-artista {
+  flex: 0 0 auto;
+  width: 104px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: center;
+  color: #fff;
+}
+.v3-artista .v3-a-foto {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 auto 9px;
+  background: linear-gradient(150deg, #4a2b6b, #1e2b4d);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--v3-sombra);
+  transition: transform 0.16s ease;
+}
+.v3-artista:active .v3-a-foto { transform: scale(0.94); }
+.v3-artista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.v3-artista b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.v3-artista i {
+  display: block;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--texto-suave);
+  margin-top: 2px;
+}
+
+/* ============ 6 · LAS TARJETAS DE ESTADÍSTICA ============ */
+/* Se ve la portada y ya sabes lo que hay dentro: dan ganas de entrar. */
+.v3-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin: 6px 0 18px;
+}
+.v3-stat {
+  position: relative;
+  border-radius: 20px;
+  padding: 16px 15px 15px;
+  min-height: 128px;
+  overflow: hidden;
+  border: 1px solid var(--v3-borde);
+  background: var(--v3-tarjeta);
+  cursor: pointer;
+  text-align: left;
+  color: #fff;
+  box-shadow: var(--v3-sombra);
+  transition: transform 0.16s ease;
+}
+.v3-stat:active { transform: scale(0.97); }
+/* la portada, detrás y muy presente */
+.v3-stat img {
+  position: absolute;
+  right: -18px;
+  top: -12px;
+  width: 118px;
+  height: 118px;
+  object-fit: cover;
+  border-radius: 14px;
+  opacity: 0.85;
+  transform: rotate(6deg);
+  z-index: 1;
+  mask-image: linear-gradient(200deg, #000 45%, transparent 92%);
+  -webkit-mask-image: linear-gradient(200deg, #000 45%, transparent 92%);
+}
+.v3-stat .v3-s-texto { position: relative; z-index: 2; max-width: 68%; }
+.v3-stat .v3-s-etq {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+.v3-stat .v3-s-num {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin: 6px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.v3-stat .v3-s-sub {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.3;
+}
+/* el número protagonista, ocupando toda la tarjeta */
+.v3-stat.grande { grid-column: 1 / -1; min-height: 152px; }
+.v3-stat.grande .v3-s-num { font-size: 62px; }
+.v3-stat.grande .v3-s-texto { max-width: 76%; }
+
+/* ============ 7 · EL RECTÁNGULO SEMITRANSPARENTE ============ */
+/* «Seguir escuchando», «Emisoras populares»: bloque con foto que asoma. */
+.v3-rect {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: var(--v3-tarjeta-fuerte);
+  border: 1px solid var(--v3-borde);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  margin: 0 0 12px;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  color: #fff;
+  box-shadow: var(--v3-sombra);
+  transition: transform 0.16s ease;
+}
+.v3-rect:active { transform: scale(0.985); }
+.v3-rect .v3-r-foto {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(150deg, #4a2b6b, #1e2b4d);
+  position: relative;
+  z-index: 2;
+}
+.v3-rect .v3-r-foto img { width: 100%; height: 100%; object-fit: cover; }
+.v3-rect .v3-r-texto { position: relative; z-index: 2; flex: 1; min-width: 0; }
+.v3-rect .v3-r-texto b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.v3-rect .v3-r-texto i {
+  display: block;
+  font-style: normal;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 3px;
+  line-height: 1.35;
+}
+.v3-rect .v3-r-luz {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(80% 120% at 85% 50%, rgba(255, 46, 136, 0.20), transparent 70%);
+  pointer-events: none;
+}
+
+/* ============ 8 · LOS BOTONES Y PÍLDORAS ============ */
+.v3-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(100deg, var(--v3-rosa), var(--v3-violeta));
+  box-shadow: var(--v3-sombra-luz);
+  transition: transform 0.16s ease;
+}
+.v3-btn:active { transform: scale(0.96); }
+.v3-btn.v3-btn-suave {
+  background: var(--v3-tarjeta-fuerte);
+  border: 1px solid var(--v3-borde-fuerte);
+  box-shadow: none;
+  color: #fff;
+}
+/* píldoras de filtro: Todos · Wrapped · Música · Pódcasts */
+.v3-pildoras {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
+  scrollbar-width: none;
+}
+.v3-pildoras::-webkit-scrollbar { display: none; }
+.v3-pildora {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--v3-borde);
+  background: var(--v3-tarjeta);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+.v3-pildora.activa {
+  background: #fff;
+  color: #0d0a18;
+  border-color: #fff;
+}
+/* el buscador protagonista */
+.v3-buscador {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 17px;
+  border-radius: 16px;
+  background: var(--v3-tarjeta-fuerte);
+  border: 1px solid var(--v3-borde-fuerte);
+  margin: 6px 0 18px;
+  cursor: text;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.v3-buscador svg { flex: 0 0 auto; opacity: 0.8; }
+
+/* ============ 9 · LA PORTADA HERO ============ */
+/* Lo primero que se ve al entrar: la foto manda. */
+.v3-hero {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  min-height: 210px;
+  margin: 6px 0 22px;
+  box-shadow: var(--v3-sombra);
+  border: 1px solid var(--v3-borde);
+}
+.v3-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  transform: scale(1.02);
+}
+.v3-hero .v3-h-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(115deg, rgba(8, 6, 15, 0.88) 30%, rgba(8, 6, 15, 0.25));
+}
+.v3-hero .v3-h-texto {
+  position: relative;
+  z-index: 3;
+  padding: 24px 22px 26px;
+  max-width: 74%;
+}
+.v3-hero .v3-h-etq {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--v3-lima);
+}
+.v3-hero .v3-h-tit {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  margin: 9px 0 9px;
+  color: #fff;
+}
+.v3-hero .v3-h-sub {
+  font-size: 14.5px;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.4;
+}
+
+/* ============ 10 · MENÚS Y LISTAS MÁS CUIDADOS ============ */
+/* las filas de lista con más aire y foto más grande */
+.v3-fila {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  margin: 0 -12px 4px;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.v3-fila:active { background: var(--v3-tarjeta); }
+.v3-fila img {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.v3-fila .v3-f-texto { flex: 1; min-width: 0; }
+.v3-fila .v3-f-texto b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.v3-fila .v3-f-texto i {
+  display: block;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--texto-suave);
+  margin-top: 3px;
+}
+
+/* ============ 11 · PEQUEÑOS TOQUES GENERALES ============ */
+/* títulos de sección, como «Descubrir algo nuevo» */
+.v3-sep {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 22px 0 12px;
+  color: #fff;
+}
+.v3-sep.peque { font-size: 17px; margin: 16px 0 10px; }
+/* esquinas más amables en lo que ya existe */
+.mini, .toggle, button {
+  border-radius: 999px;
+}
+.fila, .tarjeta, .lista {
+  border-radius: var(--radio);
+}
+/* que el nav de abajo flote, con blur, como las apps modernas */
+nav {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background: rgba(8, 6, 15, 0.78);
+  border-top: 1px solid var(--v3-borde);
+}
+/* ============ 12 · EL SALUDO ============ */
+.v3-saludo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 18px;
+}
+.v3-s-Etq {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--v3-lima);
+}
+.v3-s-nombre {
+  margin: 5px 0 0;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  line-height: 1.05;
+}

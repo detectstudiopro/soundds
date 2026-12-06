@@ -1,4 +1,38 @@
 # SoundDS — registro de cambios
+## 2.1.40 — v3: la app se lava la cara
+
+Empieza la **v3**. Hoy la base y la pantalla que más se ve.
+
+**Nuevo sistema visual** (`css/v3.css`): paleta viva (rosa, violeta, lima,
+cian, naranja, azul) sobre un fondo con manchas de luz en vez de negro plano;
+esquinas más amables, sombras con color, botones tipo píldora y efecto de
+desenfoque en el menú de abajo.
+
+**Portada de inicio nueva** (`js/inicio-v3.js`), con datos de verdad:
+
+- Busacador protagonista: **«¿Qué te apetece escuchar?»**
+- **Portada** con la foto de tu música y el título grande
+- **Cuadrados de color** por sección (Tu música, Listas, Favoritos,
+  Descubrir, Karaoke, Ambiente), cada uno con una foto asomando
+- **Sigue escuchando**: bloque semitransparente con lo último
+- **Tus artistas**: en fila, con su foto en círculo
+
+El cambio va en un CSS aparte que se carga al final: si algo no convence, se
+quita y vuelve lo de antes. La lógica de la app no se toca.
+
+```novedades-es
+Funciones: Portada de inicio nueva: buscador protagonista, foto de tu música, cuadrados de color por sección y tus artistas en círculo
+Mejoras: Paleta viva, fondo con luz, esquinas amables y menú inferior con desenfoque: la app se ve juvenil y colorida
+Correcciones: La portada de inicio se pinta también al arrancar la app, no solo al entrar y salir
+```
+
+```novedades-ca
+Funcions: Portada d'inici nova: cercador protagonista, foto de la teva música, quadrats de color per secció i els teves artistes en cercle
+Millores: Paleta viva, fons amb llum, cantonades amables i menú inferior amb desenfocament: l'app es veu jove i colorida
+Correccions: La portada d'inici es pinta també en arrencar l'app, no només en entrar i sortir
+```
+
+
 ## 2.1.39 — El ecualizador se ve, y Novedades avisa
 
 - El panel de bandas del ecualizador se abría **por detrás** de los demás
