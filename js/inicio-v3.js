@@ -9,18 +9,28 @@
    había y respeta los ids que usa app.js.
    ============================================================ */
 
+import { t as _t } from './i18n.js?v=__VERSION__';
+
 const COL = {
   rosa: '#ff2e88', violeta: '#8f5cff', lima: '#a8d92f',
   cian: '#12b8ab', naranja: '#f2691e', azul: '#2b6fd6', noche: '#1b1533',
 };
 
-const SECCIONES = [
-  { texto: 'Tu música',   ir: 'biblioteca', color: COL.rosa },
-  { texto: 'Tus listas',  ir: 'listas',     color: COL.violeta },
-  { texto: 'Favoritos',   ir: 'favoritos',  color: COL.naranja },
-  { texto: 'Descubrir',   ir: 'novedades',  color: COL.cian },
-  { texto: 'Karaoke',     ir: 'karaoke',    color: COL.azul },
-  { texto: 'Ambiente',    ir: 'experience', color: COL.noche },
+/* atajo: la clave traducida, o la palabra de casa si falta.
+   Va ANTES de las secciones, que lo usan (si no, el módulo entero se caía:
+   «Cannot access 'T' before initialization» y no se pintaba NADA —
+   Albert, 06/12/2026). */
+const T = (k, d) => { try { const v = _t(k); return (v && v !== k) ? v : d; } catch (e) { return d; } };
+
+/* Las secciones se calculan al pintar (no al cargar el módulo), para que
+   los cuadros salgan en el idioma que toque ese día. */
+const secciones = () => [
+  { texto: T('v3.sec.musica', 'Tu música'),     ir: 'biblioteca', color: COL.rosa },
+  { texto: T('v3.sec.listas', 'Tus listas'),    ir: 'listas',     color: COL.violeta },
+  { texto: T('v3.sec.favoritos', 'Favoritos'),  ir: 'favoritos',  color: COL.naranja },
+  { texto: T('v3.sec.descubrir', 'Descubrir'),  ir: 'novedades',  color: COL.cian },
+  { texto: T('v3.sec.karaoke', 'Karaoke'),      ir: 'karaoke',    color: COL.azul },
+  { texto: T('v3.sec.ambiente', 'Ambiente'),    ir: 'experience', color: COL.noche },
 ];
 
 /* el SVG de la lupa, para no depender de ningún fichero */
@@ -28,11 +38,28 @@ const LUPA = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none"
   stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
   <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>`;
 
-let pintado = false;
+let pintado = null;      /* en qué idioma está pintado, para repintar si cambia */
+
+/* Marca la vista de Inicio como «v3»: con eso css/v3.css aparta la portada
+   clásica. Se hace en cuanto se carga el módulo, ANTES de que app.js pinte
+   nada, para que no se lleguen a ver las dos portadas seguidas. */
+function marcarV3() {
+  const v = document.querySelector('[data-vista="inicio"]');
+  if (v) v.classList.add('v3-portada');
+}
+marcarV3();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', marcarV3, { once: true });
+}
 
 export function inicioV3Pintar(datos) {
   const caja = document.querySelector('#inicio-1x');
   if (!caja) return;
+
+  /* el saludo que ya haya puesto la app («Buenos días, Albert») se
+     conserva: si no, repintar lo dejaba en «—» */
+  const etqVieja = (document.getElementById('x-hola-etiqueta') || {}).textContent || '';
+  const nomViejo = (document.getElementById('x-hola-nombre') || {}).textContent || '';
   const bib = (datos && datos.biblioteca) || [];
   const recientes = (datos && datos.recientes) || [];
 
@@ -58,15 +85,15 @@ export function inicioV3Pintar(datos) {
   /* el saludo, con los ids que la app ya usa */
   html += `<header class="v3-saludo">
       <div>
-        <p class="v3-s Etq" id="x-hola-etiqueta">SoundDS</p>
-        <h1 class="v3-s-nombre" id="x-hola-nombre">—</h1>
+        <p class="v3-s-Etq" id="x-hola-etiqueta">${esc(etqVieja || 'SoundDS')}</p>
+        <h1 class="v3-s-nombre" id="x-hola-nombre">${esc(nomViejo || '—')}</h1>
       </div>
     </header>`;
 
   /* el buscador protagonista */
   html += `<div class="v3-buscador" id="v3-buscador-caja">
       ${LUPA}
-      <span>¿Qué te apetece escuchar?</span>
+      <span>${T('v3.buscador', '¿Qué te apetece escuchar?')}</span>
     </div>`;
 
   /* la portada: la foto manda */
@@ -76,7 +103,7 @@ export function inicioV3Pintar(datos) {
              onerror="this.parentElement.querySelector('.v3-h-velo').style.background='linear-gradient(115deg,#2b1b4a,#0d0a18)'">
         <div class="v3-h-velo"></div>
         <div class="v3-h-texto">
-          <p class="v3-h-etq">${sonandoAhora ? 'Sigue escuchando' : 'Tu música'}</p>
+          <p class="v3-h-etq">${sonandoAhora ? T('v3.sigue', 'Sigue escuchando') : T('v3.tumusica', 'Tu música')}</p>
           <h2 class="v3-h-tit">${esc(foto.titulo || 'Tu música')}</h2>
           <p class="v3-h-sub">${esc(foto.artista || '')}</p>
         </div>
@@ -84,7 +111,7 @@ export function inicioV3Pintar(datos) {
   }
 
   /* los cuadrados de color */
-  html += `<div class="v3-cuadros">` + SECCIONES.map((s, i) => {
+  html += `<div class="v3-cuadros">` + secciones().map((s, i) => {
     const port = artistas[i % Math.max(1, artistas.length)];
     return `<button class="v3-cuadro" data-ir="${s.ir}"
               style="background:linear-gradient(135deg,${s.color},${s.color}cc)">
@@ -111,7 +138,7 @@ export function inicioV3Pintar(datos) {
 
   /* tus artistas, en círculo */
   if (artistas.length) {
-    html += `<h3 class="v3-sep">Tus artistas</h3><div class="v3-artistas">`
+    html += `<h3 class="v3-sep">${T('v3.artistas', 'Tus artistas')}</h3><div class="v3-artistas">`
          + artistas.map(a => `
           <button class="v3-artista" data-artista="${esc(a.nombre)}">
             <span class="v3-a-foto">
@@ -130,6 +157,9 @@ export function inicioV3Pintar(datos) {
   }
   bloque.innerHTML = html;
   pintado = true;
+  /* la clase es la que css/v3.css usa para apartar la portada clásica */
+  marcarV3();
+  caja.hidden = false;
 
   /* ---------- que todo responda al toque ---------- */
   bloque.querySelectorAll('.v3-cuadro[data-ir]').forEach(b => {
@@ -174,7 +204,12 @@ function esc(s) {
    Coger los datos y pintar. Se llama cada vez que se abre Inicio.
    ============================================================ */
 export async function inicioV3() {
-  if (pintado) return;
+  /* Se repinta si cambia el idioma: si no, los textos se quedaban en el
+     idioma anterior hasta salir y volver a entrar (Albert, 06/12/2026). */
+  const idioma = (typeof idiomaActual === 'function') ? idiomaActual()
+                                                     : ((document.documentElement.lang || 'es').slice(0, 2));
+  if (pintado === idioma) return;
+  pintado = idioma;
   let b = { canciones: [] }, e = {};
   try {
     b = await (await fetch('/api/biblioteca', { credentials: 'same-origin' })).json();

@@ -18,6 +18,9 @@ import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
 import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
 import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
+import { buscarV3 } from './buscar-v3.js?v=__VERSION__';
+import { bibliotecaV3 } from './biblioteca-v3.js?v=__VERSION__';
+import { resumenV3 } from './resumen-v3.js?v=__VERSION__';
 
 /* La versión que lleva ESTE fichero. El servidor sustituye `__VERSION__` al
    servirlo, así que esta constante dice la versión del app.js que se está
@@ -380,6 +383,27 @@ window.wrappedEscucharCancion = (id) => {
   if (i < 0) { aviso(t('err.red'), true); return; }
   reproducir(i);
 };
+
+/* La portada v3 y la pantalla de Buscar v3 hablan con la app por estos
+   puentes. Sin ellos los botones nuevos no hacían NADA al tocarlos (los
+   nombres se quedaban en `window.desdeInicio` / `window.buscarArtista`, que
+   no existían) — Albert, 06/12/2026. */
+window.desdeInicio = window.wrappedEscucharCancion;   // tocar una canción
+window.buscarArtista = (texto) => {                   // buscar un artista
+  irA('buscar');
+  const c = $('campo-buscar');
+  if (!c) return;
+  c.value = texto || '';
+  c.dispatchEvent(new Event('input', { bubbles: true }));
+  setTimeout(() => c.focus(), 200);
+};
+window.irA = irA;                                    // cambiar de pestaña
+/* Más puentes para la Biblioteca v3 (pestañas Canciones / Listas / Artistas):
+   la pestaña de listas y la de artistas reutilizan el pintado de siempre. */
+window.pintarBiblioteca = pintarBiblioteca;   // volver a la lista de canciones
+window.pintarListas = pintarListas;           // la pantalla de listas
+window.abrirLista = abrirLista;               // abrir una lista concreta
+window.wrappedAbrir = wrappedAbrir;           // abrir el «año musical»
 
 /* Nivel de audio 0..1: con esto el fondo del visor LATE con la música que
    está sonando. Sin analizador o sin sonido, devuelve 0 y el fondo se mueve
@@ -3988,6 +4012,9 @@ function irA(v) {
   if (v === 'tumusica') { pintarTuMusica(); }
   if (v === 'experience') { experienceEstado(); }
   if (v === 'inicio') { inicioV3(); }
+  if (v === 'buscar') { buscarV3(); }
+  if (v === 'biblioteca') { bibliotecaV3(); }
+  if (v === 'resumen-musical') { resumenV3(); }
   if (v === 'resumen-musical') { pintarResumenMusical(); }
   if (v === 'hitos') { pintarHitos(); }
   if (v === 'admin') {
@@ -12015,11 +12042,16 @@ window.silencioMantener = function () {
    centro de control sin que nadie haya puesto nada (05/12/2026). */
 audio.addEventListener('play', function silencioUnaVez() {
   if (window.silencioMantener) window.silencioMantener();
-/* La portada v3 del Inicio también se pinta al ARRANCAR: si no, había que
-   salir y volver a entrar para verla (Albert, 06/12/2026). */
-inicioV3().catch(() => {});
   audio.removeEventListener('play', silencioUnaVez);
 });
+/* La portada v3 del Inicio también se pinta al ARRANCAR: si no, había que
+   salir y volver a entrar para verla (Albert, 06/12/2026). OJO: esta línea
+   se coló una vez DENTRO del oyente de 'play' y solo se ejecutaba al poner
+   música, dejando la portada vacía (06/12/2026). Va aquí, suelta. */
+inicioV3().catch(() => {});
+buscarV3().catch(() => {});
+bibliotecaV3().catch(() => {});
+resumenV3().catch(() => {});
 refrescarDescargas().catch(() => {});
 aplicarTextos();
 comprobarSesion();

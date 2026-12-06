@@ -1,4 +1,71 @@
 # SoundDS — registro de cambios
+## 2.1.42 — v3: Biblioteca, Estadísticas y el Wrapped se visten de gala
+
+- **Biblioteca en v3** (`js/biblioteca-v3.js`): tres pestañas —
+  **Canciones / Listas / Artistas** — y una fila de «+» para añadir de verdad:
+  *Añadir música* (buscar y guardar), *Importar lista* (el importador de
+  siempre) y *Crear lista*. Los artistas salen en círculo con cuántas
+  canciones tiene cada uno.
+- **Estadísticas en v3** (`js/resumen-v3.js`): portada con **tus minutos bien
+  grandes**, tus números en pastillas, el **podio** de tus 3 canciones (se
+  pueden poner) y el botón de **«Tu año musical»** a un toque.
+- **«Tu año musical» con la cara v3**: mismo visor, colores vivos (fondo
+  degradado, etiquetas en píldora, números en degradado, fotos con sombra de
+  color, botones redondos).
+- **Las pantallas nuevas ya no se quedan con datos viejos**: se repintan cada
+  vez que entras. Antes, si arrancabais la app sin sesión, los géneros de
+  Buscar y las Estadísticas se quedaban a cero hasta recargar.
+
+```novedades-es
+Funciones: Biblioteca con pestañas Canciones / Listas / Artistas, fila de «+» para añadir música, importar una lista o crear una lista, y Estadísticas con portada, podio y botón del año musical
+Mejoras: «Tu año musical» se viste con la paleta v3: fondo degradado, etiquetas en píldora, números en degradado y botones redondos; y las pantallas nuevas se repintan al entrar, sin quedarse con datos de cuando se abrió la app
+Correcciones: Si se arrancaba sin sesión, los géneros de Buscar y las Estadísticas se quedaban a cero hasta recargar la página
+```
+
+```novedades-ca
+Funcions: Biblioteca amb pestanyes Cançons / Llistes / Artistes, fila de «+» per afegir música, importar una llista o crear-ne una, i Estadístiques amb portada, podi i botó de l'any musical
+Millores: «La teva any musical» es vesteix amb la paleta v3: fons degradat, etiquetes en píndola, números en degradat i botons rodons; i les pantalles noves es repinten en entrar, sense quedar-se amb dades de quan es va obrir l'app
+Correccions: Si s'arrencava sense sessió, els gèneres de Cerca i les Estadístiques es quedaven a zero fins a recarregar la pàgina
+```
+
+## 2.1.41 — v3: una sola portada, Buscar y los botones que no hacían nada
+
+Arreglos de la portada nueva y la pantalla de Buscar pasada al sistema v3.
+
+- **Una sola portada**: bajo la nueva se veía también la clásica («Seguid
+  escuchando», carruseles, «Ver toda la biblioteca») y las secciones 1.x.
+  Ahora lo clásico se aparta mientras la v3 está activa; si se quita la clase
+  `v3-portada` vuelve todo a como estaba.
+- **Al arrancar se pintaba solo si sonaba música**: la llamada de arranque se
+  había colado dentro del oyente de `play`, así que había que salir y volver
+  a entrar para ver la portada.
+- **Catalán**: el módulo se caía entero (`Cannot access 'T' before
+  initialization`) porque las secciones usaban el traductor antes de
+  definirlo; no se pintaba NADA.
+- **El saludo**: la portada muestra el saludo con la hora y tu nombre en vez
+  de un guion, y se conserva al repintar.
+- **Buscar en v3**: buscador grande y **Vibraciones**: cuadrados de color con
+  tus géneros de verdad (con cuántas canciones tiene cada uno; al tocar uno
+  se ve la lista y se puede poner) y los ambientes de siempre con su foto
+  (Estudio, Deporte, Viaje, Relax, Fiesta, Concentración), que se activan
+  igual que en su pantalla. Debajo, tus artistas en círculo.
+- **Los botones nuevos que no hacían nada**: los recuadros de artistas y
+  «sigue escuchando» de la portada llamaban a `window.desdeInicio` y
+  `window.buscarArtista`, que no existían. Ahora existen (más `window.irA`) y
+  cada cosa lleva a su sitio.
+
+```novedades-es
+Funciones: Buscar en v3: buscador grande, «Vibraciones» con tus géneros reales y los ambientes de siempre con su foto, y tus artistas en círculo
+Mejoras: Se ve una sola portada: lo clásico de Inicio («Seguid escuchando», carruseles y «Ver toda la biblioteca») se aparta mientras la v3 está activa, y con una clase se vuelve lo de antes
+Correcciones: La portada nueva se pintaba al arrancar solo si sonaba música; en catalán el módulo entero se caía por usar el traductor antes de definirlo; y los recuadros de artistas y «sigue escuchando» no hacían nada al tocarlos porque llamaban a puentes que no existían
+```
+
+```novedades-ca
+Funcions: Cerca en v3: cercador gran, «Vibracions» amb els teus gèneres reals i els ambients de sempre amb la seva foto, i els teus artistes en cercle
+Mejoras: Es ve una sola portada: el clàssic d'Inici («Segueix escoltant», carrusells i «Veure tota la biblioteca») s'aparta mentre la v3 és activa, i amb una classe es torna l'abans
+Correccions: La portada nova es pintava en arrencar només si sonava música; en català el mòdul enter queia per fer servir el traductor abans de definir-lo; i els requadres d'artistes i «segueix escoltant» no feien res al tocar-los perquè cridaven ponts que no existien
+```
+
 ## 2.1.40 — v3: la app se lava la cara
 
 Empieza la **v3**. Hoy la base y la pantalla que más se ve.
@@ -6285,7 +6352,3 @@ Correccions: «Veure àlbum» no servia de res
 ```
 
 
-# SoundDS — registro de cambios
-# SoundDS — registro de cambios
-# SoundDS — registro de cambios
-# SoundDS — registro de cambios

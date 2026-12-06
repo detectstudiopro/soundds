@@ -565,3 +565,417 @@ nav {
   color: #fff;
   line-height: 1.05;
 }
+
+/* ============================================================
+   LA PORTADA NUEVA MANDA
+   Mientras esté activa la v3, la portada clásica de Inicio («Seguid
+   escuchando», carruseles, rejilla, «Ver toda la biblioteca») y las
+   secciones 1.x se apartan: se veían las DOS portadas seguidas.
+   Si quitas la clase `v3-portada` de [data-vista="inicio"] —o no carga
+   js/inicio-v3.js— vuelve todo a como estaba (Albert, 06/12/2026).
+   ============================================================ */
+[data-vista="inicio"].v3-portada #inicio-1x { display: block !important; }
+[data-vista="inicio"].v3-portada #inicio-v3 { display: block !important; }
+[data-vista="inicio"].v3-portada #inicio-1x > :not(#inicio-v3) { display: none !important; }
+[data-vista="inicio"].v3-portada > .vista-sub,
+[data-vista="inicio"].v3-portada > .ayuda,
+[data-vista="inicio"].v3-portada > #carruseles-inicio,
+[data-vista="inicio"].v3-portada > #rejilla-inicio,
+[data-vista="inicio"].v3-portada > #inicio-todas { display: none !important; }
+
+/* ============================================================
+   BUSCAR EN v3 — el buscador grande y las «vibraciones»
+   ============================================================ */
+[data-vista="buscar"] .buscador input {
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  backdrop-filter: blur(14px);
+  box-sizing: border-box;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+[data-vista="buscar"] .buscador input::placeholder { color: rgba(255, 255, 255, .55); font-weight: 500; }
+[data-vista="buscar"] .buscador input:focus {
+  outline: none;
+  border-color: var(--v3-rosa, #ff2e88);
+  box-shadow: 0 0 0 4px rgba(255, 46, 136, .22);
+  transform: translateY(-1px);
+}
+
+/* la rejilla de vibraciones: cuadrados gordos, como el resto del sistema */
+.v3-rejilla-vib {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.v3-vib {
+  position: relative;
+  min-height: 104px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .9);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.v3-vib:active { transform: scale(.97); }
+.v3-v-nombre {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  line-height: 1.15;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+}
+.v3-v-sub {
+  margin-top: 2px;
+  font-size: .78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .85);
+}
+/* los ambientes llevan SU foto, enmarcada */
+.v3-vib-foto { min-height: 128px; }
+.v3-vib-foto > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .55;
+  z-index: 0;
+  transition: transform .5s ease, opacity .3s ease;
+}
+.v3-vib:hover > img { transform: scale(1.06); opacity: .7; }
+.v3-vib-foto > .v3-v-nombre { position: relative; z-index: 1; }
+
+/* el «volver» y la lista de un género */
+.v3-volver {
+  margin: 6px 0 4px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-weight: 700;
+  font-size: .9rem;
+  cursor: pointer;
+}
+.v3-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.v3-cancion {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-areas: "foto texto" "foto texto";
+  align-items: center;
+  gap: 0 12px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .04);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.v3-cancion:active { transform: scale(.98); background: rgba(255, 255, 255, .09); }
+.v3-c-foto {
+  grid-area: foto;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .08);
+  display: block;
+}
+.v3-c-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v3-cancion b { font-size: .95rem; font-weight: 700; }
+.v3-cancion i {
+  display: block;
+  font-style: normal;
+  font-size: .82rem;
+  color: rgba(255, 255, 255, .6);
+}
+
+/* ============================================================
+   BIBLIOTECA EN v3 — pestañas, fila de «+», listas y artistas
+   ============================================================ */
+.v3-pestanas {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+  flex-wrap: wrap;
+}
+.v3-pestana {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .75);
+  font-weight: 700;
+  font-size: .92rem;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.v3-pestana.activa {
+  background: linear-gradient(120deg, var(--v3-rosa, #ff2e88), var(--v3-violeta, #8f5cff));
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 10px 24px -14px var(--v3-rosa, #ff2e88);
+}
+.v3-pestana:active { transform: scale(.96); }
+
+/* la fila de «+» */
+.v3-anadir {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.v3-anadir::-webkit-scrollbar { display: none; }
+.v3-mas-btn {
+  flex: 0 0 auto;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, .28);
+  background: rgba(255, 255, 255, .05);
+  color: #fff;
+  font-weight: 700;
+  font-size: .88rem;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.v3-mas-btn:active { transform: scale(.96); background: rgba(255, 255, 255, .12); }
+
+/* las listas, en tarjetas */
+.v3-listas-rej {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.v3-lista {
+  position: relative;
+  min-height: 96px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 2px;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(135deg, rgba(143, 92, 255, .9), rgba(27, 21, 51, .95)),
+              radial-gradient(circle at 80% 20%, rgba(255, 46, 136, .35), transparent 60%);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .9);
+  transition: transform .18s ease;
+}
+.v3-lista:active { transform: scale(.97); }
+.v3-lista b { font-size: 1rem; font-weight: 800; }
+.v3-lista i { font-style: normal; font-size: .8rem; color: rgba(255, 255, 255, .78); }
+.v3-lista em {
+  font-style: normal;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .55);
+}
+
+/* los artistas, más grandes que en la portada */
+.v3-artista-grande .v3-a-foto { width: 108px; height: 108px; }
+.v3-artista-grande { width: auto; min-width: 104px; }
+
+/* ============================================================
+   ESTADÍSTICAS EN v3 — el número grande y el podio
+   ============================================================ */
+.v3-stats-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  border-radius: 26px;
+  color: #fff;
+  background: linear-gradient(140deg, #8f5cff 0%, #ff2e88 55%, #f2691e 100%);
+  box-shadow: 0 22px 46px -26px rgba(255, 46, 136, .8);
+}
+.v3-st-luz {
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .35), transparent 65%);
+  pointer-events: none;
+}
+.v3-st-etq {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .85);
+}
+.v3-st-numero {
+  position: relative;
+  margin: 4px 0 0;
+  font-size: clamp(2.6rem, 12vw, 4.2rem);
+  font-weight: 900;
+  letter-spacing: -.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.v3-st-numero small {
+  font-size: .32em;
+  font-weight: 800;
+  margin-left: 6px;
+  color: rgba(255, 255, 255, .85);
+}
+.v3-st-sub {
+  margin: 2px 0 12px;
+  font-size: .95rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .9);
+}
+.v3-st-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.v3-st-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .28);
+  font-size: .8rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(6px);
+}
+.v3-st-chip b { font-weight: 800; font-size: .95rem; }
+
+.v3-podio { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.v3-podio-fila {
+  display: grid;
+  grid-template-columns: 30px 56px 1fr;
+  align-items: center;
+  gap: 0 12px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .04);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease;
+}
+.v3-podio-fila:active { transform: scale(.98); background: rgba(255, 255, 255, .09); }
+.v3-p-pos {
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-align: center;
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.v3-podio-fila img {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+  background: rgba(255, 255, 255, .08);
+}
+.v3-podio-fila b { font-size: .95rem; font-weight: 700; }
+.v3-podio-fila i {
+  display: block;
+  font-style: normal;
+  font-size: .82rem;
+  color: rgba(255, 255, 255, .6);
+}
+.v3-wrapped-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #12b8ab, #2b6fd6);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 16px 32px -20px rgba(18, 184, 171, .9);
+  transition: transform .18s ease, filter .18s ease;
+}
+.v3-wrapped-btn:active { transform: scale(.98); filter: brightness(1.08); }
+
+/* ============================================================
+   «TU AÑO MUSICAL» CON LA CARA v3
+   ============================================================
+   Solo COLOR y FORMA: nada de tocar la lógica del visor ni sus
+   animaciones. La paleta viva entra en el fondo, en las etiquetas,
+   en los números grandes, en las fotos y en los botones.
+   ============================================================ */
+#wrapped { background: linear-gradient(160deg, #120b24 0%, #1b1030 45%, #2a0f2e 100%); }
+#wrapped .w-etiqueta {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(255, 46, 136, .9), rgba(143, 92, 255, .9));
+  color: #fff;
+  box-shadow: 0 12px 30px -18px rgba(255, 46, 136, 1);
+}
+#wrapped .w-num {
+  background: linear-gradient(140deg, #ff2e88 0%, #a8d92f 45%, #12b8ab 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#wrapped .w-grande.w-tit {
+  background: linear-gradient(120deg, #fff 30%, rgba(255, 255, 255, .72));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#wrapped .w-foto {
+  border-radius: 26px;
+  box-shadow: 0 30px 70px -34px rgba(143, 92, 255, .95);
+}
+#wrapped .w-lista li {
+  border-color: rgba(255, 255, 255, .12);
+  border-radius: 18px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, .05);
+  backdrop-filter: blur(10px);
+}
+#wrapped .w-progreso i.vista { background: rgba(255, 255, 255, .28); }
+#wrapped .w-progreso i.ahora {
+  background: linear-gradient(90deg, #ff2e88, #8f5cff);
+  border-radius: 999px;
+}
+#wrapped .w-pie .mini {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+}
+#wrapped .w-pie .mini.primario {
+  background: linear-gradient(120deg, #ff2e88, #8f5cff);
+  border-color: transparent;
+  box-shadow: 0 14px 34px -18px rgba(255, 46, 136, 1);
+}
+#wrapped .w-izq, #wrapped .w-der {
+  color: rgba(255, 255, 255, .8);
+}
