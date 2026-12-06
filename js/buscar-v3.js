@@ -25,14 +25,24 @@ const COL = {
 
 const T = (k, d) => { try { const v = _t(k); return (v && v !== k) ? v : d; } catch (e) { return d; } };
 
+/* el micro y el eslabón, para los dos botones de siempre */
+const MICRO = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+  <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>
+  <path d="M12 17.5V21"/></svg>`;
+const ESLABON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+  <path d="M10 13.5a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/>
+  <path d="M14 10.5a4 4 0 0 0-5.7 0L6 12.8a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg>`;
+
 /* Los ambientes reales de Experience (los mismos ids y las mismas fotos). */
 const AMBIENTES = [
-  { id: 'estudio',       clave: 'experience.estudio',       color: COL.azul,    foto: 'img/experience/estudio.jpg' },
-  { id: 'deporte',       clave: 'experience.deporte',       color: COL.naranja, foto: 'img/experience/deporte.jpg' },
-  { id: 'viaje',         clave: 'experience.viaje',         color: COL.cian,    foto: 'img/experience/viaje.jpg' },
-  { id: 'relax',         clave: 'experience.relax',         color: COL.lima,    foto: 'img/experience/relax.jpg' },
-  { id: 'fiesta',        clave: 'experience.fiesta',        color: COL.rosa,    foto: 'img/experience/fiesta.jpg' },
-  { id: 'concentracion', clave: 'experience.concentracion', color: COL.violeta, foto: 'img/experience/concentracion.jpg' },
+  { id: 'estudio',       clave: 'experience.act.estudio',       color: COL.azul,    foto: 'img/experience/estudio.jpg' },
+  { id: 'deporte',       clave: 'experience.act.deporte',       color: COL.naranja, foto: 'img/experience/deporte.jpg' },
+  { id: 'viaje',         clave: 'experience.act.viaje',         color: COL.cian,    foto: 'img/experience/viaje.jpg' },
+  { id: 'relax',         clave: 'experience.act.relax',         color: COL.lima,    foto: 'img/experience/relax.jpg' },
+  { id: 'fiesta',        clave: 'experience.act.fiesta',        color: COL.rosa,    foto: 'img/experience/fiesta.jpg' },
+  { id: 'concentracion', clave: 'experience.act.concentracion', color: COL.violeta, foto: 'img/experience/concentracion.jpg' },
 ];
 
 const PALETA = [COL.rosa, COL.violeta, COL.cian, COL.naranja, COL.azul, COL.lima];
@@ -113,6 +123,24 @@ export function buscarV3Pintar(datos) {
 
   let html = `<h3 class="v3-sep">${esc(T('v3.vibraciones', 'Vibraciones'))}</h3>`;
 
+  /* 0) Las dos herramientas de siempre, pero a la vista: sin esto había que
+     bajarse hasta el final de la pantalla para usarlas (Albert, 06/12/2026:
+     «¿está el shazam nuestro?» y «¿lo de los enlaces de las listas?»). */
+  html += `<div class="v3-herr">
+      <button class="v3-vib v3-vib-herr" data-herr="shazam"
+              style="background:linear-gradient(135deg,#2b6fd6,#12b8ab)">
+        ${MICRO}
+        <span class="v3-v-nombre">${esc(T('recon.titulo', '¿Qué suena?'))}</span>
+        <span class="v3-v-sub">${esc(T('v3.herr.shazam', 'Escucha y te digo la canción'))}</span>
+      </button>
+      <button class="v3-vib v3-vib-herr" data-herr="enlace"
+              style="background:linear-gradient(135deg,#8f5cff,#ff2e88)">
+        ${ESLABON}
+        <span class="v3-v-nombre">${esc(T('enlace.titulo', 'Pegar un enlace'))}</span>
+        <span class="v3-v-sub">${esc(T('v3.herr.enlace', 'De Spotify, YouTube, Deezer…'))}</span>
+      </button>
+    </div>`;
+
   /* 1) Tus géneros: color de verdad, con el número de canciones al lado */
   html += `<div class="v3-rejilla-vib">` + gens.slice(0, 6).map((g, i) => {
     const n = porGen[g].canciones.length;
@@ -181,6 +209,27 @@ export function buscarV3Pintar(datos) {
       if (nav) nav.click(); else if (window.irA) window.irA('experience');
     };
   });
+  /* «¿Qué suena?» y «Pegar un enlace»: son los paneles de siempre; aquí solo
+     se les da un botón grande y se baja hasta ellos para que se vea funcionar.
+     Nada de lógica duplicada. */
+  bloque.querySelectorAll('.v3-vib[data-herr]').forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.herr === 'shazam') {
+        const boton = document.getElementById('recon-escuchar');
+        const panel = boton && boton.closest('.panel');
+        if (panel) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (boton) boton.click();
+        return;
+      }
+      const campo = document.getElementById('enlace-url');
+      if (campo) {
+        const panel = campo.closest('.panel');
+        if (panel) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        campo.focus();
+      }
+    };
+  });
+
   /* Los círculos de artista NO llevan onclick: el oyente global de CAPTURA
      de app.js ya abre la ficha del artista al tocar cualquier cosa con
      [data-artista] (y para el de la tarjeta), así que aquí sobra. */

@@ -765,27 +765,9 @@ nav {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.v3-lista {
-  position: relative;
-  min-height: 96px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: flex-start;
-  gap: 2px;
-  border: 0;
-  border-radius: 18px;
-  overflow: hidden;
-  cursor: pointer;
-  color: #fff;
-  text-align: left;
-  background: linear-gradient(135deg, rgba(143, 92, 255, .9), rgba(27, 21, 51, .95)),
-              radial-gradient(circle at 80% 20%, rgba(255, 46, 136, .35), transparent 60%);
-  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .9);
-  transition: transform .18s ease;
-}
-.v3-lista:active { transform: scale(.97); }
+/* el contenedor ya no pinta: el que pinta es .v3-lista-abrir de dentro */
+.v3-lista { position: relative; }
+.v3-lista b, .v3-lista i, .v3-lista em { pointer-events: none; }
 .v3-lista b { font-size: 1rem; font-weight: 800; }
 .v3-lista i { font-style: normal; font-size: .8rem; color: rgba(255, 255, 255, .78); }
 .v3-lista em {
@@ -1088,3 +1070,74 @@ nav {
   box-shadow: none;
   font-weight: 700;
 }
+
+/* Las dos herramientas de siempre («¿Qué suena?» y «Pegar un enlace»),
+   ahora con cuadrado propio al principio de Vibraciones. */
+.v3-herr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.v3-vib-herr {
+  min-height: 116px;
+  gap: 4px;
+}
+.v3-vib-herr > svg {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  opacity: .95;
+}
+.v3-vib-herr .v3-v-nombre { position: relative; z-index: 1; }
+
+/* cada lista: la tarjeta entera abre la lista; el botón de la esquina la
+   comparte (lleva a la pantalla de listas, que es donde vive el reparto) */
+.v3-lista { position: relative; }
+.v3-lista-abrir {
+  position: relative;
+  min-height: 96px;
+  padding: 14px 52px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(135deg, rgba(143, 92, 255, .9), rgba(27, 21, 51, .95)),
+              radial-gradient(circle at 80% 20%, rgba(255, 46, 136, .35), transparent 60%);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .9);
+  transition: transform .18s ease;
+}
+.v3-lista-abrir:active { transform: scale(.97); }
+.v3-lista-abrir b { font-size: 1rem; font-weight: 800; }
+.v3-lista-abrir i { font-style: normal; font-size: .8rem; color: rgba(255, 255, 255, .78); }
+.v3-lista-abrir em {
+  font-style: normal;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .55);
+}
+.v3-lista-comp {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(0, 0, 0, .35);
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.v3-lista-comp:active { transform: scale(.92); }

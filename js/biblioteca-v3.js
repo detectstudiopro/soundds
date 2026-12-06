@@ -49,15 +49,33 @@ async function pintarListasV3() {
     return;
   }
   caja.innerHTML = `<div class="v3-listas-rej">` + listas.map((l) => `
-    <button class="v3-lista" data-lista-ir="${esc(l.id)}">
-      <b>${esc(l.nombre)}</b>
-      <i>${l.n_canciones != null ? l.n_canciones + ' ' + esc(T('bib.v3.canciones', 'canciones')) : ''}</i>
-      <em>${l.usuario_id ? esc(T('bib.v3.mia', 'Tuya')) : esc(T('bib.v3.casa', 'De la casa'))}</em>
-    </button>`).join('') + `</div>`;
-  caja.querySelectorAll('[data-lista-ir]').forEach((b) => {
+    <div class="v3-lista">
+      <button class="v3-lista-abrir" data-lista-ir="${esc(l.id)}">
+        <b>${esc(l.nombre)}</b>
+        <i>${l.n_canciones != null ? l.n_canciones + ' ' + esc(T('bib.v3.canciones', 'canciones')) : ''}</i>
+        <em>${l.usuario_id ? esc(T('bib.v3.mia', 'Tuya')) : esc(T('bib.v3.casa', 'De la casa'))}</em>
+      </button>
+      ${l.usuario_id ? `<button class="v3-lista-comp" data-lista-compartir="${esc(l.id)}"
+            title="${esc(T('bib.v3.compartir', 'Compartir'))}">⇗</button>` : ''}
+    </div>`).join('') + `</div>`;
+  caja.querySelectorAll('.v3-lista-abrir[data-lista-ir]').forEach((b) => {
     b.onclick = () => {
       if (window.irA) window.irA('listas');
       if (window.abrirLista) window.abrirLista(b.dataset.listaIr);
+    };
+  });
+  /* Compartir: el reparto con correos (y ver con quién está compartida) vive
+     en Configuración → «Mis listas». Aquí solo se lleva hasta allí y se baja
+     a esa sección (Albert, 06/12/2026: «¿lo de los enlaces de las listas?»). */
+  caja.querySelectorAll('[data-lista-compartir]').forEach((b) => {
+    b.onclick = () => {
+      const abrir = document.getElementById('btn-perfil');
+      if (abrir) abrir.click();
+      setTimeout(() => {
+        const seccion = document.getElementById('config-listas');
+        const panel = seccion && seccion.closest('.panel');
+        if (panel) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 400);
     };
   });
 }

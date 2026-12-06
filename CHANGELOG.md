@@ -1,4 +1,33 @@
 # SoundDS — registro de cambios
+## 2.1.44 — el Shazam y los enlaces, a la vista (y los nombres en catalán)
+
+Albert (06/12/2026, madrugada): «¿está el shazam nuestro? y lo de los enlaces
+de las listas?». Las dos cosas existían, pero habían quedado **enterradas al
+final** de la pantalla de Buscar y de la de listas.
+
+- **Buscar**: dos cuadrados nuevos al principio de *Vibraciones*:
+  **«¿Qué suena?»** (nuestro Shazam: escucha 8 segundos por el micro y dice la
+  canción) y **«Pegar un enlace»** (Spotify, YouTube, Deezer, Apple Music).
+  Son los paneles de siempre; el cuadrado los baja y los abre.
+- **Biblioteca → Llistes**: cada lista lleva su botón de **compartir**, que
+  abre la pantalla de listas con esa lista abierta, que es donde vive el
+  reparto por correo (y se ve con quién está compartida).
+- **Los nombres de ambiente volvían a salir en español** (fiesta,
+  concentración…): usaban una clave de traducción que no existe. Ahora usan la
+  buena (`experience.act.*`) y salen en catalán: Festa, Concentració, Estudi…
+
+```novedades-es
+Funciones: Buscar estrena dos accesos directos a la vista: «¿Qué suena?» (reconoce la canción por el micro) y «Pegar un enlace»; y cada lista de la Biblioteca tiene su botón de compartir
+Mejoras: Los nombres de los ambientes ya no salen en español cuando la app está en catalán (usaban una clave inexistente y caían al nombre crudo)
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Cerca estrena dos accessos directes a la vista: «Què sona?» (reconeix la cançó pel micròfon) i «Enganxar un enllaç»; i cada llista de la Biblioteca té el seu botó de compartir
+Millores: Els noms dels ambients ja no surten en castellà quan l'app està en català (feien servir una clau inexistent i queien al nom cru)
+Correccions: —
+```
+
 ## 2.1.43 — v3: las 4 pantallas que quedaban, y el «play» más rápido
 
 Y sin datos NO se inventa nada: si la memoria musical todavía no tiene
