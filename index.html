@@ -1665,6 +1665,19 @@
           <p class="ayuda" data-i18n="ayuda.letrasInternet">Si una canción no tiene letra, se busca una vez por su título, artista y duración en lrclib.net (servicio libre y gratuito) y se guarda en el equipo. No viaja el nombre de ningún usuario ni su correo. Desactívalo si prefieres que nada salga de casa.</p>
           <button type="button" id="admin-resembrar" data-i18n-title="ayuda.resembrar" data-i18n="admin.resembrar">Recargar biblioteca de ejemplo</button>
           <p class="ayuda" data-i18n="ayuda.resembrarAyuda">Vuelve a añadir los tres temas de prueba si faltan. No toca lo que hayas subido.</p>
+          <h3 data-i18n="admin.casa">Resolvedor de casa (opcional)</h3>
+          <p class="ayuda" data-i18n="ayuda.casa">Cuando YouTube estrangula la IP del servidor, SoundDS le puede pedir la dirección del audio a un ordenador de tu casa (IP residencial). Solo se usa cuando todas las demás fuentes fallan; si no lo pones, no pasa nada.</p>
+          <label data-i18n="admin.casaUrl">Dirección del túnel</label>
+          <input type="url" id="casa-url" placeholder="https://algo.trycloudflare.com" autocomplete="off" spellcheck="false">
+          <label data-i18n="admin.casaToken">Token</label>
+          <input type="text" id="casa-token" autocomplete="off" spellcheck="false">
+          <p class="ayuda" id="casa-estado" hidden></p>
+          <div class="admin-form-fila">
+            <button type="button" id="casa-probar" data-i18n="admin.casaProbar">Probar</button>
+            <button type="button" class="primario" id="casa-guardar" data-i18n="admin.guardar">Guardar</button>
+            <button type="button" class="peligro" id="casa-quitar" data-i18n="admin.casaQuitar">Quitar</button>
+          </div>
+          <p class="ayuda" data-i18n="ayuda.casaComo">En el Mac: <code>python3 utilidades/resolvedor-casa.py --token TEXTO-LARGO</code> y un túnel con cloudflared. El script <code>utilidades/arrancar-resolvedor-casa.sh</code> hace las dos cosas y te pasa la dirección.</p>
           <button type="button" id="admin-probar-correo" data-i18n-title="ayuda.probarCorreo" data-i18n="admin.probarCorreo">Enviar correo de prueba</button>
           <p class="ayuda" data-i18n="ayuda.probarCorreoAyuda">Comprueba que el SMTP está bien escrito antes de que alguien necesite recuperar su contraseña.</p>
         </div>

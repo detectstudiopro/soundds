@@ -4702,6 +4702,11 @@ CONFIG_POR_DEFECTO = {
     # Sistema de novedades (panel flotante al entrar tras una actualización).
     "novedades_activas": True,
     "novedades_segundos": 10,
+    # Resolvedor de casa (opcional): dirección y token del programa que corre
+    # en el Mac de Albert, para cuando YouTube estrangula la IP del servidor.
+    # Si está vacío, no se usa y no pasa nada.
+    "resolvedor_casa_url": "",
+    "resolvedor_casa_token": "",
     # Contenido por versión, en lenguaje cotidiano. Lo escribe el administrador
     # desde el panel; aquí queda el de la versión actual como semilla.
     "novedades": {
@@ -6655,6 +6660,70 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 _db("UPDATE podcast_episodios SET " + ", ".join(campos) +
                     " WHERE podcast_id=? AND guid=?", valores + [pid, guid])
             self._json({"ok": True})
+            return
+
+        # ------------- el resolvedor de casa (el Mac de Albert) -------------
+        # Cuando el servidor está estrangulando YouTube, se le puede pedir a
+        # un ordenador de casa (IP residencial) que resuelva la dirección del
+        # audio. Todo es opcional: sin configurar, no se usa y no pasa nada.
+        if ruta == "/api/admin/resolver-casa":
+            if self._solo_admin(u, ruta):
+                return
+            cfg = config_leer()
+            url = (cfg.get("resolvedor_casa_url") or "").strip()
+            token = (cfg.get("resolvedor_casa_token") or "").strip()
+            if self.command == "GET":
+                estado = {"configurado": bool(url and token), "url": url}
+                if url and token:
+                    try:
+                        import urllib.request as _ur
+                        pet = _ur.Request(url.rstrip("/") + "/salud",
+                                          headers={"X-Token": token})
+                        with _ur.urlopen(pet, timeout=8) as f:
+                            d = json.loads(f.read().decode("utf-8", "replace"))
+                        estado["vivo"] = bool(d.get("ok"))
+                    except Exception as e:
+                        estado["vivo"] = False
+                        estado["error"] = str(e)[:80]
+                self._json({"ok": True, **estado})
+                return
+            if self.command == "POST":
+                accion = cuerpo.get("accion") or "guardar"
+                if accion == "quitar":
+                    config_guardar({"resolvedor_casa_url": "",
+                                    "resolvedor_casa_token": ""})
+                    self._json({"ok": True})
+                    return
+                nueva = (cuerpo.get("url") or "").strip()
+                clave = (cuerpo.get("token") or "").strip()
+                if accion == "probar":
+                    if not nueva:
+                        nueva, clave = url, token
+                    if not nueva or not clave:
+                        self._json({"ok": False,
+                                    "error": "falta la dirección o el token"}, 400)
+                        return
+                    import urllib.request as _ur
+                    pet = _ur.Request(nueva.rstrip("/") + "/salud",
+                                      headers={"X-Token": clave})
+                    try:
+                        with _ur.urlopen(pet, timeout=8) as f:
+                            d = json.loads(f.read().decode("utf-8", "replace"))
+                        self._json({"ok": True, "vivo": bool(d.get("ok")),
+                                    "servicio": d.get("servicio")})
+                    except Exception as e:
+                        self._json({"ok": False, "vivo": False,
+                                    "error": str(e)[:120]})
+                    return
+                if len(nueva) < 8 or len(clave) < 16:
+                    self._json({"ok": False,
+                                "error": "la dirección o el token son cortos"}, 400)
+                    return
+                config_guardar({"resolvedor_casa_url": nueva,
+                                "resolvedor_casa_token": clave})
+                self._json({"ok": True})
+                return
+            self._json({"ok": False, "error": "método no válido"}, 405)
             return
 
         if ruta == "/api/listas":
@@ -11809,6 +11878,38 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 class Servidor(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
+
+
+def _preguntar_a_casa(ficha):
+    """Le pide la dirección del audio al resolvedor de casa (el Mac).
+
+    Devuelve el contrato de siempre o None si no contesta. Con timeout
+    corto: si el Mac está apagado, no se debe notar."""
+    cfg = config_leer()
+    url = (cfg.get("resolvedor_casa_url") or "").strip()
+    token = (cfg.get("resolvedor_casa_token") or "").strip()
+    if not url or not token:
+        return None
+    import urllib.request
+    pet = urllib.request.Request(
+        url.rstrip("/") + "/resolver",
+        data=json.dumps({"ficha": ficha}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "X-Token": token})
+    try:
+        with urllib.request.urlopen(pet, timeout=45) as f:
+            r = json.loads(f.read().decode("utf-8", "replace"))
+        if isinstance(r, dict) and r.get("ok"):
+            return r
+        # token malo, el Mac no pudo, o respuesta rara: se sigue la cadena
+        return None
+    except Exception:
+        return None
+
+
+# El gancho está puesto SIEMPRE: dentro se mira si hay dirección y token, y
+# si no hay devuelve None (la cadena sigue igual). Así, ponerlo en el panel
+# surte efecto sin reiniciar el servidor (Albert, 06/12/2026).
+fuentes.CASA_DISPONIBLE = _preguntar_a_casa
 
 
 def main():

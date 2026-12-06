@@ -335,6 +335,7 @@ function entrar() {
    * discrepar lo que ve el usuario y lo que responde la API. */
   const v = usuario.version || '';
   if ($('sistema-version')) $('sistema-version').textContent = v ? 'SoundDS ' + v : '—';
+  casaEstado();                       // el resolvedor de casa, si está puesto
   if ($('ayuda-version')) $('ayuda-version').textContent = v ? 'SoundDS ' + v : 'SoundDS';
   if ($('cab-version')) $('cab-version').textContent = v ? 'v' + v : 'v—';
   pintarTodo();
@@ -4020,7 +4021,57 @@ if ($('form-musica')) {
   $('form-musica').onsubmit = (ev) => ev.preventDefault();
 }
 if ($('musica-detectar')) {
-  $('musica-detectar').onclick = async () => {
+  /* ---------- el resolvedor de casa (panel de Sistema) ---------- */
+const _casa = (id) => document.getElementById(id);
+const _casaAviso = (texto) => {
+  const caja = _casa('casa-estado');
+  if (!caja) return;
+  caja.hidden = !texto;
+  caja.textContent = texto || '';
+};
+
+async function casaEstado() {
+  if (!_casa('casa-url')) return;
+  let r = null;
+  try {
+    r = await api('/api/admin/resolver-casa', {});
+  } catch (e) { return; }
+  if (!r || !r.ok) return;
+  if (!r.configurado) {
+    _casaAviso(t('casa.sinConfigurar'));
+    return;
+  }
+  _casa('casa-url').value = r.url || '';
+  _casaAviso(r.vivo ? t('casa.vivo') : (t('casa.muerto')));
+}
+
+if (_casa('casa-probar')) _casa('casa-probar').onclick = async () => {
+  const url = (_casa('casa-url') || {}).value || '';
+  const token = (_casa('casa-token') || {}).value || '';
+  _casaAviso(t('buscar.buscando'));
+  try {
+    const r = await api('/api/admin/resolver-casa',
+                        { accion: 'probar', url: url, token: token });
+    _casaAviso(r.ok ? t('casa.vivo')
+                    : (r.error || t('casa.muerto')));
+  } catch (e) { _casaAviso(t('casa.muerto')); }
+};
+if (_casa('casa-guardar')) _casa('casa-guardar').onclick = async () => {
+  const url = (_casa('casa-url') || {}).value || '';
+  const token = (_casa('casa-token') || {}).value || '';
+  try {
+    const r = await api('/api/admin/resolver-casa',
+                        { accion: 'guardar', url: url, token: token });
+    _casaAviso(r.ok ? t('casa.guardado') : (r.error || t('err.red')));
+  } catch (e) { _casaAviso(t('err.red')); }
+};
+if (_casa('casa-quitar')) _casa('casa-quitar').onclick = async () => {
+  await api('/api/admin/resolver-casa', { accion: 'quitar' }).catch(() => {});
+  const c = _casa('casa-token'); if (c) c.value = '';
+  _casaAviso(t('casa.quitado'));
+};
+
+$('musica-detectar').onclick = async () => {
     musicaProgreso(t('buscar.buscando'));
     try {
       const r = await api('/api/admin/detectar-musica', {});

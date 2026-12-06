@@ -60,6 +60,12 @@ TIMEOUT = 15
 #   (audio COMPLETO y legal) → audición de 30 s → decir la verdad.
 #
 # Y si YouTube CONTESTA pero va lento, se salta al siguiente eslabón.
+# El resolvedor de casa (opcional). Lo pone el servidor al arrancar si hay
+# dirección y token en su configuración privada: es una función que, con la
+# ficha, devuelve {"ok": true, "url": ...} o None. Sin ella, no se usa y la
+# cadena de respaldo acaba donde acaba.
+CASA_DISPONIBLE = None
+
 CLIENTES_YOUTUBE = ("android", "web", "tv", "mweb", None)
 VELOCIDAD_MINIMA_KBS = 150      # por debajo suena a trompicones: se salta
 PROBA_TAMANO = 96 * 1024        # bytes que se tiran para medir la velocidad
@@ -1185,9 +1191,15 @@ def _cadena_de_respaldo(ficha):
     entere»): primero lo que suena COMPLETO y sin cuenta, y solo al final la
     audición. Cada motor es independiente de los demás: si uno falla, se
     prueba el siguiente sin decir nada."""
-    for paso in (_soundcloud_api_de_respaldo, _soundcloud_de_respaldo,
-                 _youtubei_de_respaldo, _newpipe_de_respaldo,
-                 _archive_de_respaldo, _audicion_de_respaldo):
+    # Si hay resolvedor de casa configurado, se prueba ANTES de la audición
+    # de 30 segundos: es audio completo, desde una IP residencial.
+    pasos = [_soundcloud_api_de_respaldo, _soundcloud_de_respaldo,
+             _youtubei_de_respaldo, _newpipe_de_respaldo,
+             _archive_de_respaldo]
+    if CASA_DISPONIBLE:
+        pasos.append(lambda ficha: CASA_DISPONIBLE(ficha))
+    pasos.append(_audicion_de_respaldo)
+    for paso in pasos:
         try:
             r = paso(ficha)
         except Exception:

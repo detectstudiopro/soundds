@@ -1,4 +1,43 @@
 # SoundDS — registro de cambios
+## 2.1.52 — El resolvedor de casa (listo para cuando lo quieras usar)
+
+El plan que hablamos: cuando el servidor está estrangulado por YouTube, se le
+puede pedir la dirección del audio a **un ordenador de tu casa** (IP
+residencial). Gratis, y sin instalar nada en el Mac.
+
+- **Nuevo**: `utilidades/resolvedor-casa.py` (un programa pequeño que solo
+  resuelve, con el yt-dlp que ya viaja en el paquete) y
+  `utilidades/arrancar-resolvedor-casa.sh`, que lo arranca, abre el **túnel
+  gratuito de Cloudflare** y te da la dirección para pegarla.
+- **Nuevo panel**: Admin → Sistema → **«Resolvedor de casa»**: dirección,
+  token, botón de probar y de quitar. Se guarda en la configuración privada
+  del servidor (nunca en el código ni en GitHub) y **surtе efecto sin
+  reiniciar**.
+- **En la cadena de respaldo**: se pregunta a casa **antes** de la audición de
+  30 segundos, solo cuando todo lo demás ha fallado. Si no está configurado,
+  no se usa y no pasa nada.
+- Todo protegido con **token largo** y con prioridad baja en el Mac: un
+  trabajo a la vez, nunca le quita CPU a lo que hagas.
+- Prueba nueva: `tests/test_resolvedor_casa.py` (con un sirviente de mentira
+  en 127.0.0.1: sin red, sin Mac encendido).
+
+**Aviso honesto de hoy**: YouTube ahora también estrangula desde IPs
+residenciales a ratos (probado desde tu Mac: a mediodía daba audio completo y
+a las 22:00 caía a la audición de 30 s). El resolvedor de casa es un arma
+más, no una garantía: cuando YouTube deja, da el audio entero.
+
+```novedades-es
+Funciones: Resolvedor de casa opcional (Admin → Sistema): un programa en el Mac resuelve el audio cuando el servidor está estrangulado, con túnel gratuito de Cloudflare y token; se activa sin reiniciar
+Mejoras: La cadena de respaldo pregunta a casa antes de rendirse a la audición de 30 segundos
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Resolvedor de casa opcional (Admin → Sistema): un programa al Mac resol l'àudio quan el servidor està estrangulat, amb túnel gratuït de Cloudflare i token; s'activa sense reiniciar
+Millores: La cadena de respal demana a casa abans de rendir-se a l'audió de 30 segons
+Correccions: —
+```
+
 ## 2.1.51 — PÓDCASTS (y IPv4 forzada para el motor)
 
 La sección que faltaba: **pódcasts**.
