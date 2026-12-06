@@ -745,7 +745,7 @@ def _formato_de_audio(info):
 def resolver(ficha):
     """Envoltorio con caché de _resolver_sin_cache()."""
     clave = "|".join([str((ficha or {}).get(k) or "") for k in
-                      ("id", "referencia", "fuente")])
+                      ("id", "referencia", "audio", "fuente")])
     if "".join(clave.split("|")):
         guadado = _CACHE_RESOLUCION.get(clave)
         if guadado and time.time() - guadado[0] < CACHE_RESOLUCION_SEGUNDOS:
@@ -1005,6 +1005,32 @@ def _qjs_utilizable():
     return _qjs_utilizable_cache
 
 
+_ipv4_local = None
+
+
+def _ipv4_del_sitio():
+    """La IPv4 por la que este aparato sale a internet (o None si no hay).
+
+    YouTube trata PEOR a las IPv6 de centro de datos que a las IPv4: yt-dlp
+    tiene `--force-ipv4`, que se traduce en atar las peticiones a esta
+    dirección (`source_address`). Se descubre sin enviar nada: se abre un
+    socket UDP hacia fuera y se mira la dirección local elegida."""
+    global _ipv4_local
+    if _ipv4_local is not None:
+        return _ipv4_local or None
+    import socket
+    ip = ""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+    except Exception:
+        ip = ""
+    _ipv4_local = ip if (":" not in ip and ip) else ""
+    return _ipv4_local or None
+
+
 def _extraer_youtube(yt_dlp, referencia, cliente):
     """Una info de yt-dlp para ESTE cliente, o None si no consigue nada."""
     opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
@@ -1017,6 +1043,10 @@ def _extraer_youtube(yt_dlp, referencia, cliente):
         opciones["js_runtimes"] = {"quickjs": {"path": _RUTA_QJS}}
     if cliente:
         opciones["extractor_args"] = {"youtube": {"player_client": [cliente]}}
+    # IPv4 sí o sí: las IPv6 de centro de datos salen peor tratadas.
+    ipv4 = _ipv4_del_sitio()
+    if ipv4:
+        opciones["source_address"] = ipv4
     try:
         with yt_dlp.YoutubeDL(opciones) as ydl:
             return ydl.extract_info(referencia, download=False)
@@ -1445,6 +1475,23 @@ def _resolver_sin_cache(ficha):
                     "mime": "audio/mp4", "parcial": True,
                     "nota": _nota_audicion()}
         return {"ok": False, "error": "esta canción no tiene audición legal"}
+    if fuente == "podcast":
+        # Episodio de pódcast: la dirección del audio viene en la ficha (se
+        # guardó al leer el feed). No se resuelve nada por la red: el audio
+        # es del propio pódcast y se streMEA igual que el resto.
+        url = (ficha.get("referencia") or ficha.get("audio") or "").strip()
+        if not url:
+            return {"ok": False, "error": "este episodio no tiene audio"}
+        nombre = url.split("?")[0].lower()
+        if nombre.endswith(".m4a") or nombre.endswith(".mp4"):
+            mime = "audio/mp4"
+        elif nombre.endswith(".ogg") or nombre.endswith(".oga"):
+            mime = "audio/ogg"
+        else:
+            mime = "audio/mpeg"
+        return {"ok": True, "tipo": "remoto", "url": url, "mime": mime,
+                "parcial": False}
+
     if fuente == "archive.org":
         identificador = ficha.get("referencia") or ficha.get("id_externo") or ""
         if not identificador:

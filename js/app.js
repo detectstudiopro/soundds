@@ -21,6 +21,7 @@ import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
 import { buscarV3 } from './buscar-v3.js?v=__VERSION__';
 import { bibliotecaV3 } from './biblioteca-v3.js?v=__VERSION__';
 import { resumenV3 } from './resumen-v3.js?v=__VERSION__';
+import { podcastsV3 } from './podcasts-v3.js?v=__VERSION__';
 
 /* La versión que lleva ESTE fichero. El servidor sustituye `__VERSION__` al
    servirlo, así que esta constante dice la versión del app.js que se está
@@ -403,6 +404,47 @@ window.irA = irA;                                    // cambiar de pestaña
 window.pintarBiblioteca = pintarBiblioteca;   // volver a la lista de canciones
 window.pintarListas = pintarListas;           // la pantalla de listas
 window.abrirLista = abrirLista;               // abrir una lista concreta
+window.sonarFicha = sonarFicha;                   // poner una ficha (pódcasts)
+/* Posición de los episodios de pódcast: se guarda sola mientras suena,
+   para que «segueixes per…» funcione la próxima vez (cada 15 s). */
+window.podActual = null;
+window.vigiaPodcastIniciar = (ficha) => {
+  window.podActual = ficha;
+  if (window._vigiaPodT) return;
+  window._vigiaPodT = setInterval(() => {
+    if (!window.podActual || !window.podActual.podcast || audio.paused) return;
+    fetch('/api/podcasts/estado', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ podcast: window.podActual.podcast,
+                             guid: window.podActual.guid,
+                             posicion: Math.round(audio.currentTime) })
+    }).catch(() => {});
+  }, 15000);
+};
+
+window.sonarFichaPublica = (ficha, opciones) => {  // desde fuera, con reanudar
+  const desde = (opciones && opciones.desde) || 0;
+  return sonarFicha(ficha).then(() => {
+    /* `sonarFicha` no sabía reanudar (las fichas remotas empezaban siempre en
+       0: era un fallo viejo). Para los episodios de pódcast hace falta, así
+       que aquí se busca el sitio en cuanto el audio está listo. */
+    if (desde <= 1) return;
+    let intentos = 0;
+    const saltar = () => {
+      if (audio.readyState >= 2 && audio.duration > 0) {
+        try { player.seekTo(desde); } catch (e) {}
+        return true;
+      }
+      return false;
+    };
+    if (saltar()) return;
+    const t = setInterval(() => {
+      intentos += 1;
+      if (saltar() || intentos > 25) clearInterval(t);   // hasta 5 segundos
+    }, 200);
+  });
+};
 window.wrappedAbrir = wrappedAbrir;           // abrir el «año musical»
 
 /* Nivel de audio 0..1: con esto el fondo del visor LATE con la música que
@@ -4174,6 +4216,7 @@ function irA(v) {
   if (v === 'experience') { experienceEstado(); }
   if (v === 'inicio') { inicioV3(); }
   if (v === 'buscar') { buscarV3(); }
+  if (v === 'podcasts') { podcastsV3(); }
   if (v === 'biblioteca') { bibliotecaV3(); }
   if (v === 'resumen-musical') { resumenV3(); }
   if (v === 'resumen-musical') { pintarResumenMusical(); }
@@ -12213,6 +12256,7 @@ inicioV3().catch(() => {});
 buscarV3().catch(() => {});
 bibliotecaV3().catch(() => {});
 resumenV3().catch(() => {});
+podcastsV3().catch(() => {});
 refrescarDescargas().catch(() => {});
 aplicarTextos();
 comprobarSesion();

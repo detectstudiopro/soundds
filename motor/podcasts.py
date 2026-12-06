@@ -28,7 +28,18 @@ _NS = {
 
 
 def _get(url, timeout=TIMEOUT):
-    """Baja una URL y devuelve los bytes (o None si no se puede)."""
+    """Baja una URL y devuelve los bytes (o None si no se puede).
+
+    También lee ficheros locales (file://): sirve para probar el lector con
+    un feed de mentira sin depender de la red."""
+    try:
+        if str(url).lower().startswith("file://"):
+            from urllib.request import url2pathname
+            ruta = url2pathname(str(url)[7:])
+            with open(ruta, "rb") as f:
+                return f.read()
+    except Exception:
+        return None
     try:
         r = urllib.request.Request(url, headers={
             "User-Agent": "SoundDS (uso propio)",
@@ -86,17 +97,35 @@ def _limpiar_html(texto):
     return sin[:400]
 
 
-def _portada_de(canal, base=None):
-    """La carátula: itunes:image, o la del primer enclosure de imagen."""
-    img = _txt(canal, "itunes:image", _NS)
-    if img:
-        # el atributo href es donde está la imagen
-        nodo = canal.find("itunes:image", _NS)
-        if nodo is not None and nodo.get("href"):
-            return nodo.get("href").strip()
-        return img
+def _texto_completo(nodo, ruta, ns=None):
+    """TODO el texto de un hijo, aunque traiga HTML dentro.
+
+    `nodo.text` solo da lo que hay ANTES de la primera etiqueta hija: con
+    «<p>Hola</p> a todos» devolvía cadena vacía (cazado por
+    tests/test_podcasts.py)."""
+    if nodo is None:
+        return ""
+    encontrado = nodo.find(ruta, ns) if ns else nodo.find(ruta)
+    if encontrado is None:
+        return ""
+    return "".join(encontrado.itertext()).strip()
+
+
+def _portada_de(nodo, base=None):
+    """La carátula: itunes:image, o la del primer enclosure de imagen.
+
+    itunes:image suele venir VACÍO y con la dirección en el atributo href;
+    leerle el texto no daba nada (cazado por tests/test_podcasts.py)."""
+    imagen = nodo.find("itunes:image", _NS)
+    if imagen is not None:
+        href = (imagen.get("href") or "").strip()
+        if href:
+            return href
+        texto = (imagen.text or "").strip()
+        if texto:
+            return texto
     # RSS 2.0 con <image><url>…</url></image>
-    imagen = canal.find("image")
+    imagen = nodo.find("image")
     if imagen is not None:
         url = _txt(imagen, "url")
         if url:
@@ -148,7 +177,7 @@ def feed(url):
     Respeta lo que diga el feed: si no trae episodios con audio, se avisa.
     Devuelve ok=False con un error legible cuando no se puede leer."""
     url = (url or "").strip()
-    if not url.lower().startswith(("http://", "https://")):
+    if not url.lower().startswith(("http://", "https://", "file://")):
         return {"ok": False, "error": "la dirección no es un enlace válido"}
     datos = _get(url, timeout=25)
     if not datos:
@@ -165,14 +194,17 @@ def feed(url):
     if canal is not None:
         titulo = _txt(canal, "title")
         autor = _txt(canal, "itunes:author", _NS) or _txt(canal, "managingEditor")
-        descripcion = _limpiar_html(_txt(canal, "description") or
-                                    _txt(canal, "itunes:summary", _NS))
+        descripcion = _limpiar_html(_texto_completo(canal, "description") or
+                                    _texto_completo(canal, "itunes:summary", _NS))
         portada = _portada_de(canal)
         episodios = _episodios_rss(canal)
     elif atom is not None:
-        titulo = _txt(atom, "title")
-        autor = _txt(atom, "author/name") or _txt(atom, "dc:creator", _NS)
-        descripcion = _limpiar_html(_txt(atom, "subtitle") or _txt(atom, "summary"))
+        # Atom lleva TODO con espacio de nombres: sin él no se encuentra nada.
+        a = "{http://www.w3.org/2005/Atom}"
+        titulo = _txt(atom, a + "title")
+        autor = _txt(atom, a + "author/" + a + "name")
+        descripcion = _limpiar_html(_txt(atom, a + "subtitle")
+                                    or _txt(atom, a + "summary"))
         portada = _txt(atom, "itunes:image", _NS) or _portada_de(atom)
         episodios = _episodios_atom(atom)
     else:
@@ -209,8 +241,8 @@ def _episodios_rss(canal):
         salida.append({
             "guid": guid[:300],
             "titulo": titulo[:300],
-            "descripcion": _limpiar_html(_txt(item, "description") or
-                                          _txt(item, "itunes:summary", _NS)),
+            "descripcion": _limpiar_html(_texto_completo(item, "description") or
+                                          _texto_completo(item, "itunes:summary", _NS)),
             "duracion": _segundos(_txt(item, "itunes:duration", _NS)),
             "publicado": _txt(item, "pubDate")[:40],
             "audio": audio[:900],

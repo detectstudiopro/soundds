@@ -1056,6 +1056,31 @@
       <div class="panel" id="panel-familiar" hidden></div>
       <button class="mini ancho" id="fam-ver" data-i18n="fam.boton">Panel familiar</button>
 
+        <section class="vista v3-pantalla" data-vista="podcasts">
+      <p class="vista-sub" data-i18n="nav.podcasts">Pódcasts</p>
+      <p class="ayuda" data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</p>
+
+      <div class="panel">
+        <h3 data-i18n="pod.buscar">Añadir un pódcast</h3>
+        <p class="ayuda" data-i18n="ayuda.podBuscar">Busca por nombre en el catálogo de Apple, o pega la dirección del feed si la tienes.</p>
+        <div class="fila">
+          <input class="ancho" id="pod-buscar" type="search" data-i18n-ph="pod.buscarPh"
+                 placeholder="Nombre del pódcast" autocomplete="off" spellcheck="false">
+          <button class="ancho" id="pod-buscar-btn" data-i18n="pod.buscarBtn">Buscar</button>
+        </div>
+        <p class="ayuda" id="pod-aviso" hidden></p>
+        <div id="pod-resultados" class="lista-filas"></div>
+        <div class="fila">
+          <input class="ancho" id="pod-feed" type="url" data-i18n-ph="pod.feedPh"
+                 placeholder="https://.../feed.xml" autocomplete="off" spellcheck="false">
+          <button class="ancho" id="pod-feed-btn" data-i18n="pod.feedBtn">Añadir por dirección</button>
+        </div>
+      </div>
+
+      <h3 data-i18n="pod.mis">Mis pódcasts</h3>
+      <div id="pod-mios" class="v3-pods"></div>
+    </section>
+
         <section class="vista v3-pantalla" data-vista="junts">
       <h2 data-i18n="junts.titulo">Amb els teus</h2>
       <p class="ayuda" data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil. Uno lleva la voz y los dem&aacute;s la siguen.</p>
@@ -1216,6 +1241,10 @@
         <button class="mas-fila" data-ir="novedades">
           <span class="mas-ico" aria-hidden="true">✦</span>
           <span data-i18n="mas.novedades">Novedades</span>
+        </button>
+        <button class="mas-fila" data-ir="podcasts" hidden>
+          <span class="mas-ico" aria-hidden="true">🎙️</span>
+          <span class="mas-txt"><strong data-i18n="nav.podcasts">Pódcasts</strong><em data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</em></span>
         </button>
         <button class="mas-fila" data-ir="favoritos" id="mas-favoritos" hidden>
           <span class="mas-ico">♥</span>

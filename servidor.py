@@ -4192,6 +4192,30 @@ def _enriquecer_biblioteca(limite=25, seco=True, solo_estas=None,
             "quedaban": max(0, len(pendientes) - revisadas)}
 
 
+def _guardar_episodios(podcast_id, episodios):
+    """Guarda los episodios de un feed sin pisar lo ya guardado.
+
+    Lo que ya estaba se queda como está (con su «escuchado» y su posición);
+    solo se añaden los nuevos. Devuelve cuántos eran nuevos."""
+    nuevos = 0
+    for ep in episodios or []:
+        if not ep.get("guid") or not ep.get("audio"):
+            continue
+        estaba = _uno("SELECT COUNT(*) FROM podcast_episodios WHERE "
+                      "podcast_id=? AND guid=?", (podcast_id, ep["guid"][:300]))
+        if estaba:
+            continue
+        _db("INSERT OR IGNORE INTO podcast_episodios (podcast_id, guid, "
+            "titulo, descripcion, duracion, audio, publicado, portada, "
+            "escuchado, posicion, cuando) VALUES (?,?,?,?,?,?,?,?,0,0,?)",
+            (podcast_id, ep["guid"][:300], ep.get("titulo", "")[:300],
+             ep.get("descripcion", "")[:400], float(ep.get("duracion") or 0),
+             ep.get("audio", "")[:900], ep.get("publicado", "")[:40],
+             ep.get("portada", "")[:500], time.strftime("%Y-%m-%d %H:%M:%S")))
+        nuevos += 1
+    return nuevos
+
+
 def _db_init():
     _conn.c.executescript("""
     CREATE TABLE IF NOT EXISTS canciones (
@@ -4358,10 +4382,14 @@ def _db_init():
     # musical (fase 2): columnas y tablas aditivas. Todo es idempotente: se
     # ejecuta una y solo toca lo que falta.
     # Género de la canción, proporcionado por las fuentes cuando lo hay.
-    try:
-        _conn.c.execute("ALTER TABLE canciones ADD COLUMN genero TEXT")
-    except Exception:
-        pass
+    for _ddl in ("ALTER TABLE canciones ADD COLUMN genero TEXT",
+                 "ALTER TABLE podcasts ADD COLUMN descripcion TEXT",
+                 "ALTER TABLE podcasts ADD COLUMN refresco TEXT",
+                 "ALTER TABLE podcast_episodios ADD COLUMN posicion INTEGER DEFAULT 0"):
+        try:
+            _conn.c.execute(_ddl)
+        except Exception:
+            pass          # ya estaba: no es un error, se sigue
     # Visibilidad de las listas: 0 privada (por defecto) / 1 pública.
     try:
         _conn.c.execute("ALTER TABLE listas ADD COLUMN publica INTEGER DEFAULT 0")
@@ -4434,6 +4462,25 @@ def _db_init():
     CREATE TABLE IF NOT EXISTS capsulas (
       lista_id TEXT PRIMARY KEY, abre TEXT
     );
+    """)
+
+    # ---------------------------------------------------------------- pódcasts
+    # El pódcast y sus episodios viven en SU servidor: aquí solo se guarda la
+    # lista (unos KB), igual que las referencias de las canciones. El audio se
+    # resuelve al reproducir, como el de YouTube.
+    _conn.c.executescript("""
+    CREATE TABLE IF NOT EXISTS podcasts (
+      id TEXT PRIMARY KEY, usuario_id TEXT, titulo TEXT, autor TEXT,
+      portada TEXT, feed TEXT, descripcion TEXT, cuando TEXT, refresco TEXT
+    );
+    CREATE TABLE IF NOT EXISTS podcast_episodios (
+      podcast_id TEXT, guid TEXT, titulo TEXT, descripcion TEXT,
+      duracion REAL, audio TEXT, publicado TEXT, portada TEXT,
+      escuchado INTEGER DEFAULT 0, posicion INTEGER DEFAULT 0,
+      cuando TEXT,
+      PRIMARY KEY (podcast_id, guid)
+    );
+    CREATE INDEX IF NOT EXISTS idx_pod_epi_pod ON podcast_episodios(podcast_id);
     """)
 
     _conn.c.execute("""
@@ -6472,6 +6519,142 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 {"id": x["id"], "usuario": x["usuario"],
                  "rol": x.get("rol"), "modalidad": _modalidad(x)}
                 for x in usuarios()["usuarios"] if x["id"] != u["id"]]})
+            return
+
+        # ================= PÓDCASTS =================
+        # El pódcast y sus episodios viven en la red del autor: aquí solo se
+        # guarda la lista. El audio se resuelve al reproducir (ver
+        # fuentes.resolver, fuente "podcast"), igual que las canciones.
+        if ruta == "/api/podcasts":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if self.command == "GET":
+                mios = _db("SELECT * FROM podcasts WHERE usuario_id=? "
+                           "ORDER BY rowid DESC", (u["id"],))
+                for pod in mios:
+                    fila = _uno("SELECT COUNT(*) FROM podcast_episodios "
+                                "WHERE podcast_id=?", (pod["id"],))
+                    pod["episodios"] = fila or 0
+                    nuevos = _uno("SELECT COUNT(*) FROM podcast_episodios "
+                                  "WHERE podcast_id=? AND escuchado=0",
+                                  (pod["id"],))
+                    pod["nuevos"] = nuevos or 0
+                self._json({"ok": True, "podcasts": mios})
+                return
+            # guardar uno: se lee el feed AHORA y se guardan los episodios
+            feed_url = (cuerpo.get("feed") or "").strip()
+            ficha = cuerpo.get("ficha") or {}
+            if not feed_url and isinstance(ficha, dict):
+                feed_url = (ficha.get("feed") or "").strip()
+            if not feed_url:
+                self._json({"ok": False, "error": "falta la dirección del feed"}, 400)
+                return
+            from motor import podcasts as _pod
+            leido = _pod.feed(feed_url)
+            if not leido.get("ok"):
+                self._json({"ok": False, "error": leido.get("error")}, 400)
+                return
+            info = leido["podcast"]
+            if isinstance(ficha, dict) and ficha.get("titulo"):
+                info["titulo"] = (ficha["titulo"] or info["titulo"])[:200]
+                info["autor"] = (ficha.get("autor") or info["autor"])[:200]
+                info["portada"] = (ficha.get("portada") or info["portada"])[:500]
+            # si ya está suscrito, se devuelve el de antes (no se duplica)
+            previo = _db("SELECT * FROM podcasts WHERE usuario_id=? AND feed=?",
+                         (u["id"], info["feed"]))
+            if previo:
+                self._json({"ok": True, "podcast": previo[0], "yaEstaba": True})
+                return
+            pid = "p_" + secrets.token_hex(6)
+            _db("INSERT INTO podcasts (id, usuario_id, titulo, autor, portada, "
+                "feed, descripcion, cuando) VALUES (?,?,?,?,?,?,?,?)",
+                (pid, u["id"], info["titulo"][:200], info["autor"][:200],
+                 info["portada"][:500], info["feed"][:400],
+                 info["descripcion"][:400], time.strftime("%Y-%m-%d %H:%M:%S")))
+            _guardar_episodios(pid, leido["episodios"])
+            fila = _db("SELECT * FROM podcasts WHERE id=?", (pid,))
+            self._json({"ok": True, "podcast": fila[0],
+                        "episodios": len(leido["episodios"])})
+            return
+
+        if ruta == "/api/podcasts/buscar":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            texto = (cuerpo.get("texto") or "").strip()
+            if len(texto) < 2:
+                self._json({"ok": True, "resultados": []})
+                return
+            from motor import podcasts as _pod
+            self._json({"ok": True, "resultados": _pod.buscar(texto)})
+            return
+
+        if ruta == "/api/podcasts/episodios":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            pid = str(cuerpo.get("podcast") or "").strip()
+            mias = _db("SELECT * FROM podcasts WHERE id=? AND usuario_id=?",
+                       (pid, u["id"]))
+            if not mias:
+                self._json({"ok": False, "error": "ese pódcast no es tuyo"}, 403)
+                return
+            # se refresca el feed (como mucho una vez cada 10 min por pódcast)
+            from motor import podcasts as _pod
+            hace = 0.0
+            if mias[0].get("cuando"):
+                try:
+                    hace = time.time() - time.mktime(
+                        time.strptime(mias[0]["cuando"], "%Y-%m-%d %H:%M:%S"))
+                except Exception:
+                    hace = 0.0
+            if not mias[0].get("refresco") or hace > 600:
+                leido = _pod.feed(mias[0]["feed"])
+                if leido.get("ok"):
+                    _guardar_episodios(pid, leido["episodios"])
+                    _db("UPDATE podcasts SET refresco=? WHERE id=?",
+                        (time.strftime("%Y-%m-%d %H:%M:%S"), pid))
+            episodios = _db("SELECT * FROM podcast_episodios WHERE podcast_id=? "
+                            "ORDER BY publicado DESC, rowid DESC LIMIT 200",
+                            (pid,))
+            self._json({"ok": True, "podcast": mias[0], "episodios": episodios})
+            return
+
+        if ruta == "/api/podcasts/quitar":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            pid = str(cuerpo.get("podcast") or "").strip()
+            _db("DELETE FROM podcasts WHERE id=? AND usuario_id=?", (pid, u["id"]))
+            _db("DELETE FROM podcast_episodios WHERE podcast_id=?", (pid,))
+            self._json({"ok": True})
+            return
+
+        if ruta == "/api/podcasts/estado":
+            """Marcar escuchado / recordar por dónde se va (al darle a play)."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            pid = str(cuerpo.get("podcast") or "").strip()
+            guid = str(cuerpo.get("guid") or "").strip()
+            if not pid or not guid:
+                self._json({"ok": False, "error": "falta el episodio"}, 400)
+                return
+            campos, valores = [], []
+            if "escuchado" in cuerpo:
+                campos.append("escuchado=?")
+                valores.append(1 if cuerpo.get("escuchado") else 0)
+            if cuerpo.get("posicion") is not None:
+                campos.append("posicion=?")
+                try:
+                    valores.append(max(0, int(cuerpo.get("posicion") or 0)))
+                except Exception:
+                    valores.append(0)
+            if campos:
+                _db("UPDATE podcast_episodios SET " + ", ".join(campos) +
+                    " WHERE podcast_id=? AND guid=?", valores + [pid, guid])
+            self._json({"ok": True})
             return
 
         if ruta == "/api/listas":

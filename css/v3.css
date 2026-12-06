@@ -1293,3 +1293,107 @@ nav {
   background-clip: text;
   color: transparent;
 }
+
+/* ============================================================
+   PÓDCASTS
+   ============================================================ */
+.v3-pods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.v3-pod {
+  position: relative;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(140deg, rgba(43, 111, 214, .95), rgba(18, 184, 171, .55)),
+              radial-gradient(circle at 85% 15%, rgba(255, 46, 136, .4), transparent 60%);
+  box-shadow: 0 16px 34px -24px rgba(43, 111, 214, 1);
+  transition: transform .18s ease;
+}
+.v3-pod:active { transform: scale(.97); }
+.v3-p-foto {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 132px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, .25);
+  margin-bottom: 8px;
+}
+.v3-pod .v3-p-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v3-pod b { font-size: .98rem; font-weight: 800; }
+.v3-pod i { font-style: normal; font-size: .82rem; color: rgba(255, 255, 255, .78); }
+.v3-pod em {
+  margin-top: 6px;
+  font-style: normal;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #a8d92f;
+}
+/* cabecera del pódcast abierto */
+.v3-pod-cab {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 14px;
+}
+.v3-pod-cab img {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, .08);
+}
+.v3-pod-cab b { display: block; font-size: 1.05rem; font-weight: 800; }
+.v3-pod-cab i { font-style: normal; font-size: .85rem; color: rgba(255, 255, 255, .6); }
+/* los episodios */
+.v3-epis { display: flex; flex-direction: column; gap: 8px; }
+.v3-epi {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .04);
+}
+.v3-epi.oido { opacity: .6; }
+.v3-epi-play {
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 16px;
+}
+.v3-e-tit { display: block; font-size: .95rem; font-weight: 700; }
+.v3-e-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: .8rem;
+  color: rgba(255, 255, 255, .55);
+}
+.v3-epi-ok {
+  width: 40px;
+  height: 40px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .05);
+  color: #a8d92f;
+  font-weight: 900;
+  cursor: pointer;
+}

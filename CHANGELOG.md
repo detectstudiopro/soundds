@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 2.1.51 — PÓDCASTS (y IPv4 forzada para el motor)
+
+La sección que faltaba: **pódcasts**.
+
+- **Buscar**: por nombre en el catálogo de Apple (gratis, sin cuenta), o Pegar
+  la dirección del feed si la tienes (`/api/podcasts/buscar`).
+- **Suscribirse**: se lee el feed y se guardan los episodios. Si ya lo tenías,
+  no se duplica (`/api/podcasts`).
+- **Escuchar**: el audio se **transmite** desde el servidor del pódcast
+  (nuevo fuente «podcast» en el motor): **no ocupa disco**. Con la duración
+  real del feed.
+- **Seguir por donde ibas**: la posición se guarda sola mientras suenas
+  (cada 15 s) y se reanuda al abrir el episodio. También puedes **marcarlo
+  como escuchado**.
+- **Estadística honesta**: «nuevos» por pódcast y cuántos episodios tiene.
+- Los episodios se refrescan solos (como mucho una vez cada 10 min).
+
+Y una medida más contra el estrangulamiento: las peticiones a YouTube van
+**por IPv4** (las IPv6 de centros de datos salen peor tratadas).
+
+El lector de feeds es nuevo (`motor/podcasts.py`) y tiene su prueba
+(`tests/test_podcasts.py`, con feeds RSS y Atom de mentira: sin red).
+
+```novedades-es
+Funciones: Pódcasts: buscar por nombre, suscribirse por dirección, escuchar con la duración real, seguir por donde ibas y marcar como escuchado; el audio se transmite y no ocupa disco
+Mejoras: Las peticiones a YouTube van por IPv4 (las IPv6 de centros de datos salen peor tratadas por el estrangulamiento)
+Correcciones: El reanudar de una ficha remota empezaba siempre en 0 (las fichas que no son de la biblioteca no sabían reanudar)
+```
+
+```novedades-ca
+Funcions: Pòdcasts: cercar per nom, subscriure's per adreça, escoltar amb la durada real, seguir per on anaves i marcar com escoltat; l'àudio es transmet i no ocupa disc
+Millores: Les peticions a YouTube van per IPv4 (les IPv6 de centres de dades surten pitjor tractades per l'estrangulament)
+Correccions: El reprendre d'una fitxa remota començava sempre en 0 (les fitxes que no són de la biblioteca no sabien reprendre)
+```
+
 ## 2.1.49 — Cuando YouTube estrangula, se deja de insistir
 
 Albert (06/12/2026, 13:22): el aviso rojo y el correo de alarma avisaron de
