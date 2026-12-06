@@ -130,10 +130,17 @@ class PruebasFichas(unittest.TestCase):
 
     # --------------------------------------------------- enriquecimiento
     def test_enriquecer_en_seco_no_escribe_nada(self):
-        """El modo seco dice qué haría: no toca la base ni con un pincel."""
+        """El modo seco dice qué haría: no toca la base ni con un pincel.
+
+        La fuente es de mentita A PROPÓSITO: con la de verdad la prueba
+        dependía de internet y de que las canciones sembradas tuvieran o no
+        género (justo lo que pasó el 06/12/2026 al añadir el género a lo que
+        se completa: las sembradas se volvieron «pendientes» y el test se puso
+        a buscar en Deezer)."""
         antes = sqlite3.connect(self.srv.ruta_datos("soundds.db")).execute(
             "SELECT COUNT(*) FROM canciones WHERE album=''").fetchone()[0]
-        res = servidor._enriquecer_biblioteca(limite=10, seco=True)
+        res = servidor._enriquecer_biblioteca(limite=10, seco=True,
+                                              buscador=lambda *a, **k: [])
         self.assertTrue(res["seco"])
         self.assertEqual(res["completadas"], 0)
         self.assertEqual(res["cambios"], [])
@@ -157,18 +164,18 @@ class PruebasFichas(unittest.TestCase):
         db.executescript("""
         CREATE TABLE canciones (id TEXT PRIMARY KEY, titulo TEXT,
           artista TEXT, album TEXT, duracion REAL, archivo TEXT,
-          portada TEXT, anadido TEXT);
+          portada TEXT, anadido TEXT, genero TEXT, anio TEXT);
         CREATE TABLE favoritos (usuario_id TEXT, cancion_id TEXT, cuando TEXT);
         CREATE TABLE listas (id TEXT PRIMARY KEY, usuario_id TEXT,
           nombre TEXT, compartida INTEGER, cuando TEXT);
         CREATE TABLE lista_canciones (lista_id TEXT, cancion_id TEXT,
           orden INTEGER);
         """)
-        db.executemany("INSERT INTO canciones VALUES (?,?,?,?,?,?,?,?)",
+        db.executemany("INSERT INTO canciones VALUES (?,?,?,?,?,?,?,?,?,?)",
                        [("a1", "Uno", "Alfa", "Disco A", 200.0, "", "",
-                         "2026-01-01 00:00:00"),
+                         "2026-01-01 00:00:00", "Pop", "2001"),
                         ("c1", "Cinco", "Gamma", "", 175.0, "", "",
-                         "2026-01-04 00:00:00")])
+                         "2026-01-04 00:00:00", "", "")])
         db.commit()
         db.close()
         return d
@@ -182,7 +189,7 @@ class PruebasFichas(unittest.TestCase):
         proceso, que no es el mismo."""
         self._base_propia()
 
-        def buscar_falso(texto, limite=8, incluir=None):
+        def buscar_falso(texto, limite=8, incluir=None, **kwargs):
             return [{"fuente": "musicbrainz", "id_externo": "x",
                      "titulo": texto, "artista": "", "album": "Disco De Prueba",
                      "duracion": 0, "portada": "", "referencia": "x",
@@ -207,7 +214,7 @@ class PruebasFichas(unittest.TestCase):
         """Dos candidatas que encajan igual de bien: no se elige ninguna."""
         self._base_propia()
 
-        def buscar_ambiguo(texto, limite=8, incluir=None):
+        def buscar_ambiguo(texto, limite=8, incluir=None, **kwargs):
             base = {"fuente": "musicbrainz", "id_externo": "x",
                     "titulo": texto, "artista": "", "duracion": 0,
                     "portada": "", "referencia": "x", "previa": "",

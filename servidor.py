@@ -4139,7 +4139,8 @@ def _enriquecer_biblioteca(limite=25, seco=True, solo_estas=None,
     pendientes = [c for c in filas
                   if not (c.get("album") or "").strip()
                   or not (c.get("portada") or "").strip()
-                  or not (c.get("duracion") or 0)]
+                  or not (c.get("duracion") or 0)
+                  or not (c.get("genero") or "").strip()]
     revisadas = completadas = ambiguas = sin_hallar = 0
     cambios = []
     for c in pendientes[:max(1, min(int(limite or 25), 100))]:
@@ -4149,7 +4150,7 @@ def _enriquecer_biblioteca(limite=25, seco=True, solo_estas=None,
             sin_hallar += 1
             continue
         cands = (buscador or fuentes.buscar)(
-            texto, limite=8,
+            texto, limite=8, con_genero=True,
             incluir=("deezer", "itunes", "musicbrainz")) or []
         buenos = [x for x in cands
                   if x.get("confianza", 0) >= fuentes.UMBRAL_CONFIANZA
@@ -4169,6 +4170,8 @@ def _enriquecer_biblioteca(limite=25, seco=True, solo_estas=None,
             campos["portada"] = mejor["portada"].strip()[:500]
         if not (c.get("duracion") or 0) and (mejor.get("duracion") or 0):
             campos["duracion"] = float(mejor["duracion"])
+        if not (c.get("genero") or "").strip() and (mejor.get("genero") or "").strip():
+            campos["genero"] = str(mejor["genero"]).strip()[:60]
         if not (c.get("artista") or "").strip() and (mejor.get("artista") or "").strip():
             campos["artista"] = mejor["artista"].strip()[:120]
         if not campos:

@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 2.1.48 — Géneros de verdad (y la subida de música, por fin conectada)
+
+Albert (06/12/2026): «vamos con los Hash/géneros». Las canciones no tenían
+género, así que «Vibraciones» solo podía enseñar los ambientes. Ya no.
+
+- **El buscador sabe el género**: iTunes lo da en su respuesta y Deezer con una
+  consulta al álbum (solo cuando hace falta, para no frenar las búsquedas).
+  Nunca se inventa: si ninguna fuente lo dice, se queda vacío.
+- **«Completar les metadades» también rellena el género** (y ahora **«Aplicar»
+  recorre TODAS** las canciones que faltan, de 100 en 100: antes había que
+  darle al botón decenas de veces).
+- **La lista de «Ver qué cambiaría» dice también el género**, canción por
+  canción: «s'ompliria: àlbum, gènere · deezer».
+- **Subir música desde Administración funcionaba a medias**: el HTML tenía la
+  zona de subida y el formulario, y el servidor su endpoint, pero **nada los
+  conectaba**: la pestaña «Música» no hacía nada. Ahora se sube (elegir
+  ficheros o soltarlos), con **género y año a mano**, el nombre
+  «Artista - Título.mp3» se separa solo y la biblioteca se refresca al
+  terminar.
+
+```novedades-es
+Funciones: Los géneros ya se pueden poner y sacar de las fuentes (iTunes y Deezer); «Aplicar» completa la biblioteca entera de una vez; y subir música desde Administración funciona, con género y año
+Mejoras: «Ver qué cambiaría» lista también el género que se rellenaría en cada canción
+Correcciones: La pestaña «Música» de Administración no hacía nada al pulsarla: su formulario y su endpoint nunca estuvieron conectados
+```
+
+```novedades-ca
+Funcions: Els gèneres ja es poden posar i treure de les fonts (iTunes i Deezer); «Aplicar» completa tota la biblioteca d'una vegada; i pujar música des d'Administració funciona, amb gènere i any
+Millores: «Veure què canviaria» llista també el gènere que s'ompliria a cada cançó
+Correccions: La pestanya «Música» d'Administració no feia res en prémer-la: el seu formulari i el seu endpoint mai van estar connectats
+```
+
 ## 2.1.47 — Experience, Karaoke y «Amb els teus» se pasan a la v3
 
 Con esto **todas las pantallas** llevan el sistema visual nuevo.

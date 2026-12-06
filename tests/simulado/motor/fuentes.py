@@ -180,11 +180,19 @@ def _normalizar(texto):
     return (texto or "").strip().lower()
 
 
-def buscar(busqueda, limite=20, incluir=None):
+def buscar(busqueda, limite=20, incluir=None, con_genero=False):
+    """Igual que la real: acepta `con_genero` (las candidatas simuladas
+    llevan género cuando lo tienen) para que el ayudante de completar
+    metadatos no reviente con TypeError."""
     BUSCADOS.append(busqueda)
-    return [dict(c, confianza=round(0.6 + 0.1 * n, 2),
-                 referencia=c["id_externo"], previa="", completa=True)
-            for n, c in enumerate(_CANCIONES[:limite])]
+    salida = []
+    for n, c in enumerate(_CANCIONES[:limite]):
+        ficha = dict(c, confianza=round(0.6 + 0.1 * n, 2),
+                     referencia=c["id_externo"], previa="", completa=True)
+        if con_genero and not ficha.get("genero"):
+            ficha["genero"] = "Pop"
+        salida.append(ficha)
+    return salida
 
 
 def resolver(ficha):

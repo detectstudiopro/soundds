@@ -1521,6 +1521,11 @@
           <input type="text" id="mu-artista" data-i18n-title="ayuda.musicaArtista" placeholder="Madonna, por ejemplo">
           <label data-i18n="admin.musicaAlbum">Álbum</label>
           <input type="text" id="mu-album" data-i18n-title="ayuda.musicaAlbum" placeholder="Opcional">
+          <label data-i18n="admin.musicaGenero">Género</label>
+          <input type="text" id="mu-genero" data-i18n-title="ayuda.musicaGenero" placeholder="Pop, Rock… (opcional)">
+          <label data-i18n="admin.musicaAnio">Año</label>
+          <input type="text" id="mu-anio" data-i18n-title="ayuda.musicaAnio" placeholder="2005 (opcional)">
+          <p class="ayuda" data-i18n="ayuda.musicaGenero">Con el género puesto, tus canciones salen en «Vibraciones» (Buscar) y en tus estadísticas. Si lo dejas vacío, se puede rellenar solo con «Completar les metadades».</p>
           <p class="ayuda" data-i18n="ayuda.musicaCampos">Si el fichero se llama «Artista - Título.mp3», se rellenan solos estos campos. Siempre se pueden corregir después.</p>
           <button class="primario" id="musica-subir" data-i18n="admin.musicaSubir">Subir</button>
           <p class="ayuda" id="musica-progreso" hidden></p>
@@ -1532,7 +1537,7 @@
           <p class="ayuda" data-i18n="ayuda.musicaDetectar">Si has copiado ficheros en datos/musica (por FTP o compartiendo ficheros), aquí se registran. Los nombres «Artista - Título.mp3» se separan solos.</p>
         </div>
 
-        <div class="musica-lista" id="musica-lista"></div>
+        <!-- La lista de «ya subidas» se quitó: la biblioteca YA enseña lo que hay, y dejar aquí un hueco vacío confundía (06/12/2026). -->
       </section>
 
       <section class="admin-pan" data-pan="novedades">

@@ -74,7 +74,8 @@ class Candidato:
     audio corto legal cuando la fuente lo ofrece."""
 
     def __init__(self, fuente, id_externo, titulo, artista="", album="",
-                 duracion=0, portada="", referencia="", previa="", anio=""):
+                 duracion=0, portada="", referencia="", previa="", anio="",
+                 genero=""):
         self.fuente = fuente
         self.id_externo = str(id_externo)
         self.titulo = titulo or ""
@@ -85,6 +86,9 @@ class Candidato:
         self.referencia = referencia or self.id_externo
         self.previa = previa or ""
         self.anio = anio or ""
+        # El género (Pop, Rock…) cuando la fuente lo da. No se inventa: si no
+        # lo dice nadie, se queda vacío y las «Vibraciones» no lo enseñan.
+        self.genero = (genero or "").strip()
 
     def a_diccionario(self):
         return {
@@ -93,6 +97,7 @@ class Candidato:
             "album": self.album, "duracion": self.duracion,
             "portada": self.portada, "referencia": self.referencia,
             "previa": self.previa, "anio": self.anio,
+            "genero": self.genero,
         }
 
 
@@ -161,11 +166,29 @@ def _itunes(busqueda, limite):
             portada=(r.get("artworkUrl100") or "").replace("100x100", "300x300"),
             referencia=str(r.get("trackId") or ""),
             previa=r.get("previewUrl") or "",
-            anio=(r.get("releaseDate") or "")[:4]))
+            anio=(r.get("releaseDate") or "")[:4],
+            genero=r.get("primaryGenreName") or ""))
     return salida
 
 
-def _deezer(busqueda, limite):
+def _deezer_genero(album_id):
+    """El género del álbum, según Deezer (una consulta por álbum).
+
+    La búsqueda de Deezer no trae el género, pero la ficha del álbum sí. Solo
+    se pregunta cuando de verdad hace falta (rellenar metadatos): así las
+    búsquedas normales no se vuelven más lentas."""
+    if not album_id:
+        return ""
+    d = _get_json("https://api.deezer.com/album/%s" % album_id)
+    if not isinstance(d, dict):
+        return ""
+    for g in d.get("genres", {}).get("data", []) or []:
+        if (g or {}).get("name"):
+            return str(g["name"]).strip()
+    return ""
+
+
+def _deezer(busqueda, limite, con_genero=False):
     """Catálogo de Deezer: metadatos reales y audición de 30 segundos."""
     q = urllib.parse.urlencode({"q": busqueda, "limit": max(5, min(limite, 25))})
     d = _get_json("https://api.deezer.com/search?" + q)
@@ -185,7 +208,8 @@ def _deezer(busqueda, limite):
             duracion=float(r.get("duration") or 0),
             portada=album.get("cover_big") or "",
             referencia=str(r.get("id") or ""),
-            previa=r.get("preview") or ""))
+            previa=r.get("preview") or "",
+            genero=(_deezer_genero(album.get("id")) if con_genero else "")))
     return salida
 
 
@@ -460,7 +484,8 @@ UMBRAL_CONFIANZA = 0.6
 
 
 def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
-                                          "musicbrainz", "archive.org")):
+                                          "musicbrainz", "archive.org"),
+          con_genero=False):
     """Busca en todas las fuentes y devuelve los candidatos ordenados por
     confianza. No reproduce nada y no guarda nada.
 
@@ -491,7 +516,11 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     por_fuente = {}
     if activos:
         with ThreadPoolExecutor(max_workers=len(activos)) as patio:
-            futuros = {patio.submit(dict(PROVEEDORES)[n], texto, limite): n
+            proveedores = dict(PROVEEDORES)
+            # El género solo lo sabe dar Deezer (con una consulta por álbum),
+            # así que solo a ella se le pide: al resto se le pasa lo de siempre.
+            futuros = {patio.submit(proveedores[n], texto, limite,
+                                    **({"con_genero": True} if (con_genero and n == "deezer") else {})): n
                        for n in activos}
             for fut in futuros:
                 nombre = futuros[fut]

@@ -3810,11 +3810,35 @@ document.addEventListener('click', (ev) => {
 async function enriquecer(seco) {
   const estado = $('bib-enriquecer-estado');
   estado.hidden = false;
+  /* «Ver» mira 25 (para leerlo con calma); «Aplicar» recorre TODAS las que
+     faltan, de 100 en 100, hasta que no quede ninguna. Antes había que darle
+     veinte veces al botón para una biblioteca grande (Albert, 06/12/2026). */
+  const limite = seco ? 25 : 100;
   estado.textContent = t('buscar.buscando');
-  let r;
+  let r = null;
   try {
-    r = await api('/api/admin/biblioteca-enriquecer',
-                  { seco: seco, limite: 25 });
+    if (!seco) {
+      let vueltas = 0;
+      while (vueltas < 40) {
+        vueltas += 1;
+        const tanda = await api('/api/admin/biblioteca-enriquecer',
+                                { seco: false, limite: limite });
+        if (!r) r = tanda;
+        else {                      // se suman los totales de cada tanda
+          r.revisadas += tanda.revisadas || 0;
+          r.completadas += tanda.completadas || 0;
+          r.ambiguas += tanda.ambiguas || 0;
+          r.sinCoincidencia = (r.sinCoincidencia || 0) + (tanda.sinCoincidencia || 0);
+          r.cambios = (r.cambios || []).concat(tanda.cambios || []).slice(0, 60);
+        }
+        estado.textContent = t('buscar.buscando') + ' ' + (r.revisadas || 0)
+          + ' · ' + t('bib.enriquecerQuedan') + ' ' + (tanda.quedaban || 0);
+        if (!tanda.quedaban) break;
+      }
+    } else {
+      r = await api('/api/admin/biblioteca-enriquecer',
+                    { seco: true, limite: limite });
+    }
   } catch (e) { estado.textContent = t('err.red'); return; }
   const partes = [
     t('bib.enriquecerRevisadas') + ' ' + (r.revisadas || 0),
@@ -3840,7 +3864,7 @@ async function enriquecer(seco) {
           const campos = Object.keys(c.campos).map(nombreCampo).join(', ');
           return '<li><b>' + esc(c.titulo || '') + '</b>'
             + (c.artista ? ' <i>' + esc(c.artista) + '</i>' : '')
-            + '<span>' + esc(t('bib.enriquecer.seRellenan')) + ' ' + esc(campos)
+            + '<span>' + esc(t(seco ? 'bib.enriquecer.seRellenan' : 'bib.enriquecer.quedo')) + ' ' + esc(campos)
             + (c.fuente ? ' · ' + esc(c.fuente) : '') + '</span></li>';
         }).join('') + '</ul>';
   } else if (r.revisadas) {
@@ -3858,6 +3882,124 @@ $('bib-enriquecer-ver') && ($('bib-enriquecer-ver').onclick =
 bibBuscarEnlazar();          // el buscador de la biblioteca, conectado
 $('bib-enriquecer-aplicar') && ($('bib-enriquecer-aplicar').onclick =
   () => enriquecer(false));
+
+/* ================= SUBIR MÚSICA (panel de admin) =================
+ * El HTML llevaba años con la zona de subida y el formulario puestos, y el
+ * servidor con su endpoint (`/api/admin/subir-audio`), pero NADA los
+ * conectaba: la pestaña «Música» de Administración no hacía nada al pulsarla
+ * (Albert, 06/12/2026). Aquí se unen, y de paso se puede poner el GÉNERO a
+ * mano, que es lo que alimenta las «Vibraciones» de Buscar.
+ */
+const musicaSubiendo = { total: 0, hechas: 0 };
+
+/* «Artista - Título.mp3» se separa solo (como hace el servidor al detectar). */
+function partirNombre(fichero) {
+  const base = String(fichero || '').replace(/\.[^.]+$/, '');
+  const sep = base.indexOf(' - ');
+  if (sep > 0) return { artista: base.slice(0, sep).trim(), titulo: base.slice(sep + 3).trim() };
+  return { artista: '', titulo: base.trim() };
+}
+
+async function musicaSubirUno(fichero, campos) {
+  const q = new URLSearchParams({
+    nombre: fichero.name || 'cancion.mp3',
+    titulo: campos.titulo || '',
+    artista: campos.artista || '',
+    album: campos.album || '',
+    genero: campos.genero || '',
+    anio: campos.anio || ''
+  });
+  const r = await fetch('/api/admin/subir-audio?' + q.toString(), {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: fichero
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.ok) throw new Error(j.error || t('err.red'));
+  return j.cancion;
+}
+
+function musicaProgreso(texto) {
+  const caja = $('musica-progreso');
+  if (!caja) return;
+  caja.hidden = false;
+  caja.textContent = texto;
+}
+
+async function musicaSubir(ficheros) {
+  const lista = Array.from(ficheros || []);
+  if (!lista.length) return;
+  const titulo = ($('mu-titulo') || {}).value || '';
+  const artista = ($('mu-artista') || {}).value || '';
+  const album = ($('mu-album') || {}).value || '';
+  const genero = ($('mu-genero') || {}).value || '';
+  const anio = ($('mu-anio') || {}).value || '';
+  musicaSubiendo.total = lista.length;
+  musicaSubiendo.hechas = 0;
+  let subidas = 0;
+  for (const f of lista) {
+    const partes = (lista.length > 1 || !titulo) ? partirNombre(f.name) : { artista: artista, titulo: titulo };
+    musicaProgreso(t('buscar.buscando') + ' ' + f.name + ' (' + (musicaSubiendo.hechas + 1)
+                   + '/' + musicaSubiendo.total + ')');
+    try {
+      await musicaSubirUno(f, {
+        titulo: (lista.length > 1 ? partes.titulo : titulo) || partes.titulo,
+        artista: (lista.length > 1 ? partes.artista : artista) || partes.artista,
+        album: album, genero: genero, anio: anio
+      });
+      subidas += 1;
+    } catch (e) {
+      aviso(String(e.message || e).slice(0, 120), true);
+    }
+    musicaSubiendo.hechas += 1;
+  }
+  musicaProgreso(t('bib.enriquecerCompletas') + ' ' + subidas + '/' + musicaSubiendo.total);
+  const campo = $('musica-input');
+  if (campo) campo.value = '';
+  /* la biblioteca se refresca: lo nuevo tiene que verse ya, no al recargar */
+  try { await cargarBiblioteca(); } catch (e) {}
+  pintarTodo();
+}
+
+if ($('musica-elegir') && $('musica-input')) {
+  $('musica-elegir').onclick = () => $('musica-input').click();
+  $('musica-input').onchange = (ev) => musicaSubir(ev.target.files);
+}
+if ($('musica-subir')) {
+  /* El botón del formulario sube lo elegido con los campos escritos a mano */
+  $('musica-subir').onclick = async (ev) => {
+    ev.preventDefault();
+    const campo = $('musica-input');
+    if (campo && campo.files && campo.files.length) return musicaSubir(campo.files);
+    $('musica-input').click();
+  };
+}
+if ($('form-musica')) {
+  $('form-musica').onsubmit = (ev) => ev.preventDefault();
+}
+if ($('musica-detectar')) {
+  $('musica-detectar').onclick = async () => {
+    musicaProgreso(t('buscar.buscando'));
+    try {
+      const r = await api('/api/admin/detectar-musica', {});
+      const cuantas = Array.isArray(r.nuevas) ? r.nuevas.length : (r.nuevas || 0);
+      musicaProgreso(t('admin.musicaDetectar') + ': ' + cuantas);
+      await cargarBiblioteca();
+      pintarTodo();
+    } catch (e) { musicaProgreso(t('err.red')); }
+  };
+}
+/* soltar ficheros en la zona de subida */
+if ($('musica-zona')) {
+  ['dragover', 'drop'].forEach((tipo) => {
+    $('musica-zona').addEventListener(tipo, (ev) => {
+      ev.preventDefault();
+      if (tipo === 'drop' && ev.dataTransfer && ev.dataTransfer.files.length) {
+        musicaSubir(ev.dataTransfer.files);
+      }
+    });
+  });
+}
 
 /* ================= ESTADOS DE OAUTH (los cuatro, distinguidos) =======
  * No es lo mismo no haber puesto credenciales que tenerlas puestas sin
