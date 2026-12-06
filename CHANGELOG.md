@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 2.1.46 — yt-dlp actualizado de verdad (2026.12.02 → 2026.12.06)
+
+La alarma roja decía la verdad: **reiniciar el servidor no actualiza yt-dlp**,
+porque yt-dlp viaja **vendido dentro del paquete** (`motor/yt_dlp/`). Ahora se
+actualiza el paquete y con él el motor.
+
+- **yt-dlp 2026.12.06**, comprobado: resuelve audio de YouTube igual que antes
+  (verificado con una canción real: `resolver ok: True`).
+- **Se ha vuelto a aplicar el arreglo local**: el extractor Shahid (que llevaba
+  incrustada una clave de API de un tercero) sigue FUERA. Se ha comprobado que
+  no queda ni una referencia a Shahid en el paquete.
+- Documentado el procedimiento: al actualizar yt-dlp hay que repetir ese
+  arreglo, o la clave de otro vuelve al paquete (`docs/PROBLEMAS-Y-SOLUCIONES.md`).
+
+La alarma debería ponerse en verde en cuanto reinicies el servidor.
+
+```novedades-es
+Funciones: —
+Mejoras: Motor de resolución actualizado a yt-dlp 2026.12.06 (las canciones de YouTube siguen sonando aunque cambien las reglas), manteniendo fuera el extractor Shahid con la clave ajena
+Correcciones: La alarma avisaba de una versión más nueva y no se actualizaba: yt-dlp viaja dentro del paquete, así que solo cambiaba al publicar una versión nueva
+```
+
+```novedades-ca
+Funcions: —
+Millores: Motor de resolució actualitzat a yt-dlp 2026.12.06 (les cançons de YouTube segueixen sonant encara que canviïn les regles), mantenint fora l'extractor Shahid amb la clau aliena
+Correccions: L'alarma avisava d'una versió més nova i no s'actualitzava: yt-dlp viatja dins del paquet, així que només canviava en publicar una versió nova
+```
+
 ## 2.1.45 — «¿qué cambiará de qué?»: los avisos se explican
 
 Albert (06/12/2026): el aviso rojo del motor y el botón «Ver qué cambiaría»
