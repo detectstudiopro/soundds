@@ -3,14 +3,14 @@
 
 ```novedades-es
 Funciones: —
-Mejoras: Las fotos de los artistas en Biblioteca salen en CÍRCULO y más pequeñas, estilo Spotify: el `<span>` de la foto no tenía `display: block`, así que la caja se colapsaba y la imagen se salía a su tamaño natural (un cuadradón enorme). También se corrigen dos textos en catalán: «a la app» → «a l'app» y «no es omplen» → «no s'omplen» (apóstrofe ante vocal)
+Mejoras: Las fotos de los artistas en Biblioteca salen en CÍRCULO y más pequeñas, estilo Spotify: el `<span>` de la foto no tenía `display: block`, así que la caja se colapsaba y la imagen se salía a su tamaño natural (un cuadradón enorme). También se corrigen tres textos en catalán: «Obras la festa» → «Obres la festa i els altres hi afegeixen…» (el verbo estaba en español y faltaba el «hi») y «no es omplen» → «no s'omplen» (apóstrofe ante vocal)
 Correcciones: Al abrir la app la biblioteca se quedaba vacía sin mostrar ningún aviso: las funciones del resolvedor de casa se habían declarado dentro de un `if` y `entrar()` no las alcanzaba (error «casaEstado is not defined» que el `catch` se tragaba en silencio); movidas fuera del `if`, la biblioteca, los favoritos y el historial vuelven a pintarse al entrar
 Correcciones: El calendario de escucha se paraba en el ÚLTIMO DÍA CON MÚSICA en lugar de llegar hasta hoy, así que si hacía semanas que no escuchabas nada no se veía el mes en curso («aquí solo hay el calendario de octubre»); ahora la ventana son las 8 últimas semanas contadas desde hoy y los días sin música salen vacíos, como dice la leyenda
 ```
 
 ```novedades-ca
 Funcions: —
-Millores: Les fotos dels artistes a Biblioteca surten en CERCLE i més petites, estil Spotify: el `<span>` de la foto no tenia `display: block`, així que la caixa es col·lapsava i la imatge sortia a la seva mida natural (un quadrat enorme). També es corregeixen dos textos en català: «a la app» → «a l'app» i «no es omplen» → «no s'omplen» (apòstrof davant vocal)
+Millores: Les fotos dels artistes a Biblioteca surten en CERCLE i més petites, estil Spotify: el `<span>` de la foto no tenia `display: block`, així que la caixa es col·lapsava i la imatge sortia a la seva mida natural (un quadrat enorme). També es corregeixen tres textos en català: «Obras la festa» → «Obres la festa i els altres hi afegeixen…» (el verb estava en espanyol i faltava el «hi») i «no es omplen» → «no s'omplen» (apòstrof davant vocal)
 Correccions: En obrir l'app la biblioteca es quedava buida sense mostrar cap avís: les funcions del resolvedor de casa s'havien declarat dins d'un `if` i `entrar()` no les abastava («casaEstado is not defined», que el `catch` s'empassava en silenci); mogudes fora del `if`, la biblioteca, els preferits i l'historial tornen a pintar-se en entrar
 Correccions: El calendari d'escolta es parava en l'ÚLTIM DIA AMB MÚSICA en lloc d'arribar fins avui, així que si feia setmanes que no escoltaves res no es veia el mes en curs («aquí solo hay el calendario de octubre»); ara la finestra són les 8 últimes setmanes comptades des d'avui i els dies sense música surten buits, com diu la llegenda
 ```

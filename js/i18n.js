@@ -2716,7 +2716,7 @@ export const TEXTOS = {
     'junts.mezclaNoEsta': 'No trobo aquesta persona a casa.',
     'junts.mezclaLista': 'Barreja amb {quien}: {n} cançons, {comunes} en comú.',
     'fiesta.titulo': 'Mode festa',
-    'fiesta.ayuda': 'Obras la festa i els altres afegeixen cançons a la teva cua des del seu mòbil, sense entrar a l’app de ningú.',
+    'fiesta.ayuda': 'Obres la festa i els altres hi afegeixen cançons a la teva cua des del seu mòbil, sense entrar a la app de ningú.',
     'fiesta.crear': 'Obrir la festa',
     'fiesta.unir': 'Unir-se',
     'fiesta.anadirAyuda': "Escriu una cançó de la teva biblioteca i s\'afegeix a la cua de la festa.",
