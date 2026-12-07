@@ -1,4 +1,47 @@
 # SoundDS — registro de cambios
+## 2.1.65 - La clave de autoarranque SÍ se guarda (y la versión, en el HTML)
+
+Dos fallos reales de ayer por la noche, encontrados probando de verdad:
+
+- Al darle a «Guardar» en el panel del resolvedor de casa se guardaban la
+  dirección y el token, pero **no la clave de autoarranque**: por eso el Mac
+  recibía «clave no válida». Ahora se guarda (si el campo viene vacío, se
+  respeta la que hubiera).
+- El número de versión va **escrito en el HTML** que sirve el servidor, así
+  que ya no puede quedarse en «v—» aunque el navegador tenga código guardado.
+- Textos en catalán corregidos: «Convidats» y «codis d'invitació» (antes
+  «Convitats», «convitació»).
+
+```novedades-es
+Funciones: —
+Mejoras: El resolvedor de casa queda automático de verdad: la clave de autoarranque se guarda y el túnel se actualiza solo cada vez que enciendes el Mac
+Correcciones: «clave no válida» al registrar el resolvedor porque la clave no se guardaba; y la versión ya no se queda en «v—» porque la escribe el servidor en el HTML
+```
+
+```novedades-ca
+Funcions: —
+Millores: El resolvedor de casa queda automàtic de veritat: la clau d'autoarrencada es desa i el túnel s'actualitza tot sol cada vegada que encens el Mac
+Correccions: «clau no vàlida» en registrar el resolvedor perquè la clau no es desava; i la versió ja no es queda a «v—» perquè l'escriu el servidor a l'HTML
+```
+
+## 2.1.64 - La versión va ESCRITA en el HTML (no depende del JavaScript)
+
+Tercer y último intento para el «v—». Ahora el número de versión lo escribe el
+servidor **dentro del HTML**, así que sale bien aunque el navegador tenga
+guardado código viejo: no depende de nada más.
+
+```novedades-es
+Funciones: —
+Mejoras: El número de versión viene incrustado en el HTML que sirve el servidor, así no puede quedarse en «v—» aunque el navegador tenga código guardado
+Correcciones: La versión seguía saliendo «v—» en algunos navegadores
+```
+
+```novedades-ca
+Funcions: —
+Millores: El número de versió ve incrustat a l'HTML que serveix el servidor, així no pot quedar-se a «v—» encara que el navegador tingui codi guardat
+Correccions: La versió seguia sortint «v—» en alguns navegadors
+```
+
 ## 2.1.63 - El autoarranque del resolvedor YA funciona (ruta pública)
 
 El aviso automático fallaba con «sesión no válida»: la ruta nueva se había

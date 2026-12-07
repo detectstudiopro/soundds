@@ -6808,8 +6808,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     self._json({"ok": False,
                                 "error": "la dirección o el token son cortos"}, 400)
                     return
-                config_guardar({"resolvedor_casa_url": nueva,
-                                "resolvedor_casa_token": clave})
+                # La clave de autoarranque TAMBIÉN se guarda (se me olvidó y
+                # por eso el Mac recibía «clave no válida»). Si el campo viene
+                # vacío, se deja la que hubiera.
+                poner = {"resolvedor_casa_url": nueva,
+                         "resolvedor_casa_token": clave}
+                clave_auto = (cuerpo.get("clave") or "").strip()
+                if clave_auto:
+                    poner["resolvedor_casa_clave"] = clave_auto
+                config_guardar(poner)
                 self._json({"ok": True})
                 return
             self._json({"ok": False, "error": "método no válido"}, 405)
