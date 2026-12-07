@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.63 - El autoarranque del resolvedor YA funciona (ruta pública)
+
+El aviso automático fallaba con «sesión no válida»: la ruta nueva se había
+colocado DESPUÉS del filtro que exige sesión, y esa ruta es pública (se abre
+con la clave de autoarranque, no con el login).
+
+- La ruta `/api/resolver-casa-auto` va ahora **antes** del filtro, donde están
+  las públicas.
+- Con la clave válida, escribe la dirección del túnel y el token. Sin clave,
+  no cambia nada (403).
+- Probado con curl: con clave mala → 403; con la buena → «guardado».
+
+```novedades-es
+Funciones: —
+Mejoras: El resolvedor de casa se anuncia solo al servidor sin necesidad de sesión: la clave de autoarranque es la que abre la puerta
+Correcciones: «sesión no válida» al intentar registrar el túnel automáticamente: la ruta estaba después del filtro que exige sesión
+```
+
+```novedades-ca
+Funcions: —
+Millores: El resolvedor de casa s'anuncia tot sol al servidor sense necessitat de sessió: la clau d'autoarrencada és la que obre la porta
+Correccions: «sessió no vàlida» en intentar registrar el túnel automàticament: la ruta estava després del filtre que exigeix sessió
+```
+
 ## 2.1.62 - El resolvedor de casa se pone SOLO al encender el Mac
 
 Albert (07/12/2026): «¿no hay nada que se pueda hacer automático, en segundo

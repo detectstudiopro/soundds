@@ -6402,6 +6402,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
 
+        if ruta == "/api/resolver-casa-auto":
+            """Anunciarse: lo llama el programa del Mac al arrancar.
+
+            Lleva la clave de autoarranque (no es la sesión de nadie): con
+            ella puede actualizar la dirección del túnel y el token. Sin clave
+            válida, no se cambia nada."""
+            clave = (cuerpo.get("clave") or "").strip()
+            url = (cuerpo.get("url") or "").strip()
+            token = (cuerpo.get("token") or "").strip()
+            guardada = (config_leer().get("resolvedor_casa_clave") or "").strip()
+            if not guardada or not clave or clave != guardada:
+                self._json({"ok": False, "error": "clave no válida"}, 403)
+                return
+
         # --- requieren sesión ---
         if not u:
             self._json({"ok": False, "error": "sesión no válida"}, 401)
@@ -6730,19 +6744,6 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # Cuando el servidor está estrangulando YouTube, se le puede pedir a
         # un ordenador de casa (IP residencial) que resuelva la dirección del
         # audio. Todo es opcional: sin configurar, no se usa y no pasa nada.
-        if ruta == "/api/resolver-casa-auto":
-            """Anunciarse: lo llama el programa del Mac al arrancar.
-
-            Lleva la clave de autoarranque (no es la sesión de nadie): con
-            ella puede actualizar la dirección del túnel y el token. Sin clave
-            válida, no se cambia nada."""
-            clave = (cuerpo.get("clave") or "").strip()
-            url = (cuerpo.get("url") or "").strip()
-            token = (cuerpo.get("token") or "").strip()
-            guardada = (config_leer().get("resolvedor_casa_clave") or "").strip()
-            if not guardada or not clave or clave != guardada:
-                self._json({"ok": False, "error": "clave no válida"}, 403)
-                return
             if len(url) < 8 or len(token) < 16:
                 self._json({"ok": False, "error": "faltan la dirección o el token"}, 400)
                 return
