@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.56 - «1 cançó», no «1 cançons»
+
+Detalle de texto que se veía en Vibraciones (y también en Biblioteca y
+Pódcasts): los contadores no distinguían singular de plural.
+
+- «Pop · 1 cançons» → ahora **«1 cançó»** (y en castellano, «1 canción»).
+- Se aplica en los tres sitios donde se cuentan cosas: Vibraciones, las
+  tarjetas de listas/artistas de Biblioteca y el recuento de episodios
+  nuevos de los pódcasts.
+
+```novedades-es
+Funciones: —
+Mejoras: Los contadores distinguen singular y plural («1 canción» en vez de «1 canciones») en Vibraciones, Biblioteca y Pódcasts
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Els comptadors distingeixen singular i plural («1 cançó» en lloc de «1 cançons») a Vibracions, Biblioteca i Pòdcasts
+Correccions: —
+```
+
 ## 2.1.55 - Los GÉNEROS, por artista (no canción por canción)
 
 Albert (07/12/2026): «es imposible que haya tantas sin género». Tenía razón en

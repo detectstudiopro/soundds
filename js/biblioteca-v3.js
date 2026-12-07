@@ -52,7 +52,9 @@ async function pintarListasV3() {
     <div class="v3-lista">
       <button class="v3-lista-abrir" data-lista-ir="${esc(l.id)}">
         <b>${esc(l.nombre)}</b>
-        <i>${l.n_canciones != null ? l.n_canciones + ' ' + esc(T('bib.v3.canciones', 'canciones')) : ''}</i>
+        <i>${l.n_canciones != null ? l.n_canciones + ' ' + esc(l.n_canciones === 1
+          ? T('bib.v3.cancion1', 'canción')
+          : T('bib.v3.canciones', 'canciones')) : ''}</i>
         <em>${l.usuario_id ? esc(T('bib.v3.mia', 'Tuya')) : esc(T('bib.v3.casa', 'De la casa'))}</em>
       </button>
       ${l.usuario_id ? `<button class="v3-lista-comp" data-lista-compartir="${esc(l.id)}"
@@ -111,7 +113,9 @@ async function pintarArtistasV3() {
           ${d.portada ? `<img src="${esc(d.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
         </span>
         <b>${esc(a)}</b>
-        <i>${d.n} ${esc(T('bib.v3.canciones', 'canciones'))}</i>
+        <i>${d.n} ${esc(d.n === 1
+          ? T('bib.v3.cancion1', 'canción')
+          : T('bib.v3.canciones', 'canciones'))}</i>
       </button>`;
   }).join('');
 }

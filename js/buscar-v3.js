@@ -147,7 +147,9 @@ export function buscarV3Pintar(datos) {
     return `<button class="v3-vib" data-genero="${esc(g)}"
               style="background:linear-gradient(135deg,${PALETA[i % PALETA.length]},${PALETA[i % PALETA.length]}aa)">
         <span class="v3-v-nombre">${esc(g)}</span>
-        <span class="v3-v-sub">${n} ${esc(T('v3.vib.canciones', 'canciones'))}</span>
+        <span class="v3-v-sub">${n} ${esc(n === 1
+          ? T('v3.vib.cancion1', 'canción')
+          : T('v3.vib.canciones', 'canciones'))}</span>
       </button>`;
   }).join('');
 

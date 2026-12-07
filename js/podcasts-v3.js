@@ -107,7 +107,9 @@ function pintarMios() {
         </span>
         <b>${esc(p.titulo)}</b>
         <i>${esc(p.autor || '')}</i>
-        <em>${p.nuevos ? p.nuevos + ' ' + esc(T('pod.nuevos', 'nuevos')) : ''}</em>
+        <em>${p.nuevos ? p.nuevos + ' ' + esc(p.nuevos === 1
+          ? T('pod.nuevo1', 'nuevo')
+          : T('pod.nuevos', 'nuevos')) : ''}</em>
       </button>`).join('');
     caja.querySelectorAll('[data-pod]').forEach((b) => {
       b.onclick = () => abrirPodcast(b.dataset.pod);
