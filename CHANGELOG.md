@@ -1,4 +1,6072 @@
 # SoundDS — registro de cambios
+## 2.1.68 - Arreglo: la biblioteca salía vacía al abrir la app
+
+```novedades-es
+Funciones: —
+Mejoras: Las fotos de los artistas en Biblioteca salen en CÍRCULO y más pequeñas, estilo Spotify: el `<span>` de la foto no tenía `display: block`, así que la caja se colapsaba y la imagen se salía a su tamaño natural (un cuadradón enorme). También se corrigen dos textos en catalán: «a la app» → «a l'app» y «no es omplen» → «no s'omplen» (apóstrofe ante vocal)
+Correcciones: Al abrir la app la biblioteca se quedaba vacía sin mostrar ningún aviso: las funciones del resolvedor de casa se habían declarado dentro de un `if` y `entrar()` no las alcanzaba (error «casaEstado is not defined» que el `catch` se tragaba en silencio); movidas fuera del `if`, la biblioteca, los favoritos y el historial vuelven a pintarse al entrar
+Correcciones: El calendario de escucha se paraba en el ÚLTIMO DÍA CON MÚSICA en lugar de llegar hasta hoy, así que si hacía semanas que no escuchabas nada no se veía el mes en curso («aquí solo hay el calendario de octubre»); ahora la ventana son las 8 últimas semanas contadas desde hoy y los días sin música salen vacíos, como dice la leyenda
+```
+
+```novedades-ca
+Funcions: —
+Millores: Les fotos dels artistes a Biblioteca surten en CERCLE i més petites, estil Spotify: el `<span>` de la foto no tenia `display: block`, així que la caixa es col·lapsava i la imatge sortia a la seva mida natural (un quadrat enorme). També es corregeixen dos textos en català: «a la app» → «a l'app» i «no es omplen» → «no s'omplen» (apòstrof davant vocal)
+Correccions: En obrir l'app la biblioteca es quedava buida sense mostrar cap avís: les funcions del resolvedor de casa s'havien declarat dins d'un `if` i `entrar()` no les abastava («casaEstado is not defined», que el `catch` s'empassava en silenci); mogudes fora del `if`, la biblioteca, els preferits i l'historial tornen a pintar-se en entrar
+Correccions: El calendari d'escolta es parava en l'ÚLTIM DIA AMB MÚSICA en lloc d'arribar fins avui, així que si feia setmanes que no escoltaves res no es veia el mes en curs («aquí solo hay el calendario de octubre»); ara la finestra són les 8 últimes setmanes comptades des d'avui i els dies sense música surten buits, com diu la llegenda
+```
+
+## 2.1.67 - La letra, también escuchando (pestaña «Letra»)
+
+Hasta ahora la letra sincronizada solo se veía dentro del Karaoke. Ahora hay
+una pestaña nueva, «Letra» (junto a Carátula), para verla mientras escuchas:
+va resaltando la línea que suena, igual que en las apps grandes.
+
+- La caja de letra se MUDA entre el karaoke y la pestaña nueva: hay una sola
+  en todo el documento, así que no se duplica el texto ni se pierde el estado.
+- El fondo (portada tenue + velo oscuro) viaja con ella, así el texto siempre
+  se lee.
+- La letra sigue siendo la misma de siempre: LRCLIB con tiempos, respaldo en
+  lyrics.ovh y alineación en el aparato.
+- Nada de esto toca el servidor: es solo la pantalla de escucha.
+
+```novedades-es
+Funciones: Pestaña «Letra» en la pantalla de escucha: la letra sincronizada con la canción, resaltando la línea que suena, también mientras solo escuchas
+Mejoras: La caja de letra se comparte entre Karaoke y la pestaña Letra (un solo nodo, sin duplicar) y lleva su fondo para que el texto se lea siempre
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Pestanya «Lletra» a la pantalla d'escolta: la lletra sincronitzada amb la cançó, ressaltant la línia que sona, també mentre només escoltes
+Millores: La capsa de lletra es comparteix entre Karaoke i la pestanya Lletra (un sol node, sense duplicar) i porta el seu fons perquè el text es llegeixi sempre
+Correccions: —
+```
+
+## 2.1.66 - La ruta del resolvedor, completa (era a trozos)
+
+Al mover la ruta `/api/resolver-casa-auto` para que no pidiera sesión, solo
+moví la primera mitad: el resto (guardar la dirección y avisar) seguía detrás
+del filtro. Por eso con clave mala decía «clave no válida», pero con la buena
+se quedaba en «sesión no válida».
+
+- La ruta entera (comprobar clave → guardar → responder) está ahora junta y
+  **antes** del filtro de sesión.
+- Probado con curl: clave mala → 403; clave buena → «guardado».
+
+```novedades-es
+Funciones: —
+Mejoras: El aviso automático del resolvedor de casa va completo: comprueba la clave, guarda la dirección y responde en una sola pasada
+Correcciones: Con la clave correcta el resolvedor seguía recibiendo «sesión no válida» porque solo se había movido la mitad de la ruta
+```
+
+```novedades-ca
+Funcions: —
+Millores: L'avís automàtic del resolvedor de casa va complet: comprova la clau, desa l'adreça i respon en una sola passada
+Correccions: Amb la clau correcta el resolvedor seguia rebent «sessió no vàlida» perquè només s'havia mogut la meitat de la ruta
+```
+
+## 2.1.65 - La clave de autoarranque SÍ se guarda (y la versión, en el HTML)
+
+Dos fallos reales de ayer por la noche, encontrados probando de verdad:
+
+- Al darle a «Guardar» en el panel del resolvedor de casa se guardaban la
+  dirección y el token, pero **no la clave de autoarranque**: por eso el Mac
+  recibía «clave no válida». Ahora se guarda (si el campo viene vacío, se
+  respeta la que hubiera).
+- El número de versión va **escrito en el HTML** que sirve el servidor, así
+  que ya no puede quedarse en «v—» aunque el navegador tenga código guardado.
+- Textos en catalán corregidos: «Convidats» y «codis d'invitació» (antes
+  «Convitats», «convitació»).
+
+```novedades-es
+Funciones: —
+Mejoras: El resolvedor de casa queda automático de verdad: la clave de autoarranque se guarda y el túnel se actualiza solo cada vez que enciendes el Mac
+Correcciones: «clave no válida» al registrar el resolvedor porque la clave no se guardaba; y la versión ya no se queda en «v—» porque la escribe el servidor en el HTML
+```
+
+```novedades-ca
+Funcions: —
+Millores: El resolvedor de casa queda automàtic de veritat: la clau d'autoarrencada es desa i el túnel s'actualitza tot sol cada vegada que encens el Mac
+Correccions: «clau no vàlida» en registrar el resolvedor perquè la clau no es desava; i la versió ja no es queda a «v—» perquè l'escriu el servidor a l'HTML
+```
+
+## 2.1.64 - La versión va ESCRITA en el HTML (no depende del JavaScript)
+
+Tercer y último intento para el «v—». Ahora el número de versión lo escribe el
+servidor **dentro del HTML**, así que sale bien aunque el navegador tenga
+guardado código viejo: no depende de nada más.
+
+```novedades-es
+Funciones: —
+Mejoras: El número de versión viene incrustado en el HTML que sirve el servidor, así no puede quedarse en «v—» aunque el navegador tenga código guardado
+Correcciones: La versión seguía saliendo «v—» en algunos navegadores
+```
+
+```novedades-ca
+Funcions: —
+Millores: El número de versió ve incrustat a l'HTML que serveix el servidor, així no pot quedar-se a «v—» encara que el navegador tingui codi guardat
+Correccions: La versió seguia sortint «v—» en alguns navegadors
+```
+
+## 2.1.63 - El autoarranque del resolvedor YA funciona (ruta pública)
+
+El aviso automático fallaba con «sesión no válida»: la ruta nueva se había
+colocado DESPUÉS del filtro que exige sesión, y esa ruta es pública (se abre
+con la clave de autoarranque, no con el login).
+
+- La ruta `/api/resolver-casa-auto` va ahora **antes** del filtro, donde están
+  las públicas.
+- Con la clave válida, escribe la dirección del túnel y el token. Sin clave,
+  no cambia nada (403).
+- Probado con curl: con clave mala → 403; con la buena → «guardado».
+
+```novedades-es
+Funciones: —
+Mejoras: El resolvedor de casa se anuncia solo al servidor sin necesidad de sesión: la clave de autoarranque es la que abre la puerta
+Correcciones: «sesión no válida» al intentar registrar el túnel automáticamente: la ruta estaba después del filtro que exige sesión
+```
+
+```novedades-ca
+Funcions: —
+Millores: El resolvedor de casa s'anuncia tot sol al servidor sense necessitat de sessió: la clau d'autoarrencada és la que obre la porta
+Correccions: «sessió no vàlida» en intentar registrar el túnel automàticament: la ruta estava després del filtre que exigeix sessió
+```
+
+## 2.1.62 - El resolvedor de casa se pone SOLO al encender el Mac
+
+Albert (07/12/2026): «¿no hay nada que se pueda hacer automático, en segundo
+plano?». Sí, y ya está.
+
+- **Nueva clave de autoarranque** (Admin → Sistema → Resolvedor de casa): un
+  texto largo y secreto que solo saben el panel y tu Mac.
+- **Ruta nueva** `/api/resolver-casa-auto`: con esa clave, el programa del Mac
+  le escribe al servidor la dirección nueva del túnel él solo. Sin clave
+  válida no se cambia nada.
+- **Instalador de autoarranque**: `utilidades/instalar-autoarranque-casa.sh`
+  deja el resolvedor en el autoarranque de macOS (launchd): **cada vez que
+  enciendas el Mac** arranca el resolvedor, abre el túnel y avisa al
+  servidor. En segundo plano, sin terminal abierta ni copiar nada.
+- `utilidades/quitar-autoarranque-casa.sh` lo desinstala si algún día quieres.
+- Y si el Mac está apagado, la música no se vuelve lenta (2.1.61): no se
+  insiste con el resolvedor.
+
+```novedades-es
+Funciones: El resolvedor de casa arranca solo al encender el Mac (launchd) y actualiza él solo la dirección del túnel en el servidor, con una clave de autoarranque
+Mejoras: Nada que configurar a mano después de la primera vez: enciendes el Mac y el resolvedor de casa queda funcionando en segundo plano
+Correcciones: Si el resolvedor no contesta, ya no se insiste en cada canción
+```
+
+```novedades-ca
+Funcions: El resolvedor de casa arrenca sol en encendre el Mac (launchd) i actualitza tot sol l'adreça del túnel al servidor, amb una clau d'autoarrencada
+Millores: Res per configurar a mà després de la primera vegada: encens el Mac i el resolvedor de casa queda funcionant en segon pla
+Correccions: Si el resolvedor no contesta, ja no s'insisteix en cada cançó
+```
+
+## 2.1.61 - El resolvedor de casa no estorba cuando está apagado
+
+Si el resolvedor de casa no contesta (Mac apagado, túnel cerrado), el servidor
+le seguía preguntando en cada canción y se pasaba hasta 40 segundos esperando.
+
+- **No se insiste**: si falla dos veces seguidas, no se vuelve a preguntar
+  hasta dentro de 10 minutos (y vuelve a intentarlo solo, sin tocar nada).
+- El timeout baja a 25 s.
+- Mientras tanto, la cadena de respaldo sigue igual: SoundCloud, Innertube,
+  archive.org y la audición de 30 s.
+
+```novedades-es
+Funciones: —
+Mejoras: Si el resolvedor de casa está apagado, la música no se vuelve lenta: se deja de preguntar durante 10 minutos y se reintenta solo
+Correcciones: Con el resolvedor apagado, cada canción esperaba hasta 40 segundos antes de rendirse
+```
+
+```novedades-ca
+Funcions: —
+Millores: Si el resolvedor de casa està apagat, la música no es torna lenta: es deixa de preguntar durant 10 minuts i es reintenta sol
+Correccions: Amb el resolvedor apagat, cada cançó esperava fins a 40 segons abans de rendir-se
+```
+
+## 2.1.60 - El service worker se actualiza AL INSTANTE
+
+Segunda parte del «v—» (Albert, 07/12/2026: probado en el móvil y en el Mac).
+
+El arreglo del 2.1.59 (código por red primero) estaba bien, pero el service
+worker **nuevo no llegaba a instalarse**: el navegador solo comprueba si hay
+una versión nueva cada 24 horas.
+
+- Ahora se registra con la **versión en la dirección** (`sw.js?v=2.1.60`), que
+  es como «un service worker nuevo»: el navegador lo instala al abrir la app.
+- Y se le llama `update()` al cargar, por si acaso.
+- Si aun así se quedara colgado, se arregla borrando los datos del sitio web
+  (Safari: Ajustes → Safari → Avanzado → Datos de sitios web; Chrome: borrar
+  datos del sitio).
+
+```novedades-es
+Funciones: —
+Mejoras: El service worker se sustituye al momento al abrir la app, sin esperar 24 horas ni borrar datos del navegador
+Correcciones: La versión seguía saliendo «v—» porque el service worker antiguo seguía instalado y sirviendo el app.js guardado
+```
+
+```novedades-ca
+Funcions: —
+Millores: El service worker se substitueix al moment en obrir l'app, sense esperar 24 hores ni esborrar dades del navegador
+Correccions: La versió seguia sortint «v—» perquè el service worker antic seguia instal·lat i servint l'app.js guardat
+```
+
+## 2.1.59 - El service worker ya NO sirve código viejo (aviso «v—» arreglado)
+
+Albert (07/12/2026): «mira la versión de soundds» → salía «v—».
+
+**Causa**: el service worker guardaba los `.js` con «caché primero». Las URLs
+llevan la versión (`?v=`), pero la copia vieja de ESA misma URL se quedaba en
+la caché y la seguía sirviendo para siempre: los arreglos nuevos no llegaban a
+nadie (y los elementos nuevos del HTML se quedaban con su texto por defecto).
+
+**Arreglo**: el código (`.js` y `.css`) va ahora por **red primero** y la caché
+solo es el respaldo sin conexión. Las imágenes siguen por caché (pesan y no
+cambian).
+
+```novedades-es
+Funciones: —
+Mejoras: El código de la app se baja siempre de la red cuando hay conexión: los arreglos nuevos llegan en cuanto reinicias el servidor, sin depender de la caché del navegador
+Correcciones: La versión se quedaba en «v—» y no se veían los elementos nuevos, porque el service worker servía un app.js antiguo guardado en caché
+```
+
+```novedades-ca
+Funcions: —
+Millores: El codi de l'app es baixa sempre de la xarxa quan hi ha connexió: els arregls nous arriben així que reinicies el servidor, sense dependre de la memòria cau del navegador
+Correccions: La versió es quedava a «v—» i no es veien els elements nous, perquè el service worker servia un app.js antic guardat a la memòria cau
+```
+
+## 2.1.58 - Pódcasts: la opción estaba escondida
+
+Albert (07/12/2026): «¿dónde está la opción de pódcasts? no lo encuentro».
+
+La fila de **Pódcasts** en la hoja del «+» estaba oculta hasta tener algún
+pódcast suscrito, así que no había manera de añadir el primero. Ahora está
+**siempre visible**.
+
+```novedades-es
+Funciones: —
+Mejoras: La sección de Pódcasts se ve siempre en la hoja del «+», incluso antes de tener ninguno
+Correcciones: No se podía encontrar la opción de Pódcasts: la fila estaba oculta hasta tener alguno suscrito
+```
+
+```novedades-ca
+Funcions: —
+Millores: La secció de Pòdcasts es veu sempre al full del «+», fins i tot abans de tenir-ne cap
+Correccions: No es podia trobar l'opció de Pòdcasts: la fila estava oculta fins a tenir-ne cap subscrit
+```
+
+## 2.1.57 - Pódcasts: 30 segundos y descarga sin conexión
+
+Las dos mejoras que faltaban en los pódcasts (Albert, 07/12/2026).
+
+- **⟲30 / 30⟫** en cada episodio: el salto de 30 segundos de toda la vida,
+  también mientras suena.
+- **⬇ Descargar** el episodio para oírlo sin conexión: se guarda en el
+  dispositivo (IndexedDB, el mismo sitio que las canciones) y se marca con ✓.
+  Al darle otra vez al episodio descargado, suena **del dispositivo** aunque
+  no tengas red (comprobado: el audio pasa a `blob:`).
+- El botón muestra el progreso de la descarga y vuelve a ⬇ si falla.
+
+```novedades-es
+Funciones: Los episodios de pódcast se pueden saltar 30 segundos adelante y atrás, y descargar para escucharlos sin conexión
+Mejoras: Un episodio descargado suena desde el dispositivo (blob local) aunque no haya red
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Els episodis de pòdcast es poden saltar 30 segons endavant i enrere, i descarregar per escoltar-los sense connexió
+Millores: Un episodi descarregat sona des del dispositiu (blob local) encara que no hi hagi xarxa
+Correccions: —
+```
+
+## 2.1.56 - «1 cançó», no «1 cançons»
+
+Detalle de texto que se veía en Vibraciones (y también en Biblioteca y
+Pódcasts): los contadores no distinguían singular de plural.
+
+- «Pop · 1 cançons» → ahora **«1 cançó»** (y en castellano, «1 canción»).
+- Se aplica en los tres sitios donde se cuentan cosas: Vibraciones, las
+  tarjetas de listas/artistas de Biblioteca y el recuento de episodios
+  nuevos de los pódcasts.
+
+```novedades-es
+Funciones: —
+Mejoras: Los contadores distinguen singular y plural («1 canción» en vez de «1 canciones») en Vibraciones, Biblioteca y Pódcasts
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Els comptadors distingeixen singular i plural («1 cançó» en lloc de «1 cançons») a Vibracions, Biblioteca i Pòdcasts
+Correccions: —
+```
+
+## 2.1.55 - Los GÉNEROS, por artista (no canción por canción)
+
+Albert (07/12/2026): «es imposible que haya tantas sin género». Tenía razón en
+el fondo: casi todas venían de YouTube sin género. El problema era el CAMINO:
+buscábamos canción por canción y muchas no coincidian (o salian ambiguas).
+
+- **Vía nueva: el género del ARTISTA** (catálogo de Apple). Es **una consulta
+  por artista**, así que rellena TODAS sus canciones de golpe: una biblioteca
+  de 500 canciones se resuelve con unas pocas decenas de consultas.
+- **Sin inventar**: solo se pone si el nombre del artista **coincide de
+  verdad** (sin acentos ni mayúsculas). Si Apple no lo sabe, se queda vacío.
+- Se aplica automáticamente dentro de «Completar metadatos», como último
+  recurso cuando la canción por sí sola no da género.
+- Arreglado de paso: si no había candidatas, el ayudado se saltaba la canción
+  sin probar el artista.
+
+Comprobado con datos reales: «Coldplay → Alternative», «Sopa de Cabra → Rock»,
+«Rosalía → Pop», y un artista inexistente no da nada.
+
+```novedades-es
+Funciones: Los géneros se rellenan por artista (una consulta por artista, no por canción), con coincidencia estricta de nombre para no colar géneros de otros artistas
+Mejoras: «Completar metadatos» ahora también prueba el género del artista cuando la canción no lo da
+Correcciones: Si una canción no tenía candidatas en las fuentes, se saltaba sin probar la vía del artista
+```
+
+```novedades-ca
+Funcions: Els gèneres s'omplen per artista (una consulta per artista, no per cançó), amb coincidència estricta de nom per no colar gèneres d'altres artistes
+Millores: «Completar metadades» ara també prova el gènere de l'artista quan la cançó no el dóna
+Correccions: Si una cançó no tenia candidates a les fonts, es saltava sense provar la via de l'artista
+```
+
+## 2.1.54 - «Completar metadatos»: que no se pare antes de tiempo
+
+Dos correcciones de la versión anterior, vistas por Albert (07/12/2026).
+
+- **El trabajo no se paraba en la primera tanda**: si las primeras 25
+  canciones eran todas «sin coincidencia», dejaba el resto sin probar. Ahora
+  hace falta **tres tandas seguidas** sin completar nada para darse cuenta de
+  que lo que queda no se puede completar.
+- **El mensaje final decía «no hay nada que cambiar»** cuando en realidad no
+  se había podido completar ninguna. Ahora lo dice claro: «Ninguna de las
+  revisadas se pudo completar: N ambiguas y M sin coincidencia».
+
+```novedades-es
+Funciones: —
+Mejoras: El completado de metadatos ya no se para en la primera tanda sin resultados: hace falta que tres seguidas no completen nada para concluir
+Correcciones: «No hay nada que cambiar» salía también cuando ninguna canción se había podido completar; ahora se explica qué ha pasado
+```
+
+```novedades-ca
+Funcions: —
+Millores: El completat de metadades ja no es para en la primera tanda sense resultats: cal que tres seguides no completin res per concloure
+Correccions: «No hi ha res per canviar» sortia també quan cap cançó s'havia pogut completar; ara s'explica què ha passat
+```
+
+## 2.1.53 — «Completar metadatos» lo hace el servidor solo
+
+Albert (07/12/2026, viendo la pantalla): «lleva mucho aquí». Tenía razón: el
+recorrido entero lo hacía el NAVEGADOR, tanda a tanda, y si cerrabas la
+pestaña se paraba.
+
+- **Botón nuevo**: *Completar todo en el servidor*. Le das una vez y el
+  servidor sigue con su propia conexión a la base: puedes cerrar la app,
+  irte, apagar el móvil… él termina.
+- **Avance en vivo**: cuántas revisadas, completadas y cuántas quedan, con
+  botón de **Parar** si te arrepientes.
+- **Ya no se queda dando vueltas**: si una tanda entera no completa nada, es
+  que las que faltan no se pueden completar (ambiguas o sin coincidencia) y
+  el trabajo para con un aviso honesto, en vez de reintentarlas para siempre.
+- La vista previa («Veure què canviaria») sigue igual: no escribe nada.
+
+```novedades-es
+Funciones: «Completar todo en el servidor»: rellena los metadatos de toda la biblioteca en segundo plano, con avance en vivo y botón de parar, sin depender del navegador
+Mejoras: El trabajo para cuando una tanda no completa nada (las que quedan no se pueden completar) en vez de reintentar sin parar
+Correcciones: Antes, cerrar la pestaña dejaba el trabajo a medias
+```
+
+```novedades-ca
+Funcions: «Completar-ho tot al servidor»: omple les metadades de tota la biblioteca en segon pla, amb avenç en viu i botó d'aturar, sense dependre del navegador
+Millores: El treball para quan una tanda no completa res (les que queden no es poden completar) en comptes de reintentar sense parar
+Correccions: Abans, tancar la pestanya deixava el treball a mitges
+```
+
+## 2.1.52 — El resolvedor de casa (listo para cuando lo quieras usar)
+
+El plan que hablamos: cuando el servidor está estrangulado por YouTube, se le
+puede pedir la dirección del audio a **un ordenador de tu casa** (IP
+residencial). Gratis, y sin instalar nada en el Mac.
+
+- **Nuevo**: `utilidades/resolvedor-casa.py` (un programa pequeño que solo
+  resuelve, con el yt-dlp que ya viaja en el paquete) y
+  `utilidades/arrancar-resolvedor-casa.sh`, que lo arranca, abre el **túnel
+  gratuito de Cloudflare** y te da la dirección para pegarla.
+- **Nuevo panel**: Admin → Sistema → **«Resolvedor de casa»**: dirección,
+  token, botón de probar y de quitar. Se guarda en la configuración privada
+  del servidor (nunca en el código ni en GitHub) y **surtе efecto sin
+  reiniciar**.
+- **En la cadena de respaldo**: se pregunta a casa **antes** de la audición de
+  30 segundos, solo cuando todo lo demás ha fallado. Si no está configurado,
+  no se usa y no pasa nada.
+- Todo protegido con **token largo** y con prioridad baja en el Mac: un
+  trabajo a la vez, nunca le quita CPU a lo que hagas.
+- Prueba nueva: `tests/test_resolvedor_casa.py` (con un sirviente de mentira
+  en 127.0.0.1: sin red, sin Mac encendido).
+
+**Aviso honesto de hoy**: YouTube ahora también estrangula desde IPs
+residenciales a ratos (probado desde tu Mac: a mediodía daba audio completo y
+a las 22:00 caía a la audición de 30 s). El resolvedor de casa es un arma
+más, no una garantía: cuando YouTube deja, da el audio entero.
+
+```novedades-es
+Funciones: Resolvedor de casa opcional (Admin → Sistema): un programa en el Mac resuelve el audio cuando el servidor está estrangulado, con túnel gratuito de Cloudflare y token; se activa sin reiniciar
+Mejoras: La cadena de respaldo pregunta a casa antes de rendirse a la audición de 30 segundos
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Resolvedor de casa opcional (Admin → Sistema): un programa al Mac resol l'àudio quan el servidor està estrangulat, amb túnel gratuït de Cloudflare i token; s'activa sense reiniciar
+Millores: La cadena de respal demana a casa abans de rendir-se a l'audió de 30 segons
+Correccions: —
+```
+
+## 2.1.51 — PÓDCASTS (y IPv4 forzada para el motor)
+
+La sección que faltaba: **pódcasts**.
+
+- **Buscar**: por nombre en el catálogo de Apple (gratis, sin cuenta), o Pegar
+  la dirección del feed si la tienes (`/api/podcasts/buscar`).
+- **Suscribirse**: se lee el feed y se guardan los episodios. Si ya lo tenías,
+  no se duplica (`/api/podcasts`).
+- **Escuchar**: el audio se **transmite** desde el servidor del pódcast
+  (nuevo fuente «podcast» en el motor): **no ocupa disco**. Con la duración
+  real del feed.
+- **Seguir por donde ibas**: la posición se guarda sola mientras suenas
+  (cada 15 s) y se reanuda al abrir el episodio. También puedes **marcarlo
+  como escuchado**.
+- **Estadística honesta**: «nuevos» por pódcast y cuántos episodios tiene.
+- Los episodios se refrescan solos (como mucho una vez cada 10 min).
+
+Y una medida más contra el estrangulamiento: las peticiones a YouTube van
+**por IPv4** (las IPv6 de centros de datos salen peor tratadas).
+
+El lector de feeds es nuevo (`motor/podcasts.py`) y tiene su prueba
+(`tests/test_podcasts.py`, con feeds RSS y Atom de mentira: sin red).
+
+```novedades-es
+Funciones: Pódcasts: buscar por nombre, suscribirse por dirección, escuchar con la duración real, seguir por donde ibas y marcar como escuchado; el audio se transmite y no ocupa disco
+Mejoras: Las peticiones a YouTube van por IPv4 (las IPv6 de centros de datos salen peor tratadas por el estrangulamiento)
+Correcciones: El reanudar de una ficha remota empezaba siempre en 0 (las fichas que no son de la biblioteca no sabían reanudar)
+```
+
+```novedades-ca
+Funcions: Pòdcasts: cercar per nom, subscriure's per adreça, escoltar amb la durada real, seguir per on anaves i marcar com escoltat; l'àudio es transmet i no ocupa disc
+Millores: Les peticions a YouTube van per IPv4 (les IPv6 de centres de dades surten pitjor tractades per l'estrangulament)
+Correccions: El reprendre d'una fitxa remota començava sempre en 0 (les fitxes que no són de la biblioteca no sabien reprendre)
+```
+
+## 2.1.49 — Cuando YouTube estrangula, se deja de insistir
+
+Albert (06/12/2026, 13:22): el aviso rojo y el correo de alarma avisaron de
+que **YouTube está estrangulando la IP del servidor** (3 fallos en una hora).
+La música sonaba igual por los motores de respaldo, pero cada canción se pasaba
+decenas de segundos intentando YouTube antes de rendirse.
+
+- **Atajo de estrangulamiento**: con varios fallos de YouTube seguidos, las
+  siguientes canciones van **directas a la cadena de respaldo** (SoundCloud →
+  archive.org → audición de 30 s) durante 5 minutos, y se vuelve a probar
+  YouTube cuando toca. Se mide desde el propio motor (`motor/fuentes.py`), con
+  prueba nueva (`tests/test_estrangulamiento.py`).
+- Nada cambia cuando YouTube va bien: se intenta igual que siempre.
+
+El aviso rojo y el correo siguen ahí, y ahora sí sirven para algo: **avisan de
+que las canciones pueden sonar por respaldo** mientras dure.
+
+```novedades-es
+Funciones: —
+Mejoras: Cuando YouTube estrangula la IP del servidor, las canciones ya no pierden decenas de segundos en intentos inútiles: se va directo al respaldo y se reintenta YouTube a los pocos minutos
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Quan YouTube estrangula la IP del servidor, les cançons ja no perden desenes de segons en intents inútils: es va directe al respal i es torna a provar YouTube als pocs minuts
+Correccions: —
+```
+
+## 2.1.48 — Géneros de verdad (y la subida de música, por fin conectada)
+
+Albert (06/12/2026): «vamos con los Hash/géneros». Las canciones no tenían
+género, así que «Vibraciones» solo podía enseñar los ambientes. Ya no.
+
+- **El buscador sabe el género**: iTunes lo da en su respuesta y Deezer con una
+  consulta al álbum (solo cuando hace falta, para no frenar las búsquedas).
+  Nunca se inventa: si ninguna fuente lo dice, se queda vacío.
+- **«Completar les metadades» también rellena el género** (y ahora **«Aplicar»
+  recorre TODAS** las canciones que faltan, de 100 en 100: antes había que
+  darle al botón decenas de veces).
+- **La lista de «Ver qué cambiaría» dice también el género**, canción por
+  canción: «s'ompliria: àlbum, gènere · deezer».
+- **Subir música desde Administración funcionaba a medias**: el HTML tenía la
+  zona de subida y el formulario, y el servidor su endpoint, pero **nada los
+  conectaba**: la pestaña «Música» no hacía nada. Ahora se sube (elegir
+  ficheros o soltarlos), con **género y año a mano**, el nombre
+  «Artista - Título.mp3» se separa solo y la biblioteca se refresca al
+  terminar.
+
+```novedades-es
+Funciones: Los géneros ya se pueden poner y sacar de las fuentes (iTunes y Deezer); «Aplicar» completa la biblioteca entera de una vez; y subir música desde Administración funciona, con género y año
+Mejoras: «Ver qué cambiaría» lista también el género que se rellenaría en cada canción
+Correcciones: La pestaña «Música» de Administración no hacía nada al pulsarla: su formulario y su endpoint nunca estuvieron conectados
+```
+
+```novedades-ca
+Funcions: Els gèneres ja es poden posar i treure de les fonts (iTunes i Deezer); «Aplicar» completa tota la biblioteca d'una vegada; i pujar música des d'Administració funciona, amb gènere i any
+Millores: «Veure què canviaria» llista també el gènere que s'ompliria a cada cançó
+Correccions: La pestanya «Música» d'Administració no feia res en prémer-la: el seu formulari i el seu endpoint mai van estar connectats
+```
+
+## 2.1.47 — Experience, Karaoke y «Amb els teus» se pasan a la v3
+
+Con esto **todas las pantallas** llevan el sistema visual nuevo.
+
+- **Experience**: los ambientes en tarjetas grandes con su foto, en dos
+  columnas; el elegido se marca con un **aro rosa y un ✓**, y la barra de
+  «estás en…» va en rosa. Los botones de ajuste son píldoras.
+- **Amb els teus** (salas y modo fiesta): paneles como tarjetas redondeadas,
+  botones principales con el degradado rosa → violeta y campos redondos.
+- **Karaoke** (en el reproductor): pestañas y botones tipo píldora, la letra
+  en su tarjeta translúcida, el marcador de puntos con degradado y el afinador
+  con la aguja en rosa.
+
+Nada de lógica tocada: solo color, esquinas y botones (`css/v3.css`).
+
+```novedades-es
+Funciones: —
+Mejoras: Experience, Karaoke y «Amb els teus» usan el sistema visual v3: ambientes en tarjetas con foto y marca rosa en el elegido, paneles redondeados, botones píldora y letra del karaoke en tarjeta
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Experience, Karaoke i «Amb els teus» usen el sistema visual v3: ambients en targetes amb foto i marca rosa a l'escollit, panells arrodonits, botons píndola i lletra del karaoke en targeta
+Correccions: —
+```
+
+## 2.1.46 — yt-dlp actualizado de verdad (2026.12.02 → 2026.12.06)
+
+La alarma roja decía la verdad: **reiniciar el servidor no actualiza yt-dlp**,
+porque yt-dlp viaja **vendido dentro del paquete** (`motor/yt_dlp/`). Ahora se
+actualiza el paquete y con él el motor.
+
+- **yt-dlp 2026.12.06**, comprobado: resuelve audio de YouTube igual que antes
+  (verificado con una canción real: `resolver ok: True`).
+- **Se ha vuelto a aplicar el arreglo local**: el extractor Shahid (que llevaba
+  incrustada una clave de API de un tercero) sigue FUERA. Se ha comprobado que
+  no queda ni una referencia a Shahid en el paquete.
+- Documentado el procedimiento: al actualizar yt-dlp hay que repetir ese
+  arreglo, o la clave de otro vuelve al paquete (`docs/PROBLEMAS-Y-SOLUCIONES.md`).
+
+La alarma debería ponerse en verde en cuanto reinicies el servidor.
+
+```novedades-es
+Funciones: —
+Mejoras: Motor de resolución actualizado a yt-dlp 2026.12.06 (las canciones de YouTube siguen sonando aunque cambien las reglas), manteniendo fuera el extractor Shahid con la clave ajena
+Correcciones: La alarma avisaba de una versión más nueva y no se actualizaba: yt-dlp viaja dentro del paquete, así que solo cambiaba al publicar una versión nueva
+```
+
+```novedades-ca
+Funcions: —
+Millores: Motor de resolució actualitzat a yt-dlp 2026.12.06 (les cançons de YouTube segueixen sonant encara que canviïn les regles), mantenint fora l'extractor Shahid amb la clau aliena
+Correccions: L'alarma avisava d'una versió més nova i no s'actualitzava: yt-dlp viatja dins del paquet, així que només canviava en publicar una versió nova
+```
+
+## 2.1.45 — «¿qué cambiará de qué?»: los avisos se explican
+
+Albert (06/12/2026): el aviso rojo del motor y el botón «Ver qué cambiaría»
+no se entendían. Ahora sí.
+
+- **«Ver qué cambiaría»** (metadatos) ya no enseña solo números: **lista canción
+  por canción** qué campos se rellenarían (álbum, portada, duración, artista) y
+  de qué fuente salen, antes de escribir nada. La ayuda de la tarjeta dice
+  también qué puede cambiar: solo lo que esté **vacío**; lo que ya tienes
+  puesto no se toca.
+- **El aviso del motor de resolución (yt-dlp)** explica de qué habla: es el
+  programa con el que se baja el audio de YouTube, una versión nueva significa
+  que las canciones siguen sonando aunque YouTube cambie las reglas, **no
+  cambia nada de tu música ni de tus listas** y se actualiza solo al reiniciar
+  el servidor con el paquete nuevo.
+- El aviso de estrangulamiento aclara que **no se pierde ninguna canción**:
+  suena la audición de 30 segundos y vuelve la completa en cuanto se puede.
+
+```novedades-es
+Funciones: «Ver qué cambiaría» lista canción por canción qué campos se rellenarían (álbum, portada, duración, artista) y de qué fuente salen
+Mejoras: El aviso del motor de resolución explica qué es yt-dlp, qué cambia (nada de tu música) y cuándo se actualiza; y el aviso de estrangulamiento dice que no se pierde ninguna canción
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: «Veure què canviaria» llista cançó per cançó quins camps s’omplirien (àlbum, portada, durada, artista) i de quina font surten
+Millores: L’avís del motor de resolució explica què és yt-dlp, què canvia (res de la teva música) i quan s’actualitza; i l’avís d’estrangulament diu que no es perd cap cançó
+Correccions: —
+```
+
+## 2.1.44 — el Shazam y los enlaces, a la vista (y los nombres en catalán)
+
+Albert (06/12/2026, madrugada): «¿está el shazam nuestro? y lo de los enlaces
+de las listas?». Las dos cosas existían, pero habían quedado **enterradas al
+final** de la pantalla de Buscar y de la de listas.
+
+- **Buscar**: dos cuadrados nuevos al principio de *Vibraciones*:
+  **«¿Qué suena?»** (nuestro Shazam: escucha 8 segundos por el micro y dice la
+  canción) y **«Pegar un enlace»** (Spotify, YouTube, Deezer, Apple Music).
+  Son los paneles de siempre; el cuadrado los baja y los abre.
+- **Biblioteca → Llistes**: cada lista lleva su botón de **compartir**, que
+  abre la pantalla de listas con esa lista abierta, que es donde vive el
+  reparto por correo (y se ve con quién está compartida).
+- **Los nombres de ambiente volvían a salir en español** (fiesta,
+  concentración…): usaban una clave de traducción que no existe. Ahora usan la
+  buena (`experience.act.*`) y salen en catalán: Festa, Concentració, Estudi…
+
+```novedades-es
+Funciones: Buscar estrena dos accesos directos a la vista: «¿Qué suena?» (reconoce la canción por el micro) y «Pegar un enlace»; y cada lista de la Biblioteca tiene su botón de compartir
+Mejoras: Los nombres de los ambientes ya no salen en español cuando la app está en catalán (usaban una clave inexistente y caían al nombre crudo)
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Cerca estrena dos accessos directes a la vista: «Què sona?» (reconeix la cançó pel micròfon) i «Enganxar un enllaç»; i cada llista de la Biblioteca té el seu botó de compartir
+Millores: Els noms dels ambients ja no surten en castellà quan l'app està en català (feien servir una clau inexistent i queien al nom cru)
+Correccions: —
+```
+
+## 2.1.43 — v3: las 4 pantallas que quedaban, y el «play» más rápido
+
+Y sin datos NO se inventa nada: si la memoria musical todavía no tiene
+suficiente, las Estadísticas lo dicen y ofrecen **empezar de cero** (el
+reinicio de siempre), en vez de enseñar números que no significan nada.
+
+Las cuatro pantallas que quedaban pasan al sistema visual nuevo **sin tocar
+su lógica**: llevan la clase `v3-pantalla` en el HTML y el CSS de `css/v3.css`
+hace el resto. Quitar la clase y vuelven a como estaban.
+
+Y la lentitud al dar play, que se iba en el **resolver**: **memoria
+corta de 10 minutos** en el servidor. Volver a poner una canción que acabas
+de oír ya no espera 5-6 segundos: sale de la memoria. La primera vez de cada
+canción sigue resolviéndose igual (es lo que tarda de verdad), y si una
+dirección guardada caduca, la app reintenta sola como hasta ahora.
+
+- Títulos grandes y en negrita, secciones con su cuadradito de color.
+- Las filas pasan a **tarjetas redondeadas** semitransparentes, con el
+  borde suave y la flecha de reproducir en rosa.
+- Los botones son **píldoras**; el de acción principal va con el degradado
+  rosa → violeta de la v3.
+- Las carátulas grandes (Novedades, Favoritos) con esquinas amables y sombra
+  de color.
+- En Tu música, el número del top 10 va en degradado, como el podio de las
+  Estadísticas.
+
+```novedades-es
+Funciones: —
+Mejoras: Si la memoria musical no tiene datos suficientes, las Estadísticas lo dicen y ofrecen empezar de cero en vez de inventar números; Mejoras: Listas, Favoritos, Tu música y Novedades usan el sistema visual v3: títulos grandes, filas en tarjetas redondeadas, botones tipo píldora y carátulas con sombra de color; y volver a dar play a una canción recién oída ya no espera 5-6 segundos (memoria corta de resoluciones en el servidor)
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Si la memòria musical no té dades suficients, les Estadístiques ho diuen i ofereixen començar de zero en lloc d'inventar números; Millores: Llistes, Preferits, La teva música i Novetats usen el sistema visual v3: títols grans, files en targetes arrodonides, botons tipus píndola i caràtules amb ombra de color; i tornar a donar play a una canció tot just escoltada ja no espera 5-6 segons (memòria curta de resolucions al servidor)
+Correccions: —
+```
+
+## 2.1.42 — v3: Biblioteca, Estadísticas y el Wrapped se visten de gala
+
+- **Biblioteca en v3** (`js/biblioteca-v3.js`): tres pestañas —
+  **Canciones / Listas / Artistas** — y una fila de «+» para añadir de verdad:
+  *Añadir música* (buscar y guardar), *Importar lista* (el importador de
+  siempre) y *Crear lista*. Los artistas salen en círculo con cuántas
+  canciones tiene cada uno.
+- **Estadísticas en v3** (`js/resumen-v3.js`): portada con **tus minutos bien
+  grandes**, tus números en pastillas, el **podio** de tus 3 canciones (se
+  pueden poner) y el botón de **«Tu año musical»** a un toque.
+- **«Tu año musical» con la cara v3**: mismo visor, colores vivos (fondo
+  degradado, etiquetas en píldora, números en degradado, fotos con sombra de
+  color, botones redondos).
+- **Las pantallas nuevas ya no se quedan con datos viejos**: se repintan cada
+  vez que entras. Antes, si arrancabais la app sin sesión, los géneros de
+  Buscar y las Estadísticas se quedaban a cero hasta recargar.
+
+```novedades-es
+Funciones: Biblioteca con pestañas Canciones / Listas / Artistas, fila de «+» para añadir música, importar una lista o crear una lista, y Estadísticas con portada, podio y botón del año musical
+Mejoras: «Tu año musical» se viste con la paleta v3: fondo degradado, etiquetas en píldora, números en degradado y botones redondos; y las pantallas nuevas se repintan al entrar, sin quedarse con datos de cuando se abrió la app
+Correcciones: Si se arrancaba sin sesión, los géneros de Buscar y las Estadísticas se quedaban a cero hasta recargar la página
+```
+
+```novedades-ca
+Funcions: Biblioteca amb pestanyes Cançons / Llistes / Artistes, fila de «+» per afegir música, importar una llista o crear-ne una, i Estadístiques amb portada, podi i botó de l'any musical
+Millores: «La teva any musical» es vesteix amb la paleta v3: fons degradat, etiquetes en píndola, números en degradat i botons rodons; i les pantalles noves es repinten en entrar, sense quedar-se amb dades de quan es va obrir l'app
+Correccions: Si s'arrencava sense sessió, els gèneres de Cerca i les Estadístiques es quedaven a zero fins a recarregar la pàgina
+```
+
+## 2.1.41 — v3: una sola portada, Buscar y los botones que no hacían nada
+
+Arreglos de la portada nueva y la pantalla de Buscar pasada al sistema v3.
+
+- **Una sola portada**: bajo la nueva se veía también la clásica («Seguid
+  escuchando», carruseles, «Ver toda la biblioteca») y las secciones 1.x.
+  Ahora lo clásico se aparta mientras la v3 está activa; si se quita la clase
+  `v3-portada` vuelve todo a como estaba.
+- **Al arrancar se pintaba solo si sonaba música**: la llamada de arranque se
+  había colado dentro del oyente de `play`, así que había que salir y volver
+  a entrar para ver la portada.
+- **Catalán**: el módulo se caía entero (`Cannot access 'T' before
+  initialization`) porque las secciones usaban el traductor antes de
+  definirlo; no se pintaba NADA.
+- **El saludo**: la portada muestra el saludo con la hora y tu nombre en vez
+  de un guion, y se conserva al repintar.
+- **Buscar en v3**: buscador grande y **Vibraciones**: cuadrados de color con
+  tus géneros de verdad (con cuántas canciones tiene cada uno; al tocar uno
+  se ve la lista y se puede poner) y los ambientes de siempre con su foto
+  (Estudio, Deporte, Viaje, Relax, Fiesta, Concentración), que se activan
+  igual que en su pantalla. Debajo, tus artistas en círculo.
+- **Los botones nuevos que no hacían nada**: los recuadros de artistas y
+  «sigue escuchando» de la portada llamaban a `window.desdeInicio` y
+  `window.buscarArtista`, que no existían. Ahora existen (más `window.irA`) y
+  cada cosa lleva a su sitio.
+
+```novedades-es
+Funciones: Buscar en v3: buscador grande, «Vibraciones» con tus géneros reales y los ambientes de siempre con su foto, y tus artistas en círculo
+Mejoras: Se ve una sola portada: lo clásico de Inicio («Seguid escuchando», carruseles y «Ver toda la biblioteca») se aparta mientras la v3 está activa, y con una clase se vuelve lo de antes
+Correcciones: La portada nueva se pintaba al arrancar solo si sonaba música; en catalán el módulo entero se caía por usar el traductor antes de definirlo; y los recuadros de artistas y «sigue escuchando» no hacían nada al tocarlos porque llamaban a puentes que no existían
+```
+
+```novedades-ca
+Funcions: Cerca en v3: cercador gran, «Vibracions» amb els teus gèneres reals i els ambients de sempre amb la seva foto, i els teus artistes en cercle
+Mejoras: Es ve una sola portada: el clàssic d'Inici («Segueix escoltant», carrusells i «Veure tota la biblioteca») s'aparta mentre la v3 és activa, i amb una classe es torna l'abans
+Correccions: La portada nova es pintava en arrencar només si sonava música; en català el mòdul enter queia per fer servir el traductor abans de definir-lo; i els requadres d'artistes i «segueix escoltant» no feien res al tocar-los perquè cridaven ponts que no existien
+```
+
+## 2.1.40 — v3: la app se lava la cara
+
+Empieza la **v3**. Hoy la base y la pantalla que más se ve.
+
+**Nuevo sistema visual** (`css/v3.css`): paleta viva (rosa, violeta, lima,
+cian, naranja, azul) sobre un fondo con manchas de luz en vez de negro plano;
+esquinas más amables, sombras con color, botones tipo píldora y efecto de
+desenfoque en el menú de abajo.
+
+**Portada de inicio nueva** (`js/inicio-v3.js`), con datos de verdad:
+
+- Busacador protagonista: **«¿Qué te apetece escuchar?»**
+- **Portada** con la foto de tu música y el título grande
+- **Cuadrados de color** por sección (Tu música, Listas, Favoritos,
+  Descubrir, Karaoke, Ambiente), cada uno con una foto asomando
+- **Sigue escuchando**: bloque semitransparente con lo último
+- **Tus artistas**: en fila, con su foto en círculo
+
+El cambio va en un CSS aparte que se carga al final: si algo no convence, se
+quita y vuelve lo de antes. La lógica de la app no se toca.
+
+```novedades-es
+Funciones: Portada de inicio nueva: buscador protagonista, foto de tu música, cuadrados de color por sección y tus artistas en círculo
+Mejoras: Paleta viva, fondo con luz, esquinas amables y menú inferior con desenfoque: la app se ve juvenil y colorida
+Correcciones: La portada de inicio se pinta también al arrancar la app, no solo al entrar y salir
+```
+
+```novedades-ca
+Funcions: Portada d'inici nova: cercador protagonista, foto de la teva música, quadrats de color per secció i els teves artistes en cercle
+Millores: Paleta viva, fons amb llum, cantonades amables i menú inferior amb desenfocament: l'app es veu jove i colorida
+Correccions: La portada d'inici es pinta també en arrencar l'app, no només en entrar i sortir
+```
+
+
+## 2.1.39 — El ecualizador se ve, y Novedades avisa
+
+- El panel de bandas del ecualizador se abría **por detrás** de los demás
+  controles y había que deslizar para encontrarlo. Ahora va por delante y,
+  al abrirlo, baja solo hasta verse entero.
+- Novedades tarda de verdad en cargar (es mucha música). Antes se veía un
+  «Cargando…» pequeñito que parecía un fallo. Ahora sale un mensaje claro y
+  con buen ánimo, una sola vez, que desaparece en cuanto llegan los datos.
+
+```novedades-es
+Funciones: Al abrir las bandas del ecualizador, el panel baja solo hasta verse y ya no queda tapado por los otros controles
+Mejoras: Novedades avisa de que está recuperando datos y que vale la pena esperar, en vez de un «cargando» que parecía un fallo
+Correcciones: Las bandas del ecualizador quedaban por detrás del resto de controles al abrirse
+```
+
+```novedades-ca
+Funcions: En obrir les bandes de l'equalitzador, el panell baixa sol fins a veure's i ja no queda tapabat pels altres controls
+Millores: Novetats avisa que està recuperant dades i que val la pena esperar, en comptes d'un «carregant» que semblava una fallada
+Correccions: Les bandes de l'equalitzador quedaven darrere dels altres controls en obrir-se
+```
+
+
+## 2.1.38 — Lo que compartes, centrado de verdad
+
+Cinco arreglos, todos medidos en pantalla:
+
+- En la **imagen** que se comparte (historia, publicación y mensajes) la foto
+  caía demasiado abajo porque se colocaba a una altura fija. Ahora va justo
+  debajo del texto, así el bloque entero queda centrado.
+- En el **vídeo** pasaba lo contrario: el texto se quedaba en la mitad de
+  arriba y la de abajo se veía vacía. Ahora se mide el bloque y se centra.
+- El **calendario** por fin lleva el número del día en cada cuadro.
+- Los **meses** del calendario salen en tu idioma («des» y no «dic» en catalán).
+- El **vídeo** del «año musical» ya lleva un **pad ambiental** de fondo: un
+  colchón de sonido sintetizado por la propia app (tres osciladores graves con
+  envolvente) que sube y baja con el vídeo. Sin ficheros y sin derechos, así
+  que ninguna plataforma lo silencia.
+
+```novedades-es
+Funciones: El calendario de escucha lleva el número del día en cada cuadro, y lo que compartes va centrado de verdad
+Mejoras: El calendario y los meses usan tu idioma, no el del sistema
+Correcciones: La imagen que compartías quedaba descentrada en historias, publicaciones y mensajes; ahora el bloque va centrado
+Correcciones: En el vídeo del «año musical» el texto se quedaba demasiado alto y la mitad de abajo salía vacía
+Correcciones: Los meses del calendario salían en español con la app en catalán
+Mejoras: El vídeo del «año musical» lleva un pad ambiental de fondo, sintetizado por la app, que no depende de derechos de nadie
+```
+
+```novedades-ca
+Funcions: El calendari d'escolta porta el número del dia a cada quadre, i el que comparteix va centrat de veritat
+Millores: El calendari i els mesos usen el teu idioma, no el del sistema
+Correccions: La imatge que comparties quedava descentrada en històries, publicacions i missatges; ara el bloc va centrat
+Correccions: Al vídeo de «l'any musical» el text es quedava massa alt i la meitat de baix sortia buida
+Correccions: Els mesos del calendari sortien en castellà amb l'app en català
+Millores: El vídeo de «l'any musical» porta un pad ambiental de fons, sintetitzat per l'app, que no depèn de drets de ningú
+```
+
+
+## 2.1.37 — La barra de la canción ya no retrocede
+
+Con los audios de internet, la duración que declara el stream no es la real:
+al principio larga una ESTIMACIÓN y cuando llegan más datos la corrige. La
+barra de tiempo avanzaba con la estimación y al corregirse RETROCABA y daba
+saltos, aunque la canción siguiera sonando bien.
+
+Ahora la duración se fija la primera vez que es fiable y ya no se mueve; si
+cambia de verdad (otra canción), se acepta. La barra, el tiempo, el saltar al
+pinchar y el salto automático usan todos esa misma duración fiable.
+
+```novedades-es
+Funciones: La duración de la canción se fija y ya no cambia a mitad, así que la barra avanza pareja de principio a fin
+Correcciones: La barra de progreso de la canción retrocedía y daba saltos con audios de internet; ya avanza sola y pareja
+Mejoras: El tiempo, la barra, buscar pinchando y el salto automático usan todos la misma duración fiable
+Correcciones: El vídeo del «año musical» baja su tasa de bits a la que el móvil puede sostener de verdad
+```
+
+```novedades-ca
+Funcions: La duració de la cançó es fixa i ja no canvia a mitjà, així que la barra avança regular de principi a final
+Correccions: La barra de progrés de la cançó retrocedia i donava salts amb audios d'internet; ja avança sola i regular
+Millores: El temps, la barra, cercar punxant i el salt automàtic utilitzen tots la mateixa durada fiable
+Correccions: El vídeo de «l'any musical» baixa la seva taxa de bits a la que el mòbil pot sostenir de veritat
+```
+
+
+## 2.1.36 — Lo aprendido, explicado para quien venga detrás
+
+Nuevo documento en docs/PROBLEMAS-Y-SOLUCIONES.md: los ocho fallos reales que
+hemos arreglado esta semana, cada uno con el síntoma que se veía, la causa de
+verdad y el arreglo probado en producción. No es teoría: es lo que le pasaba a
+Albert con el móvil bloqueado, con la lista, con el vídeo y con el teclado.
+
+Sirve para que cualquier persona que se encuentre lo mismo lo resuelva en
+minutos en lugar de tardar un día.
+
+```novedades-es
+Funciones: Nuevo documento «Problemas y soluciones» con los ocho fallos reales arreglados y su arreglo paso a paso, para compartir con la comunidad
+Mejoras: Cada lección viene con el síntoma que veía el usuario, la causa real y el código listo para copiar
+Correcciones: Se han revisado también los caminos que quedaban sin documentar en el changelog anterior
+```
+
+```novedades-ca
+Funcions: Nou document «Problemes i solucions» amb els vuit errors reals resolts i la seva solució pas a pas, per compartir amb la comunitat
+Millores: Cada lliçó ve amb el símptoma que veia l'usuari, la causa real i el codi llest per copiar
+Correccions: S'han revisat també els camins que quedaven sense documentar al changelog anterior
+```
+
+
+## 2.1.35 — La canción siguiente empieza antes, no cuando toca
+
+Idea de Albert: como pulsar «siguiente» a mano con el móvil bloqueado funciona
+sin problemas, ¿por qué no hacerlo solo un poco antes de que acabe?
+
+Ahora, un segundo y medio antes del final, la canción baja de volumen suavemente
+y pasa a la siguiente. El fundido respeta el volumen que tengas puesto (si lo
+tienes al 50 %, baja desde ahí) y al empezar la nueva se restaura. Así se evita
+el hueco entre canción y canción, que es justo el momento en que el iPhone
+desconectaba el audio.
+
+```novedades-es
+Funciones: La canción siguiente empieza un segundo y medio antes, con un fundido suave, para que no se oiga ningún corte
+Mejoras: El fundido respeta tu volumen y se restaura al empezar la canción nueva; si repites una sola canción, no se aplica
+Correcciones: Con el móvil bloqueado ya no hay hueco de silencio entre una canción y la siguiente
+```
+
+```novedades-ca
+Funcions: La cançó següent comença un segon i mig abans, amb un esvaïment suau, perquè no s'escoli cap tall
+Millores: L'esvaïment respecta el teu volum i es restaura en començar la cançó nova; si repeteixes una sola cançó, no s'aplica
+Correccions: Amb el mòbil bloquejat ja no hi ha buit de silenci entre una cançó i la següent
+```
+
+
+## 2.1.34 — La canción siguiente suena también con el móvil bloqueado
+
+Con el iPhone bloqueado, al acabar una canción la siguiente empezaba sin
+sonido y no se oía hasta desbloquear. Pasaba porque iOS le retira al
+navegador el permiso de reproducir cuando lleva un rato sin audio.
+
+Ahora, en cuanto suena la primera canción, la app pone de fondo una pista de
+silencio de un segundo en bucle: es inaudible, pero mantiene el permiso
+concedido y el cambio de canción suena siempre. No se anuncia como
+«reproduciendo» hasta que no pones música tú.
+
+```novedades-es
+Funciones: Con el móvil bloqueado, la canción siguiente suena sin tener que desbloquear el iPhone
+Mejoras: El permiso de audio se mantiene con una pista de silencio inaudible, que solo arranca cuando pones música
+Correcciones: Al cambiar de canción con la pantalla bloqueada, el audio no empezaba hasta desbloquear
+```
+
+```novedades-ca
+Funcions: Amb el mòbil bloquejat, la cançó següent sona sense haver de desbloquejar l'iPhone
+Millores: El permís d'àudio es manté amb una pista de silenci inaudible, que només arrenca quan poses música
+Correccions: En canviar de cançó amb la pantalla bloquejada, l'àudio no començava fins a desbloquejar
+```
+
+
+## 2.1.33 — La lista no se pierde por donde la abras, y el vídeo cierra bien
+
+Dós arreglos:
+
+- Al abrir una lista y tocar una canción suelta, el «siguiente» se volvía a
+  perder y sonaba cualquiera. Esa ruta (la más usada) no recordaba la lista;
+  ahora la recuerda igual que las demás.
+- El vídeo del «año musical» se cierra ahora con medio segundo de margen:
+  sin él, el MP4 que fabrica el navegador se queda con la duración mal
+  calculada y la línea de tiempo del reproductor hace cosas raras.
+
+```novedades-es
+Funciones: La lista se recuerda en todas las formas de abrirla (entera, por una canción o por la ventana del orden)
+Correcciones: Al abrir una lista y tocar una canción, el «siguiente» ya no se pierde y suena la que toca de esa lista
+Correcciones: El vídeo del «año musical» se cierra con su duración bien calculada: la línea de tiempo ya avanza como debe
+Mejoras: La lista se recuerda en todas las formas de abrirla (entera, por una canción o por la ventana del orden)
+```
+
+```novedades-ca
+Funcions: La llista es recorda en totes les maneres d'obrir-la (sencera, per una cançó o per la finestra de l'ordre)
+Correccions: En obrir una llista i tocar una cançó, el «següent» ja no es perd i sona la que toca d'aquesta llista
+Correccions: El vídeo de «l'any musical» es tanca amb la seva durada ben calculada: la línia del temps ja avança com cal
+Millores: La llista es recorda en totes les maneres d'obrir-la (sencera, per una cançó o per la finestra de l'ordre)
+```
+
+
+## 2.1.32 — La lista se defiende por la via que sea
+
+El fallo seguía: al acabar una canción de una lista sonaba otra que no era
+de la lista. La causa era que, por alguna ruta, la cola se cambiaba por el
+camino y el «siguiente» se perdía.
+
+Ahora, al empezar una lista, se RECUERDA tal cual era. Si algo la sustituye
+mientras suena (una recomendación, un ajuste, la biblioteca entera), al dar
+al siguiente se vuelve a la lista y se avisa de cuál es. Y cuando eliges ir
+a la biblioteca a propósito, la lista recordada se suelta, para no molestarte.
+
+```novedades-es
+Funciones: La lista que eliges se defiende aunque algo intente cambiarla por el camino, y te avisa de cuál está sonando
+Correcciones: Al acabar una canción de una lista podía sonar otra que no era de ella; ya no ocurre
+Mejoras: Si eliges ir a la biblioteca a propósito, la lista recordada se suelta y no vuelve a molestarte
+```
+
+```novedades-ca
+Funcions: La llista que tries es defensa encara que alguna cosa intenti canviar-la pel camí, i t'avisa de quina està sonant
+Correccions: Quan acaba una cançó d'una llista podia sonar una altra que no era d'ella; ja no passa
+Millores: Si tries anar a la biblioteca a propòsit, la llista recordada es deixa i no torna a molestar-te
+```
+
+
+## 2.1.31 — Cuatro fallos del año musical, uno serio
+
+- **Fallo serio**: cada aviso del visor daba un error rojo («no va bien»).
+  Culpa de un choque de nombres: en la página hay un aviso con id «aviso», así
+  que el visor llamaba al dibujo en vez de a la función. Los avisos vuelven a
+  funcionar.
+- **Al compartir la lista de las 5 que más, la imagen salía VACÍA**: solo se
+  dibujaba el texto grande. Ahora la imagen y el vídeo llevan las 5 filas con
+  su número, su título y su artista.
+- Los botones de abajo ya **no se desbordan**: envuelven y se acortan.
+- El cartel rojo de emergencia ahora sale en **catalán** si la app está en
+  catalán (antes siempre salía en español).
+
+```novedades-es
+Funciones: La tarjeta de «las 5 que más has puesto» se comparte completa, con sus 5 canciones
+Correcciones: Los avisos del «año musical» daban un error rojo cada vez; ya funcionan
+Correcciones: Al compartir la tarjeta de «las 5 que más has puesto» la imagen salía vacía; ahora lleva las 5 canciones
+Mejoras: Los botones de abajo ya no se desbordan y el cartel de error sale en tu idioma
+```
+
+```novedades-ca
+Funcions: La targeta de «les 5 que més has posat» es comparteix completa, amb les seves 5 cançons
+Correccions: Els avisos de «l'any musical» donaven un error vermell cada vegada; ja funcionen
+Correccions: En compartir la targeta de «les 5 que més has posat» la imatge sortia buida; ara porta les 5 cançons
+Millores: Els botons de baix ja no es desborden i el cartell d'error surt en el teu idioma
+```
+
+
+## 2.1.30 — Buscar con el teclado abierto ya no tapa la biblioteca
+
+Cuando tocabas «Buscar» en la biblioteca, el teclado del iPhone se comía las
+ultimas filas y habia que andar deslizando para encontrarlas. Ahora la app
+mide cuánto ocupa el teclado y hace sitio, y los resultados suben solos para
+que se vean.
+
+```novedades-es
+Funciones: Al buscar en la biblioteca con el teclado abierto, la app hace sitio y sube los resultados para que se vean sin deslizar
+Correcciones: Las últimas filas de la biblioteca quedaban debajo del teclado y no se podían alcanzar
+Mejoras: La medida usa visualViewport, así que funciona también con el teclado partido o en horizontal
+```
+
+```novedades-ca
+Funcions: En cercar a la biblioteca amb el teclat obert, l'app fa lloc i puja els resultats perquè es vegin sense lliscar
+Correccions: Les últimes files de la biblioteca quedaven sota del teclat i no es podien assolir
+Millores: La mesura usa visualViewport, així que funciona també amb el teclat partit o en horitzontal
+```
+
+
+## 2.1.29 — La lista ya no se pierde al acabar una canción
+
+Dos fallos de la lista que se notaban sobre todo con el móvil bloqueado:
+
+- Al acabar una canción podía sonar CUALQUIERA, no la siguiente de la lista.
+  Pasaba porque el reproductor cambiaba la cola por la biblioteca entera en
+  cuanto la canción era de casa. Ahora, si la canción ya está en la cola
+  que suena, la cola se respeta y solo cambia el índice.
+- El respaldo del salto (para cuando el iPhone con la pantalla bloqueada no
+  avisa de que la canción acabó) saltaba en cadena si la duración del audio
+  remoto no era fiable: una canción tras otra hasta perder el control.
+  Ahora exige que la canción haya sonado de verdad antes de saltar.
+
+```novedades-es
+Funciones: La lista que eliges se mantiene de principio a fin, también con el móvil bloqueado
+Correcciones: Al acabar una canción de una lista ya no salta a cualquier otra: sigue la lista que habías puesto
+Correcciones: Con el móvil bloqueado ya no encadena saltos sin control cuando la duración del audio no es fiable
+Mejoras: El reproductor respeta la cola de la lista aunque la canción que suene sea de la biblioteca
+```
+
+```novedades-ca
+Funcions: La llista que tries es manté de principi a final, també amb el mòbil bloquejat
+Correccions: Quan acaba una cançó d'una llista ja no salta a qualsevol altra: segueix la llista que havies posat
+Correccions: Amb el mòbil bloquejat ja no encadena salts sense control quan la durada de l'àudio no és fiable
+Millores: El reproductor respecta la cua de la llista encara que la cançó que soni sigui de la biblioteca
+```
+
+
+## 2.1.28 — Tu año musical, ahora en vídeo
+
+El botón 🎬 Vídeo graba tu tarjeta del año durante 7 segundos: el fondo de
+luz se mueve de verdad (el shader, no un vídeo de archivo), tus textos
+encima y tu carátula si la tarjeta la lleva. Sale listo para mandarlo a
+Instagram o WhatsApp como cualquier vídeo.
+
+Si el navegador no sabe grabar (pasa en algunos iPhone), el botón lo dice y
+entrega la imagen de siempre: nadie se queda sin nada.
+
+```novedades-es
+Funciones: Botón 🎬 Vídeo en «Tu año musical»: graba 7 segundos con el fondo de luz en movimiento y tus datos encima, listo para Instagram o WhatsApp
+Mejoras: El botón indica el porcentaje mientras graba y, si el navegador no puede grabar vídeo, entrega la imagen automáticamente
+Correcciones: Todo comprobado en el navegador antes de subir: el vídeo se genera, pesa poco y se comparte
+```
+
+```novedades-ca
+Funcions: Botó 🎬 Vídeo a «El teu any musical»: grava 7 segons amb el fons de llum en moviment i les teves dades a sobre, llest per a Instagram o WhatsApp
+Millores: El botó indica el percentatge mentre grava i, si el navegador no pot gravar vídeo, lliura la imatge automàticament
+Correccions: Tot comprovat al navegador abans de pujar: el vídeo es genera, pesa poc i es comparteix
+```
+
+
+## 2.1.27 — El año musical lleva la dirección de la app
+
+Lo que se comparte de «Tu año musical» ya enlaza con SoundDS: la imagen
+lleva escrita la dirección abajo, y al compartirla el móvil manda también el
+enlace (donde el navegador lo permite), para que quien la vea pueda entrar y
+ver la suya.
+
+```novedades-es
+Funciones: Lo que compartes de «Tu año musical» lleva escrito el enlace a SoundDS y lo comparte como enlace, para que quien lo reciba pueda abrir la app
+Mejoras: La firma de la tarjeta ahora es la dirección de la app, no un texto suelto, y se lee bien incluso pequeña
+Correcciones: Al compartir la imagen en algunos móviles no se enviaba el enlace a la app; ahora viaja junto con la foto
+```
+
+```novedades-ca
+Funcions: El que comparteixes d'«El teu any musical» porta escrit l'enllaç a SoundDS i el comparteix com a enllaç, perquè qui el rebi pugui obrir l'app
+Millores: La signatura de la targeta ara és l'adreça de l'app, no un text sol, i es llegeix bé fins i tot petita
+Correccions: En compartir la imatge en alguns mòbils no s'enviava l'enllaç a l'app; ara viatja juntament amb la foto
+```
+
+
+## 2.1.26 — Tu año musical, edición Wrapped
+
+Mas tarjetas (rachas y records), un fondo nuevo que late con la música, un
+narrador que lee cada tarjeta en voz alta y el podio de tus cinco primeras
+como discos de verdad.
+
+- **Rachas y records**: los días seguidos escuchando música, tu día más
+  musical, tu hora sagrada y tu día de la semana campeón.
+- **El podio**: tus cinco canciones mas puestas sobre tres discos que giran,
+  cada uno a su velocidad.
+- **Narrador**: un botón para que el año se lea solo, en español o catalán.
+- **El fondo late con la música** que suena mientras lo miras.
+- **Al final, confeti de luz** y un botón para volver a escuchar tu canción
+  del año.
+- Compartir en dos formatos: **post 4:5** e **historia 9:16**, con la foto de
+  la canción y tus textos dentro.
+- Preparado el botón para publicar el año en la cuenta de SoundDS cuando
+  Albert conecte Instagram.
+
+```novedades-es
+Funciones: Rachas y récords del año (días seguidos, tu día más musical, tu hora sagrada, tu día de la semana) y el podio de tus 5 primeras sobre discos que giran
+Mejoras: Narrador en voz alta por tarjeta (español o catalán), el fondo late con la música que suena, confeti de luz al final, botón para volver a escuchar tu canción del año y compartir en formato post e historia
+Correcciones: Todo medido y comprobado en el navegador antes de subir: las tres escenas pintan, los datos salen y la imagen se genera
+```
+
+```novedades-ca
+Funcions: Ratxes i rècords de l'any (dies seguits, el teu dia més musical, la teva hora sagrada, el teu dia de la setmana) i el podi de les teves 5 primeres sobre discs que giren
+Millores: Narrador en veu alta per targeta (espanyol o català), el fons batega amb la música que sona, confeti de llum al final, botó per tornar a escoltar la teva cançó de l'any i compartir en format post i història
+Correccions: Tot mesurat i comprovat al navegador abans de pujar: les tres escenes pinten, les dades surten i la imatge es genera
+```
+
+
+## 2.1.25 — Tu año musical, con datos y con luz de verdad
+
+Dos fallos que se veían de inmediato, ya resueltos: los datos del resumen
+salían todos a cero y el fondo se veía como una mancha borrosa.
+
+- Los datos ya salen: tus minutos, tu artista, tu canción, las que más has
+  puesto, tu mes, tus descubrimientos y tu comportamiento.
+- La canción del año lleva su CARÁTULA de verdad, flotando.
+- El fondo ya no es una mancha: filamentos de gas anisótropicos en la
+  nébula y lámina arrugada con interferencia en la iridiscencia, con el
+  cielo casi negro para que la luz explote.
+- Compartir ya guarda una IMAGEN (PNG) de la tarjeta, lista para WhatsApp
+  o Instagram; en el móvil se comparte directamente.
+- Tarjeta nueva: «veces que te la acabaste / veces que saltaste».
+
+```novedades-es
+Funciones: «Tu año musical» ya muestra tus datos de verdad (minutos, artista, canción del año, tu mes, comportamiento) y la canción del año con su carátula
+Mejoras: El fondo tiene filamentos y pliegues de verdad (nébula anisótropa y lámina arrugada), con cielos negros que hacen brillar la luz; compartir guarda la tarjeta como imagen PNG
+Correcciones: Los datos del resumen salían a cero y el fondo se veía como una mancha borrosa
+```
+
+```novedades-ca
+Funcions: «El teu any musical» ja mostra les teves dades de veritat (minuts, artista, cançó de l'any, el teu mes, comportament) i la cançó de l'any amb la seva portada
+Millores: El fons té filaments i plecs de veritat (nebulosa anisotropa i làmina arrugada), amb cels negres que fan brillar la llum; compartir desa la targeta com a imatge PNG
+Correccions: Les dades del resum sortien a zero i el fons es veia com una taca borrosa
+```
+
+
+## 2.1.24 — El año musical vuelve a verse
+
+Un fallo nuestro de la versión anterior: al mover el dibujo del shader para
+poder AVISAR si fallaba, el método se quedó sin nombre y «Tu año musical» se
+quedaba en pantalla negra con un aviso rojo. Ya está: el motor pinta de nuevo
+(comprobado en el navegador, con la nébula, el vinilo y la iridiscencia).
+
+```novedades-es
+Funciones: El fondo de luz de «Tu año musical» se dibuja otra vez, con sus tres escenas
+Correcciones: «Tu año musical» se quedaba en pantalla negra por un fallo nuestro al revisar el motor; ya se ve
+Mejoras: Si el shader fallara alguna vez, se anota el error en vez de dejar la pantalla a oscuras
+```
+
+```novedades-ca
+Funcions: El fons de llum d'«El teu any musical» es dibuixa una altra vegada, amb les seves tres escenes
+Correccions: «El teu any musical» es quedava en pantalla negra per un fallo nostre en revisar el motor; ja es veu
+Millores: Si el shader fallés alguna vegada, s'anota l'error en comptes de deixar la pantalla a les fosques
+```
+
+
+## 2.1.23 — «Tu año musical»: tu memoria contada como una historia
+
+La pantalla Experience estrena **«Tu año musical»**: tu año en SoundDS contado
+en tarjetas a pantalla completa, como las historias de siempre (toca a la
+derecha para avanzar, a la izquierda para retroceder, con su barra de progreso
+y su botón de compartir).
+
+El fondo no es un dibujo: es **luz de verdad**, calculada en la tarjeta gráfica
+con un shader (WebGL). Tres escenas, una para cada tipo de tarjeta:
+
+- **Nébula**: núcleo de luz, rayos volumétricos que barren el polvo, estrellas
+  que parpadean y nebulosa de ruido fractal.
+- **Vinilo**: un disco de verdad —surcos, rayas de desgaste, reflejo que barre
+  la superficie, etiqueta de color y agujero central—.
+- **Iridiscencia**: superficie de película fina, donde el color sale del espesor
+  del material, con brillo especular y Fresnel.
+
+Con post-proceso cinematográfico: bloom, aberración cromática de lente, grano
+de película, viñeta y tonemapping filmico. Todo se mueve solo.
+
+Las tarjetas salen de tus datos de verdad (los que ya se calculan para el
+resumen musical): tus minutos, tus canciones, tu artista y tu canción del año,
+las cinco que más has puesto, tu década, lo que descubriste y tu hora de
+escuchar.
+
+Y dos arreglos de paso: cualquier JavaScript de la app se sirve ahora con la
+versión sustituida (antes solo app.js), y los ficheros nuevos entran en el
+esqueleto sin conexión.
+
+```novedades-es
+Funciones: «Tu año musical» en Experience: tu año en tarjetas a pantalla completa, con fondo de luz real (WebGL), avance por toque y botón de compartir
+Mejoras: El fondo tiene tres escenas distintas (nébula, vinilo e iridiscencia) con post-proceso de cine: bloom, grano, viñeta y aberración cromática
+Correcciones: Los JavaScript de la app se sirven todos con la versión sustituida: los módulos que se importan entre sí ya no se quedan con la copia vieja
+```
+
+```novedades-ca
+Funcions: «El teu any musical» a Experience: el teu any en targetes a pantalla completa, amb fons de llum real (WebGL), avanç per toc i botó de compartir
+Millores: El fons té tres escenes distintes (nebulosa, vinil i iridescència) amb post-procés de cinema: bloom, gra, vinyeta i aberració cromàtica
+Correccions: Els JavaScript de l'app es serveixen tots amb la versió substituïda: els mòduls que s'importen entre si ja no es queden amb la còpia vella
+```
+
+
+## 2.1.22 — Arreglado el aviso rojo del inicio
+
+Un fallo nuestro de la versión de ayer: al añadir el arreglo de la pantalla de
+bloqueo se borró sin querer la declaración de una variable, y al abrir la app
+salía el aviso rojo **«Can't find variable: _guardadoT»**.
+
+La app seguía funcionando (el aviso se cerraba con un toque), pero no debía
+salir. Ya está: variable devuelta a su sitio y comprobado en el navegador de
+verdad, no solo con el analizador de sintaxis.
+
+```novedades-es
+Funciones: La app abre limpia, sin avisos rojos al entrar
+Correcciones: Al abrir la app salía un aviso rojo («Can't find variable: _guardadoT»); ya no sale
+Mejoras: Revisadas también las variables de los arreglos de esta semana, para que no se repita
+```
+
+```novedades-ca
+Funcions: L'appobre net, sense avisos vermells en entrar
+Correccions: En obrir l'app sortia un avís vermell («Can't find variable: _guardadoT»); ja no surt
+Millores: Revisades també les variables dels arranjaments d'aquesta setmana, perquè no es repeteixi
+```
+
+
+## 2.1.21 — La pantalla de bloqueo cuenta lo que cuenta la canción
+
+Tres cosas raras que Albert vio con la pantalla bloqueada:
+
+1. **La duración que se enseñaba no era la de la canción**: una de 4:44 salía
+   como 8:31, y el tiempo restante llegaba a ponerse negativo («0:24 · -8:07»).
+   En los directos el elemento de audio cuenta lo que cuenta la lista de
+   segmentos, que no es la canción. Ahora la duración se saca de la ficha, que
+   es la que sabe de verdad cuánto dura.
+2. **Al acabar la canción, el reloj seguía corriendo**. iOS calcula la
+   posición a partir de la última que se le diste: ahora se le refresca cada
+   5 segundos y se pone en pausa en cuanto acaba la canción.
+3. **«Arranca, corre el tiempo y no suena; desbloqueo y la vuelvo a poner y
+   entonces sí»**. En el iPhone el sonido sale por el grafo de Web Audio e iOS
+   lo suspende al blojar la pantalla: el reproductor sigue contando pero no se
+   oye nada. Ahora se despierta solo al volver a la app, al darle a play y
+   cada pocos segundos.
+
+```novedades-es
+Funciones: El sonido se reanuda solo si el iPhone lo suspende al blojar la pantalla: no hace falta desbloquear y volver a darle a play
+Correcciones: La pantalla de bloqueo enseñaba una duración que no era la de la canción (una de 4:44 salía como 8:31) y el tiempo restante podía salir negativo; ahora usa la duración de verdad
+Correcciones: Al acabar la canción el reloj de la pantalla de bloqueo seguía corriendo; ahora se para y se refresca cada 5 segundos
+Correcciones: Con la pantalla bloqueada algunas canciones contaban el tiempo pero no se oían (iOS suspende el sonido); ahora se reanuda solo, sin tener que desbloquear y volver a darle a play
+Mejoras: La posición de la pantalla de bloqueo se refresca cada 5 segundos, así su reloj no se separa del de la canción
+```
+
+```novedades-ca
+Funcions: El so es repren sol si l'iPhone el suspende en blojar la pantalla: no cal desbloquejar i tornar a posar-ho en marxa
+Correccions: La pantalla de bloqueo ensenyava una durada que no era la de la cançó (una de 4:44 sortia com 8:31) i el temps restant podia sortir negatiu; ara fa servir la durada de veritat
+Correccions: En acabar la cançó el rellotge de la pantalla de bloqueo seguia corrent; ara es para i es refresca cada 5 segons
+Correccions: Amb la pantalla bloquejada algunes cançons comptaven el temps però no se sentien (iOS suspende el so); ara es repren sol, sense haver de desbloquejar i tornar a posar-ho en marxa
+Millores: La posició de la pantalla de bloqueo es refresca cada 5 segons, així el seu rellotge no se separa del de la cançó
+```
+
+
+## 2.1.20 — El ecualizador y el DJ de casa, a la vista
+
+Albert preguntaba «¿dónde está la opción del ecualizador? ¿y todo lo de DJ de
+casa?». Estaban, pero escondidos detrás de «⋯ → Opciones», que en el móvil no
+se veía. Ahora, al entrar en la pestaña **Equalitzador**, se abren solos:
+
+- el resto de opciones: **Bandas EQ**, radio de este artista, Descubrir,
+  **DJ de casa**, DJ por energía, Dormir, muestras, velocidad y descarga.
+
+Y un fallo de fondo que explicaba lo del ecualizador: al abrir el panel, las
+**10 bandas no se pintaban** si no había canción identificada —el panel se
+abría vacío y parecía que no funcionaba—. Ahora se pintan siempre.
+
+El botón que abre las 10 bandas y los 8 presets se llama ahora **«Bandas EQ»**
+(antes «Ecualizador», que era un lío estando ya dentro de esa pestaña). Al salir
+de la pestaña las opciones se guardan, para que las demás vistas queden limpias.
+
+De paso, dos cosas que se veían mal en las capturas:
+
+- el álbum encontrado enseñaba «· {detalle}» en la cabecera (un hueco sin
+  rellenar). Fuera;
+- los textos largos se salían de la pantalla por la derecha. Ahora se parten.
+
+```novedades-es
+Funciones: Al entrar en la pestaña «Equalitzador» se abren solas las opciones de debajo (Bandas EQ, radio, DJ de casa, Dormir, velocidad…), y el botón de las bandas se llama ahora «Bandas EQ»
+Correcciones: El panel del ecualizador se abría vacío (sin las 10 bandas) cuando no había canción identificada
+Correcciones: La cabecera del álbum mostraba «· {detalle}», un hueco que nunca se rellenaba
+Correcciones: Los textos de ayuda largos se salían de la pantalla por la derecha en el móvil; ahora se parten y se leen enteros
+Mejoras: Las opciones de debajo se guardan al salir de la pestaña del ecualizador, para que las demás vistas queden limpias
+```
+
+```novedades-ca
+Funcions: En entrar a la pestanya «Equalitzador» s'obren soles les opcions de sota (Bandes EQ, ràdio, DJ de casa, Dormir, velocitat…), i el botó de les bandes es diu ara «Bandes EQ»
+Correccions: El panell de l'equalitzador s'obrava buit (sense les 10 bandes) quan no hi havia cançó identificada
+Correccions: La capçalera de l'àlbum mostrava «· {detalle}», un buit que mai es reomplia
+Correccions: Els textos d'ajuda llargs se sortien de la pantalla per la dreta al mòbil; ara es parteixen i es llegeixen sencers
+Millores: Les opcions de sota es guarden en sortir de la pestanya de l'equalitzador, perquè les altres vistes quedin netes
+```
+
+
+## 2.1.19 — «Ver álbum» busca en internet de verdad (y siempre se ve)
+
+Dos fallos que Albert cazó en su móvil:
+
+1. **«Ver álbum» no abría nada cuando no encontraba el álbum**: el mensaje se
+   escribía en una vista que nunca se llegaba a mostrar, así que la pantalla se
+   quedaba en Inicio y no se veía nada. Ahora la vista del álbum se abre
+   SIEMPRE, antes de buscar: se ve el «buscando» y, si no está, el aviso con un
+   consejo para buscarla a mano.
+2. **Solo miraba en un sitio**: cuando MusicBrainz falla (límite de ritmo, red
+   cortada) o no tiene la canción, se decía «no encontrado». Ahora hay un
+   RESPALDO: se pregunta también al catálogo de Deezer, que es comercial y
+   tiene casi todo. Si el artista guardado está mal —pasa mucho al importar— se
+   busca solo por el título y se avisa del artista bueno.
+
+```novedades-es
+Funciones: «Ver álbum» busca ahora también en el catálogo de Deezer cuando MusicBrainz no puede o no encuentra la canción: se abren muchos más álbumes
+Correcciones: «Ver álbum» no mostraba nada cuando no encontraba el álbum: te quedabas en Inicio sin saber por qué. Ahora se ve el aviso y cómo buscarla a mano
+Mejoras: La vista del álbum se abre desde el primer momento, así que mientras busca ya ves que está buscando
+Mejoras: Si el artista guardado en la canción está mal, se busca por el título y se te dice cuál es el artista bueno
+```
+
+```novedades-ca
+Funcions: «Veure àlbum» cerca ara també al catàleg de Deezer quan MusicBrainz no pot o no troba la cançó: s'obren molt més àlbums
+Correccions: «Veure àlbum» no mostrava res quan no trobava l'àlbum: et quedaves a Inici sense saber per què. Ara es veu l'avís i com cercar-la a mà
+Millores: La vista de l'àlbum s'obre des del primer moment, així que mentre cerca ja veus que està cercant
+Millores: Si l'artista guardat a la cançó està malament, es cerca pel títol i es diu quin és l'artista bo
+```
+
+
+## 2.1.18 — La vista del disco estrenada: «Copos»
+
+Albert eligió entre cuatro, y luego la afinó: en vez de estrellas que suben,
+**copos de nieve que caen** alrededor de la carátula, con su halo frío.
+
+La vista de la portada derritiéndose —la que encontraba fea, «como pixelada»,
+«como barras»— deja paso a «Copos» (**Flocs** en catalán). Las otras tres
+candidatas (vinilo, carátula flotando y olas) se probaron y se retiraron.
+
+```novedades-es
+Funciones: Vista nueva del modo disco, «Copos»: la carátula en el centro y copos de nieve cayendo a su alrededor al ritmo de la música
+Correcciones: La vista de la portada derritiéndose se veía pixelada y con barras; se retira del modo disco
+Mejoras: Su sitio lo ocupa «Copos», elegida entre cuatro candidatas
+```
+
+```novedades-ca
+Funcions: Vista nova del mode disc, «Flocs»: la caràtula al centre i flocs de neu caient al seu voltant al ritme de la música
+Correccions: La vista de la portada fent-se fons es veia pixelada i amb barres; es retira del mode disc
+Millores: El seu lloc l'ocupa «Flocs», triada entre quatre candidates
+```
+
+
+## 2.1.17 — «Ver álbum» y «Ver artista» se ven, y devuelven a la música
+
+Dos fallos que Albert cazó en su móvil nada más estrenar la 2.1.16:
+
+1. **«Ver álbum» seguía sin mostrar nada.** La pantalla de escucha ocupa
+   TODA la app: se apartaba solo cuando la búsqueda del álbum terminaba
+   bien, así que si iba lenta o no encontraba nada, el usuario se quedaba
+   mirando la escucha sin ver el resultado. Ahora se aparta SIEMPRE y antes
+   de buscar: se ve el álbum, o el «no encontrado», pase lo que pase.
+2. **El «‹ Volver» de la ficha te llevaba a Inicio.** Si habías abierto el
+   álbum o el artista desde el menú «⋯» de la pantalla de escucha, volver te
+   devolvía a Inicio y perdías de vista la canción que estaba sonando. Ahora
+   vuelve A LA MÚSICA: la pantalla de escucha se reabre con la canción en
+   marcha.
+
+````novedades-es
+Correcciones: «Ver álbum» ya muestra el resultado siempre: la pantalla de escucha se aparta antes de buscar, así se ve el álbum o el aviso de «no encontrado» aunque la búsqueda vaya lenta o falle
+Correcciones: El botón «‹ Volver» de la ficha de álbum o artista vuelve a la pantalla de escucha con la canción sonando, en vez de llevarte a Inicio
+Funciones: Desde el menú «⋯» de la pantalla de escucha puedes ir al álbum o al artista de la canción que suena, y volver a la música con un solo toque
+Mejoras: Abrir el álbum o el artista desde el menú «⋯» funciona con un solo toque y sin perder la música de fondo
+```
+
+````novedades-ca
+Correccions: «Veure àlbum» ja mostra el resultat sempre: la pantalla d'escolta s'aparta abans de cercar, així es veu l'àlbum o l'avís de «no trobat» encara que la cerca vagi lenta o falli
+Correccions: El botó «‹ Tornar» de la fitxa d'àlbum o artista torna a la pantalla d'escolta amb la canció sonant, en comptes de portar-te a Inici
+Funcions: Des del menú «⋯» de la pantalla d'escolta pots anar a l'àlbum o a l'artista de la canció que sona, i tornar a la música amb un sol toc
+Millores: Obrir l'àlbum o l'artista des del menú «⋯» funciona amb un sol toc i sense perdre la música de fons
+```
+
+
+## 2.1.16 — El menú «⋯» por fin se ve y se usa (y tres encargos más)
+
+Cuatro cosas, tres de ellas pedidas por Albert para esta misma noche:
+
+**1. El menú «⋯» y lo que abre.** Dos fallos con el mismo síntoma («no se ve,
+se queda detrás»): las opciones de debajo (ecualizador, radio, velocidad,
+descarga) no salían NUNCA en la vista del disco y del cassette y en las demás
+había que pulsar DOS veces; y «Ver álbum», «Ver artista» y «Escuchar parecida»
+abrían el resultado tapado por la pantalla de escucha, o directamente no
+empezaban. Ahora salen con un clic, la pantalla se aparta y la música sigue.
+
+**2. La lámpara de lava de verdad.** La vista que había se llamaba «Lava» pero
+parecía bolas que saltan: se ha renombrado a **Bolas** y se ha añadido una
+vista nueva, **Lava**, con un quinqué de cristal y cera que sube, se une, se
+enfía y baja, al ritmo de la música.
+
+**3. Aviso al importar cuando una canción no se encuentra.** El resumen final
+nombra ahora LAS QUE FALTAN y cada una lleva un botón para buscarla a mano y
+añadirla. Además, el contador de «no encontradas» ya no se vuelve loco en el
+flujo de lista nueva (sumaba textos en vez de números).
+
+**4. Listas inteligentes que se actualizan solas.** Una lista inteligente
+guarda su criterio (lo que más escucho, mis favoritas, descubrimientos…), se
+recalcula sola cada pocas horas cuando la abres, y tiene un botón
+«Actualizar ahora» para cuando quieras verlo ya. Si el criterio deja de dar
+canciones, la lista no se vacía de golpe.
+
+````novedades-es
+Funciones: Al abrir «Ver álbum», «Ver artista» o «Escuchar parecida» desde el menú «⋯» el resultado se ve: la pantalla de escucha se aparta, la ficha se abre y la parecida empieza a sonar (la música no se corta)
+Funciones: Vista nueva «Lava»: una lámpara de lava de verdad, con cera que sube, se une y baja con la música. La vista de antes se llama ahora «Bolas»
+Funciones: Las listas inteligentes se actualizan solas: guardan su criterio, se recalculan cada pocas horas al abrirlas y tienen un botón «Actualizar ahora»
+Funciones: Al importar una lista, el resumen final nombra las canciones que no se encontraron y ofrece buscarlas a mano una por una
+Correcciones: Las opciones de debajo (ecualizador, radio, velocidad…) salen con UN clic en «⋯ → Opciones» también en la vista del disco y del cassette; antes no salían nunca ahí y en las demás hacía falta pulsar dos veces
+Correcciones: Las pistas del álbum encontrado fuera se leían en blanco sobre el fondo claro del botón; ahora se ven con el fondo normal de la app
+Correcciones: El título del álbum ocupaba la pantalla entera cuando el nombre era largo; ahora se ve en dos líneas como máximo
+Correcciones: El triangulito de jugar de las pistas a veces no se veía (salía del color de la portada); ahora usa el color del texto
+Correcciones: El número de canciones no encontradas al importar se contaba mal en el flujo de lista nueva (sumaba texto en vez de números)
+Mejoras: El cassette tiene aire por arriba y ya no repite debajo el título y el artista, que están escritos en su etiqueta
+Mejoras: El menú «⋯» recibe el foco al abrirlo y lo devuelve a su botón al cerrar, así se ve sin abrir y cerrar otra cosa
+Correcciones: «Caràtula fent-se fon» es «Caràtula fent-se fons» (error de gramática)
+```
+
+````novedades-ca
+Funcions: En obrir «Veure àlbum», «Veure artista» o «Escoltar semblant» des del menú «⋯» el resultat es veu: la pantalla d'escolta s'aparta, la fitxa s'obre i la semblant comença a sonar (la música no es talla)
+Funcions: Vista nova «Lava»: una làmpada de lava de veritat, amb cera que puja, s'uneix i baixa amb la música. La vista d'abans es diu ara «Boles»
+Funcions: Les llistes intel·ligents s'actualitzen soles: guarden el seu criteri, es recalculen cada poques hores en obrir-les i tenen un botó «Actualitza ara»
+Funcions: En importar una llista, el resum final nomena les cançons que no s'han trobat i ofereix cercar-les a mà una per una
+Correccions: Les opcions de sota (equalitzador, ràdio, velocitat…) surten amb UN clic a «⋯ → Opcions» també a la vista del disc i del cassette; abans no sortien mai allà i a les altres calia prémer dos cops
+Correccions: Les pistes de l'àlbum trobat fora es llegien en blanc sobre el fons clar del botó; ara es veuen amb el fons normal de l'app
+Correccions: El títol de l'àlbum ocupava tota la pantalla quan el nom era llarg; ara es veu en dues línies com a màxim
+Correccions: El triangle de reproduir de les pistes a vegades no es veia (sortia del color de la portada); ara fa servir el color del text
+Correccions: El nombre de cançons no trobades en importar es comptava malament al flux de llista nova (sumava text en comptes de números)
+Millores: El cassette respira per dalt i ja no repeteix a baix el títol i l'artista, que estan escrits a la seva etiqueta
+Millores: El menú «⋯» rep el focus en obrir-se i el torna al seu botó en tancar, així es veu sense obrir i tancar una altra cosa
+Correccions: «Caràtula fent-se fon» és «Caràtula fent-se fons» (error de gramàtica)
+```
+
+
+## 2.1.15 — Si el motor de resolución falla, te llega un correo
+
+La alarma del panel de administración solo se ve si alguien entra a mirarla.
+Ahora, cuando el motor que resuelve el audio de YouTube falla 3 veces o más en
+una hora, llega **un correo** a la dirección de la app (la misma donde llegan
+los avisos), con un tope de uno por hora para no convertir el aviso en una pila.
+
+El correo deja claro que no es una urgencia: mientras dure, las canciones
+suenan igual por los motores de respaldo. Y si no hay correo configurado, no
+se finge un aviso que no sale.
+
+````novedades-es
+Funciones: Aviso por correo si el motor de resolución falla varias veces en una hora (máximo uno por hora, para no acumular avisos)
+Mejoras: El correo explica que la música sigue sonando por los motivos de respaldo, para que no cunda el pánico
+Correcciones: La alarma de estrangulamiento solo se veía en el panel de administración; ahora también llega sola por correo
+```
+
+````novedades-ca
+Funcions: Avís per correu si el motor de resolució falla diverses vegades en una hora (màxim un per hora, per no acumular avisos)
+Millores: El correu explica que la música continua sonant pels motors de reserva, perquè no cundi el pànic
+Correccions: L'alarma d'estrès només es veia al panell d'administració; ara també arriba sola per correu
+```
+
+
+## 2.1.14 — Crear una lista con nombre largo ya funciona
+
+
+Al importar una lista de otra plataforma, el nombre suele ser largo (65 letras
+la de Spotify que probó Albert). El servidor lo rechazaba con «ponle un nombre
+(hasta 60 letras)» —un nombre largo se trataba como si no hubiera nombre— y la
+persona se quedaba sin poder crear la lista. Ahora el nombre se recorta a 60
+letras y la lista se crea. Si está vacío, sigue diciendo «ponle un nombre», que
+eso sí es un fallo.
+
+````novedades-es
+Funciones: Al crear la lista desde el importador se ve su nombre tal y como quedará
+Mejoras: El nombre de la lista se avisa antes de crearla, recortado si hace falta, para que sepas cómo quedará
+Correcciones: No se podía crear una lista importando una de otra plataforma cuando su nombre pasaba de 60 letras: ahora se recorta y se crea
+```
+
+````novedades-ca
+Funcions: En crear la llista des de l'importador es veu el seu nom tal com quedarà
+Millores: El nom de la llista s'avisa abans de crear-la, retallat si cal, perquè sàpigues com quedarà
+Correccions: No es podia crear una llista important una d'una altra plataforma quan el seu nom passava de 60 lletres: ara es retalla i es crea
+```
+
+
+## 2.1.13 — La letra se ve y el menú deja de esconderse
+
+
+**El karaoke.** Con los botones del dúo y de cantar puestos ARRIBA de la
+letra (2.1.10), la caja de la letra se salía del panel por debajo y no se
+veía: la pantalla daba la carátula de fondo y nada más. Ahora el modo karaoke
+tiene más alto y la letra se corta a lo que cabe, con desplazamiento dentro de
+su caja: siempre se ve, con una línea o con ochenta.
+
+**El menú del «⋯».** Las opciones se quedaban por detrás del contenido (había
+que abrir y cerrar «Conoce esta canción» para que se repintaran). Sube el menú
+por encima de todo y sus filas van sobre la tarjeta: se abre y se pulsa a la
+primera.
+
+````novedades-es
+Correcciones: En el karaoke la letra no se veía: se quedaba por debajo del borde de la pantalla. Ahora se ve siempre, con desplazamiento si la canción es larga
+Funciones: La pantalla del karaoke se adapta al alto del móvil para que la letra siempre quepa
+Mejoras: La letra del karaoke se desplaza dentro de su caja, así la pantalla nunca se queda sin letra
+Correcciones: El menú de opciones del «⋯» se quedaba detrás de la pantalla y no se podían pulsar sus opciones
+```
+
+````novedades-ca
+Correccions: Al karaoke la lletra no es veia: es quedava per sota del cantó de la pantalla. Ara es veu sempre, amb desplaçament si la cançó és llarga
+Funcions: La pantalla del karaoke s'adapta a l'alt del mòbil perquè la lletra sempre càpiga
+Millores: La lletra del karaoke es desplaça dins de la seva caixa, així la pantalla mai es queda sense lletra
+Correccions: El menú d'opcions del «⋯» es quedava darrere de la pantalla i no se'n podien pulsar les opcions
+```
+
+
+## 2.1.12 — Motores de respaldo: si uno falla, sigue el siguiente
+
+
+La canción ya NO depende de un solo motor. Si yt-dlp se rompe (YouTube cambia
+cosas cada pocas semanas), la canción suena IGUAL por otra vía y quien escucha
+no se entera de nada.
+
+**Cadena nueva**, en este orden, todas con el mismo resultado:
+
+1. **yt-dlp** (YouTube, cinco clientes) — el de siempre, ahora con el motor de
+   JavaScript que pide (QuickJS viaja en el paquete).
+2. **SoundCloud por su propia API** (soundcloud-v2, vendida, sin yt-dlp):
+   comprobado el 03/12/2026 —de 469 pistas probadas, 459 dan la canción
+   ENTERA—. Es el respaldo independiente de verdad.
+3. **SoundCloud por yt-dlp** (`scsearch`), por si la API falla.
+4. **YouTube por su API interna** (youtubei.js, puente en Node): hoy YouTube
+   está protegido y no suele resolver, pero el motor queda montado y medido:
+   si mañana se relaja, empieza a sonar solo.
+5. **NewPipe Extractor** (JVM): jar y puente listos y comprobados; hoy
+   SoundCloud solo da HLS (no lo oye el navegador) y YouTube responde con
+   página en lugar de datos, así que queda aparcado sin el JRE —encenderlo es
+   añadir una carpeta—.
+6. **archive.org** (audio completo y legal).
+7. **Audición de 30 segundos** de Deezer o iTunes, y decir la verdad.
+
+**Fallos arreglados de paso:** un motor que contesta «no pude» paraba la
+cadena entera (un diccionario no vacío es «verdadero» en Python) y la canción
+se quedaba muda; ahora solo sigue el que traiga audio de verdad.
+
+````novedades-es
+Funciones: Si YouTube o yt-dlp fallan, la canción sale por SoundCloud (motor propio e independiente) sin que el usuario note el cambio
+Mejoras: yt-dlp lleva ya en el paquete su motor de JavaScript (QuickJS): menos canciones sin resolver cuando YouTube aprieta
+Correcciones: Un motor que contestaba «no he podido» dejaba la canción muda en lugar de probar el siguiente: ahora la cadena sigue hasta encontrar audio
+```
+
+````novedades-ca
+Funcions: Si YouTube o yt-dlp fallen, la cançó surt per SoundCloud (motor propi i independent) sense que l'usuari noti el canvi
+Millores: yt-dlp porta ja al paquet el seu motor de JavaScript (QuickJS): menys cançons sense resoldre quan YouTube estreny
+Correccions: Un motor que contestava «no he pogut» deixava la cançó muda en lloc de provar el següent: ara la cadena segueix fins a trobar àudio
+```
+
+
+## 2.1.11 — Motor de resolución al día
+
+
+El motor que resuelve el audio (**yt-dlp**) pasa de la versión del 23/11/2026 a
+la del **02/12/2026**. YouTube cambia cosas cada pocas semanas y el panel ya
+avisaba: «¡Revisar! YouTube está estrangulando la IP del servidor: 3 fallos a
+la última hora». Con el motor al día vuelve a resolver con normalidad; y
+mientras YouTube apriete, la cadena de respaldo sigue haciendo su trabajo
+(SoundCloud → archive.org → audición de 30 segundos).
+
+Sin cambios de configuración: se instala solo con el reinicio.
+
+````novedades-es
+Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
+Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
+Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
+```
+
+````novedades-ca
+Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
+Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
+Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
+```
+
+
+## 2.1.10 — El disco llena la pantalla y el cassette es de verdad
+
+Todo lo que pidió Albert vista por vista el 03/12/2026, arreglado y dejado
+preparado para desplegar junto a la siguiente mejora.
+
+**Las vistas del Disco ocupan la pantalla.** Las cuatro (carátula
+derritiéndose, cubo, lava y rueda del temps) se quedaban en una columna
+estrecha en medio de la pantalla —el panel centra a sus hijos y el bloque
+del disco se encogía a su contenido, 200 px en un móvil de 390—. Ahora el
+disco se estira al ancho entero y los lienzos llenan la pantalla de borde a
+borde.
+
+**El cubo va detrás de la letra y sin aro.** Se veía cortado y con el anillo
+de progreso por detrás. Ahora es el fondo de toda la vista y el anillo
+desaparece: el cubo ya es el centro.
+
+**El cassette no se cuela en las otras vistas.** Al pasar de la vista del
+cassette a la del derretido, las bobinas se quedaban flotando encima. Ahora
+vuelven a su pestaña siempre.
+
+**La carátula se actualiza al cambiar de canción.** En la vista del
+derretido la foto se quedaba en la canción anterior hasta cambiar de vista.
+Ahora se pone al día sola, como la lava y la rueda.
+
+**Y el cassette parece un cassette de verdad.** Estaba descentrado —un
+comentario sin cerrar en el CSS se comía sus reglas— y era muy de líneas.
+Ahora tiene cuerpo de plástico con tornillos, etiqueta de papel, bobinas con
+dientes y la cinta corriendo entre ellas. En la etiqueta, el **título y el
+artista de la canción que suena, en letra escrita a mano** (Caveat,
+licencia libre, incrustada para que funcione sin conexión y se vea igual en
+todos los móviles).
+
+````novedades-es
+Mejoras: Las vistas del Disco (carátula derritiéndose, cubo, lava y rueda) ocupan toda la pantalla, ya no se ven en una columna estrecha
+Mejoras: El cubo va detrás del título y del artista y ya no se ve cortado ni con el anillo detrás
+Correcciones: Las bobinas del cassette dejaban de verse fuera de su pestaña y flotaban sobre la vista del derretido
+Correcciones: La carátula de la vista derretida se quedaba en la canción anterior al pasar de canción
+Funciones: El cassette parece de verdad: cuerpo, tornillos, etiqueta y bobinas con dientes; y la etiqueta escribe el título y el artista a mano
+Mejoras: Los títulos ya no llevan los adornos de publicación («(Official Video)», «| Lyrics», «[HD]», «(Explicit)»…): la canción es la misma, se busca, se oye y se guarda igual. Lo que de verdad es parte del título («ft. Aitana», «(2011 Remaster)», «(Live)») se queda
+Funciones: Buscador dentro de la Biblioteca: escribe unas letras y aparecen solo las canciones que coinciden (por título, artista o álbum). Con 200 canciones se encuentra cualquiera
+Correcciones: En el dúo, tocar el campo del código saltaba a la vista siguiente y no dejaba escribir: ahora se puede poner el código sin salirse
+Mejoras: El cassette deja de ser una pestaña aparte: vive como una vista dentro de Disco, donde estaba el sentido
+```
+
+````novedades-ca
+Millores: Les vistes del Disc (caràtula fent-se fòn, cub, lava i roda) ocupen tota la pantalla, ja no es veuen en una columna estreta
+Millores: El cub va darrere del títol i de l'artista i ja no es veu tallat ni amb l'anell darrere
+Correccions: Les bobines del cassette deixaven de veure's fora de la seva pestanya i flotaven sobre la vista fent-se fòn
+Correccions: La caràtula de la vista fent-se fòn es quedava a la cançó anterior en passar de cançó
+Funcions: El cassette sembla de debò: cos, cargols, etiqueta i bobines amb dents; i l'etiqueta escriu el títol i l'artista a mà
+Millores: Els títols ja no porten els adornos de publicació («(Official Video)», «| Lyrics», «[HD]», «(Explicit)»…): la cançó és la mateixa, es busca, s'ou i es guarda igual. El que de debò és part del títol («ft. Aitana», «(2011 Remaster)», «(Live)») es queda
+Funcions: Cerca dins la Biblioteca: escriu unes lletres i apareixen només les cançons que coincideixen (per títol, artista o àlbum). Amb 200 cançons es troba qualsevol
+Correccions: Al dúo, tocar el camp del codi saltava a la vista següent i no deixava escriure: ara es pot posar el codi sense sortir-ne
+Millores: El cassette deixa de ser una pestanya a part: viu com una vista dins del Disc, on estava el sentit
+```
+
+
+## 2.1.9 — La canción que viene suena, y el Dúo se ve
+
+Dos apaños de la noche del 03/12/2026, los dos con evidencia en los registros
+del servidor.
+
+**1. Al acabar una canción, la siguiente NO sonaba.** La dirección de audio
+se envolvía dos veces: la precarga la guardaba ya envuelta y el reproductor
+la envolvía otra vez, así que el navegador pedía
+«/api/audio-remoto?url=/api/audio-remoto?url=…» y el servidor contestaba
+**403 «dirección no permitida»** (309 veces en el registro de una sola
+tarde). Con la pantalla bloqueada era peor: el reintento depende de un
+temporizador, y con la pantalla bloqueada los temporizadores están
+suspendidos, así que la canción no arrancaba NUNCA. Ahora la dirección se
+envuelve **una sola vez** y la siguiente canción suena a la primera.
+
+**2. El botón «Dúo» no se veía.** Estaba debajo de la letra, y la caja de la
+letra crece al cargar: se llevaba los botones por debajo del borde y
+desaparecían (con las canciones que tienen letra, que son casi todas). Los
+tres botones del karaoke —**Dúo**, «Canta y puntúa» y «Poner la letra»— están
+ahora **arriba de la letra**, siempre a la vista, y la caja del dúo se abre
+justo debajo de su botón.
+
+````novedades-es
+Funciones: El karaoke en dúo ya se ve siempre: el botón está arriba de la letra, no escondido detrás
+Correcciones: Al terminar una canción la siguiente no sonaba (la dirección se pedía dos veces y el servidor la rechazaba): ahora empieza a la primera, también con la pantalla bloqueada
+Mejoras: Los botones del karaoke (Dúo, Canta y puntúa, Poner la letra) están arriba de la letra: ya no se los lleva la pantalla cuando la letra es larga
+```
+
+````novedades-ca
+Funcions: El karaoke en dúo ja es veu sempre: el botó és a dalt de la lletra, no amagat darrere
+Correccions: En acabar una cançó la següent no sonava (la direcció es demanava dues vegades i el servidor la rebutjava): ara comença a la primera, també amb la pantalla bloquejada
+Millores: Els botons del karaoke (Dúo, Canta i puntua, Posa la lletra) són a dalt de la lletra: ja no se'ls emporta la pantalla quan la lletra és llarga
+```
+
+
+## 2.1.8 — La cadena de respaldo de YouTube y el dúo de karaoke
+
+Dos cosas para la noche de Albert (02→03/12/2026).
+
+**1. La cadena de respaldo.** A veces YouTube va lento o no da audio: la
+canción se quedaba en un error. Ahora, si YouTube falla o va por debajo de
+150 KB/s, se salta solo al siguiente eslabón sin que el usuario se entere:
+
+1. YouTube con **cinco clientes** distintos (android, web, tv, mweb y el
+   normal): si uno va lento, se prueba el siguiente.
+2. **SoundCloud** (audio completo, sin clave).
+3. **archive.org** (audio completo, legal).
+4. Audición de 30 segundos de Deezer o iTunes.
+5. Y solo si todo falla, un error claro.
+
+Los adornos (`remix`, `live`, `karaoke`…) que no se pidieron siguen
+rechazándose, también en los respaldos: mejor un «no encontrado» que
+canción equivocada.
+
+**2. El dúo de karaoke, en dos móviles.** Dos personas cantan la MISMA
+canción al mismo tiempo, cada una con SU MITAD de frases (las pares a una,
+las impares a la otra), y al final el servidor junta las DOS notas en una
+sola: la misma pantalla en los dos aparatos.
+
+- Código de 5 letras para unirse, como «Amb els teus».
+- La hora de empezar la fija el SERVIDOR: los dos móviles arrancan juntos
+  aunque sus relojes no coincidan.
+- El anfitrión manda la posición; el otro se ajusta.
+- En la letra, las frases de la otra mitad se apartan (se ven apagadas):
+  cada móvil ve de un vistazo qué le toca cantar.
+- Solo se puntúan LAS PROPIAS frases: la voz del otro no cuenta.
+
+````novedades-es
+Funciones: Dúo de karaoke en dos móviles: cada uno con su mitad de frases y la nota juntada al final
+Mejoras: Si YouTube va lento o falla, la canción sale igual por SoundCloud o archive.org sin enterarse el usuario
+Correcciones: La nota del dúo se mandaba sin el código de sala y nunca llegaba al servidor
+```
+
+````novedades-ca
+Funcions: Dúo de karaoke en dos mòbils: cadascú amb la seva meitat de frases i la nota junta al final
+Millores: Si YouTube va lent o falla, la cançó surt igual per SoundCloud o archive.org sense que se n’adoni l’usuari
+Correccions: La nota del dúo s’enviava sense el codi de sala i mai arribava al servidor
+```
+
+
+## 2.1.7 — El correo de la app vuelve a entrar en «Recibidos»
+
+Lo que notó Albert (02/12/2026): *«lo que me mandas tú lo recibo en correos
+recibidos; los que se mandan desde la app se reciben en todos los correos pero
+no en recibidos.»*
+
+**La causa:** los envíos de la app llevaban las cabeceras de correo masivo
+(`List-Unsubscribe`, `List-Unsubscribe-Post`, `List-Id`). Esas tres son
+exactamente la señal con la que Gmail dice «esto es publicitario» y aparta el
+mensaje de la pestaña principal: entraba en «Todos los correos», no en
+«Recibidos». Se pusieron en su día para no acabar en spam, pero con las cuentas
+de una familia hacen más daño que bien.
+
+**El arreglo:** esas cabeceras se mandan **solo a partir de 25 destinatarios**,
+que es cuando Gmail y Yahoo las piden de verdad a los remitentes de volumen.
+Por debajo, el correo sale como uno normal y entra en el buzón. El enlace de
+baja sigue en el texto, que es donde lo lee la gente.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: Los correos de la app entran en «Recibidos» en vez de apartarse
+Correcciones: Las cabeceras de correo masivo hacían que Gmail no los mostrara en el buzón principal
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: Els correus de l'app entren a «Rebuts» en lloc d'apartar-se
+Correccions: Les capçaleres de correu massiu feien que Gmail no els mostrés a la bústia principal
+```
+
+
+## 2.1.6 — La pantalla negra al pedir entrar, el correo con la provisional, y la pestaña Correo
+
+Tres cosas que Albert vio el mismo día.
+
+**1. Pantalla negra al crear la cuenta.** La pantalla de «solicitud enviada»
+vive dentro del panel de registro y mi código ocultaba el panel entero: se
+quedaba la pantalla en negro. Ahora solo se esconde el formulario, y la
+pantalla se ve como una pantalla de verdad:logo, «Solicitud enviada», qué pasa
+a continuación y el botón «Volver». El título «Crear cuenta» y el «Volver» de
+debajo se apartan mientras tanto, que despistaban.
+
+**2. «No sé dónde gestiono la cuenta, desde admin».** Las secciones de
+solicitudes no tenían pestaña: existían pero no había forma de abrirlas.
+
+- Pestañas **«Solicitudes»** y **«Cuentas Pro»** en la fila de arriba.
+- La de Solicitudes lleva un **globo rojo con las pendientes**.
+- Se cargan al abrir su pestaña.
+
+**3. La pestaña «Correo» no abría nada.** El botón existe pero no tiene panel:
+se quedaba en blanco. Ahora abre el editor de correos, que es lo que se quiere
+al pulsarla.
+
+**4. El correo de bienvenida, completo.** Al aceptar una solicitud:
+
+- **Idioma**: quien pide entrar elige español o catalán en el registro, y el
+  correo sale en ese idioma.
+- **Contraseña provisional**: quien acepta la pone (o la genera el servidor) y
+  el correo la da diciendo que hay que cambiarla: *«Cámbiala cuando entres
+  (Ajustes → Contraseña): es tuya y nadie más la debe saber.»* La contraseña que
+  se escribió al registrarse ya no vale: es solo para pedir entrar.
+
+````novedades-es
+Funciones: Pestañas de Solicitudes y Cuentas Pro; el correo de bienvenida sale en español o catalán y con la contraseña provisional
+Mejoras: La pantalla de solicitud enviada se ve como una pantalla de verdad
+Correcciones: Pantalla negra al pedir entrar; la pestaña Correo no abría nada; el inicio se descoraba con títulos largos
+```
+
+````novedades-ca
+Funcions: Pestanyes de Sol·licituds i Comptes Pro; el correu de benvinguda surt en castellà o català i amb la contrasenya provisional
+Millores: La pantalla de sol·licitud enviada es veu com una pantalla de debò
+Correccions: Pantalla negra al demanar entrar; la pestanya Correu no obria res; l'inici s'escorava amb títols llargs
+```
+
+
+## 2.1.6 — La pantalla negra al pedir entrar, y el inicio que se descorra
+
+Dos cosas que Albert vio nada mismo, el 02/12/2026.
+
+**1. «Creo cuenta nueva, sale el mensaje de que un administrador revisará su
+solicitud y pantalla negra. Es poco profesional.»**
+
+La pantalla de «solicitud enviada» vive DENTRO del panel de registro, y mi
+código ocultaba el panel entero: se quedaba la pantalla en negro con el aviso
+flotante y nada más.
+
+- Ya no se oculta el panel, solo el formulario.
+- Y la pantalla se ve como debe:logo, «Solicitud enviada», las dos líneas de
+  qué pasa ahora y el botón «Volver». Nada de texto pelaje sobre negro.
+- Además, el título «Crear cuenta» y el «Volver» de debajo del formulario se
+  apartan mientras se muestra, que despistaban.
+
+**2. «He creado una cuenta de invitado pero no sé dónde la gestiono, desde
+admin.»**
+
+Las secciones nuevas de solicitudes no tenían **pestaña**: existían en el panel
+pero no había forma de abrirlas.
+
+- Pestañas **«Solicitudes»** y **«Cuentas Pro»** en la fila de arriba.
+- La de Solicitudes lleva un **globo rojo con el número** de peticiones
+  pendientes: una petición de ingreso ya no se queda escondida.
+- Se cargan al abrir su pestaña (la lista se quedaba vacía).
+
+**3. Y de paso, el inicio que se descoraba.** Con títulos de sección larguísimos
+(los nombres de las listas de Deezer), la pantalla se desplazaba de lado y las
+filas se veían cortadas por la izquierda con los botones fuera. Ahora los
+títulos se parten y ni el cuerpo ni la caja de la app se desplazan en
+horizontal.
+
+````novedades-es
+Funciones: Pestañas de Solicitudes y Cuentas Pro en el panel, con el número de pendientes
+Mejoras: La pantalla de solicitud enviada se ve como una pantalla de verdad
+Correcciones: Pantalla negra al pedir entrar; el inicio se descoraba y cortaba las filas
+```
+
+````novedades-ca
+Funcions: Pestanyes de Sol·licituds i Comptes Pro al panell, amb el nombre de pendents
+Millores: La pantalla de sol·licitud enviada es veu com una pantalla de debò
+Correccions: Pantalla negra al demanar entrar; l'inici s'escorava i tallava les files
+```
+
+
+## 2.1.5 — La alarma vio un motor fantasma, y el panel familiar a tu gusto
+
+Dos cosas.
+
+**1. El motor fantasma (lo destapó la alarma).** La tarjeta de la 2.1.4 funcionó
+a la primera y dijo «Revisar» con razón: el servidor tenía **otro yt-dlp
+instalado** (octubre de 2026) y el código lo usaba ANTES que el del paquete.
+Actualizar el paquete no cambiaba nada.
+
+- Ahora **manda el yt-dlp del paquete**; el del sistema queda de respaldo.
+  Comprobado: 1752 extractores, noviembre de 2026, resuelve.
+- La alarma ya no miente: lee la versión del paquete de su fichero y enseña
+  también **la que se usa de verdad**, por si vuelve a aparecer un motor
+  fantasma.
+
+**2. Panel familiar: visible o no, cuenta por cuenta.** En la lista de usuarios
+del panel hay un **interruptor** por persona («Panel familiar»). Desmarcado, esa
+persona **no ve el botón** en su app. Por omisión se ve, como hasta ahora.
+
+````novedades-es
+Funciones: Interruptor de panel familiar por usuario en el panel de administración
+Mejoras: El motor de resolución del paquete es el que manda; la alarma distingue paquete y motor en uso
+Correcciones: La alarma leía la versión del sistema y podía mentir
+```
+
+````novedades-ca
+Funcions: Interruptor de panell familiar per usuari al panell d'administració
+Millores: El motor de resolució del paquet és el que mana; l'alarma distingeix paquet i motor en ús
+Correccions: L'alarma llegia la versió del sistema i podia mentir
+```
+
+
+## 2.1.5 — La alarma vio un motor fantasma y ya manda el nuestro
+
+La alarma de la 2.1.4 funcionó a la primera… y destapó que el servidor tenía
+**otro yt-dlp instalado** (el de octubre de 2026) y el código lo usaba ANTES
+que el del paquete. Traducción: actualizar el paquete no cambiaba nada.
+
+**Dos arreglos:**
+
+1. **Manda el yt-dlp del paquete.** El que viaja con nosotros es el que se
+   usa; el instalado en el sistema queda como respaldo. Comprobado: 1752
+   extractores, versión de noviembre de 2026, resuelve.
+2. **La alarma dice la verdad.** Antes leía la versión con un `import`, que
+   daba la del sistema y mentía. Ahora lee la del paquete de su fichero y
+   además enseña **la que se usa de verdad**, por si algún día vuelve a haber
+   un motor fantasma: si una de las dos está vieja, salta.
+
+````novedades-es
+Funciones: La alarma distingue la versión del paquete de la que se usa de verdad
+Mejoras: El motor de resolución del paquete es el que manda (no el del sistema)
+Correcciones: La alarma leía la versión del sistema y podía mentir
+```
+
+````novedades-ca
+Funcions: L'alarma distingeix la versió del paquet de la que s'usa de veritat
+Millores: El motor de resolució del paquet és el que mana (no el del sistema)
+Correccions: L'alarma llegia la versió del sistema i podia mentir
+```
+
+
+## 2.1.4 — yt-dlp al día, y una alarma para la próxima vez
+
+Dos cosas del mismo tema: el motor de resolución.
+
+**1. yt-dlp actualizado.** El que había era de agosto de 2026; YouTube rompe
+los extractores cada pocas semanas y con una IP de centro de datos estrangula
+más. Ahora va con la versión de noviembre de 2026 (1752 extractores). La copia
+vieja queda guardada por si hubiera que volver atrás.
+
+**2. La alarma (la «ficticia» que pidió Albert).** En el panel de
+administración hay una tarjeta nueva, **«Motor de resolución»**, que se pone
+ROJA y avisa cuando:
+
+- la versión publicada de yt-dlp es **más nueva** que la que llevamos (se
+  consulta cada 12 h, sin clave), o
+- **YouTube está estrangulando** la IP del servidor: 3 o más fallos de
+  resolución en la última hora.
+
+Así se actualiza cuando toca, no cuando ya no suena nada. Si no se puede
+consultar la red, no salta la alarma: no se inventa.
+
+````novedades-es
+Funciones: Alarma en el panel cuando yt-dlp se queda atrás o YouTube estrangula la IP
+Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
+Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
+Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
+Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
+```
+
+````novedades-ca
+Funcions: Alarma al panell quan yt-dlp es queda enrere o YouTube estrangula la IP
+Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
+Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
+Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
+Correccions: Cançons que deixaven de sonar per extractors antics de YouTube
+```
+
+
+## 2.1.4 — yt-dlp al día (de agosto a noviembre de 2026)
+
+El motor de resolución de YouTube iba con la versión de **agosto de 2026**, y
+YouTube rompe los extractores cada pocas semanas. Con una IP de centro de datos
+(la de tu servidor) estrangula aún más, así que las canciones empezaron a dar
+«no se ha podido resolver».
+
+**Actualizado a la versión de noviembre de 2026** (`2026.11.23`, 1752
+extractores). Comprobado de verdad antes de subirlo:
+
+- yt-dlp importa y resuelve (mismo vídeo de prueba de siempre).
+- El respaldo de la 2.1.3 (audición de Deezer/iTunes cuando YouTube no deja)
+  sigue funcionando con el motor nuevo.
+
+La copia vieja queda guardada por si hubiera que volver atrás.
+
+````novedades-es
+Funciones: Nada nuevo
+Funciones: Motor de resolución actualizado (yt-dlp del 02/12/2026): menos canciones que no se pueden resolver cuando YouTube apriete la IP del servidor
+Mejoras: Mientras YouTube apriete, la cadena de respaldo (SoundCloud, archive.org, audición de 30 s) llega más lejos con el motor al día
+Correcciones: Las canciones que se quedaban en «no se ha podido resolver» vuelven a sonar
+Correcciones: Canciones que dejaban de sonar por extractores antiguos de YouTube
+```
+
+````novedades-ca
+Funcions: Res de nou
+Funcions: Motor de resolució actualitzat (yt-dlp del 02/12/2026): menys cançons que no es poden resoldre quan YouTube estreny la IP del servidor
+Millores: Mentre YouTube estreny, la cadena de reserva (SoundCloud, archive.org, audició de 30 s) arriba més lluny amb el motor al dia
+Correccions: Les cançons que es quedaven en «no s’ha pogut resoldre» tornen a sonar
+Correccions: Cançons que deixaven de sonar per extractors antics de YouTube
+```
+
+
+## 2.1.3 — Si YouTube no deja, la canción suena igual (30 s)
+
+Incidencia del 02/12/2026, en producción: de pronto todas las canciones daban
+«no se ha podido resolver». El servidor está en un centro de datos y **YouTube
+estrangula esas IPs**: `yt-dlp` se queda sin dirección de audio y la app no
+sonaba nada. Desde el móvil de Albert había funcionado toda la mañana.
+
+**Arreglado, en dos pasos:**
+
+1. `yt-dlp` se intenta con **más clientes** (android, web, tv, mweb) antes de
+   darse por vencido: el que funciona hoy en YouTube puede no funcionar mañana.
+2. Si aun así no se puede, se busca la **MISMA canción** en Deezer o iTunes
+   (catálogos abiertos, sin clave) y se ofrece su **audición de 30 segundos**,
+   diciéndolo con una nota. No se inventa nada: es el fragmento que legalmente
+   se puede oír. Suena algo en lugar de nada.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: La resolución de YouTube se reintenta con más clientes y, si falla, suena la audición de 30 s de la misma canción
+Correcciones: Las canciones dejaban de sonar con «no se ha podido resolver» cuando YouTube estrangula la IP del servidor
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: La resolució de YouTube es reintenta amb més clients i, si falla, sona l'audiència de 30 s de la mateixa cançó
+Correccions: Les cançons deixaven de sonar amb «no s'ha pogut resoldre» quan YouTube estrangula la IP del servidor
+```
+
+
+## 2.1.2 — El fallo que dejó la app sin arrancar (cuentas Pro y admin)
+
+Lo vio Albert nada más reiniciar: «⚠ SoundDS no va bien (1): "null is not an
+object" (evaluating 'r.prueba.dias')». Con eso la app no terminaba de entrar.
+
+**La causa:** al pedir el estado de la cuenta Pro se leía `r.prueba.dias` sin
+mirar si `prueba` existía. Solo la tienen las cuentas en período de prueba: una
+cuenta Pro o un administrador **no la tienen**, así que para ellas la lectura
+reventaba. Como esa función se llama al entrar, **les pasaba a todas las
+cuentas Pro y de administración**.
+
+**Arreglado:** se mira si está, y si no hay prueba se dice solo «Cuenta Pro
+activa», sin inventar días.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: Nada
+Correcciones: La app no arrancaba para cuentas Pro y de administración
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: Res
+Correccions: L'app no arrancava per a comptes Pro i d'administració
+```
+
+
+## 2.1.1 — La pantalla de bloqueo ya no se queda sin la siguiente canción
+
+Incidencia de Albert (02/12/2026): «muchas veces cuando pasas de canción pone
+reintentando. Esto es genial porque si no encuentra la canción a la primera
+vuelve a buscar. El problema es cuando pasa con la pantalla bloqueada: pierde el
+foco cuando termina la canción y hasta que no desbloqueas no hace el reintento,
+ya no puedes escuchar la siguiente. En la pantalla de bloqueo ni aparecen los
+botones ni la carátula».
+
+**La causa:** con el móvil bloqueado iOS suspende la red y los temporizadores de
+la app. La canción siguiente se resolvía con una petición al servidor más una
+espera de 900 ms entre intentos: las dos se congelaban hasta desbloquear. Y
+mientras, el reproductor se vaciaba, así que la pantalla de bloqueo se quedaba
+en «Sin contenido».
+
+**Arreglado:**
+
+- Los datos de la canción que viene (título y artista) se publican en la sesión
+  de medios **ANTES** de buscar su dirección: la pantalla de bloqueo y CarPlay
+  enseñan la canción correcta mientras carga, no un hueco vacío.
+- Ese estado es `paused`, no `playing`: no aparece «en marcha» algo que todavía
+  no suena.
+- Al volver a verse la app, la canción que se había quedado a medias **se
+  reintenta sola**: no hay que desbloquear y darle a nada.
+- Si la canción no se puede resolver, la sesión de medios vuelve a la anterior,
+  que sí sonaba.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: La pantalla de bloqueo enseña la canción que viene y sigue sola al desbloquear
+Correcciones: La siguiente canción se quedaba colgada con el móvil bloqueado
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: La pantalla de bloqueo ensenya la cançó que ve i segueix sola al desbloquejar
+Correccions: La cançó següent es quedava penjada amb el mòbil bloquejat
+```
+
+
+## 2.1.0 — La puerta con cerradura: nadie entra sin que un admin lo autorice
+
+Lo que pidió Albert (02/12/2026): «ahora cualquiera puede crearse una cuenta y
+entrar a la app sin restricción. No debe entrar cualquiera: para entrar debe
+darle permiso un admin». Patrón copiado de LibraryDS, que lo tiene resuelto.
+
+### Registrarse ahora es PEDIR ENTRAR
+
+- Ya no se crea la cuenta al registrarse: se guarda una **solicitud** con el
+  usuario, el **correo** y la clave que la persona eligió (hasheada).
+- Un usuario que ya existe recibe **la misma respuesta** que uno nuevo: nadie
+  puede saber desde fuera si una cuenta existe.
+- La beta privada (código de invitación) se respeta **además**: hacen falta las
+  dos cosas.
+
+### Panel de administración: dos listas nuevas
+
+- **«Solicitudes de ingreso»**: usuario, correo y cuándo.
+  **Aceptar** crea la cuenta con **7 días de prueba** (como LibraryDS) y manda
+  el **correo de bienvenida** (el del icono en Android e iPhone y lo que hace
+  la app). **Denegar** manda el correo de rechazo: formal pero desenfadado, con
+  `detect.studio.pro@gmail.com`, y **sin pie de baja**.
+- **«Solicitudes de cuenta Pro»**: quien pide Pro desde su perfil aparece aquí.
+  «Marcar como pagado y aprobar» deja la cuenta en Pro **un año entero**; si ya
+  tenía Pro, los días se **suman** desde la fecha de fin (no se pierde lo
+  pagado). «Rechazar» avisa por correo.
+
+### Cuenta Pro: 15 € al año
+
+- En el **perfil** de cada persona: «Hacerme Pro (15 €/año)». Se **pide**, nunca
+  se concede uno mismo.
+- Con Pro se tienen todas las funciones; sin límites.
+
+### El correo de los usuarios, por fin visible
+
+En la tabla de usuarios del panel va **debajo del nombre**, para que quepa en
+el móvil sin tener que desplazar la tabla (antes era una columna aparte que
+costaba encontrar). El rol se sigue cambiando desde el ✎.
+
+### También, de paso
+
+- Las rutas de administración **sin sesión** ya no revientan: sin sesión → 401,
+  con sesión pero sin rol de administrador → 403. (Antes el servidor cerraba la
+  conexión sin responder.)
+
+````novedades-es
+Funciones: Registro con aprobación del administrador; solicitudes de ingreso y de cuenta Pro en el panel; correo de bienvenida y de rechazo automáticos; cuenta Pro de 15 €/año
+Mejoras: El correo de cada usuario se ve en el panel; las cuentas nuevas empiezan con 7 días de prueba
+Correcciones: Las rutas de administración sin sesión ya no dejan la conexión colgada
+```
+
+````novedades-ca
+Funcions: Registre amb aprovació de l'administrador; sol·licituds d'ingrés i de compte Pro al panell; correu de benvinguda i de rebuig automàtics; compte Pro de 15 €/any
+Millores: El correu de cada usuari es veu al panell; els comptes nous comencen amb 7 dies de prova
+Correccions: Les rutes d'administració sense sessió ja no deixen la connexió penjada
+```
+
+
+## 2.0.0 — Cinco vistas, descubrimientos y el salto de número
+
+Versión grande, no de número: todo lo de dentro se ha escrito y probado
+hoy. Albert pidió «mejoras tan grandes que te cuesten de verdad», y estas son.
+
+### Las CINCO VISTAS del modo Disco (como las pidió el 01/12)
+
+Tocando dentro se pasa de una a otra; el nombre sale abajo.
+
+1. **Dalí** — solo la carátula derritiéndose y goteando.
+2. **Cubo** — la carátula en el anillo y debajo un cubo 3D de verdad: tres
+   caras a la vista, nueve baldosas de color en cada una, la de arriba con más
+   luz que la de lado, girando y encendiéndose cada baldosa con SU banda del
+   espectro.
+3. **Lava** — el panel entero es un mar de lava (tres capas de olas, costra
+   brillante) y la carátula flota encima: la lava **salpica la carátula** y
+   gotea por ella.
+4. **Rueda del tiempo** — la carátula dentro de un círculo y el aro **va
+   cambiando de color con el tiempo de la canción**, con las marcas de minuto
+   y lo que falta como hilo de luz.
+5. **Cassette** — el cassette de siempre, como una vista más.
+
+### DESCUBRIMIENTOS: lo que no sabías que tenías en casa
+
+Sección nueva en el Inicio:
+
+- **Joyas escondidas** — de tus artistas de siempre, lo que menos has
+  escuchado, hasta lo que no has oído NUNCA. Cada fila dice por qué está.
+- **Descubre esta semana** — una lista que **se renueva sola cada lunes** (la
+  semilla es la semana ISO), con botón para ponerla entera.
+- **Tu día musical** — lo que más sonaba el día que abriste la cuenta.
+- **Décadas** — tu música década a década, y la década donde andas flojo se
+  MARCA. Tocas una y busca **fuera** música de esa década.
+- **Banda sonora del mes** — lo que más ha sonado en casa este mes.
+- **Lo que escucháis juntos** — las canciones que han escuchado dos o más de
+  casa; de los demás solo se ve cuántos, nunca quién.
+
+### Karaoke: tu nota te sigue a cualquier aparato
+
+La mejor nota por canción se guarda **en el servidor** (antes vivía en el
+navegador y se perdía al cambiar de móvil) y hay **ranking de la casa**
+(nombre y nota, nada más). Además, la línea de la letra **se enciende
+cuando la cantas afinada**.
+
+### Callejón sin salida
+
+Si te pones tres canciones seguidas del mismo artista, el automático salta a
+otra y te lo dice. No molesta: solo cambia.
+
+### Arreglos que iban con esto
+
+- **Spotify SÍ se lee en el Buscador** (página embed, sin clave): canción,
+  lista o álbum. El letrero de «Spotify no se puede» era falso y llevaba años
+  ahí.
+- **Cambio de cuenta ya no deja datos de la otra**: la memoria musical, los
+  gustos, la biblioteca, los favoritos y el historial se vacían al volver al
+  acceso, y al entrar la app recarga entera. Era el fallo que vió Albert con
+  la cuenta nueva de Eric.
+- Ninguna cuenta puede nacer con un id repetido.
+- El correo con «Tus datos» ya salta de línea (enseñaba `<br>` escrito).
+- `tests/test_enlace_cliente.js` estaba en rojo por un marcador viejo.
+
+````novedades-es
+Funciones: Cinco vistas en el modo Disco (Dalí, Cubo, Lava, Rueda del tiempo, Cassette); Descubre esta semana, Joyas escondidas, Décadas, Tu día musical; ranking de karaoke de la casa
+Mejoras: La letra se enciende cuando cantas afinado; Spotify se lee en el Buscador; la nota del karaoke se guarda en el servidor
+Correcciones: Una cuenta nueva ya no ve los datos de la anterior; ninguna cuenta nace con id repetido
+```
+
+````novedades-ca
+Funcions: Cinc vistes al mode Disc (Dalí, Cub, Lava, Roda del temps, Cassette); Descobreix aquesta setmana, Joies amagades, Dècades, El teu dia musical; rànquing de karaoke de casa
+Millores: La lletra s'encén quan cantes afinat; Spotify es llegeix al Cercador; la nota del karaoke es guarda al servidor
+Correccions: Un compte nou ja no veu les dades de l'anterior; cap compte neix amb id repetit
+```
+
+
+## 1.6.14 — El derretido como fondo, y el disco se ve entero
+
+Correcciones sobre la marcha, con lo que Albert fue viendo en su móvil:
+
+- **El derretido ya se queda con la carátula que suena.** Iba turnando con
+  otras de la biblioteca y cambiaba de canción por su cuenta. Ahora es la que
+  suena, sin más.
+- **El derretido ya no tapa el disco.** Es el fondo, no el protagonista: ha
+  bajado de opacidad, y la lava y las escenas han subido por encima de él (un
+  elemento absoluto con z-index gana a cualquiera que no lo tenga, y por eso
+  solo se veía el derretido y «ninguna vista más»).
+- **El aro ya no se ve cortado por arriba.** El lienzo nuevo medía el alto
+  ENTERO del panel y entraba en el cálculo del tamaño del anillo, que salía
+  desbaratado. Ahora se descuenta, como la lava.
+- **Las siete escenas del disco se ven otra vez** —disolución, anillo, vertido,
+  gota, **cubo**, **marcos** (la puerta) y **vinilo**— y se cambian tocando
+  dentro.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: El derretido es el fondo; el disco se ve entero con sus escenas
+Correcciones: La carátula cambiaba sola; el aro salía cortado
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: El derretiment és el fons; el disc es veu sencer amb les seves escenes
+Correccions: La caràtula canviava sola; l'arc sortia tallat
+```
+
+
+## 1.6.13 — La carátula derritiéndose, en el modo Disco
+
+Albert pasó las imágenes de referencia y la dirección era clara: «la imagen de
+la cabeza sería la carátula, el resto así. Pero no en una pestaña aparte que se
+llame Dalí: esto es lo que debe verse de forma DINÁMICA en la pestaña Disco».
+
+- **El efecto vive en el modo Disco.** Ya no hay una pestaña «Dalí»: la
+  carátula se derrite como **fondo de todo el panel**, y el anillo de progreso
+  con la carátula dentro va **encima**. Es la composición de la referencia:
+  arco, carátula dentro, y alrededor la pintura fluyendo.
+- **Ya no deja hueco arriba.** El escurrido *desplazaba* la imagen hacia abajo,
+  así que a los pocos segundos la parte de arriba se quedaba vacía y parecía un
+  fallo. Ahora la franja se **estira** hacia abajo, en un ciclo de 4,5 s: se
+  descuelga, se suelta y vuelve a empezar.
+- **Ondas de energía.** Tres bandas de color en los colores del acento de la
+  app que fluyen por abajo y por los bordes, subiendo y bajando. Es lo que
+  separa «una mancha» de las imágenes de referencia.
+- Relativo al alto del lienzo, no en píxeles: se ve igual en un móvil y en una
+  pantalla grande.
+
+**Honestidad:** no es un render 3D fotorrealista — eso no se hace en tiempo real
+en un navegador—. Es la carátula real estirándose y goteando, con ondas de
+color alrededor. Si al verlo quieres más o menos derretido, se cambia en cuatro
+números.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: La carátula se derrite en el modo Disco, como en las imágenes de referencia
+Correcciones: La vista dejaba huecos vacíos al escurrirse
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: La caràtula es derriteix al mode Disc, com a les imatges de referència
+Correccions: La vista deixava buits buits en relliscar
+```
+
+
+## 1.6.12 — El Dalí ya se ve
+
+- **El modo Dalí no pintaba nada: la carátula salía de donde tenía que salir.**
+  El motor tenía dos caminos para avanzar el tiempo —`requestAnimationFrame` y
+  un temporizador de respaldo— y cada uno leía el reloj a su manera: uno da
+  los segundos desde que se abrió la página y el otro la fecha completa. Al
+  restarlos salía un número de millones, y multiplicado por la velocidad del
+  derretido la franja se dibujaba **miles de píxeles más abajo**, fuera del
+  lienzo. El lienzo se quedaba negro sin mostrar ningún error, que es lo peor
+  que le puede pasar a una animación.
+- **Ahora los dos caminos usan el mismo reloj y el salto de tiempo está
+  acotado** (ni negativo ni exagerado). Verificado: el tiempo se mantiene
+  sano y el lienzo pinta de verdad.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: El modo Dalí ya funciona
+Correcciones: La vista Dalí se quedaba en negro
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: El mode Dalí ja funciona
+Correccions: La vista Dalí es quedava en negre
+```
+
+
+## 1.6.11 — Que el álbum salga el álbum, no un recopilatorio
+
+- **El álbum de una canción ahora es el álbum de verdad.** Antes salía a
+  menudo un recopilatorio: con «Here Comes the Sun» daba *Alphabessential* (54
+  pistas) y con «Malamente» no la encontraba de ninguna manera. Ahora:
+  - el título de casa que esté **dentro** del de fuera cuenta como el mismo
+    (MusicBrainz llama a «Malamente» *«MALAMENTE (Cap.1: Augurio)»*, y sin eso
+    la canción se descartaba);
+  - los recopilatorios, directos y remezclas se descartan;
+  - si el álbum tiene **más de dos artistas**, es un recopilatorio disfrazado y
+    también se descarta;
+  - de lo que queda se prefiere el que tenga **pinta de álbum** (entre 9 y 20
+    pistas) y que contenga la canción, no el primero que llegue.
+
+  **Cómo queda ahora, sin adornos:** con Els Catarres sale el álbum correcto
+  (*Cançons 2011*, 13 pistas). Con Rosalía sale el **single** de «Malamente»
+  de 2018 —que es real y está fechado, pero no es el disco—. Con The Beatles
+  sigue saliendo un recopilatorio de 19 pistas. No está perfecto; está mejor y
+  dice la verdad de lo que enseña.
+- **«Música parecida» buscaba siempre el top cuando MusicBrainz no tenía
+  relaciones.** Con artista propio muy conocido eso daba resultados raros. Se
+  mantiene como segunda vía —es mejor música de fuera que nada— pero ahora se
+  dice claramente en la respuesta («deezer-fuera»), para saber de dónde salió.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: El álbum de cada canción es el álbum real, no un recopilatorio
+Correcciones: «Malamente» no encontraba su álbum
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: L'àlbum de cada cançó és l'àlbum real, no un recopilatori
+Correccions: «Malamente» no trobava el seu àlbum
+```
+
+
+## 1.6.10 — Buscar fuera: música parecida y el álbum de cada canción
+
+- **«Escoltar música semblant» busca FUERA.** Hasta ahora solo miraba en tu
+  biblioteca, así que con un artista poco habitual la cola se quedaba en dos
+  canciones. Ahora, si en casa hay pocos, busca artistas parecidos y canciones
+  de verdad fuera y las resuelve enteras —como hace «Descobrir»—. Si
+  MusicBrainz no tiene relaciones para ese artista, se tira del top del día,
+  que siempre responde. Verificado: 30 canciones.
+- **«Veure àlbum» ya no está muerto.** De tus 110 canciones ninguna tenía
+  álbum guardado, así que el botón siempre decía «no té àlbum». Ahora, si la
+  canción no tiene álbum en casa, se pregunta fuera a qué álbum pertenece y se
+  muestran sus pistas con su número y su duración; tocando una se busca la
+  canción entera y suena. Verificado con «Jenifer» → *Cançons 2011*, 13 pistas.
+  Tiene límites, y están anotados abajo.
+- **MusicBrainz deja de rendirse a la primera.** Pide una consulta por segundo
+  y cuando te pasas contesta 503; con eso, funciones enteras se quedaban sin
+  datos y parecían no hacer nada. Ahora se reintenta dos veces con margen
+  creciente.
+- **Modo Dalí (en pruebas).** Una vista nueva en la pantalla de escucha donde
+  la propia carátula se derrite y se va turnando con otras, en el estilo de los
+  relojes de Dalí. **Está a medias**: el motor funciona pero la versión que
+  llega hoy no lo pinta; lo termino en la siguiente. No rompe nada más.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: «Música parecida» busca fuera; el álbum se busca desde la canción
+Correcciones: «Veure àlbum» no servía de nada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: «Música semblant» busca fora; l'àlbum es busca des de la cançó
+Correccions: «Veure àlbum» no servia de res
+```
+
+
+## 1.6.9 — Lo que se veía mal, y los botones que no explicaban nada
+
+- **El texto de ayuda de la pantalla de escucha se cortaba.** En una ventana
+  baja la caja no se podía desplazar y el último párrafo —dos líneas— se
+  quedaba fuera, sin poder llegar a leerlo. Ahora se desplaza.
+- **Los filtros del Inicio no hacían nada visible.** De las catorce secciones
+  que tiene el Inicio, solo cuatro se filtraban: las otras diez salían
+  siempre, así que darle a «Popular» o «Tendencias» no cambiaba la pantalla.
+  Ahora cada filtro enseña lo suyo:
+  - **Todo** — todas las secciones.
+  - **Popular** — lo que suena, lo más escuchado, artistas que te gustan y más
+    del artista de turno.
+  - **Tendencias** — lo que suena, lo que retomas y las canciones que hace
+    tiempo no suenan.
+  - **Novedades** — lo que se ha añadido últimamente a la biblioteca y lo que
+    todavía no has escuchado. Antes «Novedades» enseñaba los favoritos, que no
+    es lo que dice su nombre.
+- **«Descobrir» ahora se ve lo que hace.** Se abre la cola con la lista de
+  canciones que van a sonar —que no se borra a los tres segundos como el aviso
+  flotante— y mientras busca dice que está buscando. Antaño no quedaba claro
+  si la música empezaría al terminar la canción actual o ya.
+- **«Ràdio d'aquest artista» ya no pide tener algo sonando.** Si no suena nada
+  él mismo coge una canción para empezar y dice con cuál. Antes se negaba con
+  «primer posa alguna cosa a sonar», que es justo lo que la radio tendría que
+  evitar.
+- **La ventana de la cola se titula con lo que suena**, no con un título
+  genérico: así se entiende de dónde ha salido esa lista.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: Los filtros del Inicio ya se notan; «Descobrir» y «Ràdio» se entienden
+Correcciones: El texto de ayuda se cortaba en una ventana baja
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: Els filtres de l'Inici ja es noten; «Descobrir» i «Ràdio» s'entenen
+Correccions: El text d'ajuda es tallava en una finestra baixa
+```
+
+
+## 1.6.8 — El disco sin cortar, y buscar fuera cuando en casa no hay
+
+### Lo que arregla esta versión (todo comprobado en producción, con el móvil)
+
+- **El botón ▶ de una lista la reproduce DIRECTA.** Antes abría siempre la
+  ventana de «¿cómo quieres reproducir la lista?» y había que pasar por ahí
+  cada vez. Eligir el orden es ahora la excepción, con su propio botón dentro
+  de la lista («Elegir orden»). *«Debería ponerse automático, solo pongo en
+  cola con el botón si quiero un orden personalizado.»*
+- **Una lista ya pasa sola a la siguiente canción, también con la pantalla
+  bloqueada.** En el iPhone el evento «ended» no siempre llega: la canción se
+  paraba y la lista se quedaba en esa para siempre. Ahora, si la canción está a
+  menos de medio segundo del final y sigue sonando, se pasa a la siguiente por
+  otro camino, sin que salte dos veces.
+- **La Ayuda se quedaba con las Novedades dentro.** El botón de cerrar estaba
+  asignado DOS veces y el segundo pisaba al primero: al cerrar las novedades no
+  se devolvía el contenido anterior, y al volver a abrir la Ayuda se seguían
+  viendo las novedades. Un solo cierre para las dos.
+- **La Configuración no rellenaba sus desplegables.** El mismo patrón: un
+  «envoltorio» sobre el botón de abrir, pisado por otra asignación más abajo.
+  Ahora es una sola función y los desplegables sí muestran lo guardado.
+- **Dos grises no llegaban al mínimo de legibilidad** (4,3:1 y 3,9:1, por
+  debajo del 4,5:1 que hace falta). Eran el color de los botones de navegación
+  de abajo y de las etiquetas pequeñas de los paneles. Aclarados a 5,1:1 y
+  5,8:1.
+- **Lo de 1.6.8 anterior, que no llegó a publicarse junto**: el modo Disc que
+  quedaba cortado por abajo, «Descobrir» buscando fuera aunque no tengas
+  biblioteca, y «Coneix aquesta cançó» con el resumen de la Wikipedia del
+  artista en lugar de una pantalla en blanco.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: ▶ reproduce la lista directa; «Conoce esta canción» te cuenta algo
+Correcciones: La lista no pasaba a la siguiente; la Ayuda se quedaba con las novedades
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: ▶ reprodueix la llista directa; «Coneix aquesta cançó» t'explica alguna cosa
+Correccions: La llista no passava a la següent; l'Ajuda es quedava amb les novetats
+```
+
+- **El modo Disc quedaba cortado por abajo.** El panel forzaba
+  `overflow: hidden` y esa regla, más específica, anulaba la de
+  `overflow-y: auto` que había justo debajo: en una ventana baja la lava y las
+  barras se quedaban fuera. Ahora se desplaza y no se corta nada.
+- **«Descobrir» funciona aunque no tengas nada en la biblioteca.** Si las tres
+  fuentes de siempre no dan candidatos, se tira de las novedades de fuera
+  (otra puerta a lo mismo) antes de decir que no hay nada.
+- **«Coneix aquesta cançó» ya no deja la pantalla en blanco.** Cuando la
+  canción no está en la base de casa, se enseña el título y el artista y, si
+  se puede, el resumen de la Wikipedia de ese artista con un enlace para
+  seguir leyendo. Antes salía una línea sola y parecía que la app se había
+  roto.
+- **Prueba nueva** (`tests/test_disc_descubrir.js`) para los tres.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: «Descubrir» busca aunque no tengas biblioteca; «Conoce esta canción» te cuenta algo
+Correcciones: La vista «Disco» quedaba cortada por abajo
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: «Descobrir» busca encara que no tinguis biblioteca; «Coneix aquesta cançó» t'explica alguna cosa
+Correccions: La vista «Disc» quedava tallada per avall
+```
+
+
+## 1.6.7 — Lo que se veía mal en el móvil, arreglado
+
+Todo esto lo encontró Albert en el iPhone el 01/12/2026, uno por uno.
+
+- **El radar se veía con las claves crudas** («radar.eje.novedad»,
+  «radar.eje.profundidad»…). No faltaban traducciones: el radar de
+  descubrimientos las tiene con otro prefijo (`radarDesc.eje.*`), pero el
+  código las pedía con `t('radar.eje.' + clave) || t('radarDesc.eje.' + clave)`
+  y ese `||` **nunca llegaba a funcionar**, porque `t()` cuando una clave no
+  existe devuelve la propia clave, no vacío. Ahora se compara el resultado con
+  la clave pedida para saber si ha fallado de verdad. El mismo patrón estaba
+  en los avisos de «Experience».
+- **La voz del DJ no se oía**. Desde 1.6.3 se preferían las voces «mejoradas»
+  del sistema (`localService === false`), y en el iPhone esas se aceptan y no
+  suenan: el DJ se quedaba mudo sin dar ningún error. Se vuelve a la voz local
+  de siempre y, por si acaso, si en medio segundo no ha empezado se reintenta
+  con la voz por defecto del navegador.
+- **El botón «Jugar» no se leía**: texto blanco sobre fondo gris del navegador.
+  El juego no tenía CSS propio. Ahora tiene el mismo aspecto que el resto de la
+  app, al igual que las cuatro opciones para elegir canción.
+- **El ecualizador no se podía cerrar**. Al abrirse el panel, el botón que lo
+  abría quedaba debajo y fuera de la vista. Lleva su propia ✕. Y de paso, al
+  abrirlo queda marcado el preset que corresponde (antes no había ninguno
+  marcado), el ecualizador en reposo se ve como un ecualizador de verdad y las
+  barras se cuentan de verdad: eran 1024 barras de 0,2 px, una masa uniforme.
+- **Desborde de pantalla en Inicio y en el resumen musical**. Dos causas: los
+  subtítulos de las filas no se truncaban, y el nombre accesible del
+  calendario —que lista los 56 días uno a uno— se veía en pantalla porque la
+  clase `.sr` que debía ocultarlo no estaba definida en ninguna hoja de
+  estilos. Ahora se trunca, la clase existe y el nombre accesible es un
+  resumen de una línea.
+- **Cuatro pruebas nuevas** para que nada de esto se vuelva a colar: la voz
+  del DJ y los botones, el radar y las claves crudas, y el nombre accesible
+  del calendario.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: El radar se lee con palabras; el ecualizador abre marcado y se cierra; el botón «Jugar» se lee
+Correcciones: La voz del DJ no sonaba; la pantalla se desbordaba con textos largos
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: El radar es llegeix amb paraules; l'equalitzador obre marcat i es tanca; el botó «Jugar» es llegeix
+Correccions: La veu del DJ no sonava; la pantalla es desbordava amb textos llargs
+```
+
+
+## 1.6.6 — Los diálogos y los avisos se ven otra vez
+
+- **«Dormir» y «Ràdio d'aquest artista» (y todas las demás ventanas) no se
+  veían desde la pantalla de escucha.** No es que no hicieran nada: la
+  pantalla de escucha es una capa a pantalla completa con `z-index: 95`, por
+  encima de la capa de los diálogos (90) y del mensaje flotante (80). Todo lo
+  que se abriera desde dentro —el reloj de «Dormir», «Ayuda», «Config», el
+  juego, la cola— nacía **detrás**. Ahora la escucha se apila en 60: sigue
+  tapando la app de detrás y deja ver los diálogos. Y el mensaje flotante
+  sube a 400, para que se lea desde cualquier pantalla.
+- **El mensaje flotante ya no se queda en el sitio del reproductor** cuando
+  la pantalla de escucha está abierta: baja abajo del todo.
+- **Prueba nueva** (`tests/test_capas.js`): vigila el orden de apilamiento
+  para que la pantalla de escucha no vuelva a tapar los diálogos.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: Las ventanas y los avisos se ven otra vez desde la pantalla de escucha
+Correcciones: «Dormir» y «Ràdio de este artista» parecían no hacer nada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: Les finestres i els avisos es veuen una altra vegada des de la pantalla d'escolta
+Correccions: «Dormir» i «Ràdio d'aquest artista» semblava que no feien res
+```
+
+
+## 1.6.5 — El error que dejaba la pantalla de escucha muda
+
+- **La pantalla de escucha se quedaba a medias en el iPhone** (carátula sin
+  pestañas, y «Radio de este artista», «Descubrir» y «Dormir» que no hacían
+  nada). La causa era UN carácter: `letraMarcada` estaba declarada con
+  `const` y `letraMarcarPalabra` la reasignaba. Reasignar una constante es un
+  error que Safari anuncia como *"Attempted to assign to readonly property"*
+  y que saltaba en **cada avance de la canción** que tuviera letra palabra por
+  palabra — o sea, en cuanto sonaba cualquier canción de verdad.
+- **La fila de pestañas ya no depende del scroll horizontal.** El cambio de
+  1.6.3 (`overflow-x: auto` + `scroll-snap`) hacía que en el iPhone la fila
+  ENTERA desapareciera. Ahora usa `flex-wrap: wrap`: la pestaña que no cabe
+  baja a la segunda fila y se ve, que es lo que importa.
+- **La app detecta cuando el navegador le da un `app.js` viejo.** Si el
+  service worker sirve código guardado de otra versión, se recarga sola (como
+  máximo dos veces, no entra en bucle) y, si sigue, avisa con un mensaje claro
+  en lugar de quedarse muda. Esto es lo que hizo que Albert viera un error de
+  una versión que ya estaba arreglada.
+- **Arreglo de raíz protegido con prueba**: `tests/test_arranque_costantes.js`
+  impide que una constante de nivel superior se pueda reasignar (Node no lo
+  ve: `node --check` solo mira sintaxis) y que la fila de pestañas vuelva a
+  depender del scroll.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: La app se da cuenta si el navegador le guarda una versión antigua y se arregla sola
+Correcciones: La pantalla de escucha se quedaba a medias y varios botones no hacían nada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: L'aplicació s'adona si el navegador li desa una versió antiga i s'arregla sola
+Correccions: La pantalla d'escolta es quedava a mitges i diversos botons no feien res
+```
+
+
+## 1.6.4 — Karaoke legible, cassette de verdad y arranque vigilado
+
+- **Karaoke**: las palabras se pegaban («Vayvieneelsilencio»). La línea de la
+  letra es `display: flex` y en flex los espacios entre los `<span>` no se
+  pintan: ahora el hueco entre palabras es un `gap` y la letra se lee.
+- **Cassette**: antes solo se veía la foto y no hacía nada. El manejador del
+  modo vivía en su propio `onclick`, que la línea general de las pestañas
+  pisaba después, y la aguja del VU leía `window.analizarNivel`, una función
+  que no existe en ningún sitio. Ahora las bobinas giran, la cinta corre y la
+  aguja se mueve con el sonido de verdad, y todo se apaga al salir del modo o
+  de la pantalla de escucha.
+- **Arranque vigilado**: si el navegador sirve un `index.html` guardado de una
+  versión anterior, la página se recarga sola antes de que nada falle; y si el
+  JavaScript se rompe de todas formas, se pinta un aviso en pantalla con el
+  motivo (15 segundos, se cierra tocándolo) en lugar de dejar la app muda.
+- **«¿Qué suena?» ya no puede tumbar el servidor**: las tres bibliotecas que
+  usa el reconocimiento de Shazam (`requests`, `numpy`, `typing_extensions`)
+  se cargaban de forma obligatoria, así que si faltaba una, SoundDS no
+  arrancaba ENTERO. Ahora son opcionales y el reconocimiento dice «no lo
+  conozco» en lugar de dejar la app caída. Además `typing_extensions` sobraba
+  del todo (Python la tiene dentro).
+- **Pruebas**: test nuevo del cassette y la suite completa ya se ejecuta con
+  `tests/correr_suite.sh`, que corre un fichero de pruebas por proceso y ahora
+  también las de JavaScript. (Con `unittest discover` varios ficheros se
+  pisaban entre ellos y salían rojos sin estarlo.)
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: La app se recarga sola si el navegador la tenía guardada de una versión anterior
+Correcciones: La letra del karaoke salía pegada; la pestaña «Cassette» no hacía nada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: L'aplicació es recarrega sola si el navegador la tenia desada d'una versió anterior
+Correccions: La lletra del karaoke eixia enganxada; la pestanya «Cassette» no feia res
+```
+
+
+## 1.6.3 — Las pestañas y la voz del DJ
+
+- **Pestañas de la pantalla de escucha**: ya caben todas («Cassette» incluida);
+  la barra se desliza en horizontal, como en cualquier app. Antes, con seis
+  pestañas, la última quedaba **recortada** y no se podía usar.
+- **Voz del DJ**: menos robótica. Se elige la buena voz del sistema (la
+  neural, no la local de mentira) y se habla algo más despacio y grave.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: Las pestañas de la pantalla de escucha se deslizan; la voz del DJ suena mejor
+Correcciones: La pestaña «Cassette» quedaba cortada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: Les pestanyes de la pantalla d'escolta es llisquen; la veu del DJ sona millor
+Correccions: La pestanya «Cassette» quedava tallada
+```
+
+
+## 1.6.2 — El DJ de casa ahora sí habla
+
+Arreglo: había dos funciones «DJ» pisándose el mismo botón y el de casa (el
+que habla) no llegaba a ejecutarse.
+
+- **DJ de casa** tiene ya su botón propio: lo enciendes y **presenta
+  al momento** la canción que está sonando (antes había que esperar a la
+  siguiente).
+- El otro DJ pasa a llamarse **«DJ por energía»**, con su propio botón.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: El «DJ de casa» presenta la canción en cuanto se enciende
+Correcciones: Había dos botones de DJ y el de casa no hacía nada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: El «DJ de casa» presenta la cançó en quant s'encén
+Correccions: Hi havia dos botons de DJ i el de casa no feia res
+```
+
+
+## 1.6.1 — Arreglos de la 1.6.0
+
+Correcciones menores tras probar la 1.6.0:
+
+- El botón «Dormir» y la biografía del artista faltaban en el HTML (el JS los
+  pedía y no los encontraba).
+- Falta la traducción de «Cancelar» en los diálogos nuevos (es y ca).
+- La prueba de descargas se ejecutaba por dos caminos distintos y una ruta
+  relativa no valía para los dos.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: Nada que mejorar
+Correcciones: El botón «Dormir» y la biografía a veces no aparecían; faltaba «Cancelar» traducido
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: Res a millorar
+Correccions: El botó «Dormir» i la biografia de vegades no apareixien; faltava «Cancel·lar» traduït
+```
+
+
+## 1.6.0 — Lo que ninguna otra app tiene
+
+La ronda larga: primero lo nuestro, que es lo que ninguna app de música hace, y
+detrás lo que hacen todas menos nosotros.
+
+### 🎙️ DJ de casa
+
+Alguien te presenta la canción que entra. Usa **la voz del navegador**, así que
+es gratis y no hace falta ninguna clave. Dice solo lo que sabemos de verdad:
+título, artista, álbum y año si están guardados. Si no se sabe, no lo dice.
+
+Se enciende y se apaga con un botón en la pantalla de escucha, y **recuerda la
+decisión** para la próxima vez. No presenta dos veces la misma canción.
+
+### 📼 Modo cassette
+
+Un modo nuevo en la pantalla de escucha: dos bobinas que giran, la cinta que
+corre y un VU que se mueve con el sonido. No cambia el audio: es la misma
+música con otra piel.
+
+### 💬 Comentarios en las canciones
+
+Un libro de visitas por canción: *«esta la ponía papá»*. Se ve en la ficha de
+cada canción, con el nombre de quien lo escribió y cuándo. Máximo 300 letras.
+
+### 👨‍👩‍👧 Panel familiar
+
+Un botón en «Amb els teus» que dice **cuánto** escucha cada persona y cuántas
+veces. **Nunca dice qué canciones**: esto no es para espiar a nadie. Queríamos
+transparencia familiar sin convertir la app en un vigilante.
+
+### 📡 Sintonizar lo que oye otro
+
+Alguien publica lo que está oyendo y otra persona lo sintoniza: suena la misma
+canción en el mismo punto. Caduca a los 5 minutos (si no, estaría diciendo que
+oyes algo que ya terminó).
+
+### 🗓️ Cápsula del tiempo
+
+Al crear una lista puedes decir «ábrela solo cuando llegue su fecha». La lista
+existe, pero no se ve hasta entonces. En la vista de listas salen las que
+esperan con su fecha.
+
+### 📻 Banda sonora de un año
+
+Pon un año y suena lo que había en casa entonces. Pensado para cumpleaños y
+aniversarios. Si no hay nada de ese año, **se dice** — no se inventa nada.
+
+### 🖼️ Biografía del artista
+
+En la ficha de cada artista, su biografía y su foto **de la Wikipedia**, en
+castellano o catalán según el idioma de la app. Si no hay artículo, se dice y
+la ficha se queda como estaba.
+
+### 🌙 Dormir
+
+Temporizador con cuenta atrás (15, 30, 45, 60 o 90 minutos) y apagado suave de
+la música. Se puede parar antes.
+
+### ↗️ Compartir
+
+Comparte la canción que suena con un texto ya escrito, por WhatsApp o lo que
+sea; si el navegador no deja compartir, copia el enlace.
+
+````novedades-es
+Funciones: «DJ de casa»: la app te presenta cada canción con la voz del navegador
+Funciones: «Modo cassette»: bobinas que giran y aguja que se mueve con la música
+Funciones: comentarios en las canciones («esta la ponía papá»)
+Funciones: «Panel familiar»: cuánto escucha cada persona, sin espiar canciones
+Funciones: «Sintonizar»: oír lo mismo que otra persona, en el mismo punto
+Funciones: «Cápsula del tiempo»: listas que no se abren hasta su fecha
+Funciones: «Banda sonora de un año»: lo que había en casa ese año
+Funciones: biografía y foto del artista, de la Wikipedia
+Funciones: «Dormir»: temporizador con cuenta atrás
+Funciones: Compartir una canción con texto ya escrito
+Mejoras: Nada más cambia
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: «DJ de casa»: l'app et presenta cada cançó amb la veu del navegador
+Funcions: «Mode cassette»: bobines que giren i agulla que es mou amb la música
+Funcions: comentaris a les cançons («aquesta la posava el pare»)
+Funcions: «Panell familiar»: quant escolta cada persona, sense espiar cançons
+Funcions: «Sintonitzar»: sentir el mateix que una altra persona, al mateix punt
+Funcions: «Càpsula del temps»: llistes que no sobren fins a la seva data
+Funcions: «Banda sonora d'un any»: el que hi havia a casa aquell any
+Funcions: biografia i foto de l'artista, de la Viquipèdia
+Funcions: «Dormir»: temporitzador amb compte enrere
+Funcions: Compartir una cançó amb text ja escrit
+Millores: Res més canvia
+Correccions: Res a corregir
+```
+
+
+## 1.5.2 — Documentado el fallo para que no se repita
+
+Nada que instalar: esta versión es **documentación**, que es lo que Albert pidió
+al ver lo que costó encontrar el fallo del reconocimiento.
+
+Está en dos sitios:
+
+- **`docs/LECCIONES-INTEGRACIONES.md`** — la historia entera: los dos fallos,
+  por qué pasaron, y el rodeo que se dio para poder mirar (respuesta cruda,
+  proxy de audio, SFTP, `node --check` en modo módulo).
+- **`CONTRIBUTING.md`** — las **seis reglas** para la próxima función que hable
+  con un servicio de fuera. Cortas, para que se lean:
+
+| # | Regla |
+|---|---|
+| 1 | Los valores del protocolo se copian tal cuales |
+| 2 | Los errores se distinguen, no se aplastan |
+| 3 | Se prueba con datos reales |
+| 4 | Se registra la respuesta cruda cuando algo va mal |
+| 5 | El JS se comprueba como script **y** como módulo |
+| 6 | El botón se abre en el navegador y se mira |
+
+La sexta no es de servicios externos, pero pasó el mismo día: el botón de
+Invitaciones se quedó en un panel que nadie abre, con el servidor verde.
+
+````novedades-es
+Mejoras: documentado el fallo del reconocimiento para que no se repita
+- docs/LECCIONES-INTEGRACIONES.md: la historia y el cómo se depura
+- CONTRIBUTING.md: seis reglas para funciones con servicios externos
+Correcciones: Nada que corregir
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Millores: documentat el fall del reconeixement perquè no es repeteixi
+- docs/LECCIONES-INTEGRACIONES.md: la història i com es depura
+- CONTRIBUTING.md: sis regles per a funcions amb serveis externs
+Correccions: Res a corregir
+Funcions: Res de nou
+```
+
+
+## 1.5.1 — «¿Qué suena?» reconoce de verdad (y por qué no lo hacía)
+
+Probado con Albert en el Mac y en el iPhone: no reconocía ni *Hung Up* de
+Madonna ni *Jo vull ser rei* dels Pets. **Había dos fallos, los dos míos.**
+
+**1. El audio se fabricaba a la velocidad equivocada.** El algoritmo de Shazam
+trabaja a **16 000 Hz** y la app le mandaba el audio a **44 100 Hz**. La firma
+salía con los tiempos 2,7 veces mayores: decía que un clip de 12 segundos
+duraba 33. Shazam contestaba bien, pero no encontraba nada. **Nunca podría
+haber funcionado.**
+
+**2. Se cogían los primeros segundos.** En una canción, el principio es intro,
+silencio o respiración: Shazam no tiene nada que comparar. Comprobado con audio
+real: los 12 primeros segundos de un vídeo de YouTube → **cero**; desde el
+segundo 30 → ***Hung Up*, Madonna**, a la primera.
+
+**Cómo se ha probado.** No con un tono sintético (que no reconoce nada, claro):
+se ha bajado el audio real de una canción por el proxy de nuestro servidor, se
+ha fabricado el WAV como lo fabrica la app, y se ha mandado a reconocer. Con
+16 000 Hz y un trozo de verdad, acierta. Quedan cuatro pruebas nuevas que
+fijan las dos cosas para que no se vuelvan a romper.
+
+**Qué se mejora además:** al elegir una grabación (la vía del iPhone) ya no se
+toma desde el principio, sino **desde un cuarto del audio**, que es donde
+suele estar la canción.
+
+**Lo que sigue siendo límite, no fallo:** si grabas mientras suena una intro o
+hablando, Shazam no va a reconocerlo. Es límite del motor, no nuestro.
+
+````novedades-es
+Correcciones: «¿Qué suena?» reconoce: el audio iba a 44100 Hz y debe ir a 16000
+- La firma salía 2,7 veces más larga y Shazam no encontraba nada
+Correcciones: la grabación elegida ya no se toma del principio
+- Los primeros segundos son intro: no se reconocía nada
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: «Què sona?» reconeix: l'àudio anava a 44100 Hz i ha d'anar a 16000
+- La signatura sortia 2,7 vegades més llarga i Shazam no trobava res
+Correccions: la gravació triada ja no es pren del principi
+- Els primers segons són introducció: no es reconeixia res
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
+## 1.5.0 — «¿Qué suena?» reconoce canciones de VERDAD
+
+Crítica de Albert, y lleva razón: *«si la has escuchado antes, no necesitas
+detectarla, ya la tienes en tu radar»*. Tenía toda la razón. Lo de antes
+reconocía entre lo que ya habías escuchado **en ese aparato**, o sea que no
+servía para nada.
+
+**Ahora reconoce cualquier canción del mundo**, igual que Shazam.
+
+**Cómo funciona.** El navegador manda unos segundos de audio al **servidor**, y
+el servidor lo identifica con el catálogo de Shazam. No es una base de datos
+nuestra: es la suya, con todo dentro. Después se busca la canción **entera** en
+nuestras fuentes y suena completa.
+
+**Y esto arregla el iPhone de paso.** iOS no deja que una app web use el
+micrófono, pero sí que elijas un archivo. Como el que reconoce es el
+**servidor**, da igual de dónde venga el audio:
+
+| Aparato | Cómo se graba |
+|---|---|
+| Mac, Android | **9 segundos por el micrófono**, como Shazam |
+| **iPhone** | **Notas de Voz** → eliges la grabación → el servidor la reconoce |
+
+**Sobre lo legal, dicho claro.** Hablar con el catálogo de Shazam sin clave es
+jurídicamente gris, igual que bajar audio de YouTube. Es uso familiar y
+privado, no un servicio público. Si algún día se quiere la vía 100 % legal
+(AcoustID), pide registro con token y ya no serían 0 € de esfuerzo.
+
+**Lo que se quita.** El motor viejo de huellas acústicas locales: su fichero
+(`js/reconocer.js`), su prueba y su carga en `index.html`. Ya no aportaba nada.
+
+**Dos fallos que pillaron las pruebas mientras se hacía:**
+
+1. Mi cálculo de la duración del WAV leía el sitio equivocado del bloque `fmt `
+   y devolvía el doble. Con eso, un audio de 6 segundos parecía de 12 y el filtro
+   de «demasiado corto» no filtraba nada.
+2. La prueba del audio gigante se rompía porque el servidor corta la conexión
+   antes de leer 7 MB: eso **es** rechazarlo, y la prueba ahora lo acepta.
+
+````novedades-es
+Funciones: «¿Qué suena?» reconoce cualquier canción, no solo lo que has oído
+- El servidor la identifica con el catálogo de Shazam y la busca entera
+- En el iPhone funciona con una grabación de Notas de Voz
+Correcciones: la duración del audio ya se mide bien (filtraba mal lo corto)
+Correcciones: la beta privada viene APAGADA por defecto (la 1.3.0 la anunciaba encendida)
+- Encendida de fábrica rompía la suite de pruebas: crea cuentas por docenas
+- Se enciende con un clic en Administración → Invitaciones
+Mejoras: fuera el motor viejo de huellas: ocupaba sitio y mentía
+```
+
+````novedades-ca
+Funcions: «Què sona?» reconeix qualsevol cançó, no només el que has escoltat
+- El servidor la identifica amb el catàleg de Shazam i la cerca sencera
+- A l'iPhone funciona amb una gravació de Notes de Veu
+Correccions: la duració de l'àudio ja es mesura bé (filtrava malament el curt)
+Correccions: la beta privada ve APAGADA per defecte (la 1.3.0 l'anunciava encesa)
+- Encesa de fàbrica trencava la suite de proves: crea comptes per desenes
+- S'encén amb un clic a Administració → Convitats
+Millores: fora el motor vell d'empremtes: ocupava lloc i mentia
+```
+
+
+## 1.4.1 — La pestaña de Invitaciones estaba en el panel equivocado
+
+**Fallaron mis pruebas esta vez, no las de Albert.** Él entró con su usuario, yo
+abrí Administración y busqué la pestaña «Convitats»… y **no estaba**.
+
+**Qué pasó.** SoundDS tiene **dos** paneles de Administración: la vista amplia
+(de la que se entra desde el menú del +) y la **ventana modal** (la del
+engranaje, que es la que se usa de verdad). Yo metí la pestaña nueva en la
+vista amplia, que nadie abre. Durante un día entero el botón de «Crear código»
+no existió para nadie.
+
+Las pruebas que había escrito solo miraban el **servidor** (que funciona: crear,
+gastar, revocar, borrar…todo en verde). Ninguna miraba **dónde acababa el
+botón en la pantalla**. Esa era la falta.
+
+**Ahora:** la pestaña y el panel están en el modal que se ve, junto a
+«Usuarios», y hay **cuatro pruebas nuevas** que comprueban que siguen ahí: una
+mira que el botón esté dentro del modal, otra que el panel esté, otra que no
+haya duplicados en los dos paneles, y otra que al abrir la pestaña se cargue la
+lista de códigos.
+
+````novedades-es
+Correcciones: la pestaña «Invitaciones» ya se ve en Administración
+- Estaba en el panel amplio, que no es el que se abre: no había forma de llegar
+- Ahora está junto a «Usuarios», en la ventana que se usa
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: la pestanya «Convitats» ja es veu a Administració
+- Era al panell ampli, que no és el que s'obre: no hi havia forma d'arribar
+- Ara és al costat de «Usuaris», a la finestra que es fa servir
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
+## 1.4.0 — Editar una cuenta sinprompts, y roles que no se inventan
+
+Pregunta de Albert: *«¿puedo cambiar un usuario beta a usuario pro o admin?»*
+**Sí, y ahora es más difícil equivocarse.**
+
+**Antes:** dos `prompt` seguidos (primero el correo, luego el rol escrito a
+mano). Se colaba «Admin» con mayúsculas, un espacio de más, o un rol que no
+existe.
+
+**Ahora:** en Administración → Usuarios, el botón de editar abre un **diálogo**
+con el correo y un **desplegable** con los dos roles de verdad (`pro` y
+`admin`). Elige, guarda, y ya. Debajo se explica qué es cada uno, para que
+nadie se quite a sí mismo el rol de administrador sin querer.
+
+**Y un fallo que pillaron las pruebas:** si escribías un rol que no existe
+(`superusuario`, por ejemplo), el servidor **decía «ok» y no cambiaba nada**.
+Quien administraba creía que lo había puesto. Ahora se rechaza con un error
+claro.
+
+````novedades-es
+Mejoras: editar una cuenta es un diálogo, no dos ventanas emergentes
+- El rol se elige de una lista: admin o pro, no se puede escribir mal
+- Debajo se explica qué hace cada rol
+Correcciones: un rol que no existe ya no se acepta en silencio
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Millores: editar un compte és un diàleg, no dues finestres emergents
+- El rol s'elegeix d'una llista: admin o pro, no es pot escriure malament
+- A sota s'explica què fa cada rol
+Correccions: un rol que no existeix ja no s'accepta en silenci
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
+## 1.3.0 — Beta privada: nadie entra sin invitación
+
+La capa 2, la que pediste. **Para crear cuenta hace falta un código de
+invitación**, como las claves Pro de SkateDS: las genera el administrador, son
+de un solo uso (o de los que tú digas) y quedan anotadas.
+
+**Dónde está:** Administración → pestaña **Invitaciones**.
+
+| Se puede | Cómo |
+|---|---|
+| **Crear código** | eliges cuántos usos (1 por defecto) y una nota («para Marta») |
+| **Revocar** | el código deja de valer al instante, aunque queden usos |
+| **Borrar** | desaparece de la lista |
+| **Apagar la beta** | un interruptor: con él, cualquiera puede crear cuenta como antes |
+
+**Detalles que importan:**
+
+- El código se genera con el **generador de secretos del sistema**: no hay
+  «1234» ni nada que se pueda adivinar.
+- La pantalla de registro **pregunta antes** si hace falta código, y solo
+  enseña el campo cuando sí. Si la beta está apagada, nadie ve el campo.
+- El código **solo se gasta si la cuenta se crea de verdad**: un registro
+  fallido no lo consume.
+- Cuando se gasta, queda anotado **quién** lo usó. Quien administra ve la
+  lista completa.
+- Revocado, gastado o borrado: el servidor lo dice con su error, no con un
+  «no se puede» genérico.
+
+````novedades-es
+Funciones: registro por invitación (beta privada)
+- Códigos de un solo uso o de varios, con nota de para quién son
+- Se pueden revocar y borrar; queda anotado quién usó cada uno
+- Un interruptor en Administración apaga o enciende la beta
+Mejoras: el campo del código solo aparece cuando hace falta
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: registre per convitació (beta privada)
+- Codis d'un sol ús o de diversos, amb nota de per a qui són
+- Es poden revocar i esborrar; queda anotat qui va fer servir cada un
+- Un interruptor a Administració apaga o encén la beta
+Millores: el camp del codi només apareix quan cal
+Correccions: Res a corregir
+```
+
+
+## 1.2.0 — Radar semanal, «nunca has oído a…» y la puerta pública
+
+Tres cosas que pediste tras ver la sección Novedades.
+
+**1. RADAR DE LA SEMANA.** Una lista que **se renueva sola cada lunes**. No es
+un top fijo: la semana entra dentro del orden con el que se barajan las piezas
+(comunidad, tops del día y **géneros que no has tocado nunca**), así que cada
+lunes toca una lista distinta. Dentro de la misma semana es estable: dos veces
+seguidas dan la misma lista, que es lo que hace falta para seguir una canción
+de un día para otro.
+
+**2. NUNCA HAS OÍDO A…** De cada artista que escuchas, la canción suya que
+menos has oído (o ninguna). No busca lo parecido: busca lo que está justo al
+lado de lo que te gusta y no has puesto nunca.
+
+**3. La puerta pública.** Ya existía `info.html`, pero nadie la enlazaba. Ahora
+hay un enlace visible en la pantalla de entrada («¿Qué es SoundDS?»), y
+**`robots.txt` y `sitemap.xml`** para que los buscadores la encuentren. El
+robots deja claro qué se indexa y qué no:
+
+- se indexa **`info.html`** (la presentación);
+- **no** se indexa la app (`/index.html`, `/api/`, `/musica/`): hace falta
+  usuario y contraseña, así que un buscador no vería nada útil y solo molesta.
+
+````novedades-es
+Funciones: «Radar de la semana», que cambia solo cada lunes
+- Comunidad, tops del día y géneros que no has tocado nunca
+Funciones: «Nunca has oído a…»: joyas escondidas de tus artistas
+Mejoras: enlace público a «¿Qué es SoundDS?» desde la pantalla de entrada
+- robots.txt y sitemap.xml: la presentación se indexa, la app no
+Correcciones: el radar ya no repite la misma canción por dos caminos
+```
+
+````novedades-ca
+Funcions: «Radar de la setmana», que canvia sol cada dilluns
+- Comunitat, tops del dia i gèneres que no has tocat mai
+Funcions: «No has escoltat mai a…»: joies amagades dels teus artistes
+Millores: enllaç públic a «Què és SoundDS?» des de la pantalla d'entrada
+- robots.txt i sitemap.xml: la presentació s'indexa, l'app no
+Correccions: el radar ja no repeteix la mateixa cançó per dos camins
+```
+
+
+## 1.1.0 — NOVEDADES: música nueva, sin haber escuchado nada
+
+Lo que pediste: *«sobretodo lo que me interesa es que dé frescura, cosas nuevas
+a escuchar a los usuarios, tops, etc.»*. Nueva sección **Novedades** en el menú
+del **+**, con cinco bloques:
+
+| Bloque | Qué es |
+|---|---|
+| **Las 10 de hoy** | el top de Deezer, ya resuelto a versión **entera** |
+| **Álbumes del día** | los álbumes que suenan hoy, con su portada |
+| **Artistas de moda** | los artistas del día; tócalos y ves sus canciones |
+| **Géneros para explorar** | Pop, Rock, Rap… con tres canciones de cada uno, de verdad y enteras |
+| **La comunidad** | lo que escuchan los demás de esta SoundDS. **Nunca dice de quién** |
+
+Nada de esto depende de tu historial: entras y ya hay cosas nuevas. Y si un
+bloque está vacío, se dice que está vacío —no se rellena con lo que haya.
+
+**De propina:** los géneros se cruzan con la lista de géneros de verdad de
+Deezer, porque su lista de radios trae festivales y marcas («Forbes España»,
+«tuenti»). Eso no es música.
+
+````novedades-es
+Funciones: sección «Novedades» con tops, álbumes, artistas y géneros
+- Las 10 de hoy, los álbumes del día y los artistas de moda de Deezer
+- Géneros para explorar con canciones de verdad, enteras
+- Lo que escucha la comunidad, sin decir de quién
+Mejoras: los géneros se cruzan con la lista real: se han quitado festivales y marcas
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: secció «Novetats» amb tops, àlbums, artistes i gèneres
+- Les 10 d'avui, els àlbums del dia i els artistes de moda de Deezer
+- Gèneres per explorar amb cançons de debò, senceres
+- El que escolta la comunitat, sense dir de qui
+Millores: els gèneres es creuen amb la llista real: s'han tret festivals i marques
+Correccions: Res a corregir
+```
+
+
+## 1.0.3 — DESCUBRIR: música que no tienes, sonando entera
+
+La mejora que pidió Albert: *«debería mostrarme algo que no tenga»*. El
+recomendador de siempre solo miraba dentro de la biblioteca, así que siempre
+acababa sonando lo que ya estaba.
+
+**Nuevo botón «Descubrir»** en la pantalla de escucha. Pide canciones de tres
+sitios, en este orden de idea:
+
+| De dónde | Cómo se elige |
+|---|---|
+| **Comunidad** | los artistas que más escuchan los demás usuarios de esta SoundDS. **Nunca sale de quién**: solo el artista |
+| **Deezer** | el top del día. Se marca como «lista de Deezer», pero se busca en YouTube y suena **entera** |
+| **Tus artistas** | los tuyos de siempre, con canciones suyas que no tienes |
+
+**Y lo de los 30 segundos, arreglado en general.** Antes, tocar una canción del
+top de Deezer hacía sonar el adelanto de 30 segundos. Ahora se busca la versión
+completa antes de darle al play: si no se encuentra, se dice y no se hace sonar
+un adelanto como si fuera la canción. Esto vale para cualquier resultado de
+esas fuentes, no solo para el top.
+
+**Sobre equivocarse:** buscar en YouTube puede colar una versión que no es (un
+directo, un remix). Es un riesgo que se asume, como pediste: no se pregunta
+cada vez. La ficha siempre dice de dónde viene.
+
+````novedades-es
+Funciones: «Descubrir» te busca música que NO tienes
+- De la comunidad (sin decir de quién), del top de Deezer y de tus artistas
+- Lo de Deezer se busca en YouTube y suena ENTERO, no 30 segundos
+Correcciones: cualquier canción de esas fuentes suena entera, no el adelanto
+Mejoras: Nada más cambia
+```
+
+````novedades-ca
+Funcions: «Descobrir» et busca música que NO tens
+- De la comunitat (sense dir de qui), del top de Deezer i dels teus artistes
+- El de Deezer es cerca a YouTube i sona SENCER, no 30 segons
+Correccions: qualsevol cançó d'aquestes fonts sona sencera, no l'avanç
+Millores: Res més canvia
+```
+
+
+## 1.0.2 — La carátula del mini-reproduct, y la letra que se lee
+
+Dos fallos que vio Albert en su iPhone, los dos con la misma clase de causa:
+datos que no llegaban o colores que no contrastaban.
+
+**1. Se veía el icono de la app en vez de la carátula.** En el Resum Musical y
+en el mini-reproduct salía el dibujo del ecualizador. El motivo: el ranking de
+lo más escuchado (`motor/memoria.py`) mandaba solo título, artista, álbum,
+género, veces y segundos — **le faltaba la portada y la duración**, así que la
+app no tenía con qué pintar. Ahora viajan las dos.
+
+**2. La letra del karaoke no se leía.** Iba en gris claro sobre una portada
+tenue y desaparecía. Ahora va en **blanco de verdad** con sombra, y la frase
+que suena lleva **fondo del color de la portada** con la tinta que ese color
+pida (oscura sobre claro, blanca sobre oscuro).
+
+**3. La letra estaba quieta.** Con una canción cuya letra no trae tiempos, el
+karaoke no avanzaba: se quedaba estática para siempre. La app prometía que
+«ira señalando verso a verso» y no lo hacía. Ahora, si no se puede
+sincronizar, **los versos se reparten por la duración de la canción** y la
+letra avanza con ella. No es el tiempo exacto de cada verso, pero se puede
+cantar.
+
+````novedades-es
+Correcciones: la carátula ya sale en el mini-reproduct y en el Resum
+- El ranking no mandaba la portada ni la duración de cada canción
+Correcciones: la letra del karaoke se lee (blanco, no gris)
+- La frase que suena lleva fondo de color para no perderse
+Correcciones: la letra avanza aunque no traiga tiempos
+- Se reparten los versos por la duración de la canción
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: la caràtula ja surt al mini-reproductor i al Resum
+- El rànquing no enviava la portada ni la duració de cada cançó
+Correccions: la lletra del karaoke es llegeix (blanc, no gris)
+- La frase que sona porta fons de color per no perdre's
+Correccions: la lletra avança encara que no porti temps
+- Es reparteixen els versos per la duració de la cançó
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+
+## 1.0.1 — «¿Qué suena?»: el fallo del iPhone, y decir la verdad
+
+Dos cosas, ambas aprendidas de Albert probándolo en su iPhone.
+
+**1. El camino del fichero estaba roto.** «O elegir una grabación» no
+funcionaba en el iPhone por un fallo nuestro: al crear el `AudioContext` para
+decodificar el audio, el iPhone lo entrega **suspendido**, y decodificar sobre
+un contexto suspendido **falla**. Ahora se reanuda antes de decodificar. Es una
+línea, pero era la diferencia entre no hacer nada y funcionar.
+
+**2. Decir la verdad sobre el micrófono.** Albert probó abriendo la app en una
+pestaña de Safari, como sugerí yo, y **tampoco funcionaba**. Me equivoqué: me
+fié de hilos antiguos de la comunidad (StackOverflow, WebKit #185448 y #273938)
+que describen iOS de hace años. En las versiones actuales de iOS el micrófono
+también está cerrado en Safari; hay un hilo propio de Apple (Developer Forums
+#733229 y el de la beta de iOS 26.1) que lo confirma.
+
+Así que la app ya no promete lo que no cumple. **Ahora dice el error exacto** que
+le da el sistema (`NotAllowedError`, `NotFoundError`, `sin mediaDevices`…), para
+que sepamos de verdad qué pasa en cada aparato en vez de adivinar.
+
+**Lo que funciona hoje:** en Android y en el ordenador, el micro. En el iPhone,
+elegir una grabación de Notas de Voz (ahora sí, con el fallo arreglado).
+
+````novedades-es
+Correcciones: «elegir una grabación» ya funciona en el iPhone
+- El AudioContext llegaba suspendido y no se decodificaba nada
+- Ahora se reanuda antes de decodificar
+Correcciones: «¿Qué suena?» dice el error real en vez de un genérico
+- Antes los tres fallos decían lo mismo y no se podía diagnosticar
+Mejoras: en el iPhone ya no se promete el micro en Safari: no funciona
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: «triar una gravació» ja funciona a l'iPhone
+- L'AudioContext arribava suspès i no es decodificava res
+- Ara es reprèn abans de decodificar
+Correccions: «Què sona?» diu l'error real en lloc d'un genèric
+- Abans els tres errors deien el mateix i no es podia diagnosticar
+Millores: a l'iPhone ja no es promet el micròfon a Safari: no funciona
+Funcions: Res de nou
+```
+
+
+## 1.0.0 — La primera versión con número redondo
+
+Cambio de número, no de código: **se acabaron los 0.xx.xx**. Del 0.26.70 se
+pasa al 1.0.0 porque la app ya hace lo que se pidió que hiciera y tiene
+pruebas que lo demuestran: una biblioteca, karaoke con puntuación, escuchar
+juntos, fiesta, cola, radio, reconocimiento entre lo tuyo, letra palabra por
+palabra, color de la portada, ola en la barra, enlaces de Spotify/YouTube/
+Deezer/Apple y buscar música parecida.
+
+**Qué cambia a partir de ahora.** El primer número (1) solo subirá cuando
+cambie algo grande de verdad; el segundo (0) con cada funcionalidad nueva; el
+tercero (0) con arreglos. Así, un 1.0.5 es un arreglo y un 1.2.0 trae cosa
+nueva.
+
+Las versiones de antes quedan en este registro tal cual: la historia no se
+borra.
+
+````novedades-es
+Funciones: SoundDS llega a la 1.0.0
+- Once funcionalidades nuevas desde la 0.26.50, todas con prueba propia
+- A partir de aquí: 1.0.x arreglos, 1.x.0 cosas nuevas
+Mejoras: Nada más cambia
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: SoundDS arriba a la 1.0.0
+- Onze funcionalitats noves des de la 0.26.50, totes amb prova pròpia
+- A partir d'aquí: 1.0.x correccions, 1.x.0 coses noves
+Millores: Res més canvia
+Correccions: Res a corregir
+```
+
+
+## 0.26.70 — Karaoke con la carátula detrás, y las tres acciones «pro»
+
+Dos mejoras que pidió Albert, con un vídeo de Spotify de referencia.
+
+**1. La carátula por detrás de la letra.** En el karaoke se ve la portada de
+la canción, muy tenue (22 % de opacidad, desenfocada) y con un velo oscuro
+encima. Se nota que está la canción, pero la letra **siempre** se lee: el velo
+es un degradado que oscurece justo por donde va el texto, y cada línea lleva
+una sombra suave. Si la portada es la genérica, no se pone nada.
+
+**2. Ver álbum · Ver artista · Escuchar música parecida.** En el menú del
+«⋯» de la pantalla de escucha, donde estaban «Opciones» y «Conoce esta
+canción». Las tres Actions operan sobre la canción que suena:
+
+- **Ver álbum** y **Ver artista** abren las fichas de siempre (lo de casa
+  primero, y lo de MusicBrainz al lado si encaja de verdad).
+- **Escuchar música parecida** es nueva: `/api/parecida` pregunta a
+  MusicBrainz qué artistas se le parecen y se queda **solo con las canciones
+  que están en la biblioteca de casa**. Si no hay red, lo dice y ofrece más
+  del mismo artista. Nunca inventa una canción que no tenemos.
+
+La cola de parecidas lleva su origen, así que la radio infinita sigue
+alargándola por ese camino.
+
+````novedades-es
+Funciones: la carátula se ve detrás de la letra del karaoke
+- Muy tenue y con velo: la letra siempre se lee
+Funciones: «Ver álbum», «Ver artista» y «Escuchar música parecida» en el menú «⋯»
+- Lo parecido sale de MusicBrainz pero suena solo lo que está en casa
+Mejoras: la radio infinita sigue también por una cola de parecidas
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: la caràtula es veu darrere de la lletra del karaoke
+- Molt tènue i amb vel: la lletra sempre es llegeix
+Funcions: «Veure àlbum», «Veure artista» i «Escoltar música semblant» al menú «⋯»
+- El semblant surt de MusicBrainz però sona només el que és a casa
+Millores: la ràdio infinita segueix també per una cua de semblants
+Correccions: Res a corregir
+```
+
+
+## 0.26.69 — «¿Qué suena?»: las dos puertas que de verdad hay
+
+Pregunta de Albert: *«¿no se puede hacer nada?»*. Respuesta corta: grabar el
+micro en silencio, no (y es bueno que no se pueda). Pero sí hay dos puertas, y
+ahora la app las dice en vez de dejarte ante un callejón sin salida.
+
+| Puerta | Cómo | Dónde funciona |
+|---|---|---|
+| Abrir SoundDS en una **pestaña de Safari** | `soundds.duckdns.org` en Safari, sin instalarla | iPhone y iPad |
+| **Elegir una grabación** | grabas unos segundos en Notas de Voz y los eliges | iPhone, iPad, Android, ordenador |
+
+La comunidad lo tiene documentado desde hace años: **WebKit #185448** y
+**#273938** — `getUserMedia` funciona en una pestaña de Safari y se rompe al
+lanzar la app desde la pantalla de inicio. EE. UU.: Apple Developer Forums
+#733229, «Microphone stops working in PWA».
+
+**Qué se ha corregido:** el aviso de iOS saltaba también dentro de una pestaña
+de Safari, donde el micro funciona. Ahora solo salta con la app **instalada**
+(`navigator.standalone` o `display-mode: standalone`), y el mensaje da las dos
+salidas en vez de decir «en el iPhone no se puede».
+
+**Lo nuevo:** botón «O elegir una grabación» en Buscar. Elige el audio, se
+calcula la misma huella y se compara igual. La app no puede borrar el archivo
+que has elegido: se queda en Notas de Voz hasta que lo borres tú.
+
+````novedades-es
+Funciones: «¿Qué suena?» acepta una grabación de Notas de Voz
+- Se elige el audio y se hace la misma huella: mismo resultado que el micro
+- En iPhone da las dos salidas reales en vez de un «no se puede»
+Correcciones: el aviso de iOS saltaba donde el micro sí funciona
+Mejoras: Nada más cambia
+```
+
+````novedades-ca
+Funcions: «Què sona?» accepta una gravació de Notes de Veu
+- Es tria l'àudio i es fa la mateixa empremta: mateix resultat que el micròfon
+- A l'iPhone dóna les dues sortides reals en lloc d'un «no es pot»
+Correccions: l'avís d'iOS saltava on el micròfon sí que funciona
+Millores: Res més canvia
+```
+
+
+## 0.26.68 — «¿Qué suena?»: en el iPhone no se puede, y se dice
+
+Apple no deja que una app web instalada use el micrófono: el permiso ni
+siquiera aparece en los Ajustes del iPhone. No es un fallo de SoundDS: es un
+límite de iOS. En Android y en el ordenador sí funciona entero.
+
+Como seguís trovando el mensaje confuso, ahora la app lo dice claro en vez de
+dejar que pulses y esperes.
+
+````novedades-es
+Correcciones: En el iPhone, «¿Qué suena?» dice por qué no puede
+- iOS no deja usar el micrófono a las apps web
+- En Android y ordenador funciona igual que antes
+Mejoras: El mensaje es claro en vez de confuso
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: A l'iPhone, «Què sona?» diu per què no pot
+- iOS no deixa fer servir el micròfon a les apps web
+- A Android i ordinador funciona com abans
+Millores: El missatge és clar en lloc de confús
+Funcions: Res de nou
+```
+
+## 0.26.67 — «¿Qué suena?» está donde se busca
+
+Corrección de sitio aprendida de Albert: *«ahora no encuentro dónde está el
+shazam nuestro»*. Estaba enterrado en «Amb els teus», que es de grupo, y un
+reconocedor se busca junto a la lupa.
+
+Ahora está en **Buscar**, debajo de los resultados, al lado de «Pegar un
+enlace». Mismo botón, mismo comportamiento.
+
+````novedades-es
+Mejoras: «¿Qué suena?» está en Buscar, no en «Amb els teus»
+Correcciones: Nada que corregir
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Millores: «Què sona?» és a Cercar, no a «Amb els teus»
+Correccions: Res a corregir
+Funcions: Res de nou
+```
+
+## 0.26.66 — «¿Qué suena?» de verdad: ya guarda las huellas
+
+Corrección de la 0.26.65, que no funcionaba: al pulsar salía enseguida «no la
+trobo entre lo que has escolto» y no se oía el micro.
+
+**Qué pasaba.** Dos cosas:
+
+1. **Nunca se llegaba a guardar ninguna huella.** La función que la calcula
+   existía, pero no la llamaba nadie: no había nada que comparar, así que
+   siempre salía el mismo mensaje. Ahora se calcula cuando una canción lleva
+   más de 25 segundos sonando, una sola vez por canción.
+2. **El mensaje no distinguía los casos.** Ahora dice cuál es:
+   *no puedo usar el micrófono* / *todavía no hay huellas* / *no la encuentro*.
+   Antes los tres decían lo mismo y no había forma de saber qué pasaba.
+
+Y la prueba cubre los cuatro caminos.
+
+````novedades-es
+Correcciones: «¿Qué suena?» guarda la huella de lo que escuchas
+- Antes no guardaba nada: por eso nunca encontraba la canción
+- El mensaje ahora dice si es el micro, la falta de huellas o que no está
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: «Què sona?» desa l'empremta del que escoltes
+- Abans no desava res: per això mai no trobava la cançó
+- El missatge ara diu si és el micròfon, la manca d'empremtes o que no hi és
+Millores: Res més canvia
+Funcions: Res de nou
+```
+## 0.26.64 — Pegar un enlace y elegir entre alternativas
+
+La mejora 3. Pegas un enlace y SoundDS te enseña las canciones que encajan,
+**ordenadas por confianza**, para que elijas tú: la primera se ve destacada,
+puedes decir «no es esta» y pasa a la siguiente. Nunca se queda con la primera
+coincidencia dudosa.
+
+**De dónde sale el título del enlace** (todo gratis y sin clave):
+
+| Sitio | Cómo se lee |
+|---|---|
+| YouTube | el motor yt-dlp que ya viene con SoundDS |
+| Deezer | su API pública |
+| Apple Music | el lookup público de iTunes |
+| **Spotify** | **no se puede**: su oEmbed público devuelve 404 desde 2025 y su página de embed sirve una genérica. Hace falta clave. Queda anotado en `motor/enlaces.py` para no volver a perder el tiempo |
+
+Si el enlace no se sabe leer, la app lo dice y no inventa nada.
+
+````novedades-es
+Funciones: «Pegar un enlace» en Buscar, con alternativas
+- YouTube, Deezer y Apple Music: se lee el título sin pagar
+- La primera coincidencia se ve destacada y se puede descartar
+- Spotify no se puede leer sin clave (anotado en el código)
+Mejoras: Buscar por enlace es más rápido que escribir el nombre
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: «Enganxar un enllaç» a Cercar, amb alternatives
+- YouTube, Deezer i Apple Music: es llegeix el títol sense pagar
+- La primera coincidència es veu destacada i es pot descartar
+- Spotify no es pot llegir sense clau (anotat al codi)
+Millores: Cercar per enllaç és més ràpid que escriure el nom
+Correccions: Res a corregir
+```
+
+## 0.26.63 — Modo fiesta y automix
+
+Dos mejoras más de la cola:
+
+**6 · Modo fiesta (cola colaborativa).** Abres la fiesta y los demás añaden
+canciones a **tu misma cola** desde su móvil, sin entrar en la app de nadie.
+Quien la abre lleva el reproductor y adopta la cola compartida sin perder el
+sitio: la canción que suena sigue siendo la que suena. Los demás escriben una
+canción de su biblioteca y se añade. Se ve quién ha puesto cada canción.
+
+Vive en el servidor, en memoria. Si el servidor se reinicia, la fiesta se
+pierde y se vuelve a abrir: ningún dato en peligro.
+
+**7 · Automix.** Una canción ya no se corta de golpe: al final se **funde** con
+la siguiente. Falta poco y se carga la canción que viene en un segundo
+elemento de audio en silencio; cuando quedan ~3 segundos, la que suena baja y
+la nueva sube. Si algo falla —no se puede cargar, el navegador no deja dos
+audios a la vez— el puente se para y la música sigue su camino normal: el
+automix nunca puede dejar la app sin sonido.
+
+````novedades-es
+Funciones: «Modo fiesta» — los demás añaden canciones a tu cola
+- Abres la fiesta, pasas el código y cada uno añade desde su móvil
+- Se ve quién ha puesto cada canción
+Mejoras: Las canciones se funden al final en vez de cortarse
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: «Mode festa» — els altres afegeixen cançons a la teva cua
+- Obras la festa, passes el codi i cadascú hi afegeix des del seu mòbil
+- Es veu qui ha posat cada cançó
+Millores: Les cançons es funden al final en lloc de tallar-se
+Correccions: Res a corregir
+```
+
+## 0.26.62 — Color de la portada, ola en la barra, letra palabra por palabra, radio que no se acaba y mezcla de gustos
+
+Cinco mejoras de la cola, seguidas en el orden acordado (de la 10 a la 8,
+que eran las que se podían hacer seguidas sin diseñar nada nuevo):
+
+**10 · El color de la portada.** La interfaz se tiñe con los colores de la
+carátula de la canción que suena. Sale de leer la propia imagen en un lienzo
+diminuto y elegir el color más vivo; de ahí se calculan el de hover, la tinta
+que se lee encima y el fondo translúcido. Si la portada no se puede leer, la
+app se queda con sus colores de siempre: no hay error ni pantalla rara.
+
+**11 · La ola en la barra de progreso.** La onda de la canción, dibujada
+dentro de la barra: se ve por dónde va el sonido y se intuye dónde buscar un
+momento. Sale del analizador que la app ya tenía (el del ecualizador, la lava
+y el karaoke), así que no cuesta nada. Donde ese analizador no recibe sonido
+—el iPhone, donde el audio va directo al sistema— la ola no se dibuja y la
+barra se queda como siempre: mejor una barra honesta que una onda plana.
+
+**12 · Letra palabra por palabra.** El karaoke marcaba la frase; ahora marca
+cada palabra. Si la letra viene en LRC enriquecido (el estándar, con las
+marcas `<mm:ss.cc>` dentro de la línea) se usan esos tiempos; si no, las
+palabras se reparten dentro de la frase según lo que ocupa cada una. No es el
+tiempo real de cada palabra, pero se lee como un karaoke de verdad.
+
+**9 · Radio infinita.** Cuando se acaba la cola de una radio, en vez de parar
+se piden más canciones parecidas y se sigue. La semilla es la última que ha
+sonado y se le dice al servidor cuáles ya están en la cola, para que no se
+repitan. Solo actúa con colas de radio: una lista que tú has hecho no se
+alarga sola.
+
+**8 · Mezcla de gustos.** Escribes el nombre de otra persona de la casa y
+SoundDS arma una lista con lo que os gusta a los dos. Puntúa lo que cada uno
+ha escuchado y ha marcado, y da un empujón extra a lo que los dos tenéis en
+común, que es la gracia de la mezcla. Está en «Amb els teus», con las demás
+cosas de grupo.
+
+````novedades-es
+Mejoras: La app se tiñe con los colores de la carátula
+Mejoras: La barra de progreso enseña la onda de la canción
+Mejoras: El karaoke marca cada palabra, no solo la frase
+Mejoras: La radio no se acaba: pide más canciones y sigue
+Mejoras: «Mezcla de gustos»: una lista con lo que os gusta a los dos
+Correcciones: Nada que corregir
+Funciones: Las cinco mejoras de arriba
+```
+
+````novedades-ca
+Millores: L'app es teny amb els colors de la caràtula
+Millores: La barra de progrés ensenya l'onada de la cançó
+Millores: El karaoke marca cada paraula, no només la frase
+Millores: La ràdio no s'acaba: demana més cançons i segueix
+Millores: «Barreja de gustos»: una llista amb el que us agrada als dos
+Correccions: Res a corregir
+Funcions: Les cinc millores de dalt
+```
+
+## 0.26.60 — «Amb els teus»: compartir la música en directo
+
+La función número 1 de la cola de mejoras, y la que la comunidad pone en 8 de
+cada 16 apps de música: **escuchar la misma canción al mismo tiempo** entre
+varias personas, cada una con su móvil.
+
+**Cómo funciona.** Uno crea una sala y le pasan el código de 5 letras. Los
+demás se unen con ese código. Quien creó la sala lleva la voz: pone la canción
+y los demás la siguen, con un margen de holgura (clavar el segundo exacto por
+internet daría tirones). Si la canción cambia, cambia en todos. Si el anfitrión
+pausa, paran todos. Y en la pantalla hay una etiqueta flotante que dice en qué
+sala estás y te deja salir.
+
+**Dónde está.** Sección nueva en el «+», la primera de todas: **«Amb els
+teus»** (en castellano, «Con los tuyos»).
+
+**Decisiones de diseño, a propósito:**
+
+- **Salas en memoria, no en la base de datos.** Son de usar y tirar. Si el
+  servidor se reinicia, la sala se pierde y se vuelve a crear: ningún dato en
+  peligro.
+- **El anfitrión manda, los invitados escuchan.** Sin relojes sincronizados ni
+  WebSockets: con dos peticiones cada 2,5 segundos por persona basta y sobra.
+- **El código es la llave.** Para leer una sala basta tener su código.
+- Si una canción no está en la biblioteca de un invitado, se le avisa y sale de
+  la sala: no se la puede poner y no se le deja en una sala muerta.
+
+**Sin coste:** ni servicios externos ni dependencias nuevas. Solo el servidor
+de casa, que ya tenemos.
+
+````novedades-es
+Funciones: «Amb els teus» — escuchad la misma canción a la vez
+- Crea una sala y pasa el código de 5 letras
+- Quien crea la sala lleva la voz: los demás la siguen
+- Cambio de canción, pausa y seguir: se sincroniza en todos
+- Etiqueta flotante para saber en qué sala estás y salir
+Mejoras: Nada de servicios externos: tira del servidor de casa
+Correcciones: Nada que corregir
+```
+
+````novedades-ca
+Funcions: «Amb els teus» — escolteu la mateixa cançó alhora
+- Crea una sala i passa el codi de 5 lletres
+- Qui crea la sala porta la veu: els altres la segueixen
+- Canvi de cançó, pausa i seguir: se sincronitza en tots
+- Etiqueta flotant per saber en quina sala ets i sortir
+Millores: Res de serveis externs: tira del servidor de casa
+Correccions: Res a corregir
+```
+
+## 0.26.59 — Fuera el ±10 s: el reproductor enseña solo anterior/siguiente
+
+A petición de Albert. El «saltar 10 segundos» (`seekforward`/`seekbackward`)
+se ha quitado del sistema: iOS se quedaba con ese juego de botones y no había
+forma de cambiarlo en caliente, ni recargando. Con un solo juego, el
+minirreproductor enseña siempre *canción anterior/siguiente*.
+
+- Se quita la opción «Saltar 10 segundos» del perfil.
+- Se quita el recargo automático de la app al guardar (ya no hacía falta).
+- La preferencia guardada (`bloqueo: 'saltos'`) se ignora: manda el de canción.
+
+**Prueba en rojo a propósito:** `tests/test_media_session.js` comprueba que se
+registren `seekbackward`/`seekforward`. Comprueba una función que ya no existe.
+No se borra: cuando se recupere el ±10 s, hay que devolverle la vida.
+
+Para recuperarlo: el bloque comentado en `publicarMediaSession` (js/app.js) y
+la opción «saltos» del perfil (index.html).
+
+````novedades-es
+Correcciones: El reproductor de la pantalla de bloqueo enseña anterior/siguiente
+- Fuera el ±10 s, que era el que iOS siempre enseñaba
+- Ya no se recarga la app al guardar el ajuste
+Mejoras: Nada más cambia
+Funciones: Se quita la opción de saltar 10 segundos (a petición vuestra)
+```
+
+````novedades-ca
+Correccions: El reproductor de la pantalla de bloqueig ensenya anterior/següent
+- Fora els ±10 s, que era el que iOS sempre ensenyava
+- Ja no es recarrega l'app en desar l'ajust
+Millores: Res més canvia
+Funcions: Es treu l'opció de saltar 10 segons (a petició vostra)
+```
+
+## 0.26.58 — Cambiar los botones del minirreproductor se aplica (recargando)
+
+iOS se queda con el juego de botones con el que nació la sesión multimedia.
+Ni pausar y seguir, ni volver a publicar los metadatos lo cambian: el sistema
+no refresca los controles de una sesión que ya está viva.
+
+Así que al guardar el ajuste, la app se recarga. Es la única forma de que
+iOS vuelva a leer los botones. La canción se corta un instante, que es el
+precio que Albert ha preferido pagar a que el ajuste no se aplique.
+
+````novedades-es
+Correcciones: Cambiar los botones se aplica de verdad
+- La app se recarga al guardar: es lo único que hace cambiar a iOS
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: Canviar els botons s'aplica de debò
+- L'app es recarrega en desar: és l'únic que fa canviar iOS
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+## 0.26.57 — Cambiar los botones del minirreproductor se aplica ya
+
+iOS se quedaba con el juego de botones con el que se creó la sesión
+multimedia. Cambiar «Botones con la pantalla bloqueada» no cambiaba el
+minirreproductor hasta que se creaba una sesión nueva (otra canción, o abrir la
+app otra vez).
+
+Ahora, al guardar el ajuste, se recrea la sesión: se limpian los metadatos, se
+publican con el juego elegido y se da un respiro a la canción. Puede pararse un
+instante: es el precio para que el cambio se aplique sin tener que salir de
+Configuración.
+
+````novedades-es
+Correcciones: Cambiar los botones se aplica sin salir de Configuración
+- Se recrea la sesión multimedia al guardar el ajuste
+- La canción puede pararse un instante: es el precio del cambio
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: Canviar els botons s'aplica sense sortir de Configuració
+- Es recrea la sessió multimèdia en desar l'ajust
+- La cançó pot parar-se un instant: és el preu del canvi
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+## 0.26.56 — Cambiar los botones del minirreproductor sí cambia
+
+Registrar un juego de botones NO quitaba el otro: iOS se quedaba con los dos y
+enseñaba siempre los de saltar ±10 s, aunque en Configuración se eligiera
+*canción anterior/siguiente*. Ahora se **borran** (handler a `null`) los que no
+se quieren antes de registrar los elegidos.
+
+````novedades-es
+Correcciones: Elegir «anterior/siguiente» o «±10 s» funciona de verdad
+- Se borran los botones que no se usan, no solo se añaden los nuevos
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: Triar «anterior/següent» o «±10 s» funciona de debò
+- Es borren els botons que no s'usen, no només s'afegeixen els nous
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+## 0.26.55 — El ajuste de botones del minirreproductor se aplica
+
+Corrección de la 0.26.54. Al cambiar «Botones con la pantalla bloqueada»
+entre *canción anterior/siguiente* y *saltar 10 segundos*, el ajuste se guardaba
+pero el minirreproductor no cambiaba: el código volvía a publicar la sesión
+buscando la canción en la biblioteca o la cola, y con las canciones que vienen
+de una búsqueda o de una referencia no la encontraba, así que no re-registraba
+los botones. Ahora usa la canción que está sonando de verdad.
+
+````novedades-es
+Correcciones: Cambiar los botones del minirreproductor surte efecto
+- Se usa la canción que suena, no la que esté en la biblioteca
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: Canviar els botons del minirreproductor fa efecte
+- S'usa la cançó que sona, no la que sigui a la biblioteca
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+## 0.26.54 — Las carátulas de casa vuelven a verse en el reproductor
+
+Corrección de la 0.26.53. Al filtrar las portadas para que el iPhone no se
+fuera a otra app, se coló una Condición de más: todo lo que no empezara por «/»
+acababa en el icono de la app. Y es que **todas** nuestras carátulas son rutas
+relativas («img/…», «musica/…»). Ahora se mandan tal cual: se resuelven contra
+nuestro servidor, la dirección es nuestra, y se ve la portada de verdad.
+
+````novedades-es
+Correcciones: Las carátulas de la biblioteca se ven otra vez
+- Se mandan tal cual, no el icono de la app
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: Les caràtules de la biblioteca es tornen a veure
+- Es manden tal qual, no la icona de l'app
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+## 0.26.53 — El minirreproductor vuelve a enseñar la canción
+
+Dos cosas que salieron de la incidencia del 29/11/2026:
+
+- **Sesión fantasma.** `publicarMediaSession` ponía siempre el estado a
+  «playing», incluso cuando la canción no sonaba. Al reabrir la app desde el
+  minirreproductor del iPhone (donde iOS no deja reproducir sola) quedaba una
+  sesión que decía «playing» sin haber audio: era eso lo que liaba al sistema
+  y abría otra app al tocar el reproductor. Ahora el estado dice la verdad.
+- **Reproductor vacío.** Al reabrir, la sesión arrancaba sin título ni
+  carátula. Ahora se publica la última canción oída, en pausa, con la carátula
+  servida por nuestro propio servidor (`/api/caratula`).
+
+````novedades-es
+Correcciones: El minirreproductor enseña el título y la carátula otra vez
+- La sesión ya no dice «playing» cuando no suena nada
+- Al reabrir la app se ve la última canción, no un reproductor vacío
+Mejoras: Nada más cambia
+Funciones: Nada nuevo
+```
+
+````novedades-ca
+Correccions: El minirreproductor ensenya el títol i la caràtula un altre cop
+- La sessió ja no diu «playing» quan no sona res
+- En reobrir l'app es veu l'última cançó, no un reproductor buit
+Millores: Res més canvia
+Funcions: Res de nou
+```
+
+## 0.26.52 — La carátula de verdad y los ajustes que se guardan
+
+**Carátula en el reproductor del sistema.** La portada de las canciones que
+vienen de fuentes externas es una dirección de internet. Mandada tal cual al
+«suena ahora», el iPhone intentaba **abrirla** y se iba a otra app en lugar de
+volver a SoundDS (incidencia del 29/11/2026, reproducida en dos iPhone). Ahora
+pasa por nuestro servidor (`/api/caratula?url=…`), igual que el audio: la
+dirección es nuestra, iOS abre SoundDS, y se ve la portada de la canción en
+lugar del icono de la app.
+
+**Ajustes de Perfil.** Dos fallos que se arrastraban:
+
+- «Botones extra en la notificación» se volvía a «No» sin guardar nada cuando
+  iOS no daba el permiso. Ahora se guarda siempre lo que se elige y se avisa
+  qué tocar en el iPhone si falta el permiso.
+- Los desplegables no mostraban lo guardado al abrir la app: solo se ponían al
+  abrir el panel de Configuración y además con una condición. Ahora se
+  restauran al entrar, con los demás ajustes de la cuenta.
+
+````novedades-es
+Correcciones: La carátula ya no manda al iPhone a otra app
+- La portada pasa por nuestro servidor: dirección propia, app propia
+- Los ajustes de Perfil se guardan y se muestran al abrir la app
+- El de la notificación ya no se vuelve a «No» sin permiso
+Mejoras: /api/caratula cachea la portada un día en el aparato
+Funciones: Nada nuevo: se arregla lo que ya estaba
+```
+
+````novedades-ca
+Correccions: La caràtula ja no envia l'iPhone a una altra app
+- La portada passa pel nostre servidor: adreça pròpia, app pròpia
+- Els ajustos del Perfil es guarden i es mostren en obrir l'app
+- El de la notificació ja no torna a «No» sense permís
+Millores: /api/caratula desa la portada un dia a l'aparell
+Funcions: Res de nou: s'arregla el que ja hi havia
+```
+
+## 0.26.51 — Ajustes que se guardan y versión que se renueva
+
+Dos fallos vistos por Albert el 29/11/2026:
+
+- **«Botones extra en la notificación» se volvía a «No»** sin guardar nada.
+  Si iOS no daba el permiso, el código devolvía el desplegable a «No» y se
+  iba. Ahora se guarda siempre lo que se elige, y si falta el permiso del
+  sistema se dice qué tocar en el iPhone.
+- **Los desplegables de Perfil no mostraban lo guardado** al abrir la app:
+  solo se ponían al abrir el panel de Configuración y además con una
+  condición. Ahora se restauran al entrar, junto a los demás ajustes.
+
+Y una cosa que explica por qué los cambios de ayer no llegaban a los móviles:
+el servidor escribe `?v=` con la versión con la que arrancó (0.26.48), así que
+las URLs no cambiaban y los navegadores seguían sirviendo la caché. Subir la
+versión cambia **todas** las direcciones de golpe.
+
+````novedades-es
+Correcciones: Los ajustes de Perfil se guardan y se muestran bien
+- El de la notificación ya no se vuelve a «No» sin permiso
+- Los desplegables muestran lo que hay guardado al abrir la app
+Mejoras: Subir la versión renueva todas las direcciones de la app
+Funciones: Nada nuevo: se arreglan dos ajustes que no se guardaban
+```
+
+````novedades-ca
+Correccions: Els ajustes del Perfil es guarden i es mostren bé
+- El de la notificació ja no torna a «No» sense permís
+- Els desplegables mostren el que hi ha guardat en obrir l'app
+Millores: Pujar la versió renova totes les adreces de l'app
+Funcions: Res de nou: s'arreglen dos ajustos que no es guardaven
+```
+
+## 0.26.50 — Flight Recorder: registrador de diagnóstico (temporal)
+
+Para la incidencia del iPhone de Albert (con la PWA instalada, al pulsar el
+título del reproductor de la Isla Dinámica se abre otro contexto web en lugar
+de SoundDS, y al cerrarlo se corta la música) hace falta **ver** qué pasa, no
+suponerlo. Esta versión añade un registrador que SOLO observa:
+
+- Guarda una cronología con marcas de tiempo de: arranque, visibilidad, foco,
+  `pagehide`/`pageshow`/`freeze`/`resume`, cambios de URL (solo la ruta),
+  eventos del elemento de audio (play, pause, playing, waiting, stalled,
+  ended, error, abort…), llamadas del sistema a los manejadores de Media
+  Session, estado y metadatos de la sesión, service worker y errores de JS.
+- **No cambia nada**: envuelve `setActionHandler` para anotar cuándo lo llama
+  el sistema, pero el manejador original se ejecuta igual. No toca el motor de
+  reproducción, el audio, la navegación, el manifiesto ni el service worker.
+- Solo se activa para la sesión de `albert` (o con `?diag=1`). Ninguna otra
+  persona genera ni una línea. No se guardan contraseñas, cookies, tokens ni
+  credenciales; de la URL solo la ruta, nunca la consulta ni el fragmento.
+- La cronología se guarda en `localStorage` (sobrevive a recargas y a que iOS
+  cierre la página) y se envía al servidor con `sendBeacon`: queda en el log,
+  que se descarga por SFTP. Lo que no llegó se reenvía al abrir la app.
+
+**Fuera del alcance de JavaScript** (por eso se documenta): el toque nativo
+sobre la Isla Dinámica o el reproductor del sistema no llega a la página; qué
+app decide abrir iOS y por qué; y cualquier cosa mientras la página está
+congelada.
+
+Para desactivarlo: quitar la línea `<script src="js/diag.js…">` de index.html
+(o `?diag=0`), sin necesidad de reiniciar nada.
+
+````novedades-es
+Mejoras: Registrador de diagnóstico para entender un fallo del iPhone
+- Solo mira: no cambia la música, los controles, CarPlay ni la pantalla bloqueada
+- Solo graba la sesión de Albert; de las demás, nada
+- La cronología se recupera aunque iOS cierre la página
+Funciones: Un botón «DIAG» en la esquina para leer el registro a mano
+Correcciones: Nada que corregir: esta versión solo añade un registrador temporal
+```
+
+````novedades-ca
+Millores: Registrador de diagnòstic per entendre una fallada de l'iPhone
+- Només mira: no canvia la música, els controls, CarPlay ni la pantalla de bloqueig
+- Només grava la sessió d'en Albert; de les altres, res
+- La cronologia es recupera encara que iOS tanque la pàgina
+Funcions: Un botó «DIAG» a la cantonada per llegir el registre a mà
+```
+
+## 0.26.49 — Identidad inequívoca de la app web (incidencia del icono del iPhone)
+
+Incidcia: desde el icono de la PWA, al pulsar el título de la canción en el
+minirreproductor de la Isla Dinámica se abría **otra cosa** (en el iPhone de
+Albert, una web de Home Assistant) en lugar de volver a SoundDS, y al cerrarla
+se cortaba la música. Desde Safari y con otras apps (Spotify) el mismo gesto
+funcionaba correctamente, así que el teléfono estaba sano.
+
+**Cambio:** el manifiesto lleva ahora un **`id` explícito y único**
+(`https://soundds.duckdns.org/`), además del `start_url` y el `scope`
+absolutos que ya tenía. Con el `id` puesto a mano, la app web de SoundDS es
+*sin ninguna duda* una app distinta de cualquier otra que haya en el teléfono:
+iOS no puede confundir el «suena ahora» con otro acceso directo.
+
+````novedades-es
+Mejoras: La app web de SoundDS tiene ahora una identidad única e inequívoca
+- El icono del iPhone vuelve a abrir SoundDS al tocar el reproductor
+Correcciones: No arrastraba identidad propia: dependía de cómo la resolviera el teléfono
+Funciones: Nada más cambia: misma música, mismos controles, misma sesión multimedia
+```
+
+````novedades-ca
+Millores: L'app web de SoundDS té ara una identitat única i inequívoca
+- La icona de l'iPhone torna a obrir SoundDS en tocar el reproductor
+Correccions: No arrossegava identitat pròpia: depenia de com la resolia el telèfon
+Funcions: Res més canvia: mateixa música, mateixos controls, mateixa sessió multimèdia
+```
+
+## 0.26.48 — Prueba: el service worker ya no abre las páginas
+
+En el iPhone de Albert, al tocar el minirreproductor de la pantalla de bloqueo
+se abría **otro sitio** en lugar de SoundDS. Hemos comprobado todo lo nuestro
+(manifiesto, sesión multimedia, carátulas, DNS, log del servidor) y con
+Spotify el teléfono funciona bien.
+
+Esta versión es una **prueba**: el service worker ya no interviene cuando se
+abre la app (las navegaciones las hace el navegador). Los css, js e imágenes
+siguen en caché, así que la app arranca igual sin conexión.
+
+- Si al tocar el minirreproductor **se abre SoundDS**: era el worker y lo
+  corrijo.
+- Si **sigue abriendo lo otro**: es del teléfono, y usaremos SoundDS desde
+  Safari, que va bien.
+
+````novedades-es
+Mejoras: Prueba: la app ya no la abre el service worker, la abre el navegador
+- Si el minirreproductor de la pantalla de bloqueo abría otro sitio, esto lo resuelve
+Funciones: Los css, js e imágenes siguen en caché: arranca sin conexión igual
+Correcciones: Nada que corregir aquí: es una prueba para acotar un fallo del icono
+```
+
+````novedades-ca
+Millores: Prova: l'app ja no la obre el service worker, l'obre el navegador
+- Si el minireproductor de la pantalla de bloqueig obria un altre lloc, això ho resol
+Funcions: Els css, js i imatges segueixen en memòria: arranca sense connexió igual
+Correccions: Res a corregir ací: és una prova per acotar una fallada de la icona
+```
+
+## 0.26.47 — La portada que se publica es solo la nuestra
+
+En la PWA, al tocar el minirreproductor de la pantalla de bloqueo se abría
+**otra dirección** en lugar de SoundDS. Desde Safari (la web directamente) iba
+bien, y con Spotify también: el teléfono estaba bien.
+
+**Causa:** la app publicaba para la pantalla de bloqueo, el coche y la
+notificación la **dirección de internet de la carátula** de la canción. Si esa
+dirección no era de SoundDS, el sistema se iba a buscarla a ese otro sitio —
+y al tocar el minirreproductor abría ese sitio en lugar de la app.
+
+**Arreglo:** la portada que sepublica tiene que ser **de nuestra dirección**
+(las que empiezan por `/`). Si la carátula está en otro sitio, se usa el icono
+de SoundDS. Nada de direcciones ajenas sale ya de la app hacia el sistema.
+
+````novedades-es
+Correcciones: La PWA ya abre SoundDS al tocar el reproductor de la pantalla de bloqueo
+- Se publicaba la dirección de internet de la carátula: si no era nuestra, el sistema iba a ese sitio
+- Ahora solo se publican portadas de nuestra dirección; si no, el icono de SoundDS
+- En la pantalla de bloqueo y el coche se ve el icono de SoundDS en esas canciones
+Mejoras: Ninguna dirección ajena a SoundDS sale ya hacia el sistema
+Funciones: Nada nuevo: esta versión solo quita esa fuga de direcciones
+```
+
+````novedades-ca
+Correccions: La PWA ja obre SoundDS en tocar el reproductor de la pantalla de bloqueig
+- Es publicava l'adreça d'internet de la portada: si no era nostra, el sistema anava a eixe lloc
+- Ara només es publiquen portades de la nostra adreça; si no, la icona de SoundDS
+- En la pantalla de bloqueig i el cotxe es veu la icona de SoundDS en eixes cançons
+Millores: Cap adreça aliena a SoundDS ja no ix cap al sistema
+Funcions: Res de nou: aquesta versió només trau eixa fuga d'adreces
+```
+
+## 0.26.46 — El icono apunta a SoundDS de verdad (URL absoluta en el manifiesto)
+
+Síntoma: al tocar el minirreproductor de la pantalla de bloqueo se abría
+**otra cosa** (en el iPhone de Albert, una dirección de duckdns ajena a
+SoundDS), mientras que con Spotify se abría Spotify: o sea, el teléfono iba
+bien y el que resolvía mal era nuestro icono.
+
+Causa: el manifiesto de la PWA llevaba direcciones **relativas**
+(`start_url: "./index.html"`). Según desde dónde las resolviera el teléfono,
+el icono podía acabar apuntando a otro dominio `.duckdns.org`. Ahora van
+**absolutas**, así que no hay nada que resolver:
+
+```json
+"start_url": "https://soundds.duckdns.org/index.html",
+"scope":     "https://soundds.duckdns.org/"
+```
+
+Para que el icono lo coja hay que **borrarlo y crearlo otra vez** desde Safari.
+
+````novedades-es
+Correcciones: El icono del iPhone abre SoundDS al tocar el reproductor
+- El manifiesto llevaba direcciones relativas que se resolvían a otro sitio
+- Ahora la dirección es absoluta: el icono solo puede apuntar a SoundDS
+Mejoras: El alcance de la PWA también queda fijado con la dirección completa
+Funciones: Nada nuevo: esta versión solo arregla a dónde apunta el icono
+```
+
+````novedades-ca
+Correccions: La icona de l'iPhone obre SoundDS en tocar el reproductor
+- El manifest portava adreces relatives que es resolvien a un altre lloc
+- Ara l'adreça és absoluta: la icona només pot apuntar a SoundDS
+Millores: L'abast de la PWA també queda fixat amb l'adreça completa
+Funcions: Res de nou: aquesta versió només arregla on apunta la icona
+```
+
+## 0.26.45 — Vuelta al manifiesto de siempre (icono del iPhone)
+
+El manifiesto de la PWA se había cambiado en la 0.26.42 (`start_url: "/"` y un
+`id` nuevo). Eso es lo que decide **qué app abre el iPhone cuando tocas el
+minirreproductor de la pantalla de bloqueo**, y lo dejó apuntando a otro sitio.
+Se vuelve a los valores de siempre (`start_url: "./index.html"`, sin `id`),
+que son los que funcionaban.
+
+Si tenías el icono creado, bórralo y crea uno nuevo desde Safari: cojerá el
+manifiesto bueno.
+
+````novedades-es
+Correcciones: El icono del iPhone vuelve a abrir SoundDS desde la pantalla de bloqueo
+- Al tocar el minirreproductor se abría otra cosa: vuelve a salir SoundDS
+Mejoras: El manifiesto de la app queda como estaba, que era el que funcionaba
+Funciones: Nada nuevo: esta versión solo vuelve a dejar el icono como antes
+```
+
+````novedades-ca
+Correccions: La icona de l'iPhone torna a obrir SoundDS des de la pantalla de bloqueig
+- En tocar el minireproductor s'obria una altra cosa: torna a eixir SoundDS
+Millores: El manifest de l'app queda com estava, que era el que funcionava
+Funcions: Res de nou: aquesta versió només torna a deixar la icona com abans
+```
+
+## 0.26.44 — Android: la música ya NO se para al bloquear la pantalla
+
+### La regresión (traída por la 0.26.35, días atrás)
+
+Albert no había probado Android desde que se arregló lo de Android Auto, así
+que no se vio hasta ahora. **En Android la canción se paraba de golpe al
+bloquear la pantalla**: el reproductor de la pantalla de bloqueo parecía estar
+sonando, pero no se oía nada, y ni pausa+play lo recuperaba.
+
+**Causa:** desde la 0.26.35 el vigilá de medidas encendía el procesador de
+audio (Web Audio) con la primera canción. El reproductor pasaba ENTERO por
+ese procesador —hacía falta para dibujar la lava y medir el sonido— y
+Android **suspende el procesador en cuanto la página se esconde** (pantalla
+bloqueada): la canción se quedaba muda y no volvía.
+
+### El arreglo: el sonido se COPIA, no se desvía
+
+En Chrome y Android el reproductor se puede **copiar** (`captureStream`) sin
+entrar en su camino:
+
+- la canción sigue saliendo **directa a los altavoces**, fuera del procesador:
+  nadie puede suspenderla, la pantalla se bloquee o no;
+- la copia es la que leen la lava, el karaoke, el ecualizador y las medidas:
+  **todo sigue viendo el sonido de verdad**;
+- en el iPhone no existe `captureStream`, así que allí el reproductor entra en
+  el procesador como siempre: el iPhone seguía funcionando y sigue igual.
+
+Comprobado en local: con el modo Análisis abierto se siguen midiendo energía y
+bandas de la canción que suena, y al cambiar de canción las medidas cambian.
+
+### Un aviso honesto: el ecualizador en Android
+
+Para que el sonido no se pueda parar, en Android ya no se procesa el audio:
+**el ecualizador se ve y se mueve, pero no cambia lo que se oye** (cambiarlo
+obligaría a pasar el sonido por el procesador). Es el precio de que la música
+no se corte al bloquear la pantalla. Si se prefiere el ecualizador de verdad,
+se puede volver a procesar el sonido y aceptar el corte.
+
+````novedades-es
+Correcciones: En Android la música ya no se para al bloquear la pantalla
+- La canción se paraba de golpe y no volvía ni con pausa y play: arreglado
+- El sonido sale directo a los altavoces: nada lo puede suspender
+- La lava, el karaoke y las medidas siguen viendo el sonido de verdad
+Mejoras: El vigilá de medidas ya no enciende el procesador de audio al escuchar
+Funciones: En Android el sonido se copia para analizarlo en vez de desviarlo
+```
+
+````novedades-ca
+Correccions: A l'Android la música ja no es talla en bloquejar la pantalla
+- La cançó es tallava de cop i no tornava ni amb pausa i play: arreglat
+- El so surt directe als altaveus: res no pot suspendre'l
+- La lava, el karaoke i les mesures segueixen veient el so de veritat
+Millores: El vigilant de mesures ja no encén el processador d'àudio en escoltar
+Funcions: A l'Android el so es copia per analitzar-lo en lloc de desviar-lo
+```
+
+## 0.26.43 — La música se PARA al bloquear la pantalla (iPhone y Android)
+
+### Lo que pasaba (incidencia del 29/11/2026, noche)
+
+Con la pantalla bloqueada la canción se paraba DEL TODO, no se quedaba muda:
+se cortaba. Pasaba en el iPhone y en Android. Antes la música seguía sonando.
+
+**Causa:** el servidor pasa el audio de las canciones de internet al móvil
+(proxy de audio). Si el móvil dejaba de leer —que es lo que hace el sistema
+en cuanto se bloquea la pantalla, porque congela la página—, nuestro proxy
+se quedaba esperando y la conexión con la fuente **caducaba a los 30
+segundos**: cerrábamos la respuesta y el móvil se quedaba sin canción.
+
+### Arreglos
+
+1. **La transmisión de audio ya no caduca nunca.** Una vez conectada con la
+   fuente, la lectura espera lo que haga falta: si el móvil vuelve a leer
+   (al desbloquear), la canción sigue exactamente donde estaba. Es el arreglo
+   principal de este corte.
+2. **El sonido también se recupera solo al desbloquear.** Safari deja el
+   procesador de audio en un estado propio («interrupted») que antes no se
+   miraba: por eso en el iPhone no volvía el sonido ni al desbloquear. Ahora
+   se reanuda, y si el sistema dejó la canción en pausa sin que nadie se lo
+   pidiera, se vuelve a poner en marcha sola.
+3. De paso, el vigilá de medidas ya no enciende el procesador de audio al
+   poner una canción (0.26.42): quien solo escucha música no lo necesita.
+
+````novedades-es
+Correcciones: La música ya NO se para al bloquear la pantalla del móvil
+- En el iPhone y en Android la canción se cortaba del todo al bloquear: arreglado
+- Al desbloquear, el sonido vuelve solo (no hace falta darle otra vez al play)
+- En el iPhone la canción se reanuda sola si el sistema la dejó en pausa
+Mejoras: El vigilá de medidas ya no enciende el procesador de audio al escuchar
+Funciones: El audio de internet se transmite sin caducidad, aunque el móvil deje de leer un rato
+```
+
+````novedades-ca
+Correccions: La música ja NO es talla en bloquejar la pantalla del mòbil
+- A l'iPhone i a l'Android la cançó es tallava del tot en bloquejar: arreglat
+- En desbloquejar, el so torna sol (no cal donar-li una altra vegada al play)
+- A l'iPhone la cançó es repren sola si el sistema l'ha deixada en pausa
+Millores: El vigilant de mesures ja no encén el processador d'àudio en escoltar
+Funcions: L'àudio d'internet es transmet sense caducitat, encara que el mòbil deixi de llegir una estona
+```
+
+## 0.26.42 — Cinco cosas que había que arreglar ya (29/11/2026, noche)
+
+### Graves: la música y el iPhone
+
+1. **La música se cortaba al bloquear la pantalla del iPhone.** Desde la
+   0.26.35 el vigilá de medidas creaba el grafo de audio (Web Audio) con la
+   primera canción: el sonido pasaba por él y iOS **suspende** ese contexto en
+   cuanto se bloquea la pantalla, así que la canción se quedaba muda hasta
+   volver a darle al play. Ahora el vigilá mide solo si el grafo ya existe
+   (alguien está usando el ecualizador, el karaoke o el análisis): quien solo
+   escucha sigue teniendo el sonido de siempre, que no se corta.
+2. **La pantalla se apagaba casi al bloquearla**, en vez de esperar su
+   minuto. El bloqueo de pantalla (Wake Lock) de las importaciones se soltaba
+   tarde: ahora se suelta en el acto al esconderse la pestaña.
+3. **«Error d'audio: The operation is not supported.» y la canción no sonaba**
+   al pasar a la siguiente. Dos causas: las rutas `/api/medir` y `/api/dj`
+   respondían y seguían ejecutando (faltaba un `return`), así que dejaban una
+   segunda respuesta 404 colgada en la misma conexión; y cuando la fuente
+   (YouTube) rechaza la petición, la canción se quedaba muda. Ahora cada ruta
+   termina bien, el servidor reintenta el audio tres veces antes de darse por
+   vencido, y si el audio falla la canción **se vuelve a resolver y a poner**
+   (dos intentos) con un mensaje en español.
+
+### Lo que no se veía o se veía mal
+
+4. **El karaoke y «Poner la letra» no hacían NADA si no había canción
+   sonando**: ahora lo dicen («Primero pon algo a sonar.») y el karaoke pone
+   la canción en marcha si estaba parada.
+5. **El modo Disco se veía sin lava**: el anillo se comía todo el alto del
+   panel y el lienzo de la lava se quedaba a cero píxeles. El disco ahora se
+   mide contra sus hermanos reales y le reserva sitio a la lava. Además, las
+   portadas anchas (16:9) ya no se recortan dentro del disco: se ven enteras.
+
+Y una prueba nueva (`tests/test_rutas_return.py`) que impide que una ruta sin
+`return` vuelva a salir en un paquete: habría cazado el fallo del audio.
+
+````novedades-es
+Correcciones: La música ya no se corta al bloquear la pantalla
+- En el iPhone, la canción seguía sonando con la pantalla bloqueada, como antes
+- La pantalla ya no se apaga de golpe al bloquearla
+- Si una canción no suena, se reintenta sola y se explica en español
+- El karaoke avisa cuando no hay ninguna canción sonando
+- El modo Disco vuelve a tener la lava, y las portadas anchas ya no se cortan
+Mejoras: Revisión de la PWA para vaciar la caché sin reiniciar el servidor
+Funciones: Prueba nueva que impide que una ruta del servidor se quede sin return
+- Revisa las 136 rutas de la API: una sin return dejaba una respuesta de más
+```
+
+````novedades-ca
+Correccions: La música ja no es talla en bloquejar la pantalla
+- A l'iPhone, la cançó seguia sonant amb la pantalla bloquejada, com abans
+- La pantalla ja no s'apaga de cop en bloquejar-la
+- Si una cançó no sona, es reintenta sola i s'explica en castellà
+- El karaoke avisa quan no hi ha cap cançó sonant
+- El mode Disc torna a tenir la lava, i les portades amples ja no es tallen
+Millores: Revisió de la PWA per buidar la memòria cau sense reiniciar el servidor
+Funcions: Prova nova que impedeix que una ruta del servidor es quedi sense return
+- Revisa les 136 rutes de l'API: una sense return deixava una resposta de més
+```
+
+## 0.26.41 — Nadie podía entrar: el botón de acceso no mandaba nada
+
+### Lo que pasaba (incidente del 29/11/2026, 07:28–08:00)
+
+Al pulsar «Entrar» la página se recargaba y volvía a enseñar el acceso, sin
+ningún mensaje. Le pasaba a todos: Albert y todos los clientes.
+
+**Causa:** en la 0.26.40, `app.js` hacía
+`import { KaraokePuntos } from './karaoke-puntos.js'`, pero ese fichero se
+carga como script normal y deja el objeto en `window`: **no tiene `export`**.
+Un import así no falla al parsear (por eso las pruebas de parseo seguían en
+verde): falla al **enlazar**, y el `SyntaxError` deja `app.js` **entero sin
+ejecutarse**. Sin manejador, el formulario hacía su envío nativo, la página se
+recargaba y salía el acceso otra vez.
+
+**Por qué tardó en verse:** el *service worker* sirve `app.js` desde su caché
+(clave = la versión). El servidor ya estaba sirviendo el fichero bueno, pero
+los navegadores seguían ejecutando el guardado.
+
+### Arreglos
+
+1. `app.js` ya no importa el karaoke: usa `window.KaraokePuntos`, igual que el
+   ecualizador y el juego (patrón de la casa: scripts normales + `window`).
+2. **Nueva prueba** `test_08_cada_import_apunta_a_un_export_real`: revisa que
+   cada nombre importado exista de verdad en el fichero del que se importa.
+   Habría cazado este incidente antes de empaquetar.
+3. `sw.js` gana una **revisión de caché** (`REV`) que se cambia a mano para
+   vaciar la caché a la fuerza sin esperar a un reinicio: era lo que permitió
+   desbloquear el acceso subiendo dos ficheros, sin tocar producción.
+
+````novedades-es
+Mejoras: La caché de la PWA se vacía sola cuando un fichero estaba roto
+- Nueva revisión de caché: se puede limpiar a la fuerza sin reiniciar el servidor
+Funciones: Prueba nueva que impide que salga un paquete con un import roto
+- Revisa que cada nombre importado exista de verdad en su fichero
+Correcciones: Arreglado el acceso: nadie podía entrar
+- Al pulsar Entrar la página se recargaba sin entrar ni dar ningún motivo
+- La causa estaba en un fichero mal importado que dejaba la app entera parada
+- La caché de la PWA guardaba el fichero malo: ya se vacía sola
+```
+
+````novedades-ca
+Millores: La memòria cau de la PWA es buida sola quan un fitxer estava trencat
+- Nova revisió de memòria: es pot netejar a la força sense reiniciar el servidor
+Funcions: Prova nova que impedeix que ixca un paquet amb un import trencat
+- Comprova que cada nom importat existisca de veritat en el seu fitxer
+Correccions: Arreglat l'accés: ningú no podia entrar
+- En prémer Entrar la pàgina es tornava a carregar sense entrar ni dir res
+- La causa estava en un fitxer mal importat que deixava l'app aturada
+- La memòria cau de la PWA guardava el fitxer malament: ja es buida sola
+```
+
+## 0.26.40 — El motor de gustos, y el karaoke que no funcionaba
+
+### 1. Motor de gustos: SoundDS aprende qué te gusta y te dice por qué
+
+`/api/gustos` calcula, con tu historial de verdad, una puntuación para cada
+canción de tu biblioteca. Pesan cuatro cosas:
+
+| Señal | Peso |
+|---|---|
+| Repetición | cada escucha suma |
+| Minutos | escucharla entera pesa más que empezar y quitarla |
+| Recencia | esta semana ×3, este mes ×2, lo demás ×1 |
+| Favoritos | señal explícita: pesa mucho |
+
+Lo que ya te sabes de memoria puntúa **menos** que lo que encaja contigo y
+todavía no has escuchado: así «Para ti» descubre sin convertirse en un bucle
+de siempre las mismas. Y cada fila explica el motivo: *«En tus favoritos»*,
+*«Porque escuchas a X»* o *«Encaja con la energía que sueles elegir»*.
+
+### 2. Arreglado: el karaoke puntuado no hacía nada
+
+En la 0.26.39 el botón «Canta y puntúa» se quedaba mudo: la distancia entre
+notas se llamaba de una forma en un sitio y de otra en el otro. Ahora funciona
+(y hay prueba que lo vigila).
+
+### 3. Arreglado: la letra sincronizada salía desordenada
+
+Las líneas se generaban en el orden en que se habían medido, no en el
+cronológico. Un karaoke con las líneas fuera de orden se ve roto aunque los
+tiempos estén bien. Ahora el LRC sale ordenado por tiempo.
+
+### 4. Fal taban cuatro textos del motor de gustos
+
+Las razones de cada recomendación (`gustos.*`) no estaban en los dos idiomas:
+se habrían visto las claves crudas en pantalla.
+
+````novedades-es
+Mejoras: SoundDS aprende qué te gusta y te dice por qué
+- Recomendaciones con el motivo: favoritos, artistas que escuchas o energía
+- Lo que ya te sabes de memoria pesa menos: «Para ti» descubre música nueva
+Correcciones: El karaoke puntuado funcionaba mal
+- El botón de cantar y puntuar no hacía nada: arreglado
+- La letra sincronizada salía desordenada: ahora va por orden
+- Faltaban cuatro textos traducidos
+```
+
+````novedades-ca
+Millores: SoundDS aprèn què t’agrada i et diu per què
+- Recomanacions amb el motiu: favorits, artistes que escoltes o energia
+- El que ja te saps de memòria pesa menys: «Per a tu» descobreix música nova
+Correccions: El karaoke puntuat funcionava malament
+- El botó de cantar i puntuar no feia res: arreglat
+- La lletra sincronitzada sortia desordenada: ara va per ordre
+- Faltaven quatre textos traduïts
+```
+
+## 0.26.39 — Karaoke con puntuación, letra que se sincroniza y memoria musical viva
+
+### 1. Karaoke puntuado: cantas y se te dice cómo vas
+
+Ninguna app de música lo hace: enseñan la letra y ya.
+
+- El micrófono se analiza en el propio aparato y se saca la frecuencia
+  de tu voz por autocorrelación (como un afinador de guitarra).
+- Se compara con la frecuencia dominante de la canción, en **cientos**:
+  100 centos = 1 semitono. Cada fotograma suma puntos.
+- Al final: nota sobre 100, afinación, puntería, frases cantadas,
+  racha y récord por canción.
+
+### 2. La letra se sincroniza sola cuando no trae tiempos
+
+Se encuentra el texto, pero viene sin los `[mm:ss.xx]`. SoundDS:
+
+1. pasa la canción por un filtro de banda de voz y mide la envolvente;
+2. busca las **frases** donde hay alguien cantando;
+3. reparte las líneas entre las frases por orden y por tamaño.
+
+En un par de segundos la letra queda sincronizada y se guarda en el
+servidor: la siguiente vez ya viene lista. Si no se puede medir, se
+marca como reparto por tiempo (estimación honesta, no dato inventado).
+
+### 3. Memoria musical viva y máquina del tiempo
+
+No un resumen de diciembre: cifras de verdad consultables cuando
+quieras (minutos hoy y esta semana, racha de días, artistas que has
+descubierto, tu hora de escuchar) y un botón que pone **lo que
+escuchabas hace justo un año**.
+
+### 4. Ecualizador de diez bandas, guardado por canción
+
+Spotify no tiene ecualizador en su app; Apple Music solo deja el del
+sistema. Aquí son 10 filtros de verdad (peaking, ±12 dB) con presets
+(plano, graves, voz, coche, noche, fiesta, acústico, podcast) y un
+ajuste propio para cada canción, que sigue a la cuenta.
+
+### 5. Juego «Adivina la canción»
+
+Suena un trozo de una canción de tu biblioteca y hay que acertarla
+entre cuatro. Puntos, racha y récord. Con tu música, no con catálogo.
+
+### 6. Sin silencios entre canción y canción
+
+El hueco no estaba en el reproductor: estaba en los segundos que
+tardaba en resolverse la siguiente. Ahora se resuelve mientras suena
+la anterior, así «siguiente» es instantáneo.
+
+### 7. Correcciones y la cola de esta noche
+
+- La letra se busca también en una segunda fuente si lrclib no la tiene.
+- Las dudas al importar que llevan «vídeo oficial» se resuelven solas.
+- Un solo correo de aviso por dirección que no se puede entregar.
+- Cabeceras y cuerpo de correo preparados para no acabar en spam.
+- robots.txt, sitemap.xml y datos estructurados para los buscadores.
+````novedades-es
+Mejoras: La pantalla ya no se apaga mientras se importa una lista
+- SoundDS mantiene la pantalla encendida durante la importación
+- La barra de arriba rediseñada: la versión bajo el título y los botones centrados
+- El botón de salir ya no se sale de la pantalla en un móvil estrecho
+- La radio y el DJ de la casa empiezan a sonar ellos solos
+Funciones: Karaoke con puntuación y letra que se sincroniza sola
+- Cantas y se te puntúa la afinación, las frases y la racha
+- Si una canción no trae los tiempos, la letra se sincroniza con el sonido en segundos
+- El disco está completo: anillo de progreso, barras y nombre de la canción
+- Ecualizador de diez bandas con presets, que se guarda para cada canción
+- Juego «Adivina la canción» con tu propia biblioteca
+- Memoria musical viva y máquina del tiempo: lo que escuchabas hace un año
+- Sin silencios entre canción y canción: la siguiente ya está lista cuando toca
+Correcciones: La letra se busca en dos fuentes
+- Si lrclib no tiene la canción, se busca en otra fuente antes de rendirse
+```
+
+````novedades-ca
+Millores: La pantalla ja no s’apaga mentre s’importa una llista
+- SoundDS manté la pantalla encesa durant la importació
+- La barra de dalt, redissenyada: la versió sota el títol i els botons centrats
+- El botó de sortir ja no surt de la pantalla en un mòbil estret
+- La ràdio i el DJ de la casa comencen a sonar tots sols
+Noves funcions: Karaoke amb puntuació i lletra que se sincronitza sola
+- Cantes i et puntuen l’afinació, les frases i la ratxa
+- Si una cançó no porta els temps, la lletra es sincronitza amb el so en segons
+- El disc està complet: anell de progrés, barres i nom de la cançó
+- Equalitzador de deu bandes amb presets, que es desa per a cada cançó
+- Joc «Endivina la cançó» amb la teva pròpia biblioteca
+- Memòria musical viva i màquina del temps: el que escoltaves fa un any
+- Sense silencis entre cançó i cançó: la següent ja és llesta quan toca
+Correccions: La lletra es busca en dues fonts
+- Si lrclib no té la cançó, es busca en una altra font abans de rendir-se
+```
+
+````novedades-ca
+Millores: La pantalla ja no s’apaga mentre s’importa una llista
+- SoundDS manté la pantalla encesa durant la importació
+- La barra de dalt, redissenyada: la versió sota el títol i els botons centrats
+- El botó de sortir ja no surt de la pantalla en un mòbil estret
+- La ràdio i el DJ de la casa comencen a sonar tots sols
+Noves funcions: Karaoke amb puntuació i lletra que se sincronitza sola
+- Cantes i et puntuen l’afinació, les frases i la ratxa
+- Si una cançó no porta els temps, la lletra es sincronitza amb el so en segons
+- El disc està complet: anell de progrés, barres i nom de la cançó
+- Equalitzador de deu bandes amb presets, que es desa per a cada cançó
+- Joc «Endivina la cançó» amb la teva pròpia biblioteca
+- Memòria musical viva i màquina del temps: el que escoltaves fa un any
+- Sense silencis entre cançó i cançó: la següent ja és llesta quan toca
+Correccions: La lletra es busca en dues fonts
+- Si lrclib no té la cançó, es busca en una altra font abans de rendir-se
+```
+
+
+
+## 0.26.38 — La pantalla que se apagaba a media lista
+
+### 1. Importar una lista sin que el iPhone se duerma
+
+Si la pantalla del móvil se bloqueaba mientras se cargaba una lista larga, el
+navegador **congelaba la pestaña** y la importación se paraba hasta que
+volvías a abrir la app. Se veía rotura de todo lo que llevaba hecho.
+
+Ahora, mientras dura la importación, SoundDS le pide al sistema
+**mantener la pantalla encendida** (Wake Lock). Se suelta sola al terminar,
+también si cancelas o si algo falla. Si el navegador no lo permite, se avisa
+de que toques la pantalla de vez en cuando.
+
+### 2. La barra de arriba, rediseñada
+
+La versión (**v0.26.38**) estaba en la misma línea que el logo y el título, y
+ese hueco empujaba los botones: **«salir» se quedaba fuera de la pantalla** en
+un móvil estrecho.
+
+- La versión va ahora **debajo del título, centrada con él**.
+- Los botones quedan **centrados en alto** respecto a las dos filas (antes
+  llevaban un margen que los descolgaba hacia abajo).
+- En pantallas de 320 px se aprietan los huecos antes de que algo se salga.
+
+### 3. La radio y el DJ arrancan ellos solos
+
+Al darle a «Radio» la cola cambiaba pero **no sonaba nada**: parecía que el
+botón no hacía nada. Ahora, si no hay ninguna canción sonando, la radio (y el
+DJ de la casa) empiezan a sonar; si ya hay algo, la cola pasa a ser la radio y
+«siguiente» lleva a la primera parecida, como antes.
+
+### 4. El disco, completo: anillo, barras y título
+
+El modo disco se había quedado sin su maqueta: el JS buscaba el anillo de
+progreso, las barras del espectro y el título/artista, y no existían en el
+HTML, así que no se veían. Reconstruido igual que el CSS lo tenía definido
+—anillo de progreso real con la carátula girando dentro, barras con el
+espectro de verdad, nombre y artista debajo— y ahora el anillo se mide contra
+el alto real del panel para no salirse en una ventana baja.
+
+### 5. El aviso flotante de Novedades ya existe
+
+El servidor publica el aviso de cada versión, pero el panel donde se pinta
+**no estaba en el HTML**: nunca aparecía. Reconstruido con sus clases y sus
+dos botones (cerrar y «ver todas las novedades»), flotando por encima del
+reproductor y de la barra de abajo sin taparlos.
+
+### 6. Repaso de textos en los dos idiomas
+
+Auditoría nueva (`python3 tests/auditar_idiomas.py`) que cruza todas las
+claves que se piden con las que están definidas:
+
+- **0 claves sin traducir** en español y en catalán (1113 en cada idioma).
+- Corregidos los nombres de los filtros del inicio, que salían crudos
+  (`x.filtroTendencia`, `x.filtroNovedad`).
+- «Invitar» en catalán es **«Convidar»**: corregido allí donde se veía.
+
+````novedades-es
+Mejoras: Importar una lista sin que el iPhone se duerma
+- La pantalla se mantiene encendida mientras se carga la lista
+- La barra de arriba rediseñada: la versión bajo el título y los botones centrados
+- El botón de salir ya no se sale de la pantalla
+- La radio y el DJ de la casa empiezan a sonar ellos solos
+Funciones: El disco está completo
+- Anillo de progreso con la carátula girando dentro
+- Barras con el sonido de verdad y el nombre de la canción
+Correcciones: Repaso de textos en los dos idiomas
+- Ninguna frase se queda sin traducción
+```
+
+````novedades-ca
+Millores: Importar una llista sense que el mòbil s'adormi
+- La pantalla es manté encesa mentre es carrega la llista
+- La barra de dalt, redissenyada: la versió sota el títol i els botons centrats
+- El botó de sortir ja no surt de la pantalla
+- La ràdio i el DJ de la casa comencen a sonar tots sols
+Noves funcions: El disc està complet
+- Anell de progrés amb la caràtula girant dins
+- Barres amb el so de veritat i el nom de la cançó
+Correccions: Repàs de textos als dos idiomes
+- Cap frase es queda sense traducció
+```
+
+
+## 0.26.37 — El importador que perdía canciones, y el inicio que pediste
+
+### 1. De una lista de 132 canciones entraban 7; ahora entran 115
+
+Medido con la lista real que pasó Albert (`PL2VYHvEEtsQ5UH5Voh3lSjF_FMbhIcn21`):
+
+| | Antes | Ahora |
+|---|---|---|
+| Añadidas | **7** | **115** |
+| Sin encontrar | 0 | 2 |
+| Dudas | se perdían | 15, al final y todas juntas |
+
+La causa: **una tanda con una sola duda se paraba**. Las 24 canciones claras
+de esa tanda se descartaban y el bucle nunca avanzaba, así que de 132 se
+guardaban 24 y el resto desaparecía en silencio.
+
+Ahora:
+- las que están claras se guardan **siempre**, la tanda avanza;
+- las dudas se reúnen y se preguntan **al final**, todas juntas
+  (`/api/importar-lista-dudosas`);
+- la segunda pasada solo guarda lo que se ha elegido a mano (`soloElegidas`),
+  para no duplicar lo que ya estaba claro.
+
+También se comprobó que la lista se lee **entera** (132 entradas en 9 s).
+
+### 2. La carátula del disco ya es la de la canción que suena
+
+Había dos caminos para darle al play y uno de ellos no apuntaba la canción:
+el disco, la lava y la tarjeta de «Suena ahora» se quedaban con la anterior.
+
+### 3. El disco, hacia las capturas de referencia
+
+- Cuatro vistas nuevas en el shader, las de las imágenes: **Vertido** (chorro
+  que cae y salpica), **Cubo** (dados fundiéndose), **Marcos** (marcos que
+  gotean) y **Vinilo** (disco que se derrite). Siete en total.
+- Efectos nuevos: **caústicas** (la luz que el líquido concentra en el suelo),
+  **bokeh** (las gotas suspendidas) e **iridiscencia** (el reflejo de
+  película de aceite). Es lo que en las capturas de referencia hace que parezca
+  render de estudio y no plástico de un color.
+
+Sobre el hiperrealismo exacto de esas imágenes: el generador de imágenes de
+esta cuenta no tiene créditos (**coste 0 €**: no se puede usar), así que el
+mismo aspecto se está construyendo en el shader. Si me pasas esas seis
+imágenes como ficheros, las uso tal cual de base para cada vista.
+
+### 4. Pestañas: el ciclo ya llega a Disco y Análisis
+
+Antes tocar la carátula o el ecualizador solo rotaba entre Carátula,
+Ecualizador y Karaoke.
+
+### 5. «Conoce esta canción»: se puede volver
+
+El panel tapaba la app entera y su botón de volver quedaba debajo del notch
+del iPhone, donde no se ve ni se pulsa. Ahora el botón es grande, lleva
+texto y respeta el hueco del notch.
+
+### 6. La pestaña Análisis se puede desplazar
+
+Con la lona, las seis cifras y los controles no cabía todo en una pantalla de
+móvil y las últimas opciones quedaban cortadas y sin forma de llegar.
+
+### 7. Inicio 1.x: las secciones que pediste
+
+| Sección | Con qué se llena |
+|---|---|
+| Suena ahora | la canción que suena, en grande; si no suena nada, la número 1 |
+| Empezar a escuchar | la más escuchada de la semana |
+| Hecho para ti, [nombre] | favoritos + lo último escuchado |
+| Más como… [artista] | del mismo artista |
+| Artistas que te gustan | los artistas de tu biblioteca, con cuántas canciones |
+| Nostalgia | lo que hace tiempo que no suena |
+| Prueba otras cosas | lo que no has escuchado nunca |
+| Canta tú también | karaoke |
+| Ambientes | relax, fiesta, concentración… (los de Experience) |
+
+Todo con datos reales de la cuenta: si no hay nada que poner, la sección no
+sale. Y el botón de la tarjeta grande **pausa** si está sonando.
+
+### 8. Textos mezclados entre idiomas
+
+Los nombres de las vistas del disco («Disolución», «Charco», «Cubo»…) estaban
+en español fijo: ahora se traducen. También los filtros del inicio (Popular,
+Tendencias, Novedades), los indicadores del resumen y un par de avisos de la
+administración.
+
+## 0.26.36 — iPhone, iPad y CarPlay: la música ya no se muere al bloquear
+
+Investiga en la documentación (caniuse, MDN) y en el hilo de howler.js
+(goldfire/howler.js#1234), el resultado es este.
+
+### 1. Lo que iOS SÍ tiene (comprobado con datos)
+
+| Función | iPhone |
+|---|---|
+| Carátula, título, artista, álbum en CarPlay | ✅ (ya funcionaba) |
+| Play, pausa, anterior/siguiente | ✅ |
+| **Línea de tiempo con el tiempo total** | ✅ desde iOS 15 |
+| Acciones en notificaciones (favorito, DJ) | ❌ Safari no las soporta en ninguna versión |
+
+### 2. El fallo de verdad en iPhone: el sonido se quedaba mudo
+
+En iOS el `AudioContext` se **suspende** cuando la página se va al fondo o la
+pantalla se bloquea. SoundDS pasa el sonido por el grafo de Web Audio para
+poder medirlo y dibujar la lava: si el contexto se quedaba suspendido, la
+canción se paraba y no había forma de recuperarla, porque con la pantalla
+bloqueada no hay toques. Antes solo se reanudaba al tocar la pantalla, que en
+el coche no sirve de nada.
+
+Ahora, al volver a verse la página, al pedir play desde el coche o la pantalla
+de bloqueo, se comprueba y se reanuda si hacía falta. `tests/test_ios_audio.js`
+(12 comprobaciones) prueba los cuatro casos: suspendido con música, en pausa,
+contexto sano y sin contexto.
+
+### 3. La línea de tiempo, más fiable que nunca
+
+`setPositionState` se publica ahora también al conocerse la duración, al darle
+al play, al saltar y al cambiar la velocidad. Antes solo se publicaba al entrar
+en una canción, así que con audio por streaming (que tarda un par de segundos
+en decir cuánto dura) no aparecía en el coche.
+
+## 0.26.35 — El DJ de la casa, la vigía de medidas y botones extra
+
+### 1. La vigía: SoundDS aprende cómo es cada canción
+
+Mientras suena una canción, cada 5 segundos se mide de verdad lo que está
+sonando (energía, reparto en graves/medios/agudos, pulso) y se manda al
+servidor. Con eso:
+
+- «Conoce esta canción» ahora tiene un bloque **«Medido al escucharla»**: la
+  media de lo medido, con el número de medidas que hay detrás. Si no hay
+  medidas, no se enseña nada;
+- el DJ ya no tiene que adivinar.
+
+Cuesta cuatro lecturas por minuto del analizador y un envío cada 30 s: no
+dibuja nada con ellas, así que no gasta batería de más. En la base se guardan
+las últimas 100 medidas **de cada canción** (antes la limpieza se llevaba por
+delante las medidas de las demás canciones).
+
+### 2. El DJ de la casa (botón junto a «Radio de este artista»)
+
+Arma una cola con lo que se ha **medido** de cada canción, para que la sesión
+no dé saltos: la siguiente es la que más se parece a la que suena, sin repetir
+artista dos veces seguidas. Si no hay medidas suficientes, rellena con la
+biblioteca y **lo dice** («cola estimada»): nunca lo vende como ciencia.
+
+### 3. Pantalla de bloqueo y coche: la línea de tiempo va en serio
+
+La barra con el tiempo que lleva y el total sale de `setPositionState`.
+Antes solo se publicaba al entrar en una canción, así que con audio por
+streaming —que tarda un par de segundos en decir cuánto dura— no aparecía.
+Ahora se publica también al conocerse la duración, al darle al play, al
+saltar y al cambiar la velocidad.
+
+De paso, dos falles dormidos: `publicarPosicion()` se llamaba y no existía
+(cada cambio de velocidad petaba el manejador) y la posición se publicaba sin
+comprobar que la duración fuera real.
+
+### 4. Botones extra en la notificación (Configuración, por omisión en «No»)
+
+Si los activas, aparece además una notificación con tres acciones: **marcar
+favorito**, **arrancar el DJ** y **pasar a la siguiente**. La tiene que crear
+el service worker (es el único que puede recibir los clics), así que la
+página le manda lo que suena y las acciones vuelven a la ventana abierta. No
+se pide permiso a nadie sin que lo pida.
+
+### 5. Pruebas
+
+- `tests/test_dj_medidas.py` (9): medidas, medias, límite por canción y cola.
+- `tests/test_vigia_dj.js` (21): la vigía mide y envía de 6 en 6, y sin
+  audio no inventa nada.
+- `tests/test_notif_controles.js` (26): el worker, el ajuste y las acciones.
+
+## 0.26.33 — Modo «Análisis»: lo que se puede medir de verdad de lo que suena
+
+La pantalla de escucha estrena un quinto modo: **Análisis**. No es una opinión
+ni un dato copiado de internet: son medidas del sonido de ESTE momento.
+
+| Medida | Qué es |
+|---|---|
+| Energía | el nivel general del sonido, en porcentaje de la ventana de escucha |
+| Brillo | la parte de la energía que está en los agudos |
+| Graves · Medios · Agudos | el reparto de la energía entre las tres bandas; suman el 100 % |
+| Pulso | pulsos por minuto, estimados de los golpes que se detectan |
+
+Ninguna medida se inventa: si no se puede medir (el navegador no deja analizar
+el audio, o los golpes no son regulares), se dice «midiendo» y no se rellena con
+humo.
+
+### Cómo se mide
+
+- el espectro sale del analizador de Web Audio, el mismo que ya usaban el
+  ecualizador y la lava;
+- los **golpes** se detectan por *flujo espectral*: cuánto SUBE el sonido de un
+  fotograma al siguiente, por encima de lo normal en ese tramo de la canción
+  (el umbral se adapta solo: una canción suave y una bestia no se miden igual);
+- el **pulso** se calcula con la mediana del tiempo entre golpes y solo se
+  enseña si los intervalos se parecen entre sí: si lo que hay es ruido, se dice
+  «midiendo» en vez de dar un número bonito;
+- mientras se analiza, el suavizado del analizador baja de 0.78 a 0.45 para que
+  la envolvente no borre los golpes; al salir vuelve a su sitio.
+
+### De paso
+
+- la ventana de decibelios del analizador es ahora de música (-75 a -12 dB):
+  con la de por omisión todo saturaba y las tres bandas salían al 100 %;
+- las bandas se muestran como **porcentaje de la energía**, no como tres
+  volúmenes que no se podían comparar;
+- `tests/test_analisis.js` (36 comprobaciones) prueba la matemática sin
+  necesidad de sonido.
+
+## 0.26.32 — «Conoce esta canción» y dos fallos reales encontrados al probarlo
+
+La pantalla de escucha estrena el «Conoce esta canción» que faltaba, y de paso
+se han caído dos fallos que llevaban meses ahí.
+
+### 1. «⋯» → «Conoce esta canción»
+
+El menú del «⋯» está en el HTML (no se fabrica en JS): «Opciones», que es lo
+de siempre, y «Conoce esta canción». El panel enseña, sin inventar nada:
+
+- lo guardado de verdad (título, artista, duración, año);
+- lo que ESTA cuenta ha escuchado de ella (veces, tiempo total, cuándo);
+- más canciones del mismo artista y del mismo álbum, si las hay;
+- lo que MusicBrainz sepa del artista, si lo reconoce con seguridad.
+
+MusicBrainz va en una segunda petición a propósito: consultar tarda y la
+pantalla no se queda cargando.
+
+### 2. El artista de verdad sale del título
+
+El campo «artista» de una importación de YouTube suele ser el canal
+(«LatinHype», «Kapo», «LyricHype») o un «… and 2 more». Nuevo
+`_artistas_reales()`: si el título trae la lista de nombres
+(«Abraham Mateo, Maria Becerra, Big One - Así (Video Oficial)»), se usan esos
+para buscar más del mismo artista y para preguntar a MusicBrainz. Nada de esto
+se guarda en la ficha: solo se usa para enseñar y para buscar.
+
+### 3. «Del mismo álbum» ya no devuelve media biblioteca
+
+Buscar por álbum vacío devolvía 20 canciones cualquiera: eso no era información
+sobre la canción que sonaba. Sin álbum, simplemente no se enseña nada.
+
+### 4. Recuperado el correo de la administración
+
+Al limpiar el HTML de los bloques viejos de OAuth se fue con ellos el botón de
+«Escribir a los usuarios» y el `<form>` del correo de salida, y eso detenía
+todo el JavaScript de la página (nada funcionaba). Los dos están de vuelta en su
+sitio, y los campos del OAuth se leen con seguridad por si no están.
+
+### 5. Corregido un fallo que dormía desde 0.26.31
+
+`_partir_artista_titulo` vive en `motor.fuentes`: llamarlo sin el módulo habría
+roto la importación de las entradas pendientes (las que el motor no identifica).
+
+## 0.26.31 — Importar más rápido y sin perderse, botón de renombrar y buscador ágil
+
+Cinco cosas que pidió Albert el 28/11, todas sobre la importación y el buscador.
+
+### 1. La importación ya no va a rastras (el cuello de botella)
+
+Las 25 canciones de cada tanda se resolvían **una detrás de otra**, y cada una
+pregunta a cinco fuentes por red. Ahora:
+
+- la **búsqueda** de las 25 se lanza a la vez (grupo de hilos);
+- la **escritura** en la base de datos se hace después y **en el orden del
+  fichero**, para no romper el orden de la lista ni tener carreras.
+
+La búsqueda en sí (las cinco fuentes) ya era paralela desde 0.26.19.
+
+### 2. Encuentra muchas más canciones
+
+Los títulos que llegan de YouTube vienen con sucidad («Por Pedir Pedí ft. Mario
+Domm — Antonio Orozco», «(Video Oficial)», números del final). Buscar tal cual
+eso no encontraba nada. Nuevo `_limpiar_texto_cancion()`: quita «ft./feat.»,
+paréntesis de vídeo, rayas de más y números sueltos; si con el texto limpio no
+hay nada, se vuelve a probar con el original. No cambia ninguna canción: solo
+permite buscarla.
+
+### 3. Durante una duda se sigue viendo el progreso
+
+Antes, al parar a preguntar, el texto «50 / 132 · añadidas 26» se perdía y no se
+sabía por dónde iba la importación. Ahora se mantiene.
+
+### 4. Al terminar, vuelve a la pantalla de listas con el resumen
+
+«Lista cargada: se añadieron 26 canciones de 132.» La ventana de importar se
+cierra y se vuelve a «Listas», que es donde está lo que se acaba de crear.
+
+### 5. Botón ✎ para renombrar la lista, junto a ▼ ▶ 🗑
+
+Antes había que abrir la lista entera para cambiarle el nombre.
+
+### 6. Buscador más ágil y con menos avalancha
+
+- **Espera a que dejes de escribir** (320 ms) y cancela la búsqueda anterior:
+  antes cada letra lanzaba una búsqueda completa.
+- 12 resultados por página en vez de 20, y el servidor pide 60 en vez de 120:
+  la pared de carátulas bajaba lentísima.
+
+## 0.26.29 — El lenguaje 1.x llega a todas las pantallas
+
+Con esto, **toda** la app usa el mismo sistema de diseño: cristal oscuro,
+degradado rosa→violeta en lo que se pulsa, carátulas que mandan y tipografía
+granda. No se ha cambiado ningún manejador ni ninguna ruta: es la capa visual.
+
+- Biblioteca y Favoritos: carátulas de 26 px de esquina, título a dos líneas,
+  sin marcos grises. 2 columnas en móvil, 4 en escritorio, 6 en pantalla ancha.
+- Experience, Resumen musical e Hitos: títulos de sección grandes y tarjetas de
+  cristal.
+- Interruptores, selectores y conmutadores de vista con el mismo aspecto.
+- Reproductor y barra de destinos: cristal, botón de jugar con degradado y
+  barra de progreso brillando.
+- Buscador: campo redondo que se ilumina al escribir.
+
+## 0.26.28 — Fichas de artista y álbum con el lenguaje 1.x
+
+- Título del artista/álbum en grande (hasta 40 px) y botón «Volver» como
+  pastilla de cristal.
+- Los álbumes se ven como carátulas grandes sin marco gris.
+- **Fuera el título duplicado**: al abrir una ficha salían dos títulos, uno
+  encima de otro («SoundDS» y el nombre del artista). El de la sección se
+  oculta en las fichas, que ya tienen el suyo.
+
+## 0.26.27 — «Tu música» y «Listas» con el lenguaje visual 1.x
+
+- **Tu música**: subtítulo limpio («Artista · hace 2 h» en vez de la fecha
+  entera y «segundos: 3:14»), títulos de sección grandes, carátulas redondas,
+  filas que responden al tacto.
+- **Listas**: formulario en cristal con esquinas de 26 px, botón «Crear» con el
+  degradado de SoundDS, «Crear una lista inteligente» como panel plegable, y
+  las filas de lista con acciones claras (▼ · ▶ · 🗑).
+- **Hoja del «+»**: filas grandes con la activa tintada.
+
+## 0.26.24 — Botón «Crear» arreglado, dudas de importar delante y LAVA de verdad (WebGL)
+
+### 1. El botón «Crear» de la pantalla de Listas no hacía nada
+
+Era `type="button"` dentro de un `<form>`, y el manejador está en `onsubmit`:
+un botón de tipo «button» no envía el formulario, así que no pasaba nada (con
+Enter sí funcionaba, que es lo que lo disimulaba). Ahora es `type="submit"`.
+
+### 2. Las dudas de la importación ya se pueden resolver
+
+- **La ventana salía DETRÁS de la de importar**: era un problema de orden en el
+  HTML (iba antes) y de z-index. Ahora va después y con `z-index` por encima:
+  se ve y se puede usar.
+- **Se pueden elegir VARIAS opciones por duda**: pinchar una alternativa la
+  marca; volver a pincharla la desmarca; «Ninguna de estas» descarta la duda
+  entera. Lo que viaja al servidor es una lista por duda, y el servidor guarda
+  todas las elegidas (acepta también la forma antigua de una sola).
+- Al continuar, la ventana se cierra y **la importación sigue** donde estaba.
+
+### 3. La importación ya no va a rastras
+
+- Las cinco fuentes (YouTube, Deezer, iTunes, MusicBrainz, archive.org) se
+  consultan **a la vez** con un grupo de hilos, no una detrás de otra: con 100
+  canciones eran 500 búsquedas seguidas, ahora el tiempo es el de la más lenta.
+- Las tandas pasan de 10 a 25 canciones: menos viajes de ida y vuelta.
+
+### 4. LAVA de verdad (WebGL), no líneas y cuadrados
+
+Nuevo `js/lava-gl.js`: un sombreador que calcula el fluido en la tarjeta
+gráfica.
+
+- ruido fractal con **guerra de dominios** (la forma del líquido, no humo);
+- **superficie especular**: la normal se saca del ruido, con luz y difusa;
+- **refracción** bajo la lava y la carátula **deshaciéndose** por el borde al
+  ritmo de la música (nivel, graves, medios y agudos mandan);
+- temperatura por altura: rojo → naranja → amarillo, con brillo propio;
+- gotas que se desprenden y destellos con los agudos.
+- Tres vistas con el **clic dentro**: Disolución · Anillo de lava · Charco.
+- Si el navegador no da WebGL, se sigue con la de canvas 2D de antes: la
+  función nunca se pierde.
+
+### 5. Pruebas
+
+- `tests/test_importar_dudas_flujo.js` (nuevo, 15 comprobaciones): extrae el
+  manejador real y comprueba varias opciones por duda, desmarcar, «ninguna»,
+  cancelar, y que la ventana vaya delante.
+- `tests/test_importar_flujo.js`: su DOM falso ya entiende la lista de elegidas
+  y los selectores que usa el manejador real.
+- Suite completa: **18 ficheros, 477 pruebas, todo en verde**.
+
+## 0.26.19 — Correo: sin copia al remitente, STARTTLS de verdad y la ventana arreglada
+
+Albert: «Cuando mando un correo a un usuario o varios, recibo copia de todos los
+mensajes, esto me crea un spam al tener muchos usuarios. El mail a un usuario no
+debe generar una copia hacia mi correo. A parte que debemos configurarlo para
+que el mensaje al usuario no se le vaya a la carpeta spam. Y la pantalla de
+enviar correos aparece ilegible, con los botones en vertical y es imposible
+entender lo que estoy haciendo.»
+
+### 1. Quien envía ya no recibe copia (la raíz del spam)
+
+La campaña «a todos» elegía **todas** las cuentas, incluidas las del
+administrador. Ahora se quitan:
+
+- la cuenta de quien manda, y
+- cualquier cuenta que use **el mismo buzón de salida** (porque ese buzón es el
+  remitente: mandarle sería copiarse a uno mismo).
+
+Si de los elegidos solo quedaba el propio remitente, la respuesta es «ok» con
+cero envíos y la explicación («no se te manda una copia a ti mismo»), no un error.
+
+### 2. «SMTP AUTH extension not supported by server» — no era la contraseña
+
+La prueba de conexión (y el envío) solo negociaba STARTTLS si `datos/smtp.json`
+tenía la clave `tls`. El fichero de producción **no la tiene**, así que se
+autenticaba **en claro** y Gmail no ofrece AUTH hasta cifrar: de ahí el mensaje.
+
+- El valor de `tls` ahora es **por omisión activado** (`smtp_tls()`), y se lee
+  igual si viene como `0`/`no`/`false`.
+- El orden es explícito y se comprueba: EHLO → STARTTLS → EHLO → ¿ofrece AUTH?
+  → login. Si falta algo, el mensaje lo dice en palabras.
+- El panel enseña el valor **efectivo**, no el que estuviera escrito.
+
+### 3. Para no acabar en spam
+
+- `List-Unsubscribe` y `List-Unsubscribe-Post` (baja en un clic) en cada correo.
+- `List-Id` y `X-Mailer`: los filtros los usan para saber que es una lista a la
+  que uno se puede dar de baja.
+- **Pausa entre correos** (2 s, configurable en `correo_pausa_segundos`): las
+  tandas seguidas desde una cuenta gratuita hacen que Gmail las trate como
+  sospechas.
+- **Sin reintentos inútiles**: un «SMTP sin configurar» ya no se reintenta dos
+  veces con esperas (dejaba la ventana colgada segundos por persona).
+
+### 4. La ventana de enviar correos, reconstruida
+
+Estaba ilegible por una etiqueta sin cerrar: el `<div class="admin-form-fila">`
+de «Vista previa» no se cerraaba nunca, así que TODO lo de después (historial,
+programar, campañas, bajas) quedaba dentro de una fila horizontal y salía
+apretado en vertical. Reescrita de arriba abajo:
+
+- remitente, idioma, a quién (+ segmento) · asunto · cuerpo;
+- **Vista previa / Enviar** juntos, y debajo el interruptor de simular;
+- programar, campañas, historial y bajas, cada cosa en su bloque.
+- Se ha quitado de ahí el bloque de «Completar los metadatos», que estaba
+  colado por error: ahora vive en el panel «Recopilación de datos».
+
+### 5. Pruebas
+
+`tests/test_servidor.py`: `PruebasSMTP` (STARTTLS antes de login, EHLO repetido,
+configuración antigua sin `tls`, cabeceras antispam, sin fingir el envío) y
+`PruebasCorreoMasivo` (quien envía no recibe copia; si solo quedaba el
+remitente, ok con explicación).
+
+## 0.26.18 — Revisión de textos: erratas, catalán roto y claves tapadas
+
+Albert encontró textos mal traducidos y con erratas («Se n'trauran les seves
+cançons», «la configuraci'»). Revisión completa de los diccionarios con un
+revisor nuevo que queda en la suite.
+
+1. **Falló structural real**: había **textos catalanes metidos dentro del bloque
+   español** de `js/i18n.js`. En JavaScript la clave repetida gana la última, así
+   que en español se veía «Desar» en el botón de guardar y el aviso de
+   diagnóstico salía en catalán. Ahora cada idioma tiene sus claves y ninguna
+   pisa a la otra.
+2. **Catalán corregido**: «Se n'trauran» → «Se'n trauren», «la configuraci'»
+   (palabra cortada) → «la configuració», «preferits» → «favorits» (favoritos),
+   «grafiques» → «gràfiques», «Menos repetida» → «Menys repetida», y las
+   credenciales OAuth sin traducir.
+3. **Español corregido**: «Todavia» → «Todavía», «Ningun numero» → «Ningún
+   número», « Pon un numero de dias valido» con tildes, «tu musica» → «tu
+   música», y «created by» → «creado por» / «creat per».
+4. **Revisor nuevo** (`tests/comprobar_idiomas.py`, enganchado a
+   `tests/test_idiomas.py`): compara los dos idiomas clave por clave y avisa de
+   las que faltan, de las erratas típicas de cada idioma y de las claves
+   repetidas con texto distinto —que es justo el fallo que hubo—.
+
+## 0.26.17 — «Preparar propuestas» ya hace algo (y el panel se termina)
+
+Albert: «El botón: Preparar propostes, de la pestaña propostes, no devuelve
+nada». Tenía razón: **el botón no tenía manejador**. Existía en el HTML, la
+API también (`/api/admin/propuestas-generar`), pero en `js/app.js` no había
+nada que lo enganchara: se pulsaba y no pasaba absolutamente nada.
+
+1. **«Preparar propuestas» funciona**: pide al servidor que prepare las
+   propuestas de cada cuenta con datos reales, dice cuántas han salido
+   («Preparadas: 3. Ya puedes revisarlas.») y recarga la lista. Si no hay nada
+   nuevo —todas las cuentas con datos ya tienen su propuesta pendiente— se
+   dice claro en vez de dejarlo en silencio.
+2. **Mientras prepara**, el botón se deshabilita y se ve «Preparando…» (evita
+   pulsarlo dos veces). Si el servidor falla, el error se ve en el panel.
+3. **La pestaña «Propuestas» carga su lista al abrirse**: antes había que
+   aprobar o descartar algo para ver nada.
+4. **Los cuatro botones de decisión funcionan**: guardar, aprobar (crea la
+   lista para esa persona y le deja el aviso dentro de la app), dejar
+   programada y descartar. Tras decidir se bloquean, porque una propuesta
+   resuelta ya no se toca.
+5. Prueba real (`tests/test_propuestas_panel.js`, 30 comprobaciones): extrae
+   `generarPropuestas()` de `js/app.js` y lo ejecuta contra un DOM y un
+   servidor falsos con las tres respuestas (con propuestas, sin nada nuevo y
+   con error). Enlazada a `tests/test_servidor.py::PruebasSintaxisFrontal`.
+6. Probado de extremo a extremo en la instancia local con una cuenta de
+   prueba: se prepararon 2 propuestas, se abrió una, se aprobó y la persona
+   recibió su lista con el aviso correspondiente.
+
+## 0.26.16 — Botón de borrar lista en cada fila (con confirmación)
+
+Albert: «igual que hay un desplegable para ver las canciones de las listas y
+otro botón para el orden que quiero de reproducción, falta el botón de
+eliminar lista, al lado».
+
+1. **Botón 🗑 en cada fila de lista**, al lado del desplegable ▼ y del botón
+   ▶ del orden: antes había que abrir la lista entera para llegar al de
+   borrar. Solo sale en las listas propias (una lista compartida contigo no
+   se puede borrar, y el servidor también lo rechaza).
+2. **Borrar pregunta siempre**, con el nombre de la lista en la pregunta:
+   «¿Borrar la lista «X»? Se quitarán sus canciones y no se puede deshacer.»
+   Si se dice que no, no se toca nada. El botón de dentro de la lista
+   abierta tampoco borraba sin preguntar: ahora también lo hace.
+3. Si algo falla al borrar, se ve el error en pantalla en vez de dejar la
+   lista medio desaparecida.
+4. **Al entrar en «Listas» la pantalla se repinta siempre**: si no, se
+   quedaba con lo de la última visita y una lista creada desde otro sitio
+   (el móvil, otra pestaña) no se veía hasta recargar la página entera.
+   Detectado montando esta misma versión.
+5. Prueba real del flujo (`tests/test_lista_borrar_flujo.js`, 28
+   comprobaciones): extrae el manejador de `js/app.js` y lo ejecuta contra un
+   DOM y un servidor falsos, comprobando las dos respuestas (sí y no), el
+   error del servidor, los dos botones y los dos idiomas. Enlazada a
+   `tests/test_servidor.py::PruebasSintaxisFrontal`.
+
+## 0.26.15 — Suite en verde, importador de radio arreglado y tres mandados de Albert
+
+Tercera vuelta de la revisión en local. Esta versión **no se ha desplegado**:
+queda pendiente del visto bueno de Albert para el único reinicio en
+producción.
+
+### La suite queda en verde (de 10 rojos a 0)
+
+1. **Causa de los 10 rojos: la «higiene del arnés»**, no la importación. Los
+   ficheros de prueba compartían proceso, así que el primero que ponía
+   `tests/simulado` en el `sys.path` (o `test_buscador_real.py`, que carga el
+   motor real) obligaba a los demás a usar ESE motor. Arreglo documentado en
+   `docs/COLA-TRABAJO.md` hecho por fin: **`tests/correr_suite.sh`**, que corre
+   un fichero de pruebas por proceso. `SKIP_RED=1 tests/correr_suite.sh` se
+   salta el que habla con la red de verdad.
+2. **Las listas de radio ya no se cuelan como canciones** (fallo real, con el
+   M3U de 1.400 emisoras que enseñó Albert): el motor distinguía la emisora
+   por la línea siguiente, pero las direcciones que no acababan en
+   `/?/stream` (`.pls`, `laut.fm`, `shoutcast.…`) se colaban. Ahora `motor/
+   fuentes.py` solo acepta una dirección http(s) como canción si el camino
+   acaba en extensión de audio **y** el servidor no huele a emisora; y si el
+   M3U apunta a un fichero remoto, el nombre del `#EXTINF` tiene además que
+   tener forma de canción («Artista - Título»). El doble de pruebas
+   (`tests/simulado/motor/fuentes.py`) copia la misma regla, que para eso
+   está.
+3. **El límite de importación ya no miente**: el techo real del cuerpo HTTP
+   (`MAX_CUERPO`, 2 MB) hacía que un fichero «admitido» nunca llegase. Ahora
+   `MAX_IMPORTAR_BYTES` es 1,5 MB —por debajo del techo y por encima de la
+   lista de radio de 1,05 MB—, y los textos de la interfaz dicen lo mismo
+   que el código.
+4. **Cero canciones se contesta con un 200 claro**, no con un 400 que parecía
+   un enlace roto: «no hay canciones que añadir» y sin ofrecer destino ni
+   «Sí, añadirlas» (no había nada que añadir).
+5. `tests/test_servidor.py::test_limite_de_tamano` actualizado al límite real.
+
+### Lo que pidió Albert en la revisión (todo comprobado en el navegador)
+
+6. **«Salir» ya no cae a la segunda fila**: la fila de la cabecera
+   (idioma · ayuda · configuración · admin · salir) ahora es `nowrap` y el
+   selector de idioma es el primero en encogerse. Antes, con 296 px útiles,
+   los cinco botones necesitaban 297 y «salir» se iba debajo de «Admin».
+7. **El modal se llama «Importar lista»** (antes «Importar a esta lista»),
+   en español y en catalán.
+8. **Las listas creadas se ven** justo debajo de «Crear una lista
+   inteligente», con su desplegable ▼ para ver las canciones de dentro. De
+   paso: **con cero listas la caja ya no se queda en blanco** —faltaba un
+   `return` y el mensaje «aún no tienes listas» se borraba solo.
+
+### Estado
+
+- Suite: **473 pruebas en verde** salvo `test_buscador_real.py`, que depende
+  de la red y pasó al repetirlo.
+- Producción: **sigue en 0.26.4**, sin reiniciar. Este paquete es 0.26.15.
+
+## 0.26.11 — Segunda vuelta de la revisión en local (incidencia de importar + gráficas vivas)
+
+Albert lo probó en ventana de incógnito sobre la instancia local. Lo que se ve
+en el registro del servidor es la pista: la vista previa (`POST /api/importar`)
+respondía 200 y **no salía ninguna petición más**: el proceso se quedaba sin
+forma de seguir. Corregido y comprobado:
+
+1. **Importar una lista ya se ve y se termina**:
+   - Tras leer el enlace se **listan las canciones que entrarían** (hasta 15,
+     «título — artista»): ya no es un número y un silencio.
+   - El destino viene **preseleccionado en «Crear una lista nueva»** (con el
+     nombre original de la plataforma), así que con un solo clic se crea.
+   - El botón «Sí, añadirlas» recibe el foco y el progreso avanza tanda a
+     tanda hasta el resumen final. La ventana no se cierra en ningún momento.
+2. **Gráficas dinámicas de verdad**: al mover el ratón por encima de
+   «Reproducciones por día», «Horas escuchadas» o «Usuarios activos» aparece la
+   fecha y el **valor exacto** de ese día (lector bajo la gráfica); los
+   tooltips de cada barra ya llevaban fecha y valor.
+3. **Cambiar el periodo ya vale**: elegir 7/30/90/180 días, semanas, meses o
+   años recarga la gráfica sin pulsar «Cargar».
+4. Incluye todo lo de 0.26.10 (cuadro grande, interruptores en su propia fila,
+   cierre de Configuración, botones de Sistema, diagnóstico con su nota).
+
+## 0.26.10 — Arreglos de la revisión en local (encargo del 26/11/2026) — Arreglos de la revisión en local (encargo del 26/11/2026)
+
+Ocho cosas que Albert vio al probar la instancia local, todas corregidas:
+
+1. **Importar una lista ya no se queda a medias ni parece que no hace nada**:
+   el progreso se actualiza tanda a tanda («23 / 100… (12)») en lugar de
+   quedarse en «0 / 100…» minutos, y la ventana no se cierra hasta terminar.
+2. **La caja de pegar el enlace es grande** (mínimo 132 px en móvil, 168 px en
+   escritorio, redimensionable y con letra monoespaciada) — antes era un cuadro
+   diminuto.
+3. **Los interruptores ya no pisan el texto de arriba** (TLS, buscar letras…):
+   cada uno es una fila con su propia caja y su espacio, imposible que se
+   solape con los campos.
+4. **Diagnóstico**: «4 de 4 responden correctamente · «Reiniciar memoria» no se
+   prueba: lo haría de verdad». Antes decía solo «4 de 4» junto a seis tarjetas
+   y parecía un fallo.
+5. **El botón «Cerrar» de Configuración ya cierra**: consultaba una lista de
+   cambios que ya no existía y el clic se moría con un error.
+6. **Los botones sueltos de los paneles** (Sistema: recargar biblioteca,
+   enviar correo de prueba…) tenían el aspecto blanco del navegador y el texto
+   no se leía; ahora son botones de verdad, cómodos y con estado al pasar el
+   ratón.
+7. **Gráficas y propuestas verificables**: la instancia local de prueba se ha
+   sembrado con escuchas reales (131 eventos de los últimos 24 días, 16
+   intervalos de Experience), así se ven las gráficas comparativas, las seis
+   tarjetas del diagnóstico y las propuestas preparadas con datos.
+8. Sin cambios de esquina: se mantiene todo lo de 0.26.9.
+
+## 0.26.9 — Centro de administración: rediseño visual + aviso en móvil — Centro de administración: rediseño visual + aviso en móvil
+
+Encargo del 26/11/2026: «sigue con el rediseño» (sobre las cincoreferencias
+visuales: cuadro de mando musical en neón).
+
+- **Ventana** (`css/acceso.css`): la administración pasa a 1140 px de ancho en
+  escritorio, con fondo degradado oscuro, halo exterior, esquinas grandes y
+  sombra profunda; la cabecera lleva título en degradado cian→violeta→rosa.
+- **Pestañas**: pastillas con borde suave; la activa se rellena con degradado
+  violeta→azul y brillo, y ya no depende de la línea de subrayado.
+- **Tarjetas de indicadores**: cuadrícula `auto-fill` (mínimo 190 px), superficie
+  con degradado, hilo de luz en el borde superior, número grande en degradado
+  con cifras tabulares, etiqueta en versalitas y separación clara entrevalor y
+  etiqueta. Al pasar el ratón se elevan y cogen halo.
+- **Estados**: chips con color (activo = cian, bloqueado = rojo, pendiente =
+  rosa) en lugar de fondos planos.
+- **Tablas**: cabecera fija y translúcida, filas con fondo al pasar el ratón,
+  esquinas redondeadas y barra de desplazamiento fina propia.
+- **Formularios**: campos con foco en cian (halo de 3 px) y botón principal con
+  degradado violeta→azul y sombra de color.
+- **Aviso en móvil**: por debajo de 860 px aparece un aviso claro («La
+  administración se hace desde un ordenador») dentro de la ventana. Es solo
+  informative: los permisos los sigue comprobando el servidor.
+- Todo con las variables de color de la casa (`--acento`, `--neon-*`), así que
+  el cambio de tema y el resto de la app no se ven afectados. No se ha tocado
+  ni una función: solo la capa visual.
+
+## 0.26.8 — Propuestas personalizadas: SoundDS prepara, el administrador decide — Propuestas personalizadas: SoundDS prepara, el administrador decide
+
+Bloque 6 de la misión: listas que SoundDS prepara para cada persona con sus
+datos reales y que el administrador revisa antes de que lleguen a nadie.
+
+- **Preparar**: `/api/admin/propuestas-generar` repasa las cuentas y, con lo
+  que cada una ha escuchado de verdad, prepara hasta tres propuestas: **Tu mes
+  en música** (lo más escuchado), **Descubrimientos del mes** (lo nuevo) y
+  **Para <actividad de Experience>** — elegida con SU música, sin suponer nunca
+  que una actividad es un género. Si no hay datos suficientes, no hay
+  propuesta: no se inventa ninguna.
+- **Numeración**: correlativa POR USUARIO (`propuestas.numero`, con cerrojo),
+  protegida frente a peticiones simultáneas.
+- **Revisar**: en Administración → **Propuestas** se ve la lista con su cuenta,
+  su número y su estado; al abrir una se ven sus canciones reales, se puede
+  cambiar el título y el mensaje, quitar o reordenar canciones.
+- **Decidir**: **Aprobar** (crea la lista para esa persona y le deja un aviso
+  DENTRO de la aplicación — `/api/avisos`, ni un correo), **Descartar** o
+  **Dejar programada**. Una propuesta resuelta no se reabre, y aprobar no
+  duplica ni borra nada.
+- **Auditoría**: cada edición y decisión queda registrada (administrador,
+  cuenta, acción, fecha).
+- **Pruebas**: `tests/test_propuestas.py` (8, en verde): sin datos no se
+  inventa nada, con datos se preparan, numeración correlativa por usuario,
+  solo administración las ve, aprobar crea la lista y avisa, descartar no crea
+  nada, no se resuelve dos veces y la auditoría deja rastro.
+
+## 0.26.7 — Importar listas desde la pantalla de listas (pregunta dónde guardarlas) — Importar listas desde la pantalla de listas (pregunta dónde guardarlas)
+
+Encargo de Albert: «Busco una lista de Spotify y no aparecen las canciones en
+ningún sitio. Debería pedirme si crear una lista nueva o añadir a una ya creada».
+
+- **`js/app.js` / `index.html`**: la pantalla de **Llistes** tiene un botón
+  **«Importar una lista»**. Se pega el enlace, se ve cuántas canciones traería
+  y SoundDS **pregunta dónde guardarlas**: «Crear una lista nueva» (con el
+  nombre original de la plataforma) o «una lista que ya tengas». Nada se
+  guarda sin elegir destino, y el destino se respeta tal cual.
+- **`servidor.py` / `motor/identificar.py`**: al importar, las **subidas
+  repetidas de la misma canción** («Dai Dai (Official Audio)», «Dai Dai
+  (Lyrics)…») ya no se tratan como alternativas: se reconoce que son la misma
+  pista (mismo artista y título, duración parecida) y se queda con la mejor
+  (la oficial y la que mejor encaja con la duración). Las versiones que duran
+  el doble (remix, zumba, directo largo) dejan de aparecer como opción.
+  Con la lista de ejemplo de Albert (100 canciones) pasó de 99 preguntas a
+  unas pocas y las canciones entran en tandas.
+- **Aviso fantasma al entrar**: «No s'ha pogut connectar amb el servidor» solo
+  aparece si de verdad no hay red (`navigator.onLine === false`); antes saltaba
+  al abrir la página aunque todo funcionara.
+- Pruebas: `tests/test_identificar.py` (11, en verde) y las de importación
+  existentes; regresión de roles/listas/login intacta.
+
+## 0.26.5 — Roles Admin/Pro, privacidad de cuentas y listas privadas, públicas e invitaciones — Roles Admin/Pro, privacidad de cuentas y listas privadas, públicas e invitaciones
+
+**Modelo definitivo de cuentas** (acordado el 26/11/2026):
+
+| Concepto | Valores |
+|---|---|
+| Rol | `admin` · `pro` (ya no existe «familiar») |
+| Modalidad | `pro` (prestaciones completas) · `free` (límites propios) |
+| Prueba | estado temporal con inicio y vencimiento («Pro en prueba») |
+| Estado | activo · vencido · bloqueado (bloquear nunca borra datos) |
+
+- **`servidor.py`**: `_ROLES_VALIDOS = ("admin", "pro")`; las cuentas «familiar»
+  migradas a «pro» manteniendo sal, hash, listas, biblioteca y preferencias;
+  las «free» pasan a rol `pro` con **modalidad** `free` (Free NO se convierte en
+  Pro). `_prueba_estado()` funciona para cualquier cuenta con `prueba_vence`;
+  una Free vencida se bloquea sin perder nada; una Pro con prueba vencida sigue
+  entrando pero sin prestaciones Pro (`_tiene_pro`).
+- **Privacidad**: `/api/usuarios` ya no lista cuentas a los usuarios Pro (403).
+  Compartir una lista se hace **escribiendo los correos** que ya se conocen.
+  Ningún endpoint de usuario devuelve directorios a una cuenta Pro.
+- **Listas**: todas nacen **privadas** (`publica=0`). `/api/lista-visibilidad`
+  (solo el dueño) permite hacerla pública y volver a ocultarla sin tocar
+  canciones ni orden. Las públicas se ven por cualquiera, en solo lectura.
+- **Invitaciones internas** (sin correo, sin SMTP): `lista_invitaciones`,
+  `/api/lista-invitar` (comprueba qué correos tienen cuenta y dice cuáles no;
+  si alguno no existe, no se guarda nada), `/api/invitaciones` (las mías) y
+  `/api/invitacion-responder` (aceptar/rechazar; en el servidor se comprueba
+  que la invitación sea del que responde). Aceptar da acceso SOLO a esa lista.
+  Tope de 20 direcciones por vez y 40 por minuto para que no se use como
+  buscador de personas.
+- **Interfaz** (`js/app.js`, `js/i18n.js`, `index.html`, `css/soundds.css`):
+  «Familiar» desaparece de toda la interfaz; panel de listas con visibilidad,
+  chips de destinatarios por correo y resultado de la invitación; panel de
+  «listas que te han recomendado» con «Sí, abrir lista» / «No, gracias»;
+  administración con tarjetas de Pro, Free, Pro en prueba y Free bloqueados
+  (sin confundir categorías) y columna de rol/modalidad/prueba.
+- **Pruebas nuevas**: `tests/test_roles_listas.py` (18: migración de roles,
+  datos intactos, Free vencida, privacidad del listado, ficha ajena, lista
+  privada por URL directa, invitación válida/inexistente, aceptar, rechazar,
+  invitación de otra persona, sin duplicados, pública/privada, visibilidad
+  que no mueve las canciones). Comprobado también en navegador real: la
+  destinataria ve su invitación, la acepta y la lista aparece; el dueño añade
+  destinatarios por correo (chips), invita y ve el resultado; la lista pública
+  se ve en «Listas públicas de otros».
+- **Regresión**: 287 pruebas (`test_servidor`, `test_roles_listas`,
+  `test_login_flujo`, `test_arranque_js`) → **1 error, el de siempre** del
+  importador de listas (`test_buscar_aparta_fragmentos_y_canciones_cortas`),
+  que ya fallaba antes de este trabajo y no tiene que ver con roles ni listas.
+- **Auditoría de la administración** (punto 4.5 del encargo): cada apertura
+  de ficha, bloqueo/activación, cambio de rol o modalidad, ampliación de
+  prueba y restablecimiento de queda registrado en `datos/auditoria.log` con
+  **administrador, cuenta afectada, acción, detalle y fecha**; el panel
+  «Proves i auditoria» muestra las dos columnas nuevas y el registro se
+  recorta a las últimas 500 líneas. Nunca guarda contraseñas ni hashes.
+  Pruebas: `tests/test_admin_auditoria.py` (8, en verde).
+- **Paquete**: `despliegue/soundds-paquete-0.26.5.tar.gz`
+  (SHA-256 `2de3e620bbebb7051f5dcba46c264a51e2e58b6b78b889d3dbad4b255e728240`),
+  sin `datos/`, sin BD de usuarios y sin audio; listo para desplegar cuando
+  Albert lo autorice.
+- Incluye todo lo de la 0.26.4 (gráficas comparativas, tarjeta desplegable,
+  desbordamientos, diagnóstico con datos y catalán corregido).
+
+## 0.26.4 — Gráficas de administración dinámicas + arreglos de la incidencia de acceso — Gráficas de administración dinámicas + arreglos de la incidencia de acceso
+
+**Causa del retorno mudo al login (0.26.1):** el paquete llevaba `js/app.js` con
+`pintarResumenImportacion` declarada dos veces; al cargarse como `<script
+type="module">` eso es un `SyntaxError` que anula el fichero entero: sin
+JavaScript el formulario hacía envío nativo y recargaba el acceso sin mensaje.
+
+- **`js/app.js`**: una sola `pintarResumenImportacion`. `api(ruta, datos,
+  {sinAcceso})` ya no confunde un 401 de `/api/entrar` con sesión caducada, y
+  `mostrarAcceso(motivo)` explica la vuelta al acceso (caducidad).
+- **`servidor.py`**: `/api/entrar` devuelve `clave: "err.usuarioClave"`;
+  `/api/salir` revoca el token en el servidor; las sesiones caducadas se
+  purgaran al crear otra.
+- **Pruebas nuevas**: `tests/test_arranque_js.py` (7) y
+  `tests/test_login_flujo.py` (13, los 10 casos exigidos).
+
+### Gráficas de administración (tarea del 25/11/2026, parte 2)
+
+- **Periodos**: 7 días, 30 días, 12 semanas, 90 días, 6 meses, 1 año y 2 años
+  (`index.html`, traducidos es/ca).
+- **Tooltips con dato exacto**: cada barra, punto y trozo muestra la fecha y el
+  valor con su unidad (veces, horas, usuarios, eventos).
+- **Comparación con el periodo anterior**: `servidor.py` manda la misma ventana
+  desplazada (`_series_diarias(dias, desplazar=dias)`); la interfaz la dibuja
+  como línea discontinua y la leyenda indica delta («sube 542,7 %»). Si el
+  servidor todavía no la manda, no se inventa ninguna comparación.
+- **Leyenda interactiva**: una fila por serie, con unidad; se pulsa para
+  ocultar o mostrar esa serie (filtrar sin recargar).
+- **Tarjeta «Usuari sense dades» desplegable**: al pulsarla se ven todas las
+  cuentas; si no se pulsa, cuatro y «+N».
+- **Desbordamientos**: la hoja «Més» y la cabecera ya no se salen de la
+  pantalla (`max-height + scroll`, `flex-wrap: wrap`); los valores largos de
+  las tarjetas bajan de línea dentro del cuadro.
+- **Diagnóstico**: las seis tarjetas pasan de «—» a «Responde/No responde»
+  con datos reales; corregida la ruta (`/api/estadisticas-globales`).
+- **Catalán**: «Només veu aquesta pantalla…» (era «ve»).
+- **Aviso fantasma al entrar**: «No s'ha pogut connectar amb el servidor» solo
+  si de verdad no hay red.
+
+## 0.26.3 — Captura de reproducciones: por defecto activada — Captura de reproducciones: por defecto activada
+
+**Causa raíz del problema anterior:** el reproductor registra una reproducción
+solo si el servidor le dice que lo haga. El servidor leía `pref.captura_musica`
+y asumía False si la clave no existía, mientras que el cliente asumía
+activado. Resultado: nada se registraba (la tabla `escucha_detalle` de
+producción estaba vacía y las gráficas de administración mostraban ceros).
+
+- `servidor.py`: `_captura_activa()` asume **activada** si no existe la clave
+  (0.26.2 por defecto). Usuarios sin la clave de «No» registran ahora su
+  música: búsquedas, lista, aleatoria, direceto, tiempo y número de plays
+  → pobladas las series diarias deAdministración.
+- Datos: no se ha modificado ninguna cuenta ni preferencia existente; solo
+  cambia el valor por defecto. Usuarios que pusieron «No» siguen excluidos.
+
+## 0.26.2 — INCIDENCIA DE PRODUCCIÓN: el acceso devolvía al login sin decir nada
+
+Síntoma: en producción se veía la pantalla de acceso, se escribían las
+credenciales correctas y **volvía a salir el acceso, sin ningún mensaje**.
+También en una pestaña privada de Safari. Las cuentas eran correctas y
+`/api/entrar` respondía 200: el fallo no estaba ni en la contraseña ni en la
+cookie.
+
+Causa raíz demostrada: el paquete de 0.26.1 llevaba `js/app.js` con la función
+`pintarResumenImportacion` **declarada dos veces** (la versión vieja y la
+nueva). `index.html` carga ese fichero como módulo
+(`<script type="module">`), y en un módulo las declaraciones de nivel superior
+son léxicas: repetir el nombre es un `SyntaxError` que impide ejecutar **todo**
+el fichero. Sin JavaScript no se enganchaba el `onsubmit` del formulario, el
+navegador hacía el envío nativo, recargaba `/` y volvía a pintar el acceso. De
+ahí el retorno mudo, en cualquier navegador y también en ventana privada.
+
+- **`js/app.js`**: una sola implementación de `pintarResumenImportacion` (la
+  nueva, con plataforma y `esc()`). `node --input-type=module --check` pasa.
+- **Mensajes de acceso**: `api()` acepta `{ sinAcceso: true }` para que un 401
+  de `/api/entrar` no se confunda con una sesión caducada; el formulario lee el
+  cuerpo y enseña «Usuario o contraseña incorrectos.». `mostrarAcceso(motivo)`
+  explica la vuelta al acceso cuando es por caducidad de sesión: ya no hay
+  retornos mudos.
+- **`servidor.py`**: `/api/entrar` devuelve `clave: "err.usuarioClave"` (el
+  frontend lo traduce a es/ca) y `/api/salir` **revoca el token** en el
+  servidor, no solo borra la cookie; las sesiones caducadas se limpian al
+  crear una nueva.
+- **Pruebas nuevas**: `tests/test_arranque_js.py` (7) — parseo de todos los
+  `.js` como módulo, cero declaraciones duplicadas, HTML y formulario atados,
+  claves es/ca — y `tests/test_login_flujo.py` (13) — login correcto e
+  incorrecto, cookie httpOnly/Path/SameSite/Max-Age, token guardado como hash,
+  persistencia, recarga, ruta protegida, cierre con revocación, caducidad,
+  dos dispositivos y cuentas existentes con la forma real de `usuarios.json`.
+- **Comprobado en navegador real (Chromium)**: con el paquete 0.26.1 se
+  reproduce el `SyntaxError` y el retorno mudo al acceso; con 0.26.2 se entra,
+  se recarga y se sigue dentro, la contraseña incorrecta muestra su mensaje y
+  al caducar la sesión se vuelve al acceso avisando.
+- Detalle completo: `docs/INCIDENCIA-LOGIN-0.26.2.md`.
+
+## 0.26.1 — Importador universal de listas: identificación sin descartar nada + gráficas conectadas
+
+### Importación de listas (encargo del 24/11/2026)
+
+Encargo: SoundDS identifica las canciones mediante búsqueda y comparación
+probando todas las formas de escribir una línea («Título - Artista», «Artista
+- Título», barras, guiones largos…), sin imponer una convención: cuando hay
+ambigüedad el motor propone varias interpretaciones y búsquedas alternativas
+y las compara con las fuentes reales de SoundDS; si hay empatas, la persona
+elige; si no hay identificación, la entrada queda pendiente con su texto
+original.
+
+- **Motor nuevo `motor/identificar.py`**: `identificar_linea()` y
+  `identificar_muchas()` — identifica una línea probando las orientaciones
+  posibles, buscando en las fuentes de SoundDS, y devuelve mejor candidato,
+  alternativas empatadas o pendiente con motivo y texto original conservado.
+- **Parser M3U y texto pegado ahora usan este motor**: no se descarta ninguna
+  línea; las URLs de emisora se apartan porque no son canciones.
+- **Resultado en la interfaz**: pendientes con su texto original
+  (`impLista.pendientesAqui`) y resumen final distinguiendo identificadas
+  / confirmadas / pendientes / inválidas (`impLista.resumen.*`, es y ca).
+- `MAX_IMPORTAR_ENTRADAS` unificado a 1000 (texto y pruebas iguales).
+
+### Gráficas del Resumen Musical conectadas
+
+Los bloques 5.3 (calendario), 5.5 (comparativa), 5.6 (hábitos) y 5.4
+(radar de descubrimientos) se conectan con la respuesta real
+`/api/musica/graficas` (todo calculado en el servidor); `graficasCargar()`
+se llama al abrir la vista del Resumen Musical y cada bloque declara sus
+estados vacíos en lugar de inventar datos.
+
+### Suites y pruebas
+
+- Nuevo `tests/test_identificar.py` (10 pruebas): interpretaciones,
+  identificación, alternativas, pendientes, órdenes, metadatos EXTINF.
+- Suites existentes: los rojos que decían ser de importación M3U están
+  documentados en `docs/COLA-TRABAJO.md` y `docs/IMPORTADOR-UNIVERSAL.md`.
+
+### Corrección del arranque combinado (25/11/2026, sin cambio de versión de la app)
+
+El Startup Command de producción ya apunta a
+`/soundds/despliegue/inicio-combinado.sh`, pero el primer arranque falló:
+«No such file or directory» al escribir en `logs/soundds.log` y paquete sin
+descomprimir. Causa: el script escribía en `$AQUI/../logs`
+(`/home/container/soundds/logs`, que no existe) mientras que el lanzador
+`inicio.sh` usa `$RAIZ/logs` (`/home/container/logs`). Bash resuelve la
+redirección antes de ejecutar el comando, así que `tar` nunca llegó a correr.
+
+- `despliegue/inicio-combinado.sh`: el registro se resuelve con el mismo
+  criterio que `inicio.sh` (`$RAIZ/logs`), con respaldo a `$AQUI/../logs` y a
+  `/tmp`, y sin redirección si no hay carpeta escribible. La extracción
+  informa de su código de salida y excluye explícitamente `datos/`. La versión
+  del paquete se lee probando `./version.txt` y `version.txt`.
+- Verificado en local con un paquete de prueba que incluye `./datos/`: el
+  fichero de datos del destino queda intacto, `version.txt` pasa a 0.26.1,
+  el log se crea en `$RAIZ/logs` y se ejecuta `inicio.sh`.
+- Guion corregido subido por SFTP y comparado byte a byte:
+  `/soundds/despliegue/inicio-combinado.sh`, 3.399 B, SHA-256
+  `9edf0008d6e87ad6c7f1118ee9dcb079330f61e6c0bca5f98dead2cff055d79b`.
+- **No probado en el contenedor**: no se ha reiniciado ni extraído nada en
+  producción (a la espera de autorización). Detalle en
+  `docs/INFORME-CORRECCION-INICIO-COMBINADO.md`.
+
+## 0.26.0 — Importador universal de listas + un interruptor de privacidad que cambiaba de sentido
+
+### Importador universal de listas (encargo del 24/11/2026)
+
+Antes solo se podía importar una lista de **Deezer**, un texto pegado o un
+M3U. Ahora se pega el enlace de la lista de otra plataforma y SoundDS se
+encarga del resto, **sin descargar audio de nadie**: solo se leen los metadatos
+(título, artista, duración) y cada canción se identifica después con las
+fuentes de SoundDS, como siempre.
+
+**Arquitectura de adaptadores** (`motor/plataformas/`): cada plataforma tiene
+su fichero independiente con el mismo contrato (reconocer el enlace, leer la
+lista, normalizar). Añadir una plataforma nueva es añadir un fichero y una
+línea en el registro: el motor de identificación, la creación de listas y la
+interfaz no se tocan. Documentación completa, con las pruebas reales de cada
+plataforma, en `docs/IMPORTADOR-UNIVERSAL.md`.
+
+**Plataformas que funcionan hoy, sin cuenta y sin coste:**
+
+| Plataforma | Cómo se lee |
+|---|---|
+| **Spotify** | La página embed pública de la lista (el reproductor que Spotify da para incrustar). Sin clave, sin cuenta. Da nombre, título, artistas y duración |
+| **YouTube / YouTube Music** | `yt-dlp`, que ya viajaba dentro de SoundDS, usado solo en modo lectura (sin descargar vídeo). Da nombre, título, canal y duración |
+| **Deezer** | La que ya funcionaba (API pública sin clave), envuelta en el nuevo adaptador |
+
+**Plataformas que hoy no se pueden, y se dice el porqué** (en vez de simular
+nada): Apple Music (exige cuenta de desarrollador de Apple, de pago), Amazon
+Music (sin API pública de listas), Tidal (credenciales de socio),
+SoundCloud (clave de API) y Qobuz (sin API pública). Al elegirlas, la
+importación se detiene con el motivo traducido a español y catalán.
+
+**Qué ve la persona:** el desplegable de importar de siempre, ampliado. Pega
+el enlace, se le dice cuántas canciones entrarían y el **nombre original** de
+la lista; se ofrece crear una lista nueva con ese nombre (opción por omisión)
+y, al terminar, un resumen: nombre, plataforma, total, identificadas solas,
+las que hubo que confirmar una a una y las que no se encontraron.
+
+**Sin cambiar nada de lo que ya funcionaba:** las tandas, la ventana de
+coincidencias ambiguas (que la persona elija), el orden original, las listas
+privadas y familiares y la reproducción siguen siendo las mismas.
+
+**Pruebas** (26 nuevas en `tests/test_plataformas.py` + 3 casos nuevos en el
+arnés del flujo real `tests/test_importar_flujo.js`, ahora en 56
+comprobaciones): el contrato de los adaptadores, Spotify y YouTube con la red
+mockeada (una prueba que dependa de Internet no es una prueba), el motivo
+traducible de cada plataforma sin salida, el formato sin audio, y el flujo
+entero del cliente contra servidor falso, incluido crear la lista con el
+nombre original y no crearla cuando no hay nombre que traer.
+
+### Privacidad: una cuenta nueva nace con todo activado
+
+Por decisión del propietario (24/11/2026: «por defecto en privacidad y mis
+datos esté todo activado; que sea el usuario que si no quiere que se recogan
+datos lo tenga que desactivar»). Antes ocurría al revés: sin registro previo
+el consentimiento se daba por sin confirmar y la casilla salía desmarcada, así
+que había que dar seis clics para algo que la mayoría deja puesto.
+
+Ahora personalización, resúmenes y comunicaciones nacen activados, queda
+registrado con fecha y versión de los textos en cada cuenta nueva, y quien
+quiera lo quita a mano en «Privacidad y mis datos» cuando quiera. «servicio»
+no es una elección: sin ella la aplicación no funciona.
+
+Pruebas en `tests/test_consentimientos.py` (5), incluida la cuenta que no
+tiene registro previo: la regla es del servicio, no de cuándo se creó la
+cuenta.
+
+### Hallazgo de higiene del arnés de pruebas (sin arreglar, a propósito)
+
+`test_importar_archivo.py` ejecuta sus pruebas del parser con el motor
+**real** o el **simulado** según el orden alfabético de los ficheros: el de red
+real (`test_buscador_real.py`, que necesita hablar con YouTube y Deezer de
+verdad) deja `motor` cargado en el proceso y los ficheros siguientes lo
+heredan. Eso hace que dos pruebas sin relación fallen unas veces sí y otras no.
+
+Se intentó forzar la recarga del doble y **empeoró**: rompía
+`tests/test_servidor.py`, que comparte el módulo `servidor` ya cargado con el
+motor real. Se revirtió. El arreglo de verdad es que cada fichero de prueba
+corra en su propio proceso; queda anotado en `docs/COLA-TRABAJO.md`.
+
+Consecuencia práctica, para no llevarse sustantos: **las pruebas del parser
+solas** (`python3 -m pytest tests/test_importar_archivo.py`) usan el doble y
+pasan; dentro de la suite entera pueden fallar dos sin relación. El recuento
+honesto de rojos en la suite completa está en `docs/SOUNDDS-ESTADO.md`.
+
+## 0.25.9 — INCIDENCIA DE PRODUCCIÓN: el servidor no arrancaba (502)
+
+**Qué pasó.** `motor/auth_microsoft.py` importaba `cryptography` a nivel de
+módulo. Ese módulo lo importa `servidor.py` al arrancar, así que en un sistema
+sin esa biblioteca el servidor no levantaba: **502 Bad Gateway y los usuarios
+fuera de la aplicación**. No era un fallo de Microsoft ni del despliegue: era un
+fallo de arranque.
+
+**Arreglo.** `cryptography` solo hace falta para verificar la firma de los
+tokens de Microsoft, una función concreta. Ahora se importa de forma opcional y,
+si no está, `_validar_id_token` lo dice con su motivo en lugar de dejar que el
+proceso se caiga. SoundDS arranca igual y el acceso con Microsoft queda
+desactivado hasta que la biblioteca esté.
+
+**Comprobado de verdad**, no de palabra: en un subproceso con `cryptography`
+bloqueado de verdad (no solo ausente del entorno), `import servidor` funciona,
+`CRYPTO_DISPONIBLE` queda a `False` y el token se rechaza con el motivo claro.
+
+**Prueba de regresión** (`tests/test_arranque_sin_dependencias.py`), que es la
+que debería haber existido desde que se añadió OAuth:
+
+1. el servidor importa y arranca con `cryptography` bloqueado;
+2. ningún módulo de `motor/` tiene un import externo OBLIGATORIO (los que van
+   dentro de un `try` son opcionales y no cuentan; `yt_dlp` viaja en el paquete
+   y su import ya estaba protegido).
+
+Con la segunda, si el día de mañana alguien añade un import de una biblioteca
+que no está en el servidor, la suite lo dice antes de desplegar.
+
+**También se corrigió el lanzador del despliegue**, que era la causa de que las
+subidas anteriores «funcionaran» sin efecto: deducía la carpeta de SoundDS como
+`$RAIZ/soundds`, y en este servidor SoundDS vive en `/soundds/`
+(`/home/container/soundds` no existe). Ahora se deduce de la posición del propio
+script. Verificado en local antes de subirlo.
+
+## 0.25.8 — Barra de cinco destinos, hoja del «+» y dos fallos de legibilidad
+
+**Navegación rediseñada (patrón Spotify).** La barra de abajo tenía nueve
+botones y las etiquetas se comían unas a otras en pantallas estrechas. Ahora
+son **cinco**: Inicio · Buscar · **Tu música** (centro, con la marca) ·
+Biblioteca · **«+»**. El resto de secciones vive en una hoja que abre el «+»
+(`#mas`), con su nombre y una línea de qué hace cada una: Experience, Tu
+resumen musical, Hitos y calendario, Listas y Favoritos. Se cierra al elegir,
+al pulsar el fondo, al ✕ y con Escape; el «+» se convierte en «✕» mientras
+está abierta.
+
+**Nombres que abarcan lo que de verdad contienen.**
+- «Hitos» → **«Hitos y calendario»**: la vista tiene las dos cosas y el nombre
+  antiguo solo enseñaba media.
+- Los bloques del Resumen decían «Resumen mensual» y «Resumen anual» aunque el
+  periodo se elige aparte: ahora son **«Tu mes»** y **«Tu año»**.
+- «Resumen musical» → **«Tu resumen musical»** (la sección sigue llamándose
+  SoundDS Resumen Musical, que es su denominación).
+
+**Icono propio para el Resumen Musical.** Se va el emoji de barras de
+estadística, que comunicaba «gráfico» en lugar de «música». Entra un SVG
+propio —disco con una nota— incrustado en el HTML para que herede el color del
+botón igual que los demás iconos (en un `<img>` el `currentColor` no funciona).
+
+**Fallo de seguridad: «Administración» se veía sin ser administrador.** La
+clase `.nav-btn` pone `display: flex`, y el estilo del autor gana al `[hidden]`
+del navegador: el botón de Administración se veía y se podía abrir desde
+cuentas Familiar y Free. El servidor seguía rechazando las rutas (403), así que
+no había fuga de datos, pero se enseñaba una puerta cerrada. Arreglado con
+`[hidden] { display: none !important; }`, que vale para todas las clases.
+Aplicado también al bloque de Administración de la **Ayuda** (no se puede
+describir una puerta que no se abre) y a los tres puntos por los que se
+mostraba.
+
+**Texto negro en media aplicación.** Dos causas de raíz, no síntomas: ni
+`body` ni los `<button>` declaraban color, así que todo lo que no lo ponía
+heredaba el NEGRO del navegador sobre el fondo oscuro. La lista «Viaje» del
+Inicio se veía así. Con `body { color: var(--texto) }` y
+`button { color: inherit }` queda resuelto de golpe. Además, `.hito-detalle`
+usaba la tinta oscura del botón violeta (`--acento-texto`) sobre tarjeta
+oscura: invisible.
+
+**Cambiar de idioma ahora traduce lo que hay en pantalla.** `aplicarTextos()`
+solo traduce el HTML estático; lo que pinta el JavaScript se quedaba en el
+idioma anterior hasta salir de la vista y volver a entrar. Ahora
+`cambiarIdioma()` avisa y la aplicación repinta la vista abierta (hitos,
+resumen, tu música, biblioteca, listas —la lista abierta sigue abierta—,
+favoritos, búsqueda y el reproductor). También se han traducido cinco
+`aria-label="Favorito"` que estaban en español fijo.
+
+**Prueba nueva: `tests/test_claves.js`.** Comprueba que las 458 claves
+`data-i18n` de `index.html` y las 18 que se construyen en tiempo de ejecución
+(`experience.act.X`, `hitos.X`, `radar.eje.X`) existen en español Y en catalán,
+que ninguna está vacía y que los huecos (`{n}`, `{lista}`…) coinciden. Verificada
+saboteándola a propósito: al borrar `experience.act.ninguna` falla, que es
+exactamente el fallo que encontró el dueño. También se han normalizado 32
+apóstrofos escapados al tipográfico, que es la convención del fichero.
+
+**Suite**: 357 pruebas en verde. Las 12 que fallan son todas de la importación
+de listas, **aparcada por decisión del dueño** (ver `docs/COLA-TRABAJO.md`).
+
+**Copia recuperable** de este estado
+(`soundds-nav-radar-0.25.8-20261123.tar.gz`) y paquete de despliegue
+reconstruido, subido a OuiHeberg y comprobado tamaño a tamaño.
+
+## 0.25.1 — Gráficas del usuario y corrección de fallos reales
+
+Bloque de gráficas dinámicas (radar musical) y arreglo de nueve fallos
+encontrados revisando el proyecto entero. Todo local, sin desplegar.
+
+**Nuevo: radar musical** (`motor/radar.py`, vista Resumen Musical)
+
+- Seis ejes calculados en el servidor a partir de los eventos reales de la
+  cuenta: variedad, fidelidad, repetición, descubrimiento, décadas y géneros.
+  El navegador solo pinta el SVG: ni un número se calcula allí.
+- Cada eje lleva su explicación en la interfaz (`radar.eje.<clave>.explica`),
+  en español y catalán, y se advierte de que SoundDS **no analiza el audio**:
+  no se mide energía ni ritmo, se mide cómo escucha la cuenta. No se presenta
+  ninguna inferencia como medición objetiva.
+- Un eje que no se puede calcular con los datos que hay se declara **no
+  disponible con su motivo**, no se rellena con un 0: un cero afirmaría algo
+  («nunca repites») que los datos no sostienen. Si faltan tres o más, el radar
+  no se dibuja y se enseña un estado vacío que dice qué información falta.
+- Pruebas: `tests/test_radar.py` (motor, 8 comprobaciones) y
+  `tests/test_radar.js` (textos es/ca, 9 comprobaciones), enganchadas a la
+  suite de Python.
+
+**Fichas de usuario: la ficha de Admin no se veía**
+
+- `index.html` tenía `id="ficha-contenido"` DUPLICADO (vista `artista` y panel
+  de Admin). `getElementById` devuelve el primero, así que la ficha completa se
+  escribía en el `div` oculto de la vista de artista y el panel de
+  Administración se quedaba en blanco. Renombrado a `artista-contenido`
+  (contenedor propio de la ficha de artista) y `abrirArtista` apunta allí.
+
+**Hitos y calendario (Bloque 3): el tiempo efectivo estaba mal contado**
+
+- «Seguir escuchando» reanuda a mitad de canción y manda `inicio` con esa
+  posición; el cierre manda la posición TOTAL. Sumar todos los eventos contaba
+  dos veces el tramo ya escuchado. Ahora `_escuchas()` apareja cada `inicio`
+  con su cierre y se queda con la diferencia.
+- `veces` contaba eventos, no escuchas: cada reproducción manda `inicio` +
+  cierre, así que duplicaba. Y un hito se afirmaba con UNA sola escucha
+  (`cancion_repetida` y `artista_fiel` con `veces: 1`). Ahora exigen dos.
+- Empate en `artista_fiel`: gana quien tiene más canciones distintas oídas.
+- 18 pruebas en `tests/test_hitos.py`, en verde, con datos que imitan de
+  verdad lo que manda el reproductor.
+
+**Seguridad: las cuentas de Google/Microsoft se abrían con clave vacía**
+
+- `crear_usuario_sin_clave` guardaba el hash de la cadena vacía, así que
+  `verificar_clave("", …)` daba igual y esas cuentas se podían abrir
+  escribiendo una contraseña en blanco. Ahora no se les calcula hash.
+  Prueba de regresión en `tests/test_auth_externo.py`.
+
+**SMTP: tres fallos reales**
+
+- La contraseña de aplicación de Google se pega con espacios («abcd efgh…»).
+  El bloque vivo había perdido la lógica que los quita: Gmail responde «530
+  Authentication Required». Recuperada.
+- Un `datos/smtp.json` escrito por la versión antigua guarda `password` y nada
+  más; las funciones nuevas leían `clave` y decían que faltaba la contraseña.
+  Ahora `smtp_clave()` acepta los dos nombres.
+- El bloque antiguo de `/api/admin/smtp` (línea ~6058) queda **identificado y
+  documentado**: es inalcanzable porque el router de arriba ya responde, y es
+  la versión anterior con el contrato plano. No se borra, por si acaso, pero
+  ya no puede colarse.
+
+**Administración: el diagnóstico decía «OK» siempre**
+
+- Comprobaba tres rutas que no existen (`/api/resumen-mensual`, etc.) y `api()`
+  solo lanza excepción en el 401, así que un 404 contaba como acierto. Ahora
+  usa las rutas reales, exige `ok` en la respuesta y dice CUÁL falla.
+- Quitado `/api/memoria-reiniciar` del diagnóstico: reinicia de verdad la
+  memoria del usuario. Un diagnóstico no borra datos para probar.
+
+**La ventana «Configuración» se quedaba en blanco**
+
+- Los paneles de Administración y de la ventana de Configuración comparten la
+  clase `.admin-pan`. Los dos manejadores hacían `querySelectorAll` sobre todo
+  el documento y se borraban el panel activo el uno al otro. Acotado cada uno a
+  su contenedor.
+
+**Traducciones y textos**
+
+- `js/i18n.js` tenía SEIS claves en catalán con la comilla mal escapada
+  («d'aplicació»): partían la cadena y el módulo entero no se evaluaba, es
+  decir, la interfaz se quedaba sin textos. Ahora usa el apóstrofo tipográfico,
+  como las otras 87 claves del catalán.
+- Las tarjetas del Resumen Musical se etiquetaban con
+  `t('resumen.titulo').split(' ')[0]` → «SoundDS». Y tres etiquetas estaban en
+  español fijo. Todo traducido (es/ca).
+- `data-i18n-placeholder` no lo procesaba nadie: el procesado es
+  `data-i18n-ph`. Corregido en el HTML.
+- `.exp-nombre` no tenía ninguna regla CSS y `.adn-vacío` se escribía con
+  acento en el CSS y sin acento en el JS.
+
+**Décadas: el año no se guardaba**
+
+- El endpoint de subida leía `anio` de la URL pero no lo guardaba, así que el
+  eje de décadas no se podía calcular nunca. Corregido.
+
+**Conocido y aparcado, a la espera de tu decisión**: la importación de listas
+deja 8 pruebas en rojo (ver `docs/COLA-TRABAJO.md`).
+
+## 0.25.0 — Bloque 12: estabilización y aceptación
+
+- **Encontrado y corregido un fallo real**: `js/i18n.js` usaba una variable que
+  no existía (`AP`) en una traducción. `node --check` no lo detecta (es de
+  sintaxis, no de evaluación) y el navegador se habría quedado SIN interfaz
+  entera. Ahora `tests/test_i18n_modulo.js` importa el módulo de verdad y
+  comprueba que se evalúa, que es y ca tienen las mismas 703 claves, que
+  ninguna está vacía y que los huecos (`{n}`, `{artista}`…) coinciden.
+- **Rendimiento medido** con una biblioteca de 2.000 canciones y 8.000
+  escuchas: biblioteca 198 ms, listas 7 ms, radio 14 ms, lista inteligente
+  120 ms, historial 18 ms. Sin consultas que crezcan con el número de usuarios
+  ajenos (las listas inteligentes y la radio solo miran la cuenta que pregunta).
+- **Paquete de despliegue reconstruido** (23 MB, 1.181 ficheros, sin `datos/`
+  ni `.git`) y **probado arrancando** desde una carpeta vacía: contesta
+  `version: 0.24.14` en `/api/estado`.
+- **Copia recuperable** de este estado en
+  `~/albertai-manteniment/backups-soundds/soundds-bloque11-0.24.14-20261122.tar.gz`
+  (3,8 MB; la anterior incluía 105 MB de copias viejas y se regeneró).
+- CarPlay/Safari/iOS **intactos**: los cambios de esta serie son añadidos
+  (handlers que iOS ignora) y ninguno toca rutas compartidas de iOS.
+- **Sin desplegar**: producción sigue en 0.23.0 y no se ha tocado. El
+  procedimiento de actualización y reversión está en
+  `docs/DESPLIEGUE-PENDIENTE-AUTORIZACION.md`, a la espera de tu visto bueno.
+
+**Sigue pendiente y no se puede verificar aquí**: las comprobaciones físicas
+(teléfono Android, coche, capturas de pantalla, correo real) y la incidencia #3
+de la carátula, que espera tu captura.
+
+## 0.24.14 — Bloque 11 (1ª parte): listas inteligentes y radio
+
+- **Listas inteligentes** (`POST /api/lista-inteligente`): cinco criterios
+  calculados con lo que esa cuenta ha escuchado de verdad —lo que más suena,
+  descubrimientos de los últimos 30 días, favoritas, canciones que aún no se
+  han escuchado y todo el artista de siempre—. La lista nace **privada** y
+  después es una lista normal (se renombra, se comparte, se edita). Nunca
+  mezcla cuentas y no inventa canciones: solo fichas de la biblioteca.
+- **Radio de una canción** (`GET /api/radio`): la semilla, lo del mismo
+  artista y disco, y el resto de la biblioteca al azar, sin repetir. Cada
+  escucha se marca con origen `radio`. No pide nada a internet.
+- Interfaz: desplegable «Crear una lista inteligente» en Listas y botón
+  «Radio de este artista» en la vista de escucha, en castellano y catalán.
+- 15 pruebas nuevas (9 de listas inteligentes con aislamiento entre cuentas,
+  6 de radio con límites, sin repetidos y sin sesión).
+
+**Pendiente del Bloque 11**: integraciones externas gratuitas (Last.fm,
+MusicBrainz) necesitan red y, en algún caso, clave: no se activa nada que no
+se pueda probar. Quedan en la cola el resto de fichas de artista/álbum,
+velocidad/tono y la cola compartida entre dispositivos.
+
+## 0.24.13 — Android: controles completos y dossier Android Auto
+
+- **`stop` y `seekto` en los controles del sistema** (pantalla de bloqueo de
+  Android y Android Auto): antes solo había play/pause y anterior/siguiente.
+  iOS ignora lo que no usa: **CarPlay no cambia**.
+- **`tests/test_media_session.js`** (13 comprobaciones) ejecuta el
+  `publicarMediaSession` de verdad y verifica cada handler, la posición y
+  los metadatos publicados.
+- **`docs/ANDROID-AUTO.md`**: por qué Android corta al bloquear la pantalla
+  (congelación de la pestaña y suspensión de red, optimizaciones de batería
+  del fabricante), por qué Android Auto exige app nativa
+  (`MediaBrowserService`), la arquitectura mínima propuesta y la sesión de
+  validación física.
+- **Pendiente por falta de SDK**: el componente nativo no se puede compilar
+  en este Mac (no hay `gradle`/`sdkmanager`/`adb`). Queda diseñado y con el
+  contrato de API listo; no se declara compatible con Android Auto.
+
+## 0.24.12 — Bloque 10 (primera parte): accesibilidad y reproductor
+
+- **Contraste auditado y medido**: todos los pares de color del tema (texto,
+  texto suave, acento, peligro, exito sobre fondo/tarjeta) pasan WCAG AA
+  (el más justo, `acento-texto` sobre `acento`, 5.38). Script de auditoría
+  documentado en el changelog de desarrollo.
+- **Caratula del reproductor con forma fija**: `aspect-ratio: 1/1` y
+  `flex: none`, para que el hueco no se deforme ni cambie de tamaño mientras
+  carga la imagen (la vista de escucha conserva su `object-fit: contain`,
+  que es una decision tomada y documentada).
+- **Barra de progreso mas comoda**: 22 px de area tactil (antes 16).
+- **Movimiento reducido** (`prefers-reduced-motion`): quien lo pide en su
+  sistema no recibe animaciones ni transiciones.
+- Prueba de correo blindada contra la entrega asincrónica del SMTP de
+  mentira (mismas comprobaciones, espera tolerable).
+
+**Pendiente del Bloque 10**: la revision visual completa (tipografia,
+ tarjetas, botones, biblioteca, listas, Experience, Resumen Musical,
+ administracion) necesita verse en pantalla; no se puede verificar sin
+ capturas ni dispositivo. Queda anotada para la siguiente version.
+
+## 0.24.11 — Bloque 9: correo simulado, historial, privacidad y mis datos
+
+- **Envío simulado**: la ventana de correo tiene «Simular el envío»: recorre
+  el flujo entero (destinatarios, idioma, plantilla, enlace de baja) sin tocar
+  el SMTP. Permite probarlo sin proveedor decidido.
+- **Historial de envíos** (`/api/admin/envios`): qué se mandó, a cuánta
+  gente, cuántos fallaron y en qué modo (real o simulado). Se ve en la
+  propia ventana de correo.
+- **Consentimientos por finalidad** (servicio, personalización, resúmenes,
+  comunicaciones): el usuario los acepta o revoca desde Configuración, con la
+  versión del texto y la fecha. «Servicio» no se puede revocar (sin ello la
+  app no funciona). Los textos legales definitivos necesitan revisión
+  profesional: está anotado.
+- **Mis datos**: consulta (`/api/mis-datos`) y descarga (`/api/mis-datos.json`)
+  de todo lo que SoundDS guarda de la cuenta — nunca la sal ni el hash.
+- **Enlace de aceptación de listas** en los correos de lista compartida:
+  token firmado por el servidor, con caducidad de 7 días, **de un solo uso** e
+  idempotente (aceptar dos veces no rompe nada). Página nueva
+  `lista-aceptar.html` en español y catalán.
+
+## 0.24.10 — Prueba gratuita de 30 días, auditoría y letras que aciertan más
+
+### Prueba Free de 30 dias (Bloque 8)
+- **Rol Free** ademas de admin y familiar. Al crear la cuenta se registran
+  inicio, vencimiento (30 dias), dias restantes e historial de ampliaciones.
+- **Al vencer se bloquea el acceso** (login y sesion), pero **no se borra
+  nada**: cuenta, listas, biblioteca e historial siguen intactos.
+- **Ampliacion desde administracion**: pide confirmacion, suma dias (desde
+  hoy si estaba vencida), registra dia, administrador responsable y fecha,
+  con cerrojo para que dos ampliaciones seguidas no se pisen.
+- **Auditoria** (`/api/admin/auditoria`): quien hizo que y cuando, en un
+  fichero de solo-anadir. Nueva pestana «Pruebas y auditoria» en el panel.
+
+### I-4: karaoke, letras de la cancion correcta
+- La busqueda en lrclib **ya no se queda con el primer resultado que traiga
+  letra**: puntua titulo, artista y duracion de cada candidato y solo acepta
+  uno que parezca de verdad esta cancion. Se acabó devolver la letra de la
+  version en directo o de una cancion con titulo parecido.
+- **Variantes de busqueda** (quitar `feat.`, `(Remasterizado)`, acentos,
+  `&`) y cortocircuito solo con coincidencia total y duracion confirmada.
+- 12 pruebas con lrclib mockeado: sin red, sin sincronizada, duracion que
+  desempata, resultado que no es el nuestro, letra plana...
+
+### I-3: «Anadir a lista» con crear lista nueva
+- **No se pudo reproducir el fallo** en 0.24.8: el flujo funciona (verificado
+  ejecutando los handlers de verdad). Lo que se ha hecho es **fijarlo** y
+  **hacerlo visible**: rotulo «O crea una lista nueva...» sobre el bloque de
+  crear, que antes iba al final sin decir que era.
+- `tests/test_anadir_a_lista_flujo.js` (14 comprobaciones reales) + prueba
+  HTTP del viaje completo con aislamiento entre usuarios.
+
+## 0.24.8 — I-2 resuelta: importar canciones a mano ya funciona (y en orden)
+
+Dos defectos encontrados al reproducir el flujo real del usuario (pegar
+titulos uno por linea en Listas → Importar → «Si, anadirlas»):
+
+- **La tanda se daba por terminada antes de resolver las canciones con varias
+  coincidencias.** Al elegir la cancion correcta, el bucle ya habia avanzado:
+  la eleccion nunca se enviaba y el resultado era «Anadida · 0», con las
+  canciones sin incorporar. Ahora la tanda solo avanza cuando queda resuelta.
+- **`pintarListaDetalle` llevaba meses sin existir** (se perdio al renombrar
+  la funcion a `abrirLista`; ya estaba roto en 0.24.4). El camino de exito
+  lanzaba `ReferenceError` DESPUES de guardar: las canciones quedaban en la
+  base de datos pero la interfaz no se enteraba nunca. Sustituida por
+  `abrirLista`.
+- **Orden de la lista**: con una tanda que mezclaba canciones seguras y
+  ambiguas, las resueltas por eleccion caian despues de las automaticas. El
+  servidor resuelve ahora la tanda ENTERA y solo la inserta cuando no queda
+  ninguna ambigua, en el orden del fichero.
+- **Sin duplicados** y con el numero real de canciones en el aviso final.
+- Prueba de regresion real: `tests/test_importar_flujo.js` (24
+  comprobaciones) ejecta los handlers de verdad contra un servidor falso con
+  la misma semantica; enganchada a `PruebasSintaxisFrontal`.
+
+## 0.24.7 — Importar listas desde un archivo del dispositivo
+
+**Qué se puede hacer ahora**: en Listas, al importar, hay un selector de
+archivos del propio aparato (ordenador, iPhone, iPad, Android). Se lee en el
+navegador y su contenido entra por el mismo camino que el texto pegado, así
+que nada cambia en el flujo que ya funcionaba.
+
+- **Formatos**: `.m3u`, `.m3u8` y texto (`.txt` y otros, una canción por
+  línea). El M3U se lee con `#EXTINF` y también SIN EXTINF (la lista de rutas
+  que exportan muchas apps móviles): se saca el nombre del fichero, sin ruta,
+  sin extensión y sin el número de pista.
+- **El BOM ya no rompe la primera línea** (los `.m3u8` van en UTF-8 y pueden
+  traerlo: si no se quita, `\ufeff#EXTM3U` se colaba como una canción).
+- **Formato no admitido se rechaza con claro** («Ese formato de lista no está
+  admitido»), en vez de leerlo a la fuerza como texto.
+- **Coincidencias ambiguas, al descubierto**: si una canción tiene varias
+  opciones buenas (dos candidatos por debajo de 0,10 de confianza), la
+  importación SE PARA y pregunta cuál es la correcta, con el artista, el
+  álbum y la duración de cada alternativa, o la opción «ninguna de estas».
+  Antes se guardaba la primera en silencio. Nuevo endpoint
+  `/api/importar-alternativas` y `descartadas` en la tanda.
+- **Límites honestos**: 1 MB de texto y 1000 entradas por importación, con
+  mensaje traducido. Suficiente para una lista de verdad y nada más.
+- **Traducción al catalán COMPLETA de la ventana de importar**: faltaba
+  entera (las claves `impLista.*` no existían en catalán y caían al
+  castellano).
+- La previa sigue sin guardar nada, las tandas siguen mostrando el avance y
+  las listas de otros usuarios siguen prohibidas.
+
+### Pruebas
+- Clase nueva `PruebasImportarArchivo` (21 pruebas): parser real (EXTINF,
+  rutas sin EXTINF, mixto, BOM y tildes, vacío, basura, rutas de Windows,
+  texto numerado, orden) y flujo completo (previa, ambiguas, elección,
+  alternativa inventada, descartadas, sin duplicados, aislamiento, lista
+  compartida sin edición, límites, formato, i18n es/ca).
+
+## 0.24.6 — OAuth administrable: credenciales de Google y Microsoft desde el panel
+
+**Qué se podía hacer y qué no**: la autenticación con Google y Microsoft
+(0.24.3) se configuraba SOLO por variables de entorno. Ahora el
+administrador las gestiona desde el panel, sin tocar `.env` ni reiniciar el
+servidor.
+
+- **Pestaña nueva «Google y Microsoft»** en Administración, con un bloque por
+  proveedor: Client ID, Client Secret, y Tenant (opcional) para Microsoft.
+- **Estados distinguidos y honestos**: `Sin configurar` → `Guardada (sin
+  verificar)` → `Verificada`. «Verificada» la pone el servidor cuando un
+  acceso REAL completa el flujo; al sustituir credenciales se reinicia, no se
+  hereda.
+- **El secreto nunca sale del servidor**: no se devuelve al navegador ni al
+  recargar el panel; aquí solo se ve una pista de los últimos caracteres del
+  Client ID. Se guarda en `datos/oauth.json` (mismo patrón que `smtp.json`).
+- **Efecto inmediato**: al guardar o borrar, los adaptadores se reconstruyen
+  sin reiniciar; el acceso externo arranca o se apaga en el momento.
+- **Solo administración**: 403 sin rol de admin, 401 sin sesión.
+- endpoint `GET/POST /api/admin/oauth` (POST con `accion`: `guardar` o
+  `borrar`), con auditoría de la acción.
+- Traducción es/ca completa y distintivos de estado en CSS.
+
+**Ojo**: guardar credenciales NO activa ningún acceso real con Google ni
+Microsoft. Para eso hace falta autorización expresa del dueño.
+
+## 0.24.5 — Administración con gráficas y fichas (frontal completo)
+
+**Frontal de los paneles de JCode, de verdad funcional.** El backend de
+`/api/admin/graficas` y `/api/admin/ficha-usuario` estaba escrito pero sin
+cablear: los botones no hacían nada y las claves de traducción no existían.
+
+- **Panel «Gráficas»** (`js/app.js`, `cargarAdminGraficas`): seis gráficos
+  SVG dibujados a mano (reproducciones por día, horas escuchadas, usuarios
+  activos, uso por función de origen, actividad en Experience, y completas /
+  saltos / parciales) con tooltips, ejes y mensaje de «sin datos» traducido.
+  Todas las series vienen del servidor; en el navegador no se calcula ni un
+  número.
+- **Panel «Ficha de usuario»** (`cargarAdminFichas`, `verFichaUsuario`,
+  `pintarFichaUsuario`): selector con las cuentas reales y la ficha completa
+  en 9 bloques (cuenta sin sal ni hash, resumen, top canciones, artistas,
+  actividad, memoria, recomendaciones, listas e historial reciente), con
+  estados de carga, error y vacío.
+- **Traducción es/ca completa**: 68 claves nuevas en los dos idiomas, todas
+  las funciones nuevas nacen traducidas; los orígenes y tipos de evento se
+  traducen con `t()` en lugar de mostrarse como identificadores internos.
+- **CSS** de lienzos y fichas (`css/acceso.css`).
+
+### Correcciones de fondo (encontradas al verificar, no al programar)
+
+- **`esc()` estaba roto en git**: mapeaba `&` a `&` y `<` a `<`, así que no
+  se escapaba NADA salvo el apóstrofo, y cualquier texto de usuario entraba
+  crudo en el HTML y el SVG. Corregido en su origen y cubierto por prueba
+  de regresión (`test_esc_escapa_de_verdad`, ejecuta el `esc()` real).
+- **El servidor no arrancaba con `SOUNDDS_MOTOR_SIMULADO`** (como hace la
+  suite de pruebas y como arrancan las instancias de validación): `motor`
+  caía en el paquete simulado, que no tiene los módulos de OAuth
+  (`auth_externo`, `auth_google`, `auth_microsoft`) y el import moría.
+  `tests/simulado/motor/__init__.py` ahora es una superposición: cubre
+  `fuentes` y `recomendador` con el doble y el resto lo sirve el motor real.
+- **`js/i18n.js` no parseaba**: una clave catalana nueva llevaba un apóstrofo
+  recto dentro de una cadena con comillas simples, y el módulo entero fallaba
+  (el frontal no cargaba). Corregido con apóstrofo tipográfico.
+
+### Pruebas
+- Clase nueva `PruebasAdminGraficasFichas` (7 pruebas): solo admin, series
+  reales, acote del periodo, ficha completa sin sal ni hash, usuario
+  desconocido, sin sesión.
 
 ## 0.24.3 — Autenticación con Google y Microsoft (OAuth / OIDC)
 
@@ -921,3 +6989,39 @@ sal por usuario, cookie httpOnly de 30 días), registro, recuperación por
 código de un solo uso, cambio de contraseña, Español/Català en toda la
 interfaz, reproductor con la máquina de estados validada del laboratorio,
 favoritos, historial, portada de reserva y panel de administración.
+## 1.6.10 — Buscar fuera: música parecida y el álbum de cada canción
+
+- **«Escoltar música semblant» busca FUERA.** Hasta ahora solo miraba en tu
+  biblioteca, así que con un artista poco habitual la cola se quedaba en dos
+  canciones. Ahora, si en casa hay pocos, busca artistas parecidos y canciones
+  de verdad fuera y las resuelve enteras —como hace «Descobrir»—. Si
+  MusicBrainz no tiene relaciones para ese artista, se tira del top del día,
+  que siempre responde. Verificado: 30 canciones.
+- **«Veure àlbum» ya no está muerto.** De tus 110 canciones ninguna tenía
+  álbum guardado, así que el botón siempre decía «no té àlbum». Ahora, si la
+  canción no tiene álbum en casa, se pregunta fuera a qué álbum pertenece y se
+  muestran sus pistas con su número y su duración; tocando una se busca la
+  canción entera y suena. Verificado con «Jenifer» → *Cançons 2011*, 13 pistas.
+  Tiene límites, y están anotados abajo.
+- **MusicBrainz deja de rendirse a la primera.** Pide una consulta por segundo
+  y cuando te pasas contesta 503; con eso, funciones enteras se quedaban sin
+  datos y parecían no hacer nada. Ahora se reintenta dos veces con margen
+  creciente.
+- **Modo Dalí (en pruebas).** Una vista nueva en la pantalla de escucha donde
+  la propia carátula se derrite y se va turnando con otras, en el estilo de los
+  relojes de Dalí. **Está a medias**: el motor funciona pero la versión que
+  llega hoy no lo pinta; lo termino en la siguiente. No rompe nada más.
+
+````novedades-es
+Funciones: Nada nuevo
+Mejoras: «Música parecida» busca fuera; el álbum se busca desde la canción
+Correcciones: «Veure àlbum» no servía de nada
+```
+
+````novedades-ca
+Funcions: Res de nou
+Millores: «Música semblant» busca fora; l'àlbum es busca des de la cançó
+Correccions: «Veure àlbum» no servia de res
+```
+
+
