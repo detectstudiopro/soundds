@@ -1,4 +1,87 @@
 # SoundDS — registro de cambios
+## 2.1.55 - Los GÉNEROS, por artista (no canción por canción)
+
+Albert (07/12/2026): «es imposible que haya tantas sin género». Tenía razón en
+el fondo: casi todas venían de YouTube sin género. El problema era el CAMINO:
+buscábamos canción por canción y muchas no coincidian (o salian ambiguas).
+
+- **Vía nueva: el género del ARTISTA** (catálogo de Apple). Es **una consulta
+  por artista**, así que rellena TODAS sus canciones de golpe: una biblioteca
+  de 500 canciones se resuelve con unas pocas decenas de consultas.
+- **Sin inventar**: solo se pone si el nombre del artista **coincide de
+  verdad** (sin acentos ni mayúsculas). Si Apple no lo sabe, se queda vacío.
+- Se aplica automáticamente dentro de «Completar metadatos», como último
+  recurso cuando la canción por sí sola no da género.
+- Arreglado de paso: si no había candidatas, el ayudado se saltaba la canción
+  sin probar el artista.
+
+Comprobado con datos reales: «Coldplay → Alternative», «Sopa de Cabra → Rock»,
+«Rosalía → Pop», y un artista inexistente no da nada.
+
+```novedades-es
+Funciones: Los géneros se rellenan por artista (una consulta por artista, no por canción), con coincidencia estricta de nombre para no colar géneros de otros artistas
+Mejoras: «Completar metadatos» ahora también prueba el género del artista cuando la canción no lo da
+Correcciones: Si una canción no tenía candidatas en las fuentes, se saltaba sin probar la vía del artista
+```
+
+```novedades-ca
+Funcions: Els gèneres s'omplen per artista (una consulta per artista, no per cançó), amb coincidència estricta de nom per no colar gèneres d'altres artistes
+Millores: «Completar metadades» ara també prova el gènere de l'artista quan la cançó no el dóna
+Correccions: Si una cançó no tenia candidates a les fonts, es saltava sense provar la via de l'artista
+```
+
+## 2.1.54 - «Completar metadatos»: que no se pare antes de tiempo
+
+Dos correcciones de la versión anterior, vistas por Albert (07/12/2026).
+
+- **El trabajo no se paraba en la primera tanda**: si las primeras 25
+  canciones eran todas «sin coincidencia», dejaba el resto sin probar. Ahora
+  hace falta **tres tandas seguidas** sin completar nada para darse cuenta de
+  que lo que queda no se puede completar.
+- **El mensaje final decía «no hay nada que cambiar»** cuando en realidad no
+  se había podido completar ninguna. Ahora lo dice claro: «Ninguna de las
+  revisadas se pudo completar: N ambiguas y M sin coincidencia».
+
+```novedades-es
+Funciones: —
+Mejoras: El completado de metadatos ya no se para en la primera tanda sin resultados: hace falta que tres seguidas no completen nada para concluir
+Correcciones: «No hay nada que cambiar» salía también cuando ninguna canción se había podido completar; ahora se explica qué ha pasado
+```
+
+```novedades-ca
+Funcions: —
+Millores: El completat de metadades ja no es para en la primera tanda sense resultats: cal que tres seguides no completin res per concloure
+Correccions: «No hi ha res per canviar» sortia també quan cap cançó s'havia pogut completar; ara s'explica què ha passat
+```
+
+## 2.1.53 — «Completar metadatos» lo hace el servidor solo
+
+Albert (07/12/2026, viendo la pantalla): «lleva mucho aquí». Tenía razón: el
+recorrido entero lo hacía el NAVEGADOR, tanda a tanda, y si cerrabas la
+pestaña se paraba.
+
+- **Botón nuevo**: *Completar todo en el servidor*. Le das una vez y el
+  servidor sigue con su propia conexión a la base: puedes cerrar la app,
+  irte, apagar el móvil… él termina.
+- **Avance en vivo**: cuántas revisadas, completadas y cuántas quedan, con
+  botón de **Parar** si te arrepientes.
+- **Ya no se queda dando vueltas**: si una tanda entera no completa nada, es
+  que las que faltan no se pueden completar (ambiguas o sin coincidencia) y
+  el trabajo para con un aviso honesto, en vez de reintentarlas para siempre.
+- La vista previa («Veure què canviaria») sigue igual: no escribe nada.
+
+```novedades-es
+Funciones: «Completar todo en el servidor»: rellena los metadatos de toda la biblioteca en segundo plano, con avance en vivo y botón de parar, sin depender del navegador
+Mejoras: El trabajo para cuando una tanda no completa nada (las que quedan no se pueden completar) en vez de reintentar sin parar
+Correcciones: Antes, cerrar la pestaña dejaba el trabajo a medias
+```
+
+```novedades-ca
+Funcions: «Completar-ho tot al servidor»: omple les metadades de tota la biblioteca en segon pla, amb avenç en viu i botó d'aturar, sense dependre del navegador
+Millores: El treball para quan una tanda no completa res (les que queden no es poden completar) en comptes de reintentar sense parar
+Correccions: Abans, tancar la pestanya deixava el treball a mitges
+```
+
 ## 2.1.52 — El resolvedor de casa (listo para cuando lo quieras usar)
 
 El plan que hablamos: cuando el servidor está estrangulado por YouTube, se le

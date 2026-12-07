@@ -4155,25 +4155,32 @@ def _enriquecer_biblioteca(limite=25, seco=True, solo_estas=None,
         buenos = [x for x in cands
                   if x.get("confianza", 0) >= fuentes.UMBRAL_CONFIANZA
                   and _duraciones_cercanas(x.get("duracion"), c.get("duracion"))]
-        if not buenos:
-            sin_hallar += 1
-            continue
-        if len(buenos) > 1:
+        campos = {}
+        mejor = None
+        if buenos and len(buenos) > 1:
             # Varias candidatas que encajan igual de bien: mejor no elegir.
             ambiguas += 1
             continue
-        mejor = buenos[0]
-        campos = {}
-        if not (c.get("album") or "").strip() and (mejor.get("album") or "").strip():
-            campos["album"] = mejor["album"].strip()[:120]
-        if not (c.get("portada") or "").strip() and (mejor.get("portada") or "").strip():
-            campos["portada"] = mejor["portada"].strip()[:500]
-        if not (c.get("duracion") or 0) and (mejor.get("duracion") or 0):
-            campos["duracion"] = float(mejor["duracion"])
-        if not (c.get("genero") or "").strip() and (mejor.get("genero") or "").strip():
-            campos["genero"] = str(mejor["genero"]).strip()[:60]
-        if not (c.get("artista") or "").strip() and (mejor.get("artista") or "").strip():
-            campos["artista"] = mejor["artista"].strip()[:120]
+        if buenos:
+            mejor = buenos[0]
+            if not (c.get("album") or "").strip() and (mejor.get("album") or "").strip():
+                campos["album"] = mejor["album"].strip()[:120]
+            if not (c.get("portada") or "").strip() and (mejor.get("portada") or "").strip():
+                campos["portada"] = mejor["portada"].strip()[:500]
+            if not (c.get("duracion") or 0) and (mejor.get("duracion") or 0):
+                campos["duracion"] = float(mejor["duracion"])
+            if not (c.get("genero") or "").strip() and (mejor.get("genero") or "").strip():
+                campos["genero"] = str(mejor["genero"]).strip()[:60]
+            if not (c.get("artista") or "").strip() and (mejor.get("artista") or "").strip():
+                campos["artista"] = mejor["artista"].strip()[:120]
+        # Ni la canción ni la búsqueda: se prueba el GÉNERO DEL ARTISTA, que es
+        # UNA consulta por artista y rellena todas sus canciones (Albert,
+        # 07/12/2026: «es imposible que haya tantas sin género»).
+        if (not campos.get("genero") and not (c.get("genero") or "").strip()
+                and (c.get("artista") or "").strip()):
+            gen = fuentes.genero_de_artista(c["artista"])
+            if gen:
+                campos["genero"] = gen[:60]
         if not campos:
             sin_hallar += 1
             continue
@@ -4184,12 +4191,65 @@ def _enriquecer_biblioteca(limite=25, seco=True, solo_estas=None,
                 tuple(list(campos.values()) + [c["id"]]))
         cambios.append({"id": c["id"], "titulo": c.get("titulo"),
                         "artista": c.get("artista"), "campos": campos,
-                        "fuente": mejor.get("fuente"),
-                        "confianza": mejor.get("confianza")})
+                        "fuente": (mejor or {}).get("fuente"),
+                        "confianza": (mejor or {}).get("confianza")})
     return {"revisadas": revisadas, "completadas": completadas,
             "ambiguas": ambiguas, "sinCoincidencia": sin_hallar,
             "cambios": cambios[:50], "seco": bool(seco),
             "quedaban": max(0, len(pendientes) - revisadas)}
+
+
+# ------------------------------------------ rellenar metadatos EN SEGUNDO PLANO
+# Antes lo hacía el NAVEGADOR en tandas: si cerrabas la pestaña se paraba y
+# tardaba un cuarto de hora mirando la pantalla (Albert, 07/12/2026: «lleva
+# mucho aquí»). Ahora le da una vez y el SERVIDOR sigue solo, con su propia
+# conexión a la base (que es por hilo).
+_TRABAJO_METADATOS = {
+    "estado": "parado",        # parado | trabajando | acabado | error
+    "revisadas": 0, "completadas": 0, "ambiguas": 0,
+    "sinHallar": 0, "quedan": 0, "error": "", "cuando": "",
+    "parar": False,
+}
+_TRABAJO_CANDADO = threading.Lock()
+
+
+def _metadatos_en_segundo_plano():
+    """El bucle: tandas de 100 hasta que no quede ninguna."""
+    global _TRABAJO_METADATOS
+    seguidas = 0
+    with _TRABAJO_CANDADO:
+        _TRABAJO_METADATOS.update({"estado": "trabajando", "error": "",
+                                   "cuando": time.strftime("%Y-%m-%d %H:%M:%S")})
+    try:
+        while True:
+            tanda = _enriquecer_biblioteca(limite=100, seco=False)
+            with _TRABAJO_CANDADO:
+                _TRABAJO_METADATOS["revisadas"] += tanda.get("revisadas") or 0
+                _TRABAJO_METADATOS["completadas"] += tanda.get("completadas") or 0
+                _TRABAJO_METADATOS["ambiguas"] += tanda.get("ambiguas") or 0
+                _TRABAJO_METADATOS["sinHallar"] += (tanda.get("sinCoincidencia") or 0)
+                _TRABAJO_METADATOS["quedan"] = tanda.get("quedaban") or 0
+                _TRABAJO_METADATOS["cuando"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            if not tanda.get("quedaban"):
+                break
+            if _TRABAJO_METADATOS["parar"]:
+                break
+            # Tres tandas seguidas sin completar nada significa que las que
+            # faltan no se pueden completar (ambiguas o sin coincidencia).
+            # Con UNA sola tanda era demasiado estricto: las 25 primeras
+            # podían ser todas «sin coincidencia» y quedarse el resto sin
+            # probar (Albert, 07/12/2026).
+            seguidas = 0 if tanda.get("completadas") else seguidas + 1
+            if seguidas >= 3:
+                break
+            time.sleep(2)
+    except Exception as e:
+        with _TRABAJO_CANDADO:
+            _TRABAJO_METADATOS["estado"] = "error"
+            _TRABAJO_METADATOS["error"] = str(e)[:200]
+    else:
+        with _TRABAJO_CANDADO:
+            _TRABAJO_METADATOS["estado"] = "acabado"
 
 
 def _guardar_episodios(podcast_id, episodios):
@@ -9845,6 +9905,35 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             self._json({"ok": True, "mensaje": "conexión correcta, "
                         "no se ha enviado nada"})
+            return
+
+        if ruta == "/api/admin/metadatos-lote":
+            """Rellenar metadatos EN SEGUNDO PLANO: empezar, mirar o parar.
+
+            El trabajo lo hace el servidor con su propia conexión a la base,
+            así que se puede cerrar el navegador (Albert, 07/12/2026)."""
+            if self._solo_admin(u, ruta):
+                return
+            if self.command == "GET":
+                with _TRABAJO_CANDADO:
+                    info = dict(_TRABAJO_METADATOS)
+                self._json({"ok": True, **info})
+                return
+            accion = (cuerpo.get("accion") or "empezar")
+            if accion == "parar":
+                with _TRABAJO_CANDADO:
+                    _TRABAJO_METADATOS["parar"] = True
+                self._json({"ok": True})
+                return
+            with _TRABAJO_CANDADO:
+                if _TRABAJO_METADATOS["estado"] == "trabajando":
+                    self._json({"ok": True, "yaEstaba": True, **dict(_TRABAJO_METADATOS)})
+                    return
+                _TRABAJO_METADATOS["parar"] = False
+            threading.Thread(target=_metadatos_en_segundo_plano,
+                             daemon=True).start()
+            with _TRABAJO_CANDADO:
+                self._json({"ok": True, **dict(_TRABAJO_METADATOS)})
             return
 
         if ruta == "/api/admin/biblioteca-enriquecer":

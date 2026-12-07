@@ -3862,6 +3862,7 @@ async function enriquecer(seco) {
   try {
     if (!seco) {
       let vueltas = 0;
+  let seguidas = 0;
       while (vueltas < 40) {
         vueltas += 1;
         const tanda = await api('/api/admin/biblioteca-enriquecer',
@@ -3877,6 +3878,10 @@ async function enriquecer(seco) {
         estado.textContent = t('buscar.buscando') + ' ' + (r.revisadas || 0)
           + ' · ' + t('bib.enriquecerQuedan') + ' ' + (tanda.quedaban || 0);
         if (!tanda.quedaban) break;
+        /* Tres tandas seguidas sin completar nada: las que quedan no se
+           pueden completar. Dar más vueltas no consigue nada. */
+        seguidas = tanda.completadas ? 0 : seguidas + 1;
+        if (seguidas >= 3) break;
       }
     } else {
       r = await api('/api/admin/biblioteca-enriquecer',
@@ -3910,6 +3915,12 @@ async function enriquecer(seco) {
             + '<span>' + esc(t(seco ? 'bib.enriquecer.seRellenan' : 'bib.enriquecer.quedo')) + ' ' + esc(campos)
             + (c.fuente ? ' · ' + esc(c.fuente) : '') + '</span></li>';
         }).join('') + '</ul>';
+  } else if (r.revisadas && !r.completadas) {
+    /* No se pudo completar ninguna: NO es lo mismo que «ya estaba todo
+       puesto». Se dice qué pasó (Albert, 07/12/2026). */
+    lista = '<b class="enr-tit">' + esc(t('bib.enriquecer.noSePuede')
+      .replace('{a}', r.ambiguas || 0)
+      .replace('{s}', r.sinCoincidencia || 0)) + '</b>';
   } else if (r.revisadas) {
     lista = '<b class="enr-tit">' + esc(t('bib.enriquecer.nada')) + '</b>';
   }
@@ -3923,6 +3934,72 @@ async function enriquecer(seco) {
 $('bib-enriquecer-ver') && ($('bib-enriquecer-ver').onclick =
   () => enriquecer(true));
 bibBuscarEnlazar();          // el buscador de la biblioteca, conectado
+/* ---------- completar metadatos EN SEGUNDO PLANO (servidor) ----------
+   Antes el navegador daba vueltas tanda a tanda: si cerrabas la pestaña se
+   paraba y te pasabas un cuarto de hora mirando (Albert, 07/12/2026). */
+let _loteT = null;
+
+function _loteTexto(r) {
+  if (!r) return '';
+  const cambia = (s) => s.replace('{r}', r.revisadas || 0)
+                           .replace('{c}', r.completadas || 0)
+                           .replace('{q}', r.quedan || 0)
+                           .replace('{a}', r.ambiguas || 0)
+                           .replace('{e}', (r.error || '').slice(0, 120));
+  if (r.estado === 'trabajando') return cambia(t('bib.lote.trabajando'));
+  if (r.estado === 'acabado') return cambia(t('bib.lote.acabado'));
+  if (r.estado === 'error') return cambia(t('bib.lote.error'));
+  return cambia(t('bib.lote.parado'));
+}
+
+function _lotePararDeMirar() {
+  if (_loteT) { clearInterval(_loteT); _loteT = null; }
+  const bp = $('bib-enriquecer-parar');
+  if (bp) bp.hidden = true;
+}
+
+function _loteMirar() {
+  api('/api/admin/metadatos-lote', {}).then((r) => {
+    if (!r || !r.ok) { _lotePararDeMirar(); return; }
+    const estado = $('bib-enriquecer-estado');
+    if (estado) { estado.hidden = false; estado.textContent = _loteTexto(r); }
+    const bp = $('bib-enriquecer-parar');
+    if (bp) bp.hidden = r.estado !== 'trabajando';
+    if (r.estado === 'trabajando') {
+      api('/api/biblioteca', {}).then((b) => {
+        if (b && b.canciones) { biblioteca = b.canciones; }
+      }).catch(() => {});
+    } else {
+      cargarBiblioteca().then(pintarTodo).catch(() => {});
+      _lotePararDeMirar();
+    }
+  }).catch(() => {});
+}
+
+if ($('bib-enriquecer-lote')) $('bib-enriquecer-lote').onclick = async () => {
+  const boton = $('bib-enriquecer-lote');
+  boton.disabled = true;
+  try {
+    const r = await api('/api/admin/metadatos-lote', { accion: 'empezar' });
+    if (r && r.ok) {
+      _lotePararDeMirar();
+      _loteT = setInterval(_loteMirar, 2500);
+      _loteMirar();
+      if (r.yaEstaba) aviso(t('bib.lote.trabajando')
+        .replace('{r}', r.revisadas || 0).replace('{c}', r.completadas || 0)
+        .replace('{q}', r.quedan || 0));
+    }
+  } catch (e) {
+    const est = $('bib-enriquecer-estado');
+    if (est) { est.hidden = false; est.textContent = t('err.red'); }
+  }
+  boton.disabled = false;
+};
+if ($('bib-enriquecer-parar')) $('bib-enriquecer-parar').onclick = async () => {
+  await api('/api/admin/metadatos-lote', { accion: 'parar' }).catch(() => {});
+  _lotePararDeMirar();
+};
+
 $('bib-enriquecer-aplicar') && ($('bib-enriquecer-aplicar').onclick =
   () => enriquecer(false));
 

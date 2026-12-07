@@ -195,6 +195,14 @@ def buscar(busqueda, limite=20, incluir=None, con_genero=False):
     return salida
 
 
+def genero_de_artista(artista):
+    """En las pruebas, el género del artista es fijo (no hay red).
+
+    Devuelve "Pop" para que el ayudante de completar metadatos pueda probar
+    el camino del artista sin consultar Apple."""
+    return "Pop" if (artista or "").strip() else ""
+
+
 def resolver(ficha):
     """Copia mínima del resolver real, con SU MISMO contrato.
 

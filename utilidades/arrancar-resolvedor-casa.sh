@@ -19,18 +19,42 @@ PUERTO="${PUERTO:-8787}"
 
 echo "== SoundDS · resolvedor de casa ===================================="
 
-# --- 1. cloudflared: si no está, se intenta instalar con brew -----------
-if ! command -v cloudflared >/dev/null 2>&1; then
-  echo "· cloudflared no está instalado (es el túnel gratuito de Cloudflare)."
-  if command -v brew >/dev/null 2>&1; then
-    echo "  Lo instalo con brew (tarda un minuto)…"
-    brew install cloudflared || { echo "  No se pudo instalar. Prueba: brew install cloudflared"; exit 1; }
+# --- 1. cloudflared: el del paquete, el del sistema, o brew -----------
+CF="${CLOUDFLARED:-}"
+if [ -z "$CF" ]; then
+  if [ -x "$AQUI/utilidades/bin/cloudflared" ]; then
+    CF="$AQUI/utilidades/bin/cloudflared"
+  elif command -v cloudflared >/dev/null 2>&1; then
+    CF="cloudflared"
   else
-    echo "  Instálalo con:  brew install cloudflared"
-    echo "  (o baja el binario de https://github.com/cloudflare/cloudflared/releases)"
-    exit 1
+    echo "· cloudflared no está: lo bajo de su página oficial (sin brew ni permisos)…"
+    mkdir -p "$AQUI/utilidades/bin"
+    ARCH="amd64"
+    [ "$(uname -m)" = "arm64" ] && ARCH="arm64"
+    URL="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-darwin-$ARCH.tgz"
+    if curl -sL -m 240 -o /tmp/cloudflared.tgz "$URL" \
+       && tar -xzf /tmp/cloudflared.tgz -C "$AQUI/utilidades/bin/" cloudflared; then
+      chmod +x "$AQUI/utilidades/bin/cloudflared"
+      CF="$AQUI/utilidades/bin/cloudflared"
+      echo "  → guardado en utilidades/bin/cloudflared"
+    fi
+  fi
+  if [ -z "$CF" ]; then
+    echo "· cloudflared no está (es el túnel gratuito de Cloudflare)."
+    if command -v brew >/dev/null 2>&1; then
+      echo "  Lo instalo con brew (tarda un minuto)…"
+      brew install cloudflared && CF="cloudflared" || {
+        echo "  No se pudo instalar. Bájalo de:"
+        echo "  https://github.com/cloudflare/cloudflared/releases"
+        exit 1; }
+    else
+      echo "  Bájalo de https://github.com/cloudflare/cloudflared/releases"
+      exit 1
+    fi
   fi
 fi
+"$CF" --version >/dev/null 2>&1 && echo "· Usando $CF ($("$CF" --version 2>/dev/null | head -1))"
+
 
 # --- 2. el token: si no se pasa, se recuerda en un fichero --------------
 RUTA_TOKEN="$HOME/.soundds-casa-token"
@@ -56,7 +80,7 @@ PID_LOCAL=$!
 echo "· Resolvedor local en http://127.0.0.1:$PUERTO"
 echo "· Abriendo túnel…"
 
-cloudflared tunnel --url "http://127.0.0.1:$PUERTO" --no-autoupdate > "$AQUI/utilidades/tunel.log" 2>&1 &
+"$CF" tunnel --url "http://127.0.0.1:$PUERTO" --no-autoupdate > "$AQUI/utilidades/tunel.log" 2>&1 &
 PID_TUNEL=$!
 
 # --- 4. esperar la dirección del túnel --------------------------------

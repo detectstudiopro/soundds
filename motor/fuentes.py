@@ -766,6 +766,51 @@ def resolver(ficha):
     return resultado
 
 
+_GENEROS_DE_ARTISTA = {}
+
+
+def genero_de_artista(artista):
+    """El género de un artista, según el catálogo de Apple.
+
+    Es UNA consulta por artista (no por canción), así que rellenar la
+    biblioteca entera cuesta unas pocas decenas de consultas. Si Apple no
+    sabe, se devuelve cadena vacía: no se inventa nunca un género."""
+    nombre = (artista or "").strip()
+    if not nombre:
+        return ""
+    clave = nombre.lower()
+    if clave in _GENEROS_DE_ARTISTA:
+        return _GENEROS_DE_ARTISTA[clave]
+    import unicodedata
+    import urllib.parse
+    import json as _json
+
+    def limpio(s):
+        s = unicodedata.normalize("NFD", str(s or ""))
+        s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+        return "".join(c for c in s.lower() if c.isalnum())
+
+    q = urllib.parse.urlencode({"term": nombre, "entity": "musicArtist",
+                                "limit": 5})
+    genero = ""
+    try:
+        with urllib.request.urlopen("https://itunes.apple.com/search?" + q,
+                                    timeout=12) as f:
+            d = _json.loads(f.read().decode("utf-8", "replace"))
+        # Solo si el nombre COINCIDE DE VERDAD (sin acentos ni mayúsculas):
+        # si no, sería colarle a Rosalía el género de otro Rosalia.
+        for r in (d or {}).get("results") or []:
+            if limpio(r.get("artistName")) == limpio(nombre):
+                genero = (r.get("primaryGenreName") or "").strip()
+                break
+    except Exception:
+        genero = ""
+    if len(_GENEROS_DE_ARTISTA) > 2000:
+        _GENEROS_DE_ARTISTA.clear()
+    _GENEROS_DE_ARTISTA[clave] = genero
+    return genero
+
+
 def _nota_audicion():
     """Por qué suena solo un fragmento, dicho sin rodeos.
 
