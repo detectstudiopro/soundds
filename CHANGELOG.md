@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.1.66 - La ruta del resolvedor, completa (era a trozos)
+
+Al mover la ruta `/api/resolver-casa-auto` para que no pidiera sesión, solo
+moví la primera mitad: el resto (guardar la dirección y avisar) seguía detrás
+del filtro. Por eso con clave mala decía «clave no válida», pero con la buena
+se quedaba en «sesión no válida».
+
+- La ruta entera (comprobar clave → guardar → responder) está ahora junta y
+  **antes** del filtro de sesión.
+- Probado con curl: clave mala → 403; clave buena → «guardado».
+
+```novedades-es
+Funciones: —
+Mejoras: El aviso automático del resolvedor de casa va completo: comprueba la clave, guarda la dirección y responde en una sola pasada
+Correcciones: Con la clave correcta el resolvedor seguía recibiendo «sesión no válida» porque solo se había movido la mitad de la ruta
+```
+
+```novedades-ca
+Funcions: —
+Millores: L'avís automàtic del resolvedor de casa va complet: comprova la clau, desa l'adreça i respon en una sola passada
+Correccions: Amb la clau correcta el resolvedor seguia rebent «sessió no vàlida» perquè només s'havia mogut la meitat de la ruta
+```
+
 ## 2.1.65 - La clave de autoarranque SÍ se guarda (y la versión, en el HTML)
 
 Dos fallos reales de ayer por la noche, encontrados probando de verdad:

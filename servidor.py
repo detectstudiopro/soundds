@@ -6415,6 +6415,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if not guardada or not clave or clave != guardada:
                 self._json({"ok": False, "error": "clave no válida"}, 403)
                 return
+            if len(url) < 8 or len(token) < 16:
+                self._json({"ok": False, "error": "faltan la dirección o el token"}, 400)
+                return
+            config_guardar({"resolvedor_casa_url": url,
+                            "resolvedor_casa_token": token})
+            # se despierta el gancho: si estaba dormido por fallos, ya no
+            fuentes._CASA_NO_RESPONDE[0] = 0.0
+            fuentes._CASA_FALLOS = 0
+            self._json({"ok": True, "guardado": True})
+            return
 
         # --- requieren sesión ---
         if not u:
@@ -6744,16 +6754,6 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # Cuando el servidor está estrangulando YouTube, se le puede pedir a
         # un ordenador de casa (IP residencial) que resuelva la dirección del
         # audio. Todo es opcional: sin configurar, no se usa y no pasa nada.
-            if len(url) < 8 or len(token) < 16:
-                self._json({"ok": False, "error": "faltan la dirección o el token"}, 400)
-                return
-            config_guardar({"resolvedor_casa_url": url,
-                            "resolvedor_casa_token": token})
-            # se despierta el gancho: si estaba dormido por fallos, ya no
-            fuentes._CASA_NO_RESPONDE[0] = 0.0
-            fuentes._CASA_FALLOS = 0
-            self._json({"ok": True, "guardado": True})
-            return
 
         if ruta == "/api/admin/resolver-casa":
             if self._solo_admin(u, ruta):
