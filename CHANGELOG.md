@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 2.1.58 - Pódcasts: la opción estaba escondida
+
+Albert (07/12/2026): «¿dónde está la opción de pódcasts? no lo encuentro».
+
+La fila de **Pódcasts** en la hoja del «+» estaba oculta hasta tener algún
+pódcast suscrito, así que no había manera de añadir el primero. Ahora está
+**siempre visible**.
+
+```novedades-es
+Funciones: —
+Mejoras: La sección de Pódcasts se ve siempre en la hoja del «+», incluso antes de tener ninguno
+Correcciones: No se podía encontrar la opción de Pódcasts: la fila estaba oculta hasta tener alguno suscrito
+```
+
+```novedades-ca
+Funcions: —
+Millores: La secció de Pòdcasts es veu sempre al full del «+», fins i tot abans de tenir-ne cap
+Correccions: No es podia trobar l'opció de Pòdcasts: la fila estava oculta fins a tenir-ne cap subscrit
+```
+
 ## 2.1.57 - Pódcasts: 30 segundos y descarga sin conexión
 
 Las dos mejoras que faltaban en los pódcasts (Albert, 07/12/2026).

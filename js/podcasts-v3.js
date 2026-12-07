@@ -93,8 +93,11 @@ function pintarMios() {
   if (!caja) return;
   fetch('/api/podcasts', { credentials: 'same-origin' }).then((r) => r.json()).then((r) => {
     const mios = (r && r.podcasts) || [];
+    /* La fila de «Pódcasts» está SIEMPRE visible: antes se ocultaba hasta
+       tener alguno y no se podía añadir el primero (Albert, 07/12/2026: «¿dónde
+       está la opción de pódcasts? no lo encuentro»). */
     document.querySelectorAll('.mas-fila[data-ir="podcasts"]').forEach((b) => {
-      b.hidden = !mios.length;   // la fila aparece cuando hay algún pódcast
+      b.hidden = false;
     });
     if (!mios.length) {
       caja.innerHTML = `<div class="vacio">${esc(T('pod.ninguno', 'Todavía no tienes ningún pódcast'))}</div>`;
