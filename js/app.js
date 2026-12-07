@@ -409,6 +409,52 @@ window.sonarFicha = sonarFicha;                   // poner una ficha (pódcasts)
 /* Posición de los episodios de pódcast: se guarda sola mientras suena,
    para que «segueixes per…» funcione la próxima vez (cada 15 s). */
 window.podActual = null;
+/* ---------- pódcasts: saltar 30 s, bajar el episodio y oírlo sin red ---------- */
+window.podSaltar = (segundos) => {
+  const a = document.querySelector('audio');
+  if (!a) return;
+  const destino = Math.max(0, (a.currentTime || 0) + segundos);
+  try { player.seekTo(destino); } catch (e) {}
+  try { a.currentTime = destino; } catch (e) {}
+};
+
+window.podUrlOffline = (clave) => offline.urlOffline(clave);
+
+window.descargarEpisodio = (ficha, boton) => descargarOffline(ficha, boton);
+
+/* Oír un episodio YA DESCARGADO (sin red): la ficha se toca igual que una
+   canción, pero el audio es el blob del dispositivo. */
+window.podSonarLocal = (ficha, urlLocal, desde) => {
+  sonandoAhora = ficha;
+  callejonAnotar(ficha);
+  player.selectTrack({
+    id: ficha.id, titulo: ficha.titulo, artista: ficha.artista,
+    album: ficha.album, audioUrl: urlLocal, portada: portada(ficha)
+  });
+  pintarPlayer(ficha);
+  if (!$('escucha').hidden) actualizarEscucha(ficha);
+  publicarMediaSession(ficha);
+  musicaEvento('inicio', ficha.id, desde || 0, 'podcast');
+  programarGuardado();
+  if ((desde || 0) > 1) {
+    let intentos = 0;
+    const saltar = () => {
+      if (audio.readyState >= 2 && audio.duration > 0) {
+        try { player.seekTo(desde); } catch (e) {}
+        return true;
+      }
+      return false;
+    };
+    if (!saltar()) {
+      const rel = setInterval(() => {
+        intentos += 1;
+        if (saltar() || intentos > 25) clearInterval(rel);
+      }, 200);
+    }
+  }
+  if (window.vigiaPodcastIniciar) window.vigiaPodcastIniciar(ficha);
+};
+
 window.vigiaPodcastIniciar = (ficha) => {
   window.podActual = ficha;
   if (window._vigiaPodT) return;

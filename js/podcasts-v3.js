@@ -131,19 +131,29 @@ function abrirPodcast(id) {
     }
     const p = r.podcast;
     const epis = (r.episodios || []);
-    const filaEpisodios = epis.map((e) => `
-      <div class="v3-epi ${e.escuchado ? 'oido' : ''}">
+    const filaEpisodios = epis.map((e) => {
+      const clave = 'pod_' + String(e.guid || '').slice(0, 60);
+      return `<div class="v3-epi ${e.escuchado ? 'oido' : ''}">
         <button class="v3-epi-play" data-audio="${esc(e.audio)}" data-titulo="${esc(e.titulo)}"
                 data-pod="${esc(e.podcast_id)}" data-guid="${esc(e.guid)}"
                 data-duracion="${esc(e.duracion || 0)}" data-portada="${esc(e.portada || p.portada || '')}"
                 data-pos="${esc(e.posicion || 0)}" data-autor="${esc(p.autor || '')}"
-                data-album="${esc(p.titulo)}">
+                data-album="${esc(p.titulo)}" data-clave="${esc(clave)}">
           <span class="v3-e-tit">${esc(e.titulo)}</span>
           <span class="v3-e-meta">${dur(e.duracion)}${e.posicion ? ' · ' + esc(T('pod.seguir', 'sigues por')) + ' ' + dur(e.posicion) : ''}</span>
         </button>
-        <button class="v3-epi-ok" data-oido="${esc(e.guid)}" data-pod="${esc(e.podcast_id)}"
-                title="${esc(T('pod.marcar', 'Marcar como escuchado'))}">${e.escuchado ? '✓' : ''}</button>
-      </div>`).join('');
+        <div class="v3-epi-lado">
+          <button class="v3-epi-salto" data-saltar="-30"
+                  title="${esc(T('pod.atras30', 'Atrás 30 segundos'))}">⟲30</button>
+          <button class="v3-epi-salto" data-saltar="30"
+                  title="${esc(T('pod.adelante30', 'Adelante 30 segundos'))}">30⟫</button>
+          <button class="v3-epi-bajar" data-bajar="${esc(clave)}"
+                  title="${esc(T('pod.bajar', 'Descargar para sin conexión'))}">⬇</button>
+          <button class="v3-epi-ok" data-oido="${esc(e.guid)}" data-pod="${esc(e.podcast_id)}"
+                  title="${esc(T('pod.marcar', 'Marcar como escuchado'))}">${e.escuchado ? '✓' : ''}</button>
+        </div>
+      </div>`;
+    }).join('');
     caja.innerHTML = `
       <button class="v3-volver" id="pod-volver">‹ ${esc(T('v3.volver', 'Volver'))}</button>
       <div class="v3-pod-cab">
@@ -164,6 +174,41 @@ function abrirPodcast(id) {
             { podcast: b.dataset.pod, guid: b.dataset.guid }).catch(() => {});
       };
     });
+    /* los 30 segundos de toda la vida, en los episodios */
+    caja.querySelectorAll('.v3-epi-salto').forEach((b) => {
+      b.onclick = () => {
+        if (window.podSaltar) window.podSaltar(Number(b.dataset.saltar) || 0);
+      };
+    });
+    /* descargar el episodio para oírlo sin conexión (y marcarlo) */
+    caja.querySelectorAll('.v3-epi-bajar').forEach((b) => {
+      b.onclick = async () => {
+        const clave = b.dataset.bajar;
+        const ya = await window.podUrlOffline(clave).catch(() => null);
+        if (ya) {
+          b.textContent = '✓';
+          b.classList.add('hecho');
+          return;
+        }
+        b.disabled = true;
+        b.textContent = '…';
+        try {
+          await window.descargarEpisodio({
+            id: clave, titulo: b.closest('.v3-epi').querySelector('.v3-e-tit').textContent,
+            artista: p.autor || '', album: p.titulo,
+            duracion: Number(b.closest('.v3-epi').querySelector('.v3-epi-play').dataset.duracion) || 0,
+            portada: (p.portada || ''), fuente: 'podcast',
+            referencia: b.closest('.v3-epi').querySelector('.v3-epi-play').dataset.audio,
+            audio: b.closest('.v3-epi').querySelector('.v3-epi-play').dataset.audio
+          }, b);
+          b.textContent = '✓';
+          b.classList.add('hecho');
+        } catch (e) {
+          b.textContent = '⬇';
+        }
+        b.disabled = false;
+      };
+    });
     caja.querySelectorAll('.v3-epi-ok').forEach((b) => {
       b.onclick = () => {
         api('/api/podcasts/estado',
@@ -178,7 +223,22 @@ function abrirPodcast(id) {
 }
 
 /* ------------------------------------- reproducir un episodio */
-function ponerEpisodio(d) {
+async function ponerEpisodio(d) {
+  /* Si el episodio ya está descargado, suena del dispositivo (sin red). */
+  try {
+    const local = d.clave ? await window.podUrlOffline(d.clave) : null;
+    if (local && window.podSonarLocal) {
+      const fichaLocal = {
+        id: d.clave, titulo: d.titulo, artista: d.autor || '', album: d.album || '',
+        duracion: Number(d.duracion) || 0, portada: d.portada || '',
+        fuente: 'podcast', referencia: d.audio, audio: d.audio,
+        origen: 'podcast', posicion: Number(d.pos) || 0,
+        podcast: d.pod, guid: d.guid
+      };
+      window.podSonarLocal(fichaLocal, local, Number(d.pos) || 0);
+      return;
+    }
+  } catch (e) { /* si falla, se sigue por la red como siempre */ }
   const ficha = {
     id: 'pod_' + String(d.guid || '').slice(0, 40),
     titulo: d.titulo, artista: d.autor || '', album: d.album || '',

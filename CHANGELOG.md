@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.57 - Pódcasts: 30 segundos y descarga sin conexión
+
+Las dos mejoras que faltaban en los pódcasts (Albert, 07/12/2026).
+
+- **⟲30 / 30⟫** en cada episodio: el salto de 30 segundos de toda la vida,
+  también mientras suena.
+- **⬇ Descargar** el episodio para oírlo sin conexión: se guarda en el
+  dispositivo (IndexedDB, el mismo sitio que las canciones) y se marca con ✓.
+  Al darle otra vez al episodio descargado, suena **del dispositivo** aunque
+  no tengas red (comprobado: el audio pasa a `blob:`).
+- El botón muestra el progreso de la descarga y vuelve a ⬇ si falla.
+
+```novedades-es
+Funciones: Los episodios de pódcast se pueden saltar 30 segundos adelante y atrás, y descargar para escucharlos sin conexión
+Mejoras: Un episodio descargado suena desde el dispositivo (blob local) aunque no haya red
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Els episodis de pòdcast es poden saltar 30 segons endavant i enrere, i descarregar per escoltar-los sense connexió
+Millores: Un episodi descarregat sona des del dispositiu (blob local) encara que no hi hagi xarxa
+Correccions: —
+```
+
 ## 2.1.56 - «1 cançó», no «1 cançons»
 
 Detalle de texto que se veía en Vibraciones (y también en Biblioteca y

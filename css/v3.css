@@ -1397,3 +1397,30 @@ nav {
   font-weight: 900;
   cursor: pointer;
 }
+
+/* saltos de 30 s y descarga, en cada episodio */
+.v3-epi-lado {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+.v3-epi-salto, .v3-epi-bajar {
+  min-width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .8);
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease;
+}
+.v3-epi-salto:active, .v3-epi-bajar:active { transform: scale(.9); }
+.v3-epi-salto:hover, .v3-epi-bajar:hover { background: rgba(255, 255, 255, .12); }
+.v3-epi-bajar.hecho {
+  border-color: rgba(168, 217, 47, .5);
+  color: #a8d92f;
+}
+.v3-epi-bajar:disabled { opacity: .6; }
