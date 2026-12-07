@@ -4182,9 +4182,11 @@ if (_casa('casa-probar')) _casa('casa-probar').onclick = async () => {
 if (_casa('casa-guardar')) _casa('casa-guardar').onclick = async () => {
   const url = (_casa('casa-url') || {}).value || '';
   const token = (_casa('casa-token') || {}).value || '';
+  const clave = (_casa('casa-clave') || {}).value || '';
   try {
     const r = await api('/api/admin/resolver-casa',
-                        { accion: 'guardar', url: url, token: token });
+                        { accion: 'guardar', url: url, token: token,
+                          clave: clave });
     _casaAviso(r.ok ? t('casa.guardado') : (r.error || t('err.red')));
   } catch (e) { _casaAviso(t('err.red')); }
 };

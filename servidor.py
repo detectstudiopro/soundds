@@ -4767,6 +4767,10 @@ CONFIG_POR_DEFECTO = {
     # Si está vacío, no se usa y no pasa nada.
     "resolvedor_casa_url": "",
     "resolvedor_casa_token": "",
+    # Clave del autoarranque: con ella el programa del Mac actualiza él solo
+    # la dirección del túnel cada vez que arranca (no hace falta entrar al
+    # panel a copiar nada).
+    "resolvedor_casa_clave": "",
     # Contenido por versión, en lenguaje cotidiano. Lo escribe el administrador
     # desde el panel; aquí queda el de la versión actual como semilla.
     "novedades": {
@@ -6726,6 +6730,30 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # Cuando el servidor está estrangulando YouTube, se le puede pedir a
         # un ordenador de casa (IP residencial) que resuelva la dirección del
         # audio. Todo es opcional: sin configurar, no se usa y no pasa nada.
+        if ruta == "/api/resolver-casa-auto":
+            """Anunciarse: lo llama el programa del Mac al arrancar.
+
+            Lleva la clave de autoarranque (no es la sesión de nadie): con
+            ella puede actualizar la dirección del túnel y el token. Sin clave
+            válida, no se cambia nada."""
+            clave = (cuerpo.get("clave") or "").strip()
+            url = (cuerpo.get("url") or "").strip()
+            token = (cuerpo.get("token") or "").strip()
+            guardada = (config_leer().get("resolvedor_casa_clave") or "").strip()
+            if not guardada or not clave or clave != guardada:
+                self._json({"ok": False, "error": "clave no válida"}, 403)
+                return
+            if len(url) < 8 or len(token) < 16:
+                self._json({"ok": False, "error": "faltan la dirección o el token"}, 400)
+                return
+            config_guardar({"resolvedor_casa_url": url,
+                            "resolvedor_casa_token": token})
+            # se despierta el gancho: si estaba dormido por fallos, ya no
+            fuentes._CASA_NO_RESPONDE[0] = 0.0
+            fuentes._CASA_FALLOS = 0
+            self._json({"ok": True, "guardado": True})
+            return
+
         if ruta == "/api/admin/resolver-casa":
             if self._solo_admin(u, ruta):
                 return
@@ -11969,30 +11997,45 @@ class Servidor(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
 
+_CASA_NO_RESPONDE = [0.0]      # hasta cuándo no se vuelve a preguntar
+_CASA_FALLOS = 0
+
+
 def _preguntar_a_casa(ficha):
     """Le pide la dirección del audio al resolvedor de casa (el Mac).
 
-    Devuelve el contrato de siempre o None si no contesta. Con timeout
-    corto: si el Mac está apagado, no se debe notar."""
+    Devuelve el contrato de siempre o None si no contesta. Si no contesta NO
+    se insiste: se apunta el fallo y no se vuelve a preguntar hasta dentro de
+    un rato. Si no, con el Mac apagado cada canción se pasaría 40 segundos
+    esperando una respuesta que no va a llegar (Albert, 07/12/2026)."""
+    global _CASA_FALLOS
     cfg = config_leer()
     url = (cfg.get("resolvedor_casa_url") or "").strip()
     token = (cfg.get("resolvedor_casa_token") or "").strip()
     if not url or not token:
         return None
+    ahora = time.time()
+    if ahora < _CASA_NO_RESPONDE[0]:
+        return None                       # está dormido: no se molesta
     import urllib.request
     pet = urllib.request.Request(
         url.rstrip("/") + "/resolver",
         data=json.dumps({"ficha": ficha}).encode("utf-8"),
         headers={"Content-Type": "application/json", "X-Token": token})
     try:
-        with urllib.request.urlopen(pet, timeout=45) as f:
+        with urllib.request.urlopen(pet, timeout=25) as f:
             r = json.loads(f.read().decode("utf-8", "replace"))
         if isinstance(r, dict) and r.get("ok"):
+            _CASA_FALLOS = 0
             return r
-        # token malo, el Mac no pudo, o respuesta rara: se sigue la cadena
-        return None
     except Exception:
-        return None
+        pass
+    # no ha contestado: dos fallos seguidos y se deja tranquilo 10 minutos
+    _CASA_FALLOS += 1
+    if _CASA_FALLOS >= 2:
+        _CASA_NO_RESPONDE[0] = time.time() + 600
+        _CASA_FALLOS = 0
+    return None
 
 
 # El gancho está puesto SIEMPRE: dentro se mira si hay dirección y token, y

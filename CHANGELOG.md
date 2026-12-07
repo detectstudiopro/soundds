@@ -1,4 +1,57 @@
 # SoundDS — registro de cambios
+## 2.1.62 - El resolvedor de casa se pone SOLO al encender el Mac
+
+Albert (07/12/2026): «¿no hay nada que se pueda hacer automático, en segundo
+plano?». Sí, y ya está.
+
+- **Nueva clave de autoarranque** (Admin → Sistema → Resolvedor de casa): un
+  texto largo y secreto que solo saben el panel y tu Mac.
+- **Ruta nueva** `/api/resolver-casa-auto`: con esa clave, el programa del Mac
+  le escribe al servidor la dirección nueva del túnel él solo. Sin clave
+  válida no se cambia nada.
+- **Instalador de autoarranque**: `utilidades/instalar-autoarranque-casa.sh`
+  deja el resolvedor en el autoarranque de macOS (launchd): **cada vez que
+  enciendas el Mac** arranca el resolvedor, abre el túnel y avisa al
+  servidor. En segundo plano, sin terminal abierta ni copiar nada.
+- `utilidades/quitar-autoarranque-casa.sh` lo desinstala si algún día quieres.
+- Y si el Mac está apagado, la música no se vuelve lenta (2.1.61): no se
+  insiste con el resolvedor.
+
+```novedades-es
+Funciones: El resolvedor de casa arranca solo al encender el Mac (launchd) y actualiza él solo la dirección del túnel en el servidor, con una clave de autoarranque
+Mejoras: Nada que configurar a mano después de la primera vez: enciendes el Mac y el resolvedor de casa queda funcionando en segundo plano
+Correcciones: Si el resolvedor no contesta, ya no se insiste en cada canción
+```
+
+```novedades-ca
+Funcions: El resolvedor de casa arrenca sol en encendre el Mac (launchd) i actualitza tot sol l'adreça del túnel al servidor, amb una clau d'autoarrencada
+Millores: Res per configurar a mà després de la primera vegada: encens el Mac i el resolvedor de casa queda funcionant en segon pla
+Correccions: Si el resolvedor no contesta, ja no s'insisteix en cada cançó
+```
+
+## 2.1.61 - El resolvedor de casa no estorba cuando está apagado
+
+Si el resolvedor de casa no contesta (Mac apagado, túnel cerrado), el servidor
+le seguía preguntando en cada canción y se pasaba hasta 40 segundos esperando.
+
+- **No se insiste**: si falla dos veces seguidas, no se vuelve a preguntar
+  hasta dentro de 10 minutos (y vuelve a intentarlo solo, sin tocar nada).
+- El timeout baja a 25 s.
+- Mientras tanto, la cadena de respaldo sigue igual: SoundCloud, Innertube,
+  archive.org y la audición de 30 s.
+
+```novedades-es
+Funciones: —
+Mejoras: Si el resolvedor de casa está apagado, la música no se vuelve lenta: se deja de preguntar durante 10 minutos y se reintenta solo
+Correcciones: Con el resolvedor apagado, cada canción esperaba hasta 40 segundos antes de rendirse
+```
+
+```novedades-ca
+Funcions: —
+Millores: Si el resolvedor de casa està apagat, la música no es torna lenta: es deixa de preguntar durant 10 minuts i es reintenta sol
+Correccions: Amb el resolvedor apagat, cada cançó esperava fins a 40 segons abans de rendir-se
+```
+
 ## 2.1.60 - El service worker se actualiza AL INSTANTE
 
 Segunda parte del «v—» (Albert, 07/12/2026: probado en el móvil y en el Mac).

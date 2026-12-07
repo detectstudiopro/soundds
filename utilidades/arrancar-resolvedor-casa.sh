@@ -107,15 +107,19 @@ echo "· Pega la dirección en SoundDS → Admin → Sistema →"
 echo "  «Resolvedor de casa» (el token es el de $RUTA_TOKEN)."
 echo
 
-# --- 5. avisar al servidor, si se le dan los datos ---------------------
-#   SOUNDDS_URL=https://soundds.duckdns.org SOUNDDS_ADMIN_TOKEN=... bash …
-if [ -n "${SOUNDDS_URL:-}" ]; then
-  echo "· Avisando al servidor ($SOUNDDS_URL)…"
-  curl -s -m 15 -X POST "$SOUNDDS_URL/api/admin/resolver-casa" \
+# --- 5. avisar al servidor, ÉL SOLO --------------------------------
+# Con la «clave de autoarranque» (Admin → Sistema) el script le escribe la
+# dirección nueva al servidor: así no hay que copiar nada a mano cada vez
+# que el túnel cambia (Albert, 07/12/2026).
+if [ -n "${SOUNDDS_CLAVE:-}" ]; then
+  BASE="${SOUNDDS_URL:-https://soundds.duckdns.org}"
+  echo "· Avisando a $BASE de la dirección nueva…"
+  RESp="$(curl -s -m 20 -X POST "$BASE/api/resolver-casa-auto" \
     -H "Content-Type: application/json" \
-    -H "X-SoundDS-Token: ${SOUNDDS_ADMIN_TOKEN:-}" \
-    -d "{\"accion\":\"guardar\",\"url\":\"$URL\",\"token\":\"$TOKEN\"}" \
-    && echo "  (hecho)" || echo "  (no ha podido: ponlo a mano en el panel)"
+    -d "{\"clave\":\"$SOUNDDS_CLAVE\",\"url\":\"$URL\",\"token\":\"$TOKEN\"}" 2>/dev/null)"
+  echo "  → ${RESp:-sin respuesta}"
+else
+  echo "· (Sin clave de autoarranque: copia a mano la dirección en Admin → Sistema.)"
 fi
 
 echo
