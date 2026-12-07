@@ -1,4 +1,31 @@
 # SoundDS — registro de cambios
+## 2.1.60 - El service worker se actualiza AL INSTANTE
+
+Segunda parte del «v—» (Albert, 07/12/2026: probado en el móvil y en el Mac).
+
+El arreglo del 2.1.59 (código por red primero) estaba bien, pero el service
+worker **nuevo no llegaba a instalarse**: el navegador solo comprueba si hay
+una versión nueva cada 24 horas.
+
+- Ahora se registra con la **versión en la dirección** (`sw.js?v=2.1.60`), que
+  es como «un service worker nuevo»: el navegador lo instala al abrir la app.
+- Y se le llama `update()` al cargar, por si acaso.
+- Si aun así se quedara colgado, se arregla borrando los datos del sitio web
+  (Safari: Ajustes → Safari → Avanzado → Datos de sitios web; Chrome: borrar
+  datos del sitio).
+
+```novedades-es
+Funciones: —
+Mejoras: El service worker se sustituye al momento al abrir la app, sin esperar 24 horas ni borrar datos del navegador
+Correcciones: La versión seguía saliendo «v—» porque el service worker antiguo seguía instalado y sirviendo el app.js guardado
+```
+
+```novedades-ca
+Funcions: —
+Millores: El service worker se substitueix al moment en obrir l'app, sense esperar 24 hores ni esborrar dades del navegador
+Correccions: La versió seguia sortint «v—» perquè el service worker antic seguia instal·lat i servint l'app.js guardat
+```
+
 ## 2.1.59 - El service worker ya NO sirve código viejo (aviso «v—» arreglado)
 
 Albert (07/12/2026): «mira la versión de soundds» → salía «v—».

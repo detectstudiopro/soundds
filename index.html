@@ -2193,8 +2193,16 @@
   <a class="pie-detectstudio" href="mailto:detect.studio.pro@gmail.com" data-i18n="pie.detectstudio">DetectStudio</a>
 </footer>
 <script>
+/* El service worker se registra con la VERSIÓN en la dirección y se le pide
+   `update()`: si no, el navegador solo se molesta en mirar si hay una versión
+   nueva cada 24 horas, y el SW viejo (que servía el app.js guardado en caché)
+   se quedaba puesto días (Albert, 07/12/2026: «sigue v—»). */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js?v=__VERSION__')
+      .then((reg) => { if (reg && reg.update) reg.update(); })
+      .catch(() => {});
+  });
 }
 </script>
 <!-- Sincronizador de letra y karaoke puntuado: se cargan como scripts
