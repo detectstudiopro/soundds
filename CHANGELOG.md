@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 2.1.59 - El service worker ya NO sirve código viejo (aviso «v—» arreglado)
+
+Albert (07/12/2026): «mira la versión de soundds» → salía «v—».
+
+**Causa**: el service worker guardaba los `.js` con «caché primero». Las URLs
+llevan la versión (`?v=`), pero la copia vieja de ESA misma URL se quedaba en
+la caché y la seguía sirviendo para siempre: los arreglos nuevos no llegaban a
+nadie (y los elementos nuevos del HTML se quedaban con su texto por defecto).
+
+**Arreglo**: el código (`.js` y `.css`) va ahora por **red primero** y la caché
+solo es el respaldo sin conexión. Las imágenes siguen por caché (pesan y no
+cambian).
+
+```novedades-es
+Funciones: —
+Mejoras: El código de la app se baja siempre de la red cuando hay conexión: los arreglos nuevos llegan en cuanto reinicias el servidor, sin depender de la caché del navegador
+Correcciones: La versión se quedaba en «v—» y no se veían los elementos nuevos, porque el service worker servía un app.js antiguo guardado en caché
+```
+
+```novedades-ca
+Funcions: —
+Millores: El codi de l'app es baixa sempre de la xarxa quan hi ha connexió: els arregls nous arriben així que reinicies el servidor, sense dependre de la memòria cau del navegador
+Correccions: La versió es quedava a «v—» i no es veien els elements nous, perquè el service worker servia un app.js antic guardat a la memòria cau
+```
+
 ## 2.1.58 - Pódcasts: la opción estaba escondida
 
 Albert (07/12/2026): «¿dónde está la opción de pódcasts? no lo encuentro».

@@ -135,7 +135,29 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* Estáticos: caché primero, red después. */
+  /* El CÓDIGO (.js y .css) va por RED primero y la caché es solo el
+     respaldo sin conexión. Con «caché primero» pasaba algo muy cabrón: la
+     URL lleva la versión (?v=2.1.58), pero el service worker tenía guardada
+     la copia vieja de esta misma URL y la seguía sirviendo PARA SIEMPRE, así
+     que los arreglos nuevos no llegaban a nadie (Albert, 07/12/2026: la
+     versión se quedaba en «v—»). Las imágenes siguen yendo por caché: pesan
+     mucho y no cambian casi nunca. */
+  const esCodigo = /\.(js|css)$/i.test(url.pathname);
+
+  if (esCodigo) {
+    e.respondWith(
+      fetch(e.request).then(res => {
+        if (res && res.ok) {
+          const clon = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clon));
+        }
+        return res;
+      }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
+
+  /* Estáticos (imágenes, fuentes…): caché primero, red después. */
   e.respondWith(
     caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
       if (res && res.ok) {
