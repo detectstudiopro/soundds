@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.1.78 - Descargar canciones para sin conexión, con límites
+
+Ya se podía con los pódcasts; ahora también con las canciones, y con límites
+para que el móvil no se llene sin avisar.
+
+- Se baja desde la pantalla de escucha, igual que los pódcasts: el servidor
+  solo hace de tubería, **no guarda nada** (el fichero se queda en el móvil).
+- Límites: **300 canciones** (unos 3 GB) y **30 MB por canción**. Si llegas al
+  límite, te lo dice y no descarga.
+- La vista de descargas ahora dice **cuánto queda**: «Quedan 248 canciones /
+  1.2 GB».
+
+```novedades-es
+Funciones: Descargar cualquier canción para escucharla sin conexión, con límites de 300 canciones y 3 GB en total, y aviso de cuánto espacio queda
+Mejoras: La vista de descargas dice cuántas canciones y cuántos megas quedan antes de llegar al límite
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Descarregar qualsevol cançó per escoltar-la sense connexió, amb límits de 300 cançons i 3 GB en total, i avís de quant espai queda
+Millores: La vista de descarregues diu quantes cançons i quants megas resten abans d'arribar al límit
+Correccions: —
+```
+
 ## 2.1.77 - El panel de «Pruebas y auditoría» vuelve a funcionar
 
 Al abrir la pestaña de pruebas del administrador salía «No se ha podido desar o

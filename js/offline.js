@@ -19,6 +19,11 @@
  * una app nativa: queda anotado como pendiente del encargo.
  */
 
+/* --- límites, para que el móvil no se llene sin avisar --- */
+export const MAX_CANCIONES = 300;      /* unas 2 GB de música: razonable */
+export const MAX_MB_CANCION = 30;      /* si pesa más, aquí no (vídeos largos) */
+export const MAX_MB_TOTAL = 3000;      /* techo total en el dispositivo */
+
 const BD_NOMBRE = 'soundds-descargas';
 const BD_VERSION = 1;
 const ALMACEN = 'canciones';
@@ -144,7 +149,9 @@ export async function descargar(ficha, alProgreso) {
     body: JSON.stringify({ ficha: {
       id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
       referencia: ficha.referencia, previa: ficha.previa,
-      id_externo: ficha.id_externo } })
+      id_externo: ficha.id_externo,
+      titulo: ficha.titulo, artista: ficha.artista,
+      duracion: ficha.duracion } })
   }).then(x => x.json()).catch(() => ({ ok: false, error: 'sin red' }));
   if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo resolver');
 
@@ -185,4 +192,45 @@ export function textoBytes(n) {
   let i = 0, v = n;
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
   return (i === 0 ? v : v.toFixed(1)) + ' ' + u[i];
+}
+
+/* ---- comprobación de límites (pura: se puede probar con node) ---- */
+
+/** ¿Se puede descargar esta canción?
+ *  `descargas`: lo que ya hay (listarDescargas).
+ *  Devuelve {ok, motivo, cuantas, megas} con el motivo traducible. */
+export function limiteDeDescarga(descargas, ficha) {
+  const lista = descargas || [];
+  const cuantas = lista.length;
+  const megas = lista.reduce((t, d) => t + (d.bytes || 0), 0) / 1048576;
+  const clave = claveDescarga(ficha);
+  if (clave && lista.some((d) => d.id === clave)) {
+    return { ok: false, motivo: 'descargas.yaEstaba', cuantas, megas };
+  }
+  if (cuantas >= MAX_CANCIONES) {
+    return { ok: false, motivo: 'descargas.llenoCanciones', cuantas, megas };
+  }
+  if (megas >= MAX_MB_TOTAL) {
+    return { ok: false, motivo: 'descargas.llenoEspacio', cuantas, megas };
+  }
+  const peso = (ficha && ficha.duracion ? Number(ficha.duracion) : 0);
+  /* Pesada de más: 30 MB son ~30 min a 128 kbps. Sin conocer el bitrate real
+     se estima por la duración; si no hay duración, se deja pasar. */
+  if (peso > 0) {
+    const mbEstimados = peso * 128 / 8 / 1024;      /* kbps → MB */
+    if (mbEstimados > MAX_MB_CANCION) {
+      return { ok: false, motivo: 'descargas.muyGrande', cuantas, megas };
+    }
+  }
+  return { ok: true, motivo: '', cuantas, megas };
+}
+
+/** Sobre el límite de descargas: cuántas quedan. */
+export function cuantoQueda(descargas) {
+  const lista = descargas || [];
+  const megas = lista.reduce((t, d) => t + (d.bytes || 0), 0) / 1048576;
+  return {
+    canciones: Math.max(0, MAX_CANCIONES - lista.length),
+    megas: Math.max(0, Math.round((MAX_MB_TOTAL - megas) * 10) / 10),
+  };
 }

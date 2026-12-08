@@ -1528,8 +1528,11 @@ async function pintarDescargas() {
     return;
   }
   const usados = await offline.espacioUsado();
+  const queda = offline.cuantoQueda(descargas);
   caja.innerHTML = `
-    <p class="ayuda">${t('descargas.espacio')}: <b>${offline.textoBytes(usados)}</b></p>
+    <p class="ayuda">${t('descargas.espacio')}: <b>${offline.textoBytes(usados)}</b>
+      · ${t('descargas.queda')}: <b>${queda.canciones}</b>
+      ${t('descargas.canciones')} / ${queda.megas} MB</p>
     <div class="lista-descargas">${descargas.map(tarjetaDescargaHTML).join('')}</div>`;
   caja.querySelectorAll('[data-borrar-descarga]').forEach(b => {
     b.onclick = async (ev) => {
@@ -1577,6 +1580,14 @@ async function botonOffline(ficha, boton) {
 }
 
 async function descargarOffline(ficha, boton) {
+  /* Primero los límites: si está lleno o la canción es enorme, se dice y no
+     se descarga (Albert, 08/12/2026: que el móvil no se llene sin avisar). */
+  const descargas = await offline.listarDescargas();
+  const limite = offline.limiteDeDescarga(descargas, ficha);
+  if (!limite.ok) {
+    aviso(t(limite.motivo), true);
+    return;
+  }
   boton.disabled = true;
   try {
     const r = await offline.descargar(ficha, (p) => {
