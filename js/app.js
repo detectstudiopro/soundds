@@ -6884,6 +6884,10 @@ document.addEventListener('keydown', (ev) => {
 /* Cada fila navega con el mismo `data-ir` que los botones de la barra: no hay
    dos formas distintas de ir a un sitio. */
 document.querySelectorAll('.mas-fila').forEach(b => {
+  /* «Sorpréndeme» tiene su propio manejador (no navega a una vista, pide
+     canciones al servidor): sin esta línea, el manejador genérico lo pisaba
+     y el botón no hacía NADA (Albert, 08/12/2026: «no hace nada»). */
+  if (b.id === 'mas-sorprendeme') return;
   b.onclick = () => irA(b.dataset.ir);
 });
 

@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.83 - «Sorpréndeme» ya funciona
+
+Ayer se estrenó el botón y no hacía nada: la hoja del «+» tiene un manejador
+genérico que hace navegar a todas sus filas, y se comía el manejador propio de
+este botón.
+
+- «Sorpréndeme» se salta de ese manejador genérico y abre su panel.
+- Además ya no depende de dónde esté puesto el botón en el HTML.
+- Probado de verdad en el navegador: abre el panel y responde.
+
+```novedades-es
+Funciones: —
+Mejoras: —
+Correcciones: El botón «Sorpréndeme» no hacía nada porque el manejador genérico de la hoja del «+» pisaba el suyo; ahora se salta y abre su panel
+```
+
+```novedades-ca
+Funcions: —
+Millores: —
+Correccions: El botó «Sorprèn-me» no feia res perquè el manejador genèric del full del «+» trepitava el seu; ara se salta i obre el seu panell
+```
+
 ## 2.1.82 - «Sorpréndeme»: una canción nueva, y por qué
 
 En el menú «+» hay una opción nueva: **✨ Sorpréndeme**. Te pone una canción

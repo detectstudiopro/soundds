@@ -1251,11 +1251,6 @@
           <span class="mas-ico" aria-hidden="true">🎙️</span>
           <span class="mas-txt"><strong data-i18n="nav.podcasts">Pódcasts</strong><em data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</em></span>
         </button>
-        <!-- SORPRÉNDEME: una canción que no has oído, con el motivo dicho. -->
-        <button class="mas-fila" id="mas-sorprendeme">
-          <span class="mas-ico" aria-hidden="true">✨</span>
-          <span class="mas-txt"><strong data-i18n="nav.sorprendeme">Sorpréndeme</strong><em data-i18n="ayuda.sorprendeme">Una canción que no has oído, y te digo por qué te la pongo.</em></span>
-        </button>
         <button class="mas-fila" data-ir="favoritos" id="mas-favoritos" hidden>
           <span class="mas-ico">♥</span>
           <span class="mas-txt"><strong data-i18n="nav.fav">Favoritos</strong><em data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</em></span>
@@ -1266,6 +1261,13 @@
           <span class="mas-txt"><strong data-i18n="ayuda.bAdmin">Administración</strong><em data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</em></span>
         </button>
       </div>
+      <!-- SORPRÉNDEME va FUERA de .mas-lista a propósito: esas filas navegan
+           todas con el mismo manejador genérico (data-ir), que pisaba el
+           manejador propio de este botón y no hacía nada. -->
+      <button class="mas-fila mas-destacada" id="mas-sorprendeme">
+        <span class="mas-ico" aria-hidden="true">✨</span>
+        <span class="mas-txt"><strong data-i18n="nav.sorprendeme">Sorpréndeme</strong><em data-i18n="ayuda.sorprendeme">Una canción que no has oído, y te digo por qué te la pongo.</em></span>
+      </button>
     </div>
   </div>
 
