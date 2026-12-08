@@ -160,6 +160,66 @@ button.proveedor[hidden] { display: none; }
   margin: 0 -2px; padding: 0 2px;
 }
 .admin-tabla { min-width: 420px; }
+
+
+
+/* ============ IMPORTAR LISTAS: ARCHIVO Y COINCIDENCIAS ============ */
+.imp-lista-archivo { margin: 10px 0 4px; padding-top: 10px;
+                     border-top: 1px solid var(--borde); }
+.imp-lista-archivo input[type="file"] { font-size: 13px; color: var(--texto);
+                                       max-width: 100%; }
+/* Ventana de varias coincidencias: una entrada por canción, con las
+   alternativas como botones (la elegida se marca). */
+.amb-entrada { border: 1px solid var(--borde); border-radius: 12px;
+               padding: 10px 12px; margin: 10px 0; background: var(--tarjeta); }
+.amb-nombre { font-size: 14px; font-weight: 700; margin: 0 0 8px;
+              color: var(--texto); }
+.amb-alternativas { display: flex; flex-wrap: wrap; gap: 8px; }
+.amb-alternativas .mini.elegida { background: var(--acento);
+                                  color: var(--acento-texto);
+                                  border-color: var(--acento); }
+/* ============ ADMIN: CREDENCIALES OAUTH ============ */
+.oauth-proveedor { border: 1px solid var(--borde); border-radius: 14px;
+                   padding: 14px 16px; margin: 12px 0 16px;
+                   background: var(--tarjeta); }
+.oauth-proveedor h3 { font-size: 15px; font-weight: 700; margin: 0 0 8px;
+                      color: var(--texto); display: flex; align-items: center;
+                      gap: 10px; }
+.oauth-estado { font-size: 11px; font-weight: 700; padding: 3px 9px;
+                border-radius: 999px; letter-spacing: .2px; }
+.oauth-estado.sin { background: var(--fondo-alto); color: var(--texto-suave); }
+.oauth-estado.guardada { background: var(--tarjeta);
+                         color: var(--texto); border: 1px solid var(--borde); }
+.oauth-estado.verificada { background: var(--acento);
+                           color: var(--acento-texto); }
+.ayuda.ok { color: var(--exito); }
+/* ============ ADMIN: GRÁFICAS Y FICHAS DE USUARIO ============ */
+/* Los lienzos son SVG dibujados a mano desde js/app.js: aquí solo se les da
+   el marco, el color de fondo y que se estiren al ancho del panel. */
+.admin-graf-bloque { margin: 14px 0 22px; }
+.admin-graf-bloque h3 { font-size: 14px; font-weight: 700; margin: 0 0 8px;
+                        color: var(--texto); }
+.admin-lienzo { width: 100%; height: auto; display: block;
+                background: var(--tarjeta); color: var(--texto);
+                border: 1px solid var(--borde); border-radius: 14px; }
+.admin-graf-totales { font-size: 13px; color: var(--texto-suave);
+                      margin: 2px 0 8px; }
+
+/* Ficha de usuario: bloques con etiqueta arriba y valor abajo. */
+.ficha-seccion { margin: 18px 0 20px; }
+.ficha-seccion h3 { font-size: 14px; font-weight: 700; margin: 0 0 8px;
+                    color: var(--texto); }
+.ficha-linea { font-size: 13.5px; margin: 0; color: var(--texto); }
+.ficha-datos { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ficha-datos > div { display: flex; flex-direction: column; gap: 2px;
+                     min-width: 92px; }
+.ficha-etiqueta { color: var(--texto-suave); font-size: 11px;
+                  text-transform: uppercase; letter-spacing: .4px; }
+.ficha-valor { color: var(--texto); font-size: 17px; font-weight: 700; }
+.ficha-vacio { color: var(--texto-suave); font-size: 13px; margin: 4px 0; }
+.ficha-lista { margin: 4px 0; padding-left: 18px; font-size: 13px;
+               color: var(--texto); }
+.ficha-lista li { margin: 2px 0; }
 .caja-cab {
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px;
@@ -271,10 +331,17 @@ button.proveedor[hidden] { display: none; }
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(var(--nav-alto) + var(--player-alto) + 16px);
   background: var(--tarjeta); border: 1px solid var(--borde);
-  border-radius: 11px; padding: 11px 16px; font-size: 13.5px; z-index: 80;
+  border-radius: 11px; padding: 11px 16px; font-size: 13.5px; z-index: 400;
   max-width: 88%; box-shadow: 0 8px 28px rgba(0,0,0,.4);
 }
 .aviso[hidden] { display: none; }
+/* Con la pantalla de escucha abierta, la barra de navegación y el
+   minirreproductor están tapados: el aviso se quedaba flotando donde ya no
+   hay nada. Bajarlo del todo (`:has()` está en iOS 15.4+; si un navegador no
+   lo entiende, simplemente sigue como antes). */
+body:has(#escucha:not([hidden])) .aviso {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
 
 /* ============ ICONOS DE CABECERA ============ */
 /* Con 17 px el dedo no acierta y el ojo no distingue el engranaje del resto.
@@ -312,6 +379,9 @@ button.proveedor[hidden] { display: none; }
 .ayuda {
   color: var(--texto-suave); font-size: 12.5px; line-height: 1.5;
   margin: 4px 0 12px;
+  /* Los textos largos se parten si hace falta: sin esto, en el móvil se salían
+     de la pantalla por la derecha (Albert, 04/12/2026: «un poco de desborde»). */
+  overflow-wrap: anywhere; word-break: break-word;
 }
 .admin-pan > .ayuda:first-child { margin-top: 0; }
 .admin-form .ayuda { margin: -3px 0 10px; }
@@ -355,22 +425,43 @@ button.proveedor[hidden] { display: none; }
 /* ============ VISTA DE ESCUCHA ============ */
 .abrir { cursor: pointer; }
 
-.capa-escucha { z-index: 95; padding: 0; align-items: stretch; }
+/* La pantalla de escucha tiene que tapar la app (navegación, minirreproductor)
+   pero NO los diálogos: con 95 quedaba POR ENCIMA de `.capa` (90) y de
+   `.aviso` (80), y cualquier ventana que se abriera desde dentro de la escucha
+   —«Dormir», «Ayuda», «Config», el juego, la cola…— aparecía detrás, sin
+   verse. Albert pulsaba «Dormir» y «Ràdio d'aquest artista» y no pasaba nada
+   visible (30/11/2026). Con 60 sigue tapando la app y deja ver los diálogos. */
+.capa-escucha { z-index: 60; padding: 0; align-items: stretch; }
 .caja-escucha {
   width: 100%; max-width: 560px; height: 100%; max-height: 100dvh;
   background: var(--fondo-alto); border: 0; border-radius: 0;
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column;
+  /* SE DESPLAZA SI NO CABE. Con `overflow: hidden` el contenido que sobraba
+     —el texto de ayuda de abajo, de 2 líneas— se quedaba CORTADO sin forma de
+     llegar a leerlo (Albert, 01/12/2026: «ahí se corta»). */
+  overflow-x: hidden; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   /* Pantalla completa sobre el notch y sobre el indicador de inicio. */
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* El texto de abajo se lee entero siempre. */
+.caja-escucha > .ayuda { flex: 0 0 auto; }
 
 .esc-modos {
-  display: flex; gap: 6px; padding: 12px 16px;
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px;
   border-bottom: 1px solid var(--borde);
+  /* Las pestañas se han ido multiplicando (carátula, ecualizador, karaoke,
+     disco, análisis, cassette…). Antes, con `flex: 1`, no cabían y quedaban
+     recortadas. Se probó con scroll horizontal (`overflow-x: auto` +
+     `scroll-snap`) y en el iPhone de Albert la fila entera desaparecía
+     (30/11/2026): WebKit calcula el ancho del flex de otra manera y la fila
+     se quedaba a cero. `flex-wrap` no depende de ninguna de esas dos cosas:
+     la que no cabe baja a la segunda fila y se ve, que es lo que importa. */
 }
 .esc-modos button {
-  flex: 1; background: var(--tarjeta); border: 1px solid var(--borde);
+  flex: 0 1 auto; white-space: nowrap;
+  background: var(--tarjeta); border: 1px solid var(--borde);
   color: var(--texto-suave); border-radius: 999px; padding: 12px 6px;
   font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
   min-height: var(--tactil); touch-action: manipulation;
@@ -390,6 +481,40 @@ button.proveedor[hidden] { display: none; }
   align-items: center; justify-content: center; gap: 14px;
 }
 .esc-panel[data-modo="karaoke"].activo { display: block; }
+
+/* ---- modo LETRA: la misma letra del karaoke, escuchando sin cantar ---- */
+/* La caja de letra se muda aquí desde el karaoke (js/app.js), así que el
+   aspecto tiene que ser el mismo: fondo con la portada tenue, velo oscuro y
+   texto con sombra. */
+.esc-panel[data-modo="letra"].activo { display: block; }
+.esc-panel[data-modo="letra"] { position: relative; isolation: isolate; }
+.esc-panel[data-modo="letra"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(8,8,14,.62) 0%, rgba(8,8,14,.5) 40%, rgba(8,8,14,.72) 100%);
+}
+.esc-panel[data-modo="letra"] .letra p { text-shadow: 0 1px 6px rgba(0,0,0,.85); }
+.caja-escucha:has(.esc-panel[data-modo="letra"].activo) .esc-cuerpo {
+  min-height: 66dvh;
+}
+.esc-panel[data-modo="letra"].activo .letra {
+  max-height: min(50dvh, calc(66dvh - 60px));
+  min-height: 120px;
+  overflow: auto;
+}
+
+/* El karaoke necesita MÁS alto que los otros modos: con los botones del dúo
+   y de cantar ARRIBA, la letra se salía del panel y no se veía (Albert,
+   03/12/2026: «en karaoke no se ve la letra, queda por debajo»). Se le da
+   sitio de sobra y la caja de la letra se corta a lo que cabe. */
+.caja-escucha:has(.esc-panel[data-modo="karaoke"].activo) .esc-cuerpo {
+  min-height: 66dvh;
+}
+.esc-panel[data-modo="karaoke"].activo .letra {
+  max-height: min(50dvh, calc(66dvh - 110px));
+  min-height: 120px;
+  overflow: auto;                       /* si la canción es larga, se desplaza dentro */
+}
 
 /* La carátula se ve ENTERA y con su proporción de verdad: las portadas de
    internet son 16:9 o 4:3, y recortarlas a cuadrado (aspect-ratio: 1 +
@@ -412,6 +537,137 @@ button.proveedor[hidden] { display: none; }
 }
 .esc-ayuda { text-align: center; padding: 0 18px 14px; margin: 0; }
 
+/* ---- karaoke: la carátula por detrás, sin molestar ---- */
+/* La portada se ve de fondo, muy tenue y con un velo oscuro encima: se nota
+   que está la canción pero la letra SIEMPRE se lee. Nada de recortes raros:
+   `background-size: cover` sobre el panel y un degradado que oscurece por
+   donde va el texto. */
+.esc-panel[data-modo="karaoke"] { position: relative; isolation: isolate; }
+.kar-fondo {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-position: center; background-size: cover;
+  background-repeat: no-repeat;
+  opacity: .22; filter: blur(3px) saturate(.85);
+}
+/* El velo: sin él, una portada clara se come el texto. */
+.esc-panel[data-modo="karaoke"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(8,8,14,.62) 0%, rgba(8,8,14,.5) 40%, rgba(8,8,14,.72) 100%);
+}
+/* La letra va por encima de las dos capas y con sombra suave, por si la
+   portada aún asoma por un hueco. */
+
+/* ---- modo cassette: bobinas, cinta y VU ----
+   OJO con lo de antes: un comentario sin cerrar aquí se comía estas reglas y
+   el cassette se veía SIN centro ni cuerpo (Albert, 03/12/2026: «descentrado
+   y podríamos hacer que sea un cassette de verdad»). */
+
+/* La letra ESCRITA A MANO de la etiqueta del cassette. Caveat (Pablo
+   Impallari, SIL OFL 1.1 — ver TERCEROS.md): letra ligada, como escrita con
+   boli. Va INCRUSTADA para que se vea igual en todos los aparatos y SIN
+   conexión (descargar una fuente de Google cada vez que se abre la etiqueta
+   no vale). El recorte lleva lo básico + los acentos de casa; si falta una
+   letra, el navegador usa la siguiente de la lista. */
+@font-face {
+  font-family: 'Caveat';
+  src: url('fonts/Caveat-etiqueta.ttf') format('truetype');
+  font-weight: 400 700; font-style: normal; font-display: swap;
+}
+.cinta {
+  /* El CUERPO del cassette: plástico oscuro, esquinas redondas, tornillos en
+     las cuatro esquinas y la etiqueta de arriba. */
+  width: 100%; max-width: 330px; margin: 0 auto;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 16px; padding: 20px 16px 16px;
+  background: linear-gradient(180deg, #1d1d27 0%, #16161e 55%, #101016 100%);
+  border: 1px solid #2e2e3e; border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  position: relative;
+}
+/* Los cuatro tornillos de las esquinas. */
+.cinta::before, .cinta::after {
+  content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a4a5e, #14141c 70%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 1px 1px rgba(255,255,255,.05);
+  top: 8px;
+}
+.cinta::before { left: 8px; }
+.cinta::after { right: 8px; }
+.cinta-tornillos {
+  position: absolute; left: 0; right: 0; bottom: 8px; height: 7px; pointer-events: none;
+}
+.cinta-tornillos::before, .cinta-tornillos::after {
+  content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a4a5e, #14141c 70%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.6);
+}
+.cinta-tornillos::before { left: 8px; }
+.cinta-tornillos::after { right: 8px; }
+.cinta-bobinas { display: flex; align-items: center; justify-content: center;
+                 gap: 4px; width: 100%; }
+.cinta-bob { display: block; width: 96px; height: 96px;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.55)); }
+.cinta-cinta { width: 96px; height: 30px; margin: 0 -8px;
+  background: repeating-linear-gradient(90deg, #3a2a20 0 8px, #241a14 8px 12px);
+  border-radius: 3px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6),
+    inset 0 -1px 0 rgba(255,255,255,.05); }
+.cinta-vu-caja { display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: 100%; }
+/* La ETIQUETA del cassette: como las de verdad, con el nombre y unas rayas. */
+.cinta-etiqueta {
+  width: 100%; border-radius: 6px; padding: 8px 10px 7px;
+  background: linear-gradient(180deg, #efe6d2, #d9cdb4);
+  color: #2a2418; text-align: center;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.15), 0 1px 2px rgba(0,0,0,.4);
+  /* La letra de la etiqueta parece ESCRITA A MANO (Albert, 03/12/2026):
+     ligada, como de boli. Caveat va incrustada; si no cargara, la letra de
+     mano del aparato. */
+  font-family: 'Caveat', "Snell Roundhand", "Bradley Hand", "Marker Felt",
+               "Segoe Script", cursive;
+}
+/* Los títulos largos NUNCA se desbordan: dos líneas como máximo y, si aún
+     así sobra, puntos suspensivos (Albert, 03/12/2026: «ojo, con letras
+     largas, que no se desborde»). La letra a mano es más ancha que la normal,
+     así que aquí manda el recorte, no el texto. */
+.cinta-etiqueta b {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; text-overflow: ellipsis;
+  font-size: 19px; line-height: 1.05; font-weight: 700;
+  max-height: 2.2em; transform: rotate(-.8deg);
+}
+.cinta-etiqueta span {
+  display: block; font-size: 15px; line-height: 1.15; margin-top: 1px;
+  color: #5a5040; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform: rotate(.5deg);
+}
+.cinta-etiqueta::after { content: ""; display: block; height: 1px; margin-top: 7px;
+  background: repeating-linear-gradient(90deg, rgba(42,36,24,.35) 0 22px,
+    transparent 22px 30px); }
+.cinta-vu { width: 130px; height: 62px; border-radius: 8px 8px 12px 12px;
+  background: linear-gradient(180deg, #14141c, #0c0c12);
+  border: 1px solid #2a2a38; position: relative; overflow: hidden; }
+.cinta-vu::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 62%, rgba(255,45,120,.14) 62% 100%); }
+.cinta-aguja { position: absolute; left: 50%; bottom: 8px; width: 2px; height: 46px;
+  background: linear-gradient(180deg, #ff2d78, #ff8ab5); transform-origin: 50% 100%;
+  transition: transform .08s linear; }
+@media (max-height: 480px) { .cinta-bob { width: 76px; height: 76px; } }
+
+/* ---- panel familiar ---- */
+.fam-barra { flex: 0 0 40%; height: 8px; border-radius: 4px;
+             background: rgba(255,255,255,.08); overflow: hidden; }
+.fam-barra span { display: block; height: 100%; border-radius: 4px;
+                  background: linear-gradient(90deg, #ff2d78, #a855f7); }
+/* ---- biografía del artista ---- */
+.bio-foto { width: 74px; height: 74px; border-radius: 12px; object-fit: cover;
+            flex: 0 0 auto; }
+#ficha-bio { display: flex; gap: 14px; align-items: flex-start; }
+
+.letra { position: relative; z-index: 1; }
+.esc-panel[data-modo="karaoke"] .letra p { text-shadow: 0 1px 6px rgba(0,0,0,.85); }
+
 /* ---- letra ---- */
 .letra {
   max-height: 52vh; overflow: auto; padding: 4px 2px 14px;
@@ -419,15 +675,33 @@ button.proveedor[hidden] { display: none; }
 }
 /* Cada línea es un botón que salta a su punto de la canción: 40 px de alto
  * como mínimo para que el dedo acierta sin ampliar la pantalla. */
+/* La letra TIENE que leerse: con la portada tenue por detrás, el gris claro
+   desaparecía. Blanco de verdad, y la frase de turno con FONDO DE COLOR para
+   que no se pierda entre la onda y el texto. */
 .letra p {
   margin: 0 0 8px; font-size: 17px; line-height: 1.45;
-  min-height: 40px; padding: 6px 4px;
+  min-height: 40px; padding: 6px 10px;
   display: flex; align-items: center;
-  color: var(--texto-suave); transition: color .18s, font-size .18s;
+  /* OJO: siendo flex, los ESPACIOS entre los spans de las palabras no se
+     pintan (los nodos de solo espacios no generan flex-item) y la letra se
+     veía pegada: «Vayvieneelsilencio». El hueco entre palabras es el gap. */
+  gap: .28em;
+  /* Y se envuelve: sin esto, una frase larga no parte y todas las palabras
+     se aplastan en una sola fila. */
+  flex-wrap: wrap;
+  color: #f4f4fa; transition: color .18s, font-size .18s, background .18s;
   touch-action: manipulation;
+  border-radius: 10px;
+  text-shadow: 0 1px 4px rgba(0,0,0,.9);
 }
-.letra p.on { color: var(--acento); font-weight: 750; font-size: 19.5px; }
-.letra p.pasada { opacity: .38; }
+/* La que suena: fondo del color de la portada y la tinta que ese color pida
+   (oscura sobre claro, blanca sobre oscuro: lo calcula js/color-portada.js). */
+.letra p.on {
+  background: var(--acento); color: var(--acento-texto, #fff);
+  font-weight: 750; font-size: 19.5px;
+  box-shadow: 0 2px 14px rgba(0,0,0,.45);
+}
+.letra p.pasada { opacity: .5; }
 .letra .vacio { text-align: center; padding: 30px 10px; }
 
 /* ============ MÓVIL: PANTALLAS ESTRECHAS Y APARTADAS ============ */
@@ -499,6 +773,8 @@ button.proveedor[hidden] { display: none; }
 .esc-letra-btn { margin: 14px auto 0; min-height: 40px; }
 
 /* ============ FOOTER: CREDITO DETECTSTUDIO ============ */
+.pie-info { display: block; margin-top: 6px; font-size: 12.5px;
+           color: var(--texto-suave); text-decoration: underline; }
 .acceso-footer {
   margin-top: 20px; text-align: center;
   color: var(--texto-suave); font-size: 11px;
@@ -517,3 +793,266 @@ button.proveedor[hidden] { display: none; }
   color: var(--texto); text-decoration: underline;
   font-weight: 600;
 }
+
+/* =====================================================================
+   CENTRO DE ADMINISTRACIÓN — rediseño (encargo del 26/11/2026)
+   Fondo oscuro elegante, acentos en azul/violeta/cian, tarjetas con
+   jerarquía clara, pestañas tipo pastilla y tablas limpias. Todo con
+   las variables de color de la casa, así el cambio de tema sigue
+   funcionando. Nada de esto cambia funciones: solo la capa visual.
+   ===================================================================== */
+:root {
+  /* neón del centro de administración (derivados del violeta de siempre) */
+  --neon-cian: #4fd8ff;
+  --neon-azul: #6aa8ff;
+  --neon-violeta: #8f74ff;
+  --neon-rosa: #f472b6;
+  --brillo-suave: 0 0 0 1px rgba(143, 116, 255, .18), 0 8px 30px rgba(0, 0, 0, .45);
+  --brillo-activo: 0 0 0 1px rgba(79, 216, 255, .35), 0 0 24px rgba(143, 116, 255, .28);
+}
+
+/* ---- la ventana de administración: más ancha, con halo y gradiente ---- */
+.caja-admin {
+  max-width: 560px;                     /* móvil: como estaba */
+  background:
+    radial-gradient(1200px 420px at 12% -10%, rgba(79, 216, 255, .10), transparent 60%),
+    radial-gradient(900px 380px at 92% 0%, rgba(244, 114, 182, .08), transparent 55%),
+    linear-gradient(180deg, rgba(30, 30, 46, .96), rgba(18, 18, 24, .98));
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--brillo-suave), 0 24px 60px rgba(0, 0, 0, .5);
+}
+@media (min-width: 900px) {
+  .caja-admin { max-width: 1140px; max-height: 90vh; }
+}
+
+/* ---- cabecera de la ventana ---- */
+.caja-cab {
+  background: linear-gradient(180deg, rgba(143, 116, 255, .14), rgba(255, 255, 255, .02));
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+  backdrop-filter: blur(8px);
+}
+.caja-cab h2 {
+  font-size: 19px; letter-spacing: -.2px;
+  background: linear-gradient(90deg, var(--neon-cian), var(--neon-violeta) 55%, var(--neon-rosa));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* ---- pestañas: pastillas con brillo en la activa ---- */
+.admin-pestanas {
+  gap: 6px; padding: 12px 14px 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.admin-pestanas button {
+  border-radius: 999px; padding: 10px 16px; font-size: 13px;
+  border: 1px solid transparent; color: var(--texto-suave);
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.admin-pestanas button:hover { color: var(--texto); background: rgba(255, 255, 255, .05); }
+.admin-pestanas button.activo {
+  color: #fff; border-color: rgba(143, 116, 255, .5);
+  background: linear-gradient(135deg, rgba(143, 116, 255, .95), rgba(79, 216, 255, .75));
+  box-shadow: 0 0 18px rgba(143, 116, 255, .45);
+}
+
+/* ---- cuerpo de los paneles ---- */
+.admin-pan { padding: 18px; animation: admin-entra .18s ease; }
+@keyframes admin-entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+.admin-pan h2 {
+  font-size: 16px; margin: 4px 0 14px; padding-left: 10px; position: relative;
+  letter-spacing: -.1px;
+}
+.admin-pan h2::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px;
+  border-radius: 2px; background: linear-gradient(180deg, var(--neon-cian), var(--neon-violeta));
+}
+.admin-pan h3 { font-size: 14px; margin: 20px 0 10px; color: var(--texto); }
+
+/* ---- tarjetas de indicadores: cuadrícula con halo y elevación ---- */
+.admin-grid {
+  display: grid; gap: 12px; margin: 14px 0 6px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.admin-card {
+  position: relative; overflow: hidden;
+  padding: 15px 16px; border-radius: var(--radio);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
+  border: 1px solid rgba(255, 255, 255, .1);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.admin-card::after {                       /* hilo de luz en el borde superior */
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(79, 216, 255, .55), transparent);
+  opacity: .7;
+}
+.admin-card:hover { transform: translateY(-2px); border-color: rgba(143, 116, 255, .4);
+                    box-shadow: var(--brillo-activo); }
+.admin-card-valor {
+  font-size: 26px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff, var(--acento-osc));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.admin-card-etiqueta {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .7px;
+  color: var(--texto-suave); margin-top: 6px;
+}
+.admin-card-detalle { font-size: 12.5px; color: var(--texto-suave); margin-top: 4px; }
+.admin-card-boton { cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+
+/* ---- etiquetas de estado: chips con color ---- */
+.etiqueta { border: 1px solid transparent; letter-spacing: .2px; }
+.etiqueta.activo { background: rgba(79, 216, 255, .14); color: var(--neon-cian);
+                   border-color: rgba(79, 216, 255, .35); }
+.etiqueta.bloqueado { background: var(--peligro-claro); color: var(--peligro-texto);
+                      border-color: var(--peligro-oscuro); }
+.etiqueta.pendiente { background: rgba(244, 114, 182, .14); color: var(--neon-rosa);
+                      border-color: rgba(244, 114, 182, .35); }
+
+/* ---- tablas: limpias, con cabecera fija y fila resaltada ---- */
+.admin-tabla-scroll {
+  border: 1px solid rgba(255, 255, 255, .1); border-radius: var(--radio);
+  background: rgba(255, 255, 255, .02); overflow: hidden;
+}
+.admin-tabla { font-size: 13px; }
+.admin-tabla th {
+  background: rgba(255, 255, 255, .04); font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .8px; padding: 11px 12px;
+  color: var(--texto-suave); border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+.admin-tabla td { padding: 11px 12px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.admin-tabla tr:hover td { background: rgba(143, 116, 255, .07); }
+.admin-tabla tr:last-child td { border-bottom: 0; }
+.admin-lista-fila { display: flex; align-items: center; justify-content: space-between;
+                    gap: 10px; padding: 7px 10px; border-radius: 10px; }
+.admin-lista-fila:hover { background: rgba(255, 255, 255, .05); }
+
+/* ---- formularios y botones ---- */
+.admin-form input, .admin-form select, .admin-fila-form input, .admin-fila-form select {
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.admin-form input:focus, .admin-form select:focus,
+.admin-fila-form input:focus, .admin-fila-form select:focus {
+  outline: none; border-color: rgba(79, 216, 255, .6);
+  box-shadow: 0 0 0 3px rgba(79, 216, 255, .18);
+}
+.admin-form button.primario, .admin-fila-form button, .admin-pan button.primario {
+  background: linear-gradient(135deg, var(--neon-violeta), var(--neon-azul));
+  box-shadow: 0 6px 18px rgba(143, 116, 255, .35);
+}
+.admin-pan button.primario:hover { filter: brightness(1.08); }
+button.mini {
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px; transition: border-color .15s ease, color .15s ease;
+}
+button.mini:hover { border-color: rgba(79, 216, 255, .5); color: #fff; }
+button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-texto); }
+
+/* ---- aviso: la administración se hace desde un ordenador ---- */
+#admin-aviso-movil { display: none; }
+@media (max-width: 860px) {
+  #admin-aviso-movil {
+    display: block; margin: 12px 14px 0; padding: 12px 14px; border-radius: var(--radio);
+    background: linear-gradient(135deg, rgba(143, 116, 255, .16), rgba(79, 216, 255, .12));
+    border: 1px solid rgba(79, 216, 255, .35); color: var(--texto); font-size: 13px;
+  }
+  #admin-aviso-movil strong { display: block; margin-bottom: 2px; color: var(--neon-cian); }
+}
+
+/* ---- barra de desplazamiento fina, solo en la administración ---- */
+.caja-admin::-webkit-scrollbar, .admin-tabla-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.caja-admin::-webkit-scrollbar-thumb, .admin-tabla-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .16); border-radius: 8px;
+  border: 2px solid transparent; background-clip: content-box;
+}
+.caja-admin::-webkit-scrollbar-thumb:hover { background: rgba(143, 116, 255, .5); background-clip: content-box; }
+
+/* ---- el panel grande (vista «Administración») hereda el mismo aire ---- */
+.vista.admin-vista .admin-card { }
+.admin-vista-tabs {
+  gap: 6px; padding: 10px 0 12px; flex-wrap: wrap;
+}
+.admin-vista-tabs .admin-tab {
+  border-radius: 999px; border: 1px solid transparent; padding: 9px 15px;
+  font-size: 12.5px; color: var(--texto-suave);
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.admin-vista-tabs .admin-tab:hover { color: var(--texto); background: rgba(255, 255, 255, .05); }
+.admin-vista-tabs .admin-tab.activo {
+  color: #fff; border-color: rgba(143, 116, 255, .5);
+  background: linear-gradient(135deg, rgba(143, 116, 255, .95), rgba(79, 216, 255, .75));
+  box-shadow: 0 0 18px rgba(143, 116, 255, .4);
+}
+.graf-leyenda {
+  padding: 8px 10px; border-radius: var(--radio);
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .08);
+}
+.graf-ley-fila:hover { background: rgba(143, 116, 255, .12); }
+
+/* ---- caja de importar un enlace: grande y legible (encargo del 26/11) ---- */
+#imp-lista-datos {
+  width: 100%; min-height: 132px; padding: 12px 13px; font-size: 15px;
+  line-height: 1.45; resize: vertical; color: var(--texto);
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: var(--radio);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+#imp-lista-datos:focus {
+  outline: none; border-color: rgba(79, 216, 255, .6);
+  box-shadow: 0 0 0 3px rgba(79, 216, 255, .18);
+}
+@media (min-width: 900px) { #imp-lista-datos { min-height: 168px; } }
+
+/* =====================================================================
+   ARREGLOS DEL 26/11 (revisión de Albert en local)
+   ===================================================================== */
+
+/* 1) Los interruptores ya no se pegan a los campos de arriba: son una fila
+      con su propia caja, así no pueden solaparse con nada. */
+#admin .interruptor, .admin-form .interruptor, .config-cuerpo .interruptor {
+  position: relative; z-index: 1;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: var(--radio);
+  padding: 12px 14px; margin: 6px 0 10px;
+  box-sizing: border-box;
+}
+#admin .interruptor:hover, .admin-form .interruptor:hover {
+  border-color: rgba(79, 216, 255, .4);
+}
+
+/* 2) Los botones sueltos de los paneles (Sistema, Pruebas…) tenían el aspecto
+      blanco del navegador y no se leía el texto. Ahora son botones de verdad. */
+.admin-pan > button, .admin-pan button:not(.primario):not(.mini):not(.cerrar),
+.admin-form button:not(.primario):not(.mini) {
+  background: rgba(255, 255, 255, .06); color: var(--texto);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px;
+  padding: 11px 14px; font: inherit; font-size: 13.5px; font-weight: 650;
+  cursor: pointer; text-align: left; width: 100%;
+  transition: border-color .15s ease, background .15s ease;
+}
+.admin-pan > button:hover, .admin-pan button:not(.primario):not(.mini):not(.cerrar):hover {
+  background: rgba(143, 116, 255, .14); border-color: rgba(143, 116, 255, .5);
+}
+
+/* 3) El aviso de las pruebas: que se lea cuántas se prueban de verdad. */
+.admin-detalle-nota { font-size: 12.5px; color: var(--texto-suave); margin: 8px 0 0; }
+
+/* ---- vista previa de las canciones que entrarían ---- */
+.imp-lista-previa {
+  margin-top: 10px; padding: 10px 12px; border-radius: var(--radio);
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1);
+  max-height: 220px; overflow-y: auto; font-size: 13px;
+}
+.imp-lista-previa strong { display: block; margin-bottom: 6px; color: var(--acento-osc); }
+.imp-lista-previa-fila { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.imp-lista-previa-fila:last-child { border-bottom: 0; }
+
+/* Lector de la gráfica: la línea que sigue al ratón con la fecha y el valor. */
+.graf-lector {
+  min-height: 20px; margin: 2px 0 8px; font-size: 12.5px; font-weight: 650;
+  color: var(--acento-osc); font-variant-numeric: tabular-nums;
+}
+.graf-lector:empty { margin: 0; min-height: 0; }

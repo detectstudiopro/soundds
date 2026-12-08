@@ -1,0 +1,18 @@
+[package]
+name = "soundds-audio"
+version = "1.0.0"
+edition = "2021"
+description = "SoundDS — analizador de audio (BPM y tonalidad) para el AutoMix"
+# SIN dependencias: solo la biblioteca estándar. Así compila en cualquier
+# sitio con rustc/cargo, sin bajar nada de internet, y el resultado es un
+# binario pequeño y rápido.
+
+[[bin]]
+name = "soundds-audio"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,4 +1,62 @@
 # SoundDS — registro de cambios
+## 2.1.70 - Fotos de artista, AutoMix por tempo y resolvedor primero
+
+Tres cosas que venían de la exploración de reproductores: los artistas con su
+RETRATO (de Deezer o Wikipedia) en vez de la portada del disco, la cola que se
+ordena por TEMPO para que no salte de una canción a otra, y el resolvedor de
+casa que vuelve a ir PRIMERO en la cadena de respaldo.
+
+- **Fotos de artista**: nueva fuente (Deezer, y si no Wikipedia) y nuevo
+  retrato circular de 88 px en Biblioteca → Artistas. Se pide UNA vez por
+  artista y se guarda; las que no tienen se quedan con la portada de siempre.
+- **BPM y tonalidad en Rust**: binario propio (motor/soundds-audio, sin
+  dependencias) que mide el tempo y la tonalidad. Verificado: 11 de 11 tempos
+  de prueba acertados (de 60 a 185 BPM) y la tonalidad correcta. Se guarda por
+  canción y la biblioteca ya lo sirve.
+- **Ordenar por tempo**: botón nuevo en la cola de reproducción. No mueve la
+  canción que está sonando y deja al final las que aún no tienen análisis.
+- **Resolvedor de casa primero**: antes iba el cuarto en la cadena de respaldo
+  y se perdían segundos; ahora se pregunta a casa lo primero, que es la IP que
+  YouTube no estrangula.
+
+```novedades-es
+Funciones: Fotos de artista (retrato de Deezer o Wikipedia, retrato circular, guardadas una sola vez) en Biblioteca → Artistas; botón «Ordenar por tempo» en la cola de reproducción; análisis de BPM y tonalidad con un binario propio en Rust, guardado por canción
+Mejoras: El resolvedor de casa se pregunta PRIMERO en la cadena de respaldo, antes que SoundCloud y las alternativas de YouTube, para no perder tiempo cuando YouTube estrangula la IP del servidor
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Fotos d'artista (retrat de Deezer o Wikipédia, circular, guardades un sol cop) a Biblioteca → Artistes; botó «Ordenar per tempo» a la cua de reproducció; anàlisi de BPM i tonalitat amb un binari propi en Rust, guardat per cançó
+Millores: El resolvedor de casa es pregunta PRIMER a la cadena de respaldo, abans que SoundCloud i les alternatives de YouTube, per no perdre temps quan YouTube estrangula la IP del servidor
+Correccions: —
+```
+
+## 2.1.69 - Dos fallos graves que se colaron en producción
+
+Uno hacía que la canción NO pasara a la siguiente sola (había que darle al
+botón) y el otro hacía imposible anunciar el resolvedor de casa, así que
+YouTube estrangulaba la IP del servidor y la música se paraba.
+
+- La función se llama `siguienteAutomatico` (con o) y se llamaba
+  `siguienteAutomatica` (con a): al acabar una canción el navegador se
+  encontraba con una función que no existe.
+- La ruta que anuncia el resolvedor de casa escribía
+  `fuentes._CASA_NO_RESPONDE` y `fuentes._CASA_FALLOS`, que no están en
+  `fuentes` sino en el servidor: eso reventaba con AttributeError y el proxy
+  contestaba 502, así que el Mac nunca conseguía registrar su dirección.
+
+```novedades-es
+Funciones: —
+Mejoras: —
+Correcciones: Al acabar una canción no pasaba a la siguiente porque la función `siguienteAutomatico` se llamaba con una erre de más (`siguienteAutomatica`); y el resolvedor de casa no podía anunciar su dirección porque la ruta escribía `fuentes._CASA_NO_RESPONDE` / `fuentes._CASA_FALLOS`, que no existen en `fuentes` (están en el servidor): el AttributeError dejaba el servidor en 502 y la música se paraba por estrangulamiento
+```
+
+```novedades-ca
+Funcions: —
+Millores: —
+Correccions: En acabar una cançó no passava a la següent perquè la funció `siguienteAutomatico` es cridava amb una erra de més (`siguienteAutomatica`); i el resolvedor de casa no podia anunciar la seva adreça perquè la ruta escrivia `fuentes._CASA_NO_RESPONDE` / `fuentes._CASA_FALLOS`, que no existeixen a `fuentes` (són al servidor): l'AttributeError deixava el servidor en 502 i la música es parava per estrangulament
+```
+
 ## 2.1.68 - Arreglo: la biblioteca salía vacía al abrir la app
 
 ```novedades-es

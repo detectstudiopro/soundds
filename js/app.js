@@ -1658,6 +1658,44 @@ function filaTopHTML(c, i) {
 /* ================= COLA (Fase 5.1 y 5.2) ================= */
 /* "La siguiente canción" se ve en el reproductor; la cola completa se abre
  * con el botón Cola y se puede reordenar y limpiar. */
+/* Ordenar la cola por TEMPO (BPM): las canciones que van seguidas suenan
+   mejor si el tempo no salta. Se hace una a una: de la que suena se busca la
+   más parecida de las que quedan. Las que no tienen análisis (aún) se quedan
+   al final, en su orden de siempre: nunca se pierde ninguna. */
+function ordenarPorTempo(cola) {
+  if (!cola || cola.length < 2) return cola || [];
+  const conBpm = cola.filter((c) => c.bpm);
+  const sinBpm = cola.filter((c) => !c.bpm);
+  if (conBpm.length < 2) return cola.slice();
+  // se empieza por la que está sonando (o la primera), para no moverla
+  const primera = cola[0];
+  const orden = [primera];
+  const resto = conBpm.filter((c) => c !== primera);
+  while (resto.length) {
+    const ultima = orden[orden.length - 1];
+    let mejorI = 0;
+    let mejorD = Infinity;
+    for (let i = 0; i < resto.length; i++) {
+      const d = Math.abs((resto[i].bpm || 0) - (ultima.bpm || 0));
+      if (d < mejorD) { mejorD = d; mejorI = i; }
+    }
+    orden.push(resto.splice(mejorI, 1)[0]);
+  }
+  return orden.concat(sinBpm);
+}
+
+$('cola-por-tempo').onclick = () => {
+  if (!estado.cola.length) return;
+  const sonando = estado.cola[estado.indice];
+  const nueva = ordenarPorTempo(estado.cola);
+  estado.cola = nueva;
+  // la que suena tiene que seguir sonando: se recoloca el índice
+  estado.indice = sonando ? nueva.findIndex((c) => c.id === sonando.id) : -1;
+  abrirCola();
+  pintarSiguiente();
+  aviso(t('cola.tempoHecho') || 'Cola ordenada por tempo', false);
+};
+
 function abrirCola() {
   const caja = $('cola-cuerpo');
   $('cola').hidden = false;
@@ -6942,7 +6980,7 @@ audio.addEventListener('timeupdate', () => {
      queda el respaldo, por si la vigía no llegó a tiempo. */
   const durF = duracionFiable();
   if (!audio.paused && durF && audio.currentTime >= durF - 0.4) {
-    siguienteAutomatica();
+    siguienteAutomatico();
   }
   /* La huella para «¿Qué suena?»: UNA vez por canción, cuando lleva un rato
      sonando (así no se gasta en las que se saltan de inmediato). */
@@ -12368,7 +12406,7 @@ function vigiaDelFinal() {
         if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
         const vol = Math.max(0.06, (queda / 3.0)) * _volUsuario;
         try { audio.volume = Math.min(audio.volume, vol); } catch (e) {}
-        if (queda <= 0.30) { siguienteAutomatica(); return; }
+        if (queda <= 0.30) { siguienteAutomatico(); return; }
       }
     }
   }
