@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 2.1.71 - Volvemos a poder sacar el audio de YouTube
+
+Todas las canciones daban «no se ha podido resolver»: el yt-dlp que viaja en
+el paquete estaba roto. Su registro de extractores (la lista de sitios que
+sabe leer) había quedado con referencias a clases que ya no existen, así que
+petaba con un error de nombre en cuanto se usaba.
+
+- El importador del registro «rápido» de yt-dlp solo saltaba cuando faltaba un
+  fichero; ahora salta con CUALQUIER error y cae al registro completo, que es
+  el que funciona. Es la diferencia entre no poder escuchar nada y escucharlo
+  todo.
+- Con el arreglo, una canción real vuelve a resolver con el audio COMPLETO
+  (comprobado con la que fallaba: «La Guaracha»), no la audición de 30 s.
+
+```novedades-es
+Funciones: —
+Mejoras: —
+Correcciones: Ninguna canción se podía resolver («no se ha podido resolver»): el yt-dlp del paquete tenía el registro rápido de extractores roto, con referencias a clases que ya no existen, y petaba al usarlo; ahora cualquier error en ese registro hace que se use el completo y el audio de YouTube vuelve a funcionar entero
+```
+
+```novedades-ca
+Funcions: —
+Millores: —
+Correccions: Cap cançó es podia resoldre («no s'ha pogut resoldre»): el yt-dlp del paquet tenia el registre ràpid d'extractors trencat, amb referències a classes que ja no existeixen, i petava en usar-lo; ara qualsevol error en aquell registre fa que s'usi el complet i l'àudio de YouTube torna a funcionar sencer
+```
+
 ## 2.1.70 - Fotos de artista, AutoMix por tempo y resolvedor primero
 
 Tres cosas que venían de la exploración de reproductores: los artistas con su
