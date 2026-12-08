@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 2.1.75 - Que no se confundan «Denegar» y «Descartar»
+
+Los dos botanes estaban juntos y se parecían: al descartar una solicitud sin
+querer se podía acabar denegándola (que sí manda el correo de rechazo).
+
+- «Descartar» ahora dice **«Descartar (sin correo)»**, para que se vea de lejos
+  la diferencia con «Denegar».
+
+```novedades-es
+Funciones: —
+Mejoras: El botón «Descartar» de las solicitudes dice ahora «Descartar (sin correo)», para que no se confunda con «Denegar» (que sí manda el correo de rechazo)
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: El botó «Descartar» de les sol·licituds diu ara «Descartar (sense correu)», perquè no es confongui amb «Denegar» (que sí envia el correu de rebuig)
+Correccions: —
+```
+
 ## 2.1.74 - «Descartar» una solicitud, sin correo
 
 Para los duplicados y los errores: a veces una persona se registra dos veces, o
