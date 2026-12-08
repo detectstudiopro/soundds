@@ -7953,6 +7953,59 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # un ordenador de casa (IP residencial) que resuelva la dirección del
         # audio. Todo es opcional: sin configurar, no se usa y no pasa nada.
 
+        if ruta == "/api/cancion-tempo":
+            """Guarda el tempo y la tonalidad medidos por el navegador.
+
+            POST {id, bpm, tonalidad, modo, confianza}
+
+            Lo mide el navegador mientras suena la canción (js/medir-tempo.js):
+            el audio ya está pasando por el analizador, así que no se descarga
+            nada ni se gasta disco. Si la medida no es clara, el navegador ni
+            lo manda: aquí no se inventa ningún número."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            cid = str(cuerpo.get("id") or "").strip()
+            if not cid:
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+            filas = _db("SELECT id FROM canciones WHERE id=?", (cid,))
+            if not filas:
+                self._json({"ok": False, "error": "canción desconocida"}, 404)
+                return
+            try:
+                bpm = float(cuerpo.get("bpm"))
+            except (TypeError, ValueError):
+                self._json({"ok": False, "error": "tempo no válido"}, 400)
+                return
+            if bpm < 30 or bpm > 300:
+                self._json({"ok": False, "error": "tempo no válido"}, 400)
+                return
+            tono = str(cuerpo.get("tonalidad") or "")[:4]
+            modo = str(cuerpo.get("modo") or "")[:8]
+            try:
+                conf = float(cuerpo.get("confianza") or 0)
+            except (TypeError, ValueError):
+                conf = 0.0
+            if modo not in ("mayor", "menor", ""):
+                modo = ""
+            # Si ya había una medida con MÁS confianza, se respeta la vieja:
+            # la mejor información manda, no la última.
+            previa = _db("SELECT confianza FROM cancion_analisis WHERE cancion_id=?",
+                         (cid,))
+            if previa and (previa[0].get("confianza") or 0) > conf:
+                self._json({"ok": True, "guardado": False, "motivo": "había una mejor"})
+                return
+            _db(
+                "INSERT OR REPLACE INTO cancion_analisis"
+                " (cancion_id, bpm, tonalidad, modo, confianza, cuando)"
+                " VALUES (?,?,?,?,?,?)",
+                (cid, bpm, tono, modo, conf,
+                 time.strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            self._json({"ok": True, "guardado": True})
+            return
+
         if ruta == "/api/cancion-analizar":
             """Analiza UNA canción (BPM y tonalidad) con el binario de Rust.
 

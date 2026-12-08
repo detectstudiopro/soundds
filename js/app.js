@@ -15,6 +15,7 @@ import { t, idioma, cambiarIdioma, aplicarTextos } from './i18n.js?v=__VERSION__
 import * as offline from './offline.js?v=__VERSION__';
 import { moverIndice, quitarIndice, siguienteMuestra } from './cola.js?v=__VERSION__';
 import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
+import { MedidorTempo } from './medir-tempo.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
 import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
 import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
@@ -10763,6 +10764,10 @@ let letraPlana = null;     // líneas sin tiempos
    (30/11/2026, incidencia de Els Catarres). */
 let letraMarcada = { i: -1, j: -1 };
 let audioCtx = null, analizador = null, freq = null, rafEsc = 0;
+/* --- medir el tempo y la tonalidad mientras suena (para el AutoMix) ---
+   No cuesta nada: se lee el espectro que ya está pasando por el analizador,
+   cada 50 ms, durante un rato. Si la medida no es clara, no se guarda. */
+let tempoMedidor = null, tempoMidiendo = null, tempoReloj = null;
 let salidaSilenciosa = null;   /* donde acaba el grafo cuando solo ANALIZA */
 
 /* La canción que está sonando de verdad. La guarda pintarPlayer(), que es por
@@ -10809,6 +10814,7 @@ function actualizarEscucha(c) {
   karFondoPoner(c);
   cintaEtiqueta(c);                 // la etiqueta del cassette, al día
   cargarLetra(c);
+  tempoMedirSiCabe(c);      // por si no sabemos su tempo todavía
   pintarEscucha();
   // el modo disco se entera del cambio aquí mismo (si está abierto)
   if (!$('escucha').hidden
@@ -11056,6 +11062,67 @@ function sePuedeCopiar() {
    (el ecualizador, el análisis, el karaoke puntuado). En ese caso se acepta el
    compromiso y se avisa una vez. */
 let _avisoGrafo = false;
+function tempoParar() {
+  if (tempoReloj) { clearInterval(tempoReloj); tempoReloj = null; }
+  tempoMedidor = null;
+  tempoMidiendo = null;
+}
+
+/* Se llama cada vez que empieza una canción. Si ya sabemos su tempo, nanai. */
+function tempoMedirSiCabe(c) {
+  if (!c || !c.id || c.bpm) { tempoParar(); return; }
+  const id = String(c.id);
+  if (tempoMidiendo === id) return;
+  tempoParar();
+  /* El analizador lo crea el karaoke si hace falta; si no hay forma de medir,
+     se queda sin medir y no pasa nada. */
+  asegurarAnalizador(true);
+  if (!analizador) return;
+  try {
+    tempoMedidor = new MedidorTempo(analizador, audioCtx);
+    tempoMedidor.empezar();
+    tempoMidiendo = id;
+    let seguros = 0;
+    tempoReloj = setInterval(() => {
+      if (!tempoMedidor || audio.paused) return;
+      const vivo = tempoMedidor.punto();
+      if (!vivo) return;
+      seguros += 1;
+      if (segundosDeMedida() > 75 || (tempoMedidor.bastante() && seguros % 20 === 0)) {
+        tempoGuardar(id, c);
+      }
+    }, 50);
+  } catch (e) {
+    tempoParar();
+  }
+}
+
+function segundosDeMedida() {
+  return tempoMedidor ? tempoMedidor.segundos() : 0;
+}
+
+async function tempoGuardar(id, c) {
+  const m = tempoMedidor;
+  if (!m) return;
+  tempoParar();
+  const r = m.resultado();
+  /* Sin medida clara no se guarda nada: un tempo inventado estropearía la
+     mezcla, que es peor que no tenerlo. */
+  if (!r.bpm || r.confianza_bpm < 0.25) return;
+  try {
+    await api('/api/cancion-tempo', { id: id, bpm: r.bpm,
+                                      tonalidad: r.tonalidad, modo: r.modo,
+                                      confianza: r.confianza_bpm });
+    /* Se apunta en la copia local para no volver a medirla. */
+    const i = biblioteca.findIndex(x => x.id === id);
+    if (i >= 0) {
+      biblioteca[i] = Object.assign({}, biblioteca[i], {
+        bpm: r.bpm, tonalidad: r.tonalidad
+      });
+    }
+  } catch (e) { /* sin red: otra vez será */ }
+}
+
 function asegurarAnalizador(pedido) {
   if (analizador) return;
   if (!sePuedeCopiar() && !pedido) return;     // ni se intenta

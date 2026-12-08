@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 2.1.76 - El tempo se mide en tu móvil, no en el servidor
+
+El AutoMix necesita saber el BPM y la tonalidad de cada canción. A partir de
+ahora se miden MIENTRAS suena, en el propio navegador, usando el analizador de
+sonido que la app ya tiene para el karaoke: no se descarga nada, no se gasta
+disco ni CPU del servidor.
+
+- La primera vez que suena una canción sin medir, se toman 50 medidas por
+  segundo durante un rato y se calcula el tempo y la tonalidad. Se guardan en
+  el servidor (dos números por canción) y no se vuelven a pedir.
+- Si la medida no es clara, **no se guarda nada**: un tempo inventado
+  estropearía la mezcla.
+- Si alguna canción ya tenía una medida con más confianza, se respeta la vieja.
+
+```novedades-es
+Funciones: El tempo y la tonalidad de cada canción se miden en el navegador mientras suena (sin descargar audio) y se guardan para el AutoMix
+Mejoras: El servidor solo guarda dos números por canción: el análisis no le cuesta ni disco ni CPU
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: El tempo i la tonalitat de cada cançó es mesuren al navegador mentre sona (sense descarregar àudio) i es guarden per a l'AutoMix
+Millores: El servidor només guarda dos números per cançó: l'anàlisi no li costa ni disc ni CPU
+Correccions: —
+```
+
 ## 2.1.75 - Que no se confundan «Denegar» y «Descartar»
 
 Los dos botanes estaban juntos y se parecían: al descartar una solicitud sin
