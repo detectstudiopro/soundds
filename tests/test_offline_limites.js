@@ -59,6 +59,21 @@ function comprueba(nombre, cond, detalle) {
   comprueba('queda de verdad (299 canciones)',
             q.canciones === 299, 'dio ' + q.canciones);
 
+  // --- avisos de espacio del móvil ---
+  const GB = 1024 * 1048576;
+  const e1 = o.avisoEspacio(4 * GB);
+  comprueba('con 4 GB libres no avisa', e1.nivel === 'ok', e1.nivel);
+  const e2 = o.avisoEspacio(500 * 1048576);
+  comprueba('con 500 MB avisa de poco',
+            e2.nivel === 'poco' && e2.motivo === 'descargas.movilPoco',
+            e2.nivel + '/' + e2.motivo);
+  const e3 = o.avisoEspacio(100 * 1048576);
+  comprueba('con 100 MB avisa de lleno',
+            e3.nivel === 'lleno' && e3.motivo === 'descargas.movilLleno',
+            e3.nivel + '/' + e3.motivo);
+  const e4 = o.avisoEspacio(0);
+  comprueba('si no sabemos el espacio, no molesta', e4.nivel === 'ok', e4.nivel);
+
   if (fallos) {
     console.log('\n' + fallos + ' comprobación(es) fallida(s)');
     process.exit(1);

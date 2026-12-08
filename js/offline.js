@@ -24,6 +24,12 @@ export const MAX_CANCIONES = 300;      /* unas 2 GB de música: razonable */
 export const MAX_MB_CANCION = 30;      /* si pesa más, aquí no (vídeos largos) */
 export const MAX_MB_TOTAL = 3000;      /* techo total en el dispositivo */
 
+/* Avisos de espacio del MÓVIL (navegador). `navigator.storage.estimate()` nos
+   dice cuánto nos deja el navegador: con eso se avisa ANTES de quedarse sin
+   sitio, que es cuando Safari empieza a borrar cosas (Albert, 08/12/2026). */
+export const MB_AVISO = 1024;      /* por debajo de 1 GB, avisar */
+export const MB_MINIMO = 300;      /* por debajo de 300 MB, no dejar bajar */
+
 const BD_NOMBRE = 'soundds-descargas';
 const BD_VERSION = 1;
 const ALMACEN = 'canciones';
@@ -233,4 +239,66 @@ export function cuantoQueda(descargas) {
     canciones: Math.max(0, MAX_CANCIONES - lista.length),
     megas: Math.max(0, Math.round((MAX_MB_TOTAL - megas) * 10) / 10),
   };
+}
+
+
+/** Espacio que el navegador nos deja: {uso, cuota, libre} en bytes.
+ *  Si el navegador no sabe, devuelve ceros (y no se avisa). */
+export async function espacioDelMovil() {
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const e = await navigator.storage.estimate();
+      const uso = Number(e.usage) || 0;
+      const cuota = Number(e.quota) || 0;
+      return { uso: uso, cuota: cuota, libre: Math.max(0, cuota - uso) };
+    }
+  } catch (err) { /* sin dato: no se avisa */ }
+  return { uso: 0, cuota: 0, libre: 0 };
+}
+
+/** ¿Hay que avisar del espacio del móvil? (pura: se prueba con node).
+ *  Devuelve {nivel, motivo} con nivel 'ok' | 'poco' | 'lleno'. */
+export function avisoEspacio(libreBytes) {
+  const mb = (libreBytes || 0) / 1048576;
+  if (mb <= 0) return { nivel: 'ok', motivo: '' };   /* no sabemos: no molestar */
+  if (mb < MB_MINIMO) return { nivel: 'lleno', motivo: 'descargas.movilLleno' };
+  if (mb < MB_AVISO) return { nivel: 'poco', motivo: 'descargas.movilPoco' };
+  return { nivel: 'ok', motivo: '' };
+}
+
+
+/** Saca una descarga FUERA de SoundDS, como fichero del móvil.
+ *
+ * En el iPhone y en Android se abre el menú de compartir del sistema
+ * («Guardar en Archivos», AirDrop, WhatsApp…); donde no exista, se descarga
+ * como fichero a la carpeta de descargas. Devuelve 'compartido' o 'guardado'.
+ */
+export async function exportarFichero(descarga) {
+  if (!descarga || !descarga.audio) throw new Error('no hay fichero');
+  const nombre = ((descarga.artista ? descarga.artista + ' - ' : '')
+                  + (descarga.titulo || 'cancion'))
+    .replace(/[\/?:*"<>|]+/g, '_').slice(0, 90);
+  const ext = (descarga.tipo || 'audio/mp4').includes('mpeg') ? 'mp3' : 'm4a';
+  const fichero = new File([descarga.audio], nombre + '.' + ext,
+                           { type: descarga.tipo || 'audio/mp4' });
+  /* Compartir: es lo bueno, deja guardarlo donde cada uno quiera. */
+  if (navigator.canShare && navigator.share
+      && navigator.canShare({ files: [fichero] })) {
+    try {
+      await navigator.share({ files: [fichero], title: nombre });
+      return 'compartido';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'cancelado';
+      /* si falla, se sigue al guardado normal */
+    }
+  }
+  const url = URL.createObjectURL(fichero);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre + '.' + ext;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return 'guardado';
 }

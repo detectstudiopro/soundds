@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 2.1.79 - Avisos de espacio y sacar la canción del móvil
+
+Dos cosas que pediste el 08/12/2026: que avise antes de quedarse sin sitio, y
+poder llevarse una canción descargada fuera de SoundDS.
+
+- **Aviso de espacio del móvil**: antes de descargar se mira cuánto queda. Si
+  queda poco pregunta; si queda muy poco, no deja. Los límites: avisa por
+  debajo de 1 GB libre, no deja bajar por debajo de 300 MB.
+- **Botón «⬆ Guardar fichero»** en cada descarga: abre el menú de compartir
+  del móvil (guardar en Archivos, AirDrop, WhatsApp…) o la descarga normal
+  donde aquello no exista.
+- El botón de descargar ahora se ve: ancho y rosa, con «⬆ Descargar para
+  escuchar sin internet».
+
+```novedades-es
+Funciones: Aviso antes de llenar el espacio del móvil (avisa < 1 GB libre, no deja < 300 MB) y botón «Guardar fichero» para sacar una canción descargada fuera de la app con el menú de compartir del sistema
+Mejoras: El botón de descargar canción se ve mucho mejor (ancho y destacado) y explica para qué sirve
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Avís abans d'omplir l'espai del mòbil (avisa < 1 GB lliure, no deixa < 300 MB) i botó «Guardar fitxer» per treure una cançó descarregada fora de l'app amb el menú de compartir del sistema
+Millores: El botó de descarregar cançó es veu molt millor (ample i destacat) i explica per a què serveix
+Correccions: —
+```
+
 ## 2.1.78 - Descargar canciones para sin conexión, con límites
 
 Ya se podía con los pódcasts; ahora también con las canciones, y con límites

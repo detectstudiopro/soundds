@@ -1492,6 +1492,8 @@ function tarjetaDescargaHTML(d) {
       <div class="fila-sub">${esc(d.artista)} · ${offline.textoBytes(d.bytes)}</div>
     </div>
     <span class="chip-baixada">${t('descargas.descargada')}</span>
+    <button class="mini" data-exportar-descarga="${d.id}"
+            title="${t('descargas.exportarAyuda')}">${t('descargas.exportar')}</button>
     <button class="mini peligro" data-borrar-descarga="${d.id}">${t('descargas.quitar')}</button>
   </div>`;
 }
@@ -1534,6 +1536,23 @@ async function pintarDescargas() {
       · ${t('descargas.queda')}: <b>${queda.canciones}</b>
       ${t('descargas.canciones')} / ${queda.megas} MB</p>
     <div class="lista-descargas">${descargas.map(tarjetaDescargaHTML).join('')}</div>`;
+  caja.querySelectorAll('[data-exportar-descarga]').forEach(b => {
+    b.onclick = async () => {
+      const d = descargas.find(x => String(x.id) === b.dataset.exportarDescarga);
+      if (!d) return;
+      b.disabled = true;
+      try {
+        const como = await offline.exportarFichero(d);
+        if (como !== 'cancelado') {
+          aviso(como === 'compartido' ? t('descargas.exportadaOk')
+                                      : t('descargas.exportadaArchivo'), false);
+        }
+      } catch (e) {
+        aviso(t('descargas.exportarMal'), true);
+      }
+      b.disabled = false;
+    };
+  });
   caja.querySelectorAll('[data-borrar-descarga]').forEach(b => {
     b.onclick = async (ev) => {
       ev.stopPropagation();
@@ -1586,6 +1605,20 @@ async function descargarOffline(ficha, boton) {
   const limite = offline.limiteDeDescarga(descargas, ficha);
   if (!limite.ok) {
     aviso(t(limite.motivo), true);
+    return;
+  }
+  /* Y el espacio del MÓVIL: si queda poco, se avisa antes de llenarlo
+     (Albert, 08/12/2026). Por debajo del mínimo, no se deja. */
+  const movil = await offline.espacioDelMovil();
+  const avisoEsp = offline.avisoEspacio(movil.libre);
+  if (avisoEsp.nivel === 'lleno') {
+    aviso(t('descargas.movilLleno') + ' ('
+          + offline.textoBytes(movil.libre) + ')', true);
+    return;
+  }
+  if (avisoEsp.nivel === 'poco'
+      && !confirm(t('descargas.movilPoco') + ' ('
+                  + offline.textoBytes(movil.libre) + ')')) {
     return;
   }
   boton.disabled = true;
