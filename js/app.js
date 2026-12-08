@@ -1716,6 +1716,62 @@ function filaTopHTML(c, i) {
    un aleatorio). En vez de colgarse de la que está sonando, se empieza por la
    MÁS LENTA y se sube: así la sesión arranca suave y va subiendo de energía,
    que es como se hace una mezcla. Al final quedan las que no tienen medida. */
+/* La razón de una recomendación, en lenguaje de persona.
+ *  El servidor manda {clave, params}; aquí se traduce (español/catalán).
+ *  Si no hay razón, se dice que no hay: nunca se inventa. */
+function sorpRazon(porque) {
+  if (!porque || !porque.clave) return '';
+  const p = porque.params || {};
+  let txt = t('rec.' + porque.clave.substring(4), p);
+  return txt && txt.indexOf('rec.') !== 0 ? txt : '';
+}
+
+/* Carga «Sorpréndeme» y pinta la lista con su razón. */
+async function abrirSorprendeme() {
+  const caja = $('sorp-cuerpo');
+  $('sorprendeme').hidden = false;
+  caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
+  let r;
+  try {
+    r = await api('/api/musica/recomendar', { excluir_conocidas: true, limite: 12 });
+  } catch (e) { r = null; }
+  const lista = (r && r.recomendaciones) || [];
+  if (!lista.length) {
+    caja.innerHTML = `<p class="ayuda">${t('sorp.vacia')}</p>`;
+    return;
+  }
+  caja.innerHTML = lista.map((c) => {
+    const razon = sorpRazon(c.porque);
+    return `<div class="fila sorp-fila" data-sorp="${c.id}">
+      <img src="${portada(c)}" alt="">
+      <div class="fila-info">
+        <div class="fila-tit">${esc(c.titulo)}</div>
+        <div class="fila-sub">${esc(c.artista || '')}</div>
+        ${razon ? `<div class="sorp-razon">✨ ${esc(razon)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  window._sorpLista = lista;
+  caja.querySelectorAll('[data-sorp]').forEach(f => {
+    f.onclick = async () => {
+      const id = f.dataset.sorp;
+      const i = lista.findIndex(c => String(c.id) === String(id));
+      if (i < 0) return;
+      $('sorprendeme').hidden = true;
+      /* Se pone esta y SIGUE con las demás: es una sesión, no una canción. */
+      estado.cola = lista.slice(i).concat(lista.slice(0, i));
+      estado.indice = 0;
+      colaOrigen = null;
+      notifListaActual = t('nav.sorprendeme');
+      await sonarFicha(estado.cola[0]);
+      pintarSiguiente();
+    };
+  });
+}
+
+$('mas-sorprendeme').onclick = () => { masCerrada(); abrirSorprendeme(); };
+$('sorp-cerrar').onclick = () => { $('sorprendeme').hidden = true; };
+
 function mezclarPorTempo(canciones) {
   const lista = (canciones || []).filter(c => c && c.bpm);
   const sin = (canciones || []).filter(c => !c || !c.bpm);

@@ -416,8 +416,41 @@ class Recomendador:
                 "portada": c.get("portada"),
                 "puntuacion": puntuacion,
                 "nueva": c.get("id") not in escuchadas_ids,
+                "porque": self.porque(c, perfil, actividad),
             })
         return salida
+
+    # ---------------------------------------------------------------- el PORQUÉ
+
+    @staticmethod
+    def porque(cancion, perfil, actividad="ninguna"):
+        """Por qué se recomienda esta canción, en una frase HONESTA.
+
+        Devuelve {clave, params} para que el cliente lo traduzca (español y
+        catalán), o None si no hay motivo claro: en ese caso no se explica,
+        no se inventa (Albert, 08/12/2026: «que me diga por qué me la pone»)."""
+        c = cancion or {}
+        afinidad_artista = (perfil or {}).get("afinidad_artista") or {}
+        afinidad_genero = (perfil or {}).get("afinidad_genero") or {}
+        afinidad_decada = (perfil or {}).get("afinidad_decada") or {}
+        artista = (c.get("artista") or "").strip()
+        genero = (c.get("genero") or "").strip()
+        # lo que más pesa primero: el artista que escuchas
+        if artista and afinidad_artista.get(artista):
+            return {"clave": "rec.porArtista", "params": {"artista": artista}}
+        if genero and afinidad_genero.get(genero):
+            return {"clave": "rec.porGenero", "params": {"genero": genero}}
+        anio = c.get("anio") or (c.get("fecha") or "")
+        decada = ""
+        try:
+            decada = str(int(str(anio)[:4]) // 10 * 10)
+        except (TypeError, ValueError):
+            decada = ""
+        if decada and afinidad_decada.get(decada):
+            return {"clave": "rec.porDecada", "params": {"decada": decada}}
+        if actividad and actividad != "ninguna":
+            return {"clave": "rec.porActividad", "params": {"actividad": actividad}}
+        return None
 
     # ---------------------------------------------------------------- validación
 

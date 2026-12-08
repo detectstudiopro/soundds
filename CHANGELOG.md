@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.1.82 - «Sorpréndeme»: una canción nueva, y por qué
+
+En el menú «+» hay una opción nueva: **✨ Sorpréndeme**. Te pone una canción
+que no has oído y, debajo, te dice el MOTIVO real: «porque escuchas a
+Shakira», «porque te va la música de los 90», «porque encaja con lo que
+estás haciendo». Si no hay motivo claro, no dice nada: no se inventa nunca.
+
+- Toca una canción y empieza la sesión con ella (y sigue con las demás).
+- Funciona con lo que ya sabes de ti (estadísticas reales): cero consultas
+  nuevas, cero coste.
+
+```novedades-es
+Funciones: «Sorpréndeme»: canción que no has oído con el motivo dicho (porqué de la recomendación), en el menú «+»
+Mejoras: —
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: «Sorprèn-me»: cançó que no has sentit amb el motiu dit (perquè de la recomendació), al menú «+»
+Millores: —
+Correccions: —
+```
+
 ## 2.1.81 - «Mezclar por tempo» al empezar una lista
 
 Al darle a una lista se podía elegir el orden: normal, inverso o aleatorio. El
