@@ -685,7 +685,10 @@ nav {
 .v3-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .v3-cancion {
   display: grid;
-  grid-template-columns: 52px 1fr;
+  /* minmax(0, 1fr) y NO 1fr: el 1fr a secas tiene como ancho MÍNIMO el del
+     texto, así que un título largo ensanchaba la columna y el texto se salía
+     de la tarjeta (Albert, 08/12/2026: «se desborda fuera de la caja»). */
+  grid-template-columns: 52px minmax(0, 1fr);
   grid-template-areas: "foto texto" "foto texto";
   align-items: center;
   gap: 0 12px;
@@ -709,12 +712,14 @@ nav {
   display: block;
 }
 .v3-c-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.v3-cancion b { font-size: .95rem; font-weight: 700; }
+.v3-cancion b { font-size: .95rem; font-weight: 700;
+                overflow-wrap: anywhere; }
 .v3-cancion i {
   display: block;
   font-style: normal;
   font-size: .82rem;
   color: rgba(255, 255, 255, .6);
+  overflow-wrap: anywhere;
 }
 
 /* ============================================================
@@ -1457,3 +1462,40 @@ nav {
   background: linear-gradient(140deg, #ff2e88, #8f5cff);
   color: #fff; border-color: transparent;
 }
+
+/* ============ NOVEDADES: géneros para explorar ============
+ * Cada género trae DENTRO su lista de canciones, así que necesita ancho de
+ * verdad. Con la rejilla de dos columnas de siempre, en un iPhone cada género
+ * se quedaba en 171 px y los títulos de las canciones se cortaban en cuatro
+ * letras («The ...»), con el artista igual: no se leía nada.
+ *
+ * Regla: una columna mientras no haya sitio de sobra; dos a partir de 700 px.
+ * Y las columnas se llevan con minmax(0, …) para que un título larguísimo no
+ * EMPUJE la caja hacia fuera (el 1fr a secas tiene como mínimo el ancho del
+ * texto, y por eso el texto se salía de la tarjeta). */
+.nov-generos-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 4px 0 2px;
+}
+@media (min-width: 700px) {
+  .nov-generos-rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+/* Dentro de un panel de género, las filas respiran un poco más. */
+.nov-generos-rejilla .panel { gap: 6px; }
+.nov-generos-rejilla .fila-tit,
+.nov-generos-rejilla .fila-sub {
+  /* Dos líneas si hace falta, y si sobran letras se cortan al final: antes se
+     cortaba a la primera y no se entendía la canción. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.nov-generos-rejilla .fila-sub { -webkit-line-clamp: 1; }

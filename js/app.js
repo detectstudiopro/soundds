@@ -261,12 +261,16 @@ async function comprobarSesion() {
           if (recargas < 2) sessionStorage.setItem('soundds.recarga', String(recargas + 1));
         } catch (x) {}
         if (recargas < 2) { location.reload(); return; }
+        /* Si después de recargar sigue sin cuadrar, NO se deja a la persona
+           con la app bloqueada en la pantalla de acceso: se entra igual y se
+           avisa. Antes, con dos recargas y sigue el disparo, la página se
+           quedaba en el login para siempre aunque la sesión fuera válida
+           (Albert, 08/12/2026: pasó al desplegar 2.2.0). */
         if ($('aviso')) {
           $('aviso').textContent = t('comun.versionDispar');
           $('aviso').hidden = false;
           setTimeout(() => { $('aviso').hidden = true; }, 9000);
         }
-        return;
       }
       usuario = e; entrar();
     }

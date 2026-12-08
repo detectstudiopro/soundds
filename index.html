@@ -300,7 +300,12 @@
       <div id="nov-artistas" class="lista-filas"></div>
 
       <h3 data-i18n="nov.generos">Géneros para explorar</h3>
-      <div id="nov-generos" class="rejilla"></div>
+      <!-- OJO: NO es «rejilla» a propósito. Cada género lleva DENTRO su lista
+           de canciones, y la rejilla de dos columnas dejaba 171 px de ancho
+           por género en un iPhone: los títulos se cortaban en «The ...» y no
+           se leía nada (Albert, 08/12/2026: «todo pequeño, cortado y
+           comprimido»). Una columna en el móvil, dos cuando hay sitio. -->
+      <div id="nov-generos" class="nov-generos-rejilla"></div>
 
       <h3 data-i18n="nov.radar">Radar de la semana</h3>
       <p class="ayuda" data-i18n="ayuda.novRadar">Cambia solo cada lunes: mezcla lo de la comunidad, los tops de hoy y géneros que no has tocado nunca.</p>

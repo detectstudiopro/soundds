@@ -9551,12 +9551,22 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if not anio.isdigit() or not (1900 < int(anio) < 2100):
                 self._json({"ok": False, "error": "año no válido"}, 400)
                 return
+            # Dos maneras de encajar en el año pedido, y se usan las dos:
+            #   · «añadido» — lo que entró en casa ese año (la lectura literal);
+            #   · «anio»    — la música DE ese año, aunque se añadiera después.
+            # Antes solo se miraba «añadido», así que la banda sonora se
+            # quedaba vacía en cuanto la biblioteca tenía canciones de 2009
+            # añadidas en 2024 (Albert, 08/12/2026: «solo coge si tienes algo
+            # en la biblioteca»).
             filas = _db(
-                "SELECT * FROM canciones WHERE anadido LIKE ? "
+                "SELECT * FROM canciones "
+                "WHERE anadido LIKE ? OR anio LIKE ? "
                 "ORDER BY RANDOM() LIMIT 20",
-                (anio + "%",),
+                (anio + "%", anio),
             )
             canciones = [dict(f) for f in filas]
+            for c in canciones:
+                c["de_anio"] = str(c.get("anio") or "")[:4] == anio
             self._json(
                 {
                     "ok": True,

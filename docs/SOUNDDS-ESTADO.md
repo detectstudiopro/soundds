@@ -1,42 +1,73 @@
 # SoundDS — documento principal de estado
 
-## MAPA DE ESTADO (20/11/2026) — versión **0.24.0**
+> **Este documento es HISTÓRICO** (versión 0.26.2, 25/11/2026). Se queda como
+> está porque explica el origen de muchas piezas que siguen vivas.
+>
+> El estado de HOY está en:
+>
+> | Documento | Para qué |
+> |---|---|
+> | `docs/2.2.0-DECISIONES-Y-LECCIONES.md` | Decisiones de arquitectura, reglas y cómo desplegar (versión **2.2.1**, 08/12/2026) |
+> | `docs/PROBLEMAS-Y-SOLUCIONES.md` | Cada fallo real, con el síntoma que vio el usuario, la causa y el arreglo |
+> | `CHANGELOG.md` | Qué cambió en cada versión |
+> | `version.txt` | La versión que se está sirviendo |
+
+## MAPA DE ESTADO (25/11/2026) — versión **0.26.2**
 
 Estados usados: **Pendiente · En investigación · En desarrollo · Implementado ·
 Validado localmente · Validado físicamente · Validado en producción**
 
 | Función | Estado |
 |---|---|
-| Acceso, roles, aislamiento por usuario | Validado localmente |
+| Acceso, roles, aislamiento por usuario | Validado localmente + **probado en navegador real (25/11/2026)** |
+| **Incidencia de acceso 0.26.1 (retorno mudo al login)** | **Corregida en 0.26.2 y probada (`docs/INCIDENCIA-LOGIN-0.26.2.md`); falta desplegar** |
+| **Cierre de sesión revoca el token en el servidor** | **Implementado y probado (0.26.2)** |
 | Móvil (44 px, notch, sin desbordes) | Validado localmente |
 | Vista de escucha (carátula/ecualizador/karaoke) | Validado localmente |
 | Buscar → oír al momento (streaming) | Validado localmente |
 | Guardar en biblioteca sin audio | Validado localmente |
+| Importar listas: Deezer, texto y M3U | Validado localmente (M3U aparcado) |
+| **Importador universal: Spotify, YouTube/YouTube Music** | **Implementado y probado automáticamente; falta la prueba física de Albert** |
+| **Importador universal: Apple, Amazon, Tidal, SoundCloud, Qobuz** | **Limitación documentada y traducida (no viable sin credenciales de pago)** |
+| **Consentimiento activo por omisión al crear la cuenta** | **Implementado y probado (5 pruebas)** |
 | Listas privadas y familiares | Validado localmente |
 | Añadir a lista desde búsqueda/biblioteca | Validado localmente |
 | Historial y estadísticas | Validado localmente |
 | «Las 10 de hoy» (Deezer) | Validado localmente |
 | Cola editable + siguiente canción | Validado localmente |
 | Aleatorio de lo escuchado | Validado localmente |
-| Importar listas (Deezer/M3U/texto) + identificar | Validado localmente |
 | Sistema de novedades | Validado localmente |
 | Carrusel de inicio | Validado localmente |
 | Servidor accesible por Wi-Fi + supervisor | Validado localmente |
 | Experience — ambientes, fotos IA y registro de actividad (fase 1) | Implementado en 0.23.0, validado localmente en 0.23.1 |
 | **Captura musical general, perfil y recomendación propia (fase 2)** | **Implementado en 0.23.2, validado localmente (6 pruebas nuevas)** |
 | **SoundDS Resumen Musical: memoria individual, resúmenes mensual/anual, ADN musical, estadísticas globales (fase 3)** | **Implementado en 0.24.0, validado localmente (10 pruebas nuevas)** |
+| **I-3: crear lista desde «Añadir a lista»** | **Verificado y fijado en 0.24.10 (prueba real de flujo + HTTP)** |
+| **I-4: karaoke, letra de la canción correcta** | **Corregido en 0.24.10 (12 pruebas con lrclib mockeado)** |
+| **Correo simulado, historial, consentimientos, mis datos, token de listas** | **Implementado en 0.24.11 (12 pruebas nuevas)** |
+| **Prueba Free de 30 días + ampliación + auditoría** | **Implementado en 0.24.10 (11 pruebas nuevas)** |
+| **I-2: importar canciones a mano (tandas, elección, orden) — CORREGIDO** | **Resuelto en 0.24.8, validado localmente (prueba real de flujo)** |
+| **Importar listas desde archivo del dispositivo (M3U/M3U8/TXT)** | **Implementado en 0.24.7, validado localmente (21 pruebas nuevas)** |
+| **OAuth Google/Microsoft administrable desde el panel** | **Implementado en 0.24.6, validado localmente (8 pruebas nuevas)** |
+| **Administración: gráficas de uso y ficha de usuario (frontal)** | **Implementado en 0.24.5, validado localmente (7 pruebas nuevas)** |
+| **Fichas de artista y de álbum + navegación + MusicBrainz** | **Implementado y validado localmente (13 pruebas)** |
+| **Velocidad, tono y muestras de 10 s + cola reordenable** | **Implementado y validado localmente (18 pruebas de la cola)** |
+| **Hitos musicales y calendario musical (tiempo efectivo real)** | **Implementado y validado localmente (18 pruebas)** |
+| **Radar musical del usuario (6 ejes explicados, SVG sin bibliotecas)** | **Implementado y validado localmente (17 pruebas)** |
+| **Ficha de usuario en Administración (se veía en blanco)** | **Corregido en 0.25.1: `id` duplicado en `index.html`** |
+| **Cuentas de Google/Microsoft: no se abren con clave vacía** | **Corregido en 0.25.1 (prueba de regresión de seguridad)** |
+| **Diagnóstico de Admin: decía «OK» siempre** | **Corregido en 0.25.1 (rutas reales + comprobación de `ok`)** |
+| **`js/i18n.js` en catalán: 6 claves partían el módulo** | **Corregido en 0.25.1: la interfaz se quedaba sin textos** |
 | **Despliegue en OuiHeberg** | **Preparado (Etapa 1). Falta autorización** |
 | Despliegue validado en producción | Pendiente |
-| Rediseño visual completo | Pendiente |
+| Rediseño visual completo | En desarrollo (0.25.1: accesibilidad, contraste, radar, carátula, barra) |
 | Color dinámico | Pendiente |
-| Muestra de 10 segundos | Pendiente |
-| Velocidad y tono | Pendiente |
-| Fichas de artista y álbum | Pendiente |
+| Importación de listas M3U/radio | **Aparcado por decisión de Albert (8 pruebas en rojo, ver `docs/COLA-TRABAJO.md`)** |
 | Cola multidispositivo | Pendiente |
-| Listas inteligentes | Pendiente |
-| Radio por internet | Pendiente |
+| Listas inteligentes | **Implementado en 0.24.14, validado localmente** |
+| Radio por internet (de una canción) | **Implementado en 0.24.14, validado localmente** |
 | Last.fm | Pendiente (necesita cuenta) |
-| MusicBrainz (carátulas/metadatos) | Pendiente |
+| MusicBrainz (carátulas y metadatos) | **Implementado y validado localmente (fichas de artista/álbum)** |
 | Importar Spotify/YouTube Music/Apple Music | Pendiente (necesita registro de desarrollador) |
 | Transcoding según red | Pendiente |
 | WebGL (visualizador) | Pendiente |
@@ -54,7 +85,7 @@ Validado localmente · Validado físicamente · Validado en producción**
 
 | | |
 |---|---|
-| **Versión local** | 0.24.0 (`version.txt`) |
+| **Versión local** | 0.25.0 (`version.txt`) |
 | **Repositorio** | propio (`git` en `soundds/`), `datos/` nunca versionado |
 | **Estado** | arrancado en `http://127.0.0.1:8901` para desarrollo |
 | **Coste generado** | 0 € (todas las fuentes son gratuitas y sin clave) |
@@ -576,3 +607,113 @@ smoke test pendiente. **No desplegar en producción sin autorización expresa.**
 
 **Pendiente abierto (cola #3)**: carátula deformada — esperando captura del
 usuario. **Pendiente abierto (cola #5)**: cargar listas desde el dispositivo.
+
+
+## 11 · VERIFICACIÓN FINAL — 22/11/2026, versión **0.25.0**
+
+Bloques 9-12 de la misión, cerrados en local:
+
+| # | Bloque | Versión | Pruebas nuevas | Estado |
+|---|---|---|---|---|
+| 9 | Correo simulado, historial, privacidad, «mis datos», listas por token | 0.24.11 | 12 | OK |
+| 10 | Rediseño (1ª parte): accesibilidad y reproductor | 0.24.12 | 0 | OK; revisión visual completa pendiente de verse en pantalla |
+| — | Android: controles completos y dossier Android Auto | 0.24.13 | 13 | OK; componente nativo bloqueado (sin SDK Android) |
+| 11 | Listas inteligentes (5 criterios) y radio de una canción | 0.24.14 | 15 | OK |
+| 12 | Estabilización y aceptación | 0.25.0 | 1 | OK |
+
+- **Suite completa: 235 pruebas OK** (`python3 -m unittest tests.test_servidor`).
+- **Fallo real encontrado en el bloque 12**: `js/i18n.js` referenciaba una
+  variable inexistente (`AP`) dentro de una traducción; el módulo entero
+  habría fallado en el navegador. Corregido y ahora cubierto por
+  `tests/test_i18n_modulo.js`, que importa el módulo de verdad.
+- **Rendimiento medido** (biblioteca de 2.000 canciones, 8.000 escuchas):
+  biblioteca 198 ms · listas 7 ms · radio 14 ms · lista inteligente 120 ms ·
+  historial 18 ms.
+- **Paquete**: `despliegue/soundds-paquete.tar.gz`, 22.9 MB, 1.182 ficheros,
+  SHA-256 `66d881c3c8895a4725471af3dfa1251b8001a0abd5f70bcd8ac5360e0f0784fb`,
+  sin `datos/` ni `.git`, probado arrancando desde una carpeta vacía
+  (`version: 0.25.0`). Procedimiento y reversión:
+  `docs/DESPLIEGUE-PENDIENTE-AUTORIZACION.md`.
+- **Copias recuperables** en `~/albertai-manteniment/backups-soundds/`
+  (`soundds-bloque12-0.25.0-20261122.tar.gz`, 3.8 MB, y
+  `soundds-bloque11-0.24.14-20261122.tar.gz`). Las copias antiguas
+  anteriores a 0.24.13 ocupan ~105 MB cada una porque incluían
+  `despliegue/copias-de-seguridad/`: se pueden regenerar más ligeras si hace
+  falta espacio en disco.
+- **Producción intacta**: 0.23.0, sin subir nada.
+- **Antes de programar funciones nuevas**, consultar primero la biblioteca
+  técnica (`python3 ~/biblioteca/indice-byox.py --proyecto soundds`). Para
+  audio/DSP y para el componente Android nativo (Media3/MediaLibraryService)
+  esa biblioteca no cubre la necesidad: la fuente es la documentación oficial
+  de Android.
+
+**Pendiente que no se puede verificar aquí**: capturas (necesitan autorización
+para levantar la instancia local 8951), teléfono Android y coche
+(`docs/ANDROID-AUTO.md` §7), correo real (sin SMTP) y la **incidencia #3 de la
+carátula**, que espera la captura de Albert.
+
+---
+
+## 12 · REGISTRO DE CONTINUIDAD — 24/11/2026 / 25/11/2026, versión **0.26.1**
+
+### Importador universal de listas
+
+Encargo: pegar el enlace de una lista de otra plataforma en el desplegable que
+ya existía y que SoundDS la importe. Hecho con **adaptadores independientes**
+(`motor/plataformas/`), sin tocar el motor de identificación ni el de listas.
+
+| Plataforma | Estado | Vía |
+|---|---|---|
+| Spotify | Funciona | Página embed pública (`open.spotify.com/embed/playlist/<id>`), JSON de servidor con nombre + canciones. Sin clave |
+| YouTube / YouTube Music | Funciona | `yt-dlp` incluido en SoundDS, en modo solo lectura (no descarga vídeo). Sin clave |
+| Deezer | Funciona (ya funcionaba) | API pública sin clave, ahora envuelta en adaptador |
+| Apple Music | No viable sin gasto | Su API exige cuenta de desarrollador de Apple (de pago); la página pública no trae las canciones |
+| Amazon Music | No viable | Sin API pública de listas |
+| Tidal | No viable sin credenciales | API con credenciales de socio |
+| SoundCloud | No viable sin clave | Su API de resolución exige `client_id` |
+| Qobuz | No viable | Sin API pública |
+
+Todo esto está **probado de verdad**, no supuesto: las tres viables se han
+ejecutado contra la red real (Spotify 50 y 100 canciones, YouTube 182
+entradas, Deezer 50 con ISRC) y las no viables se han intentado y han fallado
+por el motivo que se documenta. Detalle, licencias y costes:
+`docs/IMPORTADOR-UNIVERSAL.md`.
+
+**Reglas que se cumplen y que no hay que romper al seguir**:
+1. Nunca se descarga ni se guarda audio de las plataformas: solo metadatos.
+2. Toda plataforma nueva es un fichero en `motor/plataformas/` + una línea en
+   el registro. El resto del sistema no se toca.
+3. Si no se puede leer una lista, se lanza `base.Limitacion(motivo, clave)`: la
+   interfaz traduce el motivo al español y al catalán. Nunca se finge.
+4. El nombre original de la lista se conserva y se puede crear una lista nueva
+   con ese nombre; el orden original se mantiene.
+5. Los adaptadores no guardan ninguna credencial.
+
+**Pruebas**: `tests/test_plataformas.py` (26) + 3 casos nuevos en el arnés del
+flujo real del cliente `tests/test_importar_flujo.js` (56 comprobaciones). La
+red está mockeada en todas las pruebas automáticas.
+
+**Pendiente de verificación física**: que Albert abra la app y haga una
+importación real de cada plataforma con una lista pública. Hasta entonces el
+estado es «implementado y probado automáticamente», no «verificado».
+
+### Consentimiento activo por omisión
+
+Decisión del propietario del 24/11/2026: una cuenta nueva nace con
+personalización, resúmenes y comunicaciones activados, con registro de fecha y
+versión de los textos; quien no quiera que se recojan sus datos lo desactiva en
+«Privacidad y mis datos». Antes era al revés y costaba seis clics.
+
+### Higiene del arnés (detectado, no arreglado)
+
+Las pruebas del parser de M3U/texto usan el motor real o el simulado según el
+orden alfabético de los ficheros de prueba (el de red real deja `motor` cargado
+en el proceso). Dos pruebas fallan sin relación dentro de la suite completa.
+Se intentó forzar el motor correcto y rompió `tests/test_servidor.py`, así que
+se revirtió y quedó anotado con el arreglo de verdad en
+`docs/COLA-TRABAJO.md`.
+
+### Próximo paso recomendado
+
+Seguir con las gráficas 5.2–5.6 y el rediseño (tareas 2, 3 y 4), y cuando
+Albert vuelva a tener el navegador, la prueba física del importador.

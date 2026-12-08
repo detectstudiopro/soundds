@@ -1,0 +1,639 @@
+# Problemas y soluciones — SoundDS
+
+Cosas que nos han pasado de verdad, que están probadas en producción, y que
+cualquiera que se encuentre lo mismo puede reutilizar. Nada de teoría: cada
+una tiene el síntoma que vio el usuario, la causa real y el arreglo.
+
+---
+
+## 1 · El iPhone no suena la canción siguiente con la pantalla bloqueada
+
+**Síntoma** — Pones una lista, bloqueas el móvil. La canción siguiente empieza,
+pero no se oye nada hasta que desbloqueas.
+
+**Causa** — Dos cosas a la vez:
+
+- iOS le retira al navegador el permiso de reproducir cuando lleva un rato sin
+  audio. El hueco entre canción y canción es justo ese momento.
+- El evento `ended` no siempre llega con la pantalla bloqueada, así que la
+  canción se quedaba parada o saltaba a destiempo.
+
+**Arreglo** — Dos piezas:
+
+1. **Una pista de silencio en bucle**, inaudible, que arranca solo cuando la
+   persona pone música:
+
+```js
+const SILENCIO_WAV = '…';   // WAV de 1 s en base64 (ver generador más abajo)
+window.silencioMantener = function () {
+  if (window.__silencio) return;
+  const a = new Audio();
+  a.loop = true; a.preload = 'auto'; a.volume = 0.0001;
+  a.src = 'data:audio/wav;base64,' + SILENCIO_WAV;
+  a.id = 'silencio'; a.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(a);
+  window.__silencio = a;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  const sonar = () => { try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  sonar();
+  ['pointerdown', 'keydown', 'visibilitychange'].forEach(ev =>
+    document.addEventListener(ev, () => { if (a.paused) sonar(); }, true));
+};
+/* Se engancha al PRIMER play de verdad, no al abrir la app: así la app no se
+   anuncia como «reproduciendo» sin que nadie haya puesto música. */
+audio.addEventListener('play', function unaVez() {
+  window.silencioMantener();
+  audio.removeEventListener('play', unaVez);
+});
+```
+
+2. **Saltar un poco antes del final**, con fundido (la idea es de Albert).
+   Pulsar «siguiente» a mano SÍ funciona con la pantalla bloqueada; el problema
+   es el hueco del final. Así que se hace solo:
+
+```js
+const queda = audio.duration - audio.currentTime;
+if (queda <= 1.5 && queda > 0.2 && estado.repeticion !== 'una') {
+  if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
+  const vol = Math.max(0.25, (queda - 0.2) / 1.3) * _volUsuario;
+  audio.volume = Math.min(audio.volume, vol);
+  if (queda <= 0.35) { siguienteAutomatica(); return; }
+}
+```
+
+**Generador del WAV de silencio** (Python, 8 kHz mono, 1 segundo):
+
+```python
+import base64, struct
+sr = n = 8000
+datos = bytes([128]) * n
+cab  = b'RIFF' + struct.pack('<I', 36 + n) + b'WAVE'
+cab += b'fmt ' + struct.pack('<IHHIIHH', 16, 1, 1, sr, sr, 1, 8)
+cab += b'data' + struct.pack('<I', n) + datos
+print(base64.b64encode(cab).decode())
+```
+
+---
+
+## 2 · La cola de reproducción se pierde y suena cualquiera
+
+**Síntoma** — Pones una lista de un artista; al acabar una canción suena otra
+que no es de la lista (en nuestra caso, un «sped up» que estaba en la
+biblioteca).
+
+**Causa** — Había **tres rutas distintas** para empezar una lista y solo una
+recordaba la cola. Las otras dos dejaban la cola a merced del siguiente
+camino: una recomendación, un ajuste, o la biblioteca entera.
+
+**Arreglo** — Recordar la lista **tal cual** al empezar, en *todas* las rutas,
+y restaurarla si algo la sustituye por el camino:
+
+```js
+let colaOrigen = null;   // { nombre, canciones, indice }
+
+// en CADA sitio que pone una cola de lista:
+colaOrigen = { nombre: r.lista.nombre, canciones: canciones.slice(), indice: 0 };
+
+// antes de saltar automáticamente:
+if (colaOrigen && colaOrigen.canciones.length && estado.cola !== colaOrigen.canciones) {
+  estado.cola = colaOrigen.canciones;
+  if (estado.indice < 0 || estado.indice >= estado.cola.length) estado.indice = 0;
+  aviso(t('listas.reproduciendoLista'));
+}
+```
+
+Y **soltrar** el recuerdo cuando la persona va a la biblioteca a propósito, para
+no molestarla:
+
+```js
+// en reproducir() (el camino de la biblioteca)
+colaOrigen = null;
+```
+
+> **Lección**: si tu app tiene más de un sitio que arma la cola, cada uno tiene
+> que dejar constancia. Revisad *todos* los `estado.cola = …`, no el primero.
+
+---
+
+## 3 · El vídeo grabado con MediaRecorder: la línea de tiempo corre y vuelve atrás
+
+**Síntoma** — El vídeo se oye y se ve bien, pero la barra de tiempo avanza un
+rato y retrocede; la duración que marca el reproductor no es la real.
+
+**Causa** — Con `canvas.captureStream(25)` el navegador decide los tiempos, pero
+si dibujas los fotogramas con `setTimeout` (no a 25 fps exactas), los tiempos se
+acumulan mal y el MP4 se escribe con la duración mal calculada.
+
+**Arreglo** — Capturar a ritmo manual: `captureStream(0)` y mandar cada fotograma
+con su hora real.
+
+```js
+const stream = c.captureStream(0);              // 0 = sin tasa fija
+const pista = stream.getVideoTracks()[0];
+const pinta = (t) => { /* dibujar… */ pista.requestFrame(); };
+// y medio segundo de margen antes de rec.stop(), para que el muxer cierre bien
+```
+
+---
+
+## 4 · El teclado del iPhone tapa el final de la lista
+
+**Síntoma** — Al buscar, las últimas filas se quedan debajo del teclado y hay
+que deslizar para encontrarlas.
+
+**Causa** — iOS encoge la ventana visible, pero `100dvh` no siempre acompaña.
+
+**Arreglo** — Medir con `visualViewport` y hacer sitio mientras hay un campo
+enfocado:
+
+```js
+const vv = window.visualViewport, app = document.querySelector('#app');
+const altoPleno = vv.height;
+const medir = () => {
+  const enf = document.activeElement;
+  const esCampo = enf && /^(INPUT|TEXTAREA)$/.test(enf.tagName);
+  if (!esCampo) { app.style.paddingBottom = ''; return; }
+  const teclado = altoPleno - vv.height;
+  app.style.paddingBottom = (teclado > 80) ? Math.round(teclado + 20) + 'px' : '';
+};
+['resize', 'scroll'].forEach(e => vv.addEventListener(e, medir));
+document.addEventListener('focusin', medir);
+document.addEventListener('focusout', () => setTimeout(medir, 140));
+```
+
+---
+
+## 5 · `window.algo` es el dibujo, no tu función
+
+**Síntoma** — `TypeError: window.aviso is not a function … is an instance of
+HTMLDivElement`.
+
+**Causa** — Los elementos con `id` se convierten en propiedades de `window`.
+Un `<div id="aviso">` pisa tu función `aviso()`.
+
+**Arreglo** — Al cruzar módulos, **expón la función con otro nombre** y no
+uses nunca `window.<id>`:
+
+```js
+// en el módulo grande:
+window.avisoSoundDS = aviso;
+// en el módulo pequeño:
+if (typeof window.avisoSoundDS === 'function') window.avisoSoundDS(m);
+```
+
+---
+
+## 6 · Un apóstrofo catalán deja la app entera sin cargar
+
+**Síntoma** — La app se negaba a arrancar con `Unexpected identifier 'any'`.
+`node --check` lo daba por bueno; el navegador no.
+
+**Causa** — `'El teu artista de l'any'` — el apóstrofo dentro de comillas
+simples rompe el string. En texto catalán pasa constantemente (`l'any`, `d'any`).
+
+**Arreglo** — Dos costumbres:
+
+- Las comillas dobles cuando el texto lleve apóstrofo, o escapado `\'`.
+- **Mejor**: construir las entidades en tiempo de ejecución, para que ninguna
+  herramienta que decodifique entidades deje el escapado sin efecto:
+
+```js
+const _AMP = String.fromCharCode(38);
+function esc(s) {
+  return String(s)
+    .replace(new RegExp(_AMP, 'g'), _AMP + 'amp;')
+    .replace(/</g, _AMP + 'lt;')
+    .replace(/>/g, _AMP + 'gt;')
+    .replace(/"/g, _AMP + 'quot;');
+}
+```
+
+---
+
+## 7 · La imagen compartida salía vacía
+
+**Síntoma** — La tarjeta se veía bien en pantalla, pero al compartirla solo
+salía la etiqueta; el contenido (una lista de 5) desaparecía.
+
+**Causa** — La función que pintaba la imagen solo leía `<p>` y `<h1>`. Los
+`<li>` de la lista no los sacaba nadie.
+
+**Arreglo** — Extraer TODO lo que la tarjeta pueda llevar, no dos etiquetas:
+
+```js
+const items = (html.match(/<li>[\s\S]*?<\/li>/g) || []).map(l => { /* número, título, artista */ });
+// … y dibujar cada fila con su número, su título y su artista
+```
+
+---
+
+## 8 · El servicio de pruebas te hace probar código viejo
+
+**Síntoma** — Cambias un fichero, recargas, y sigue fallando igual.
+
+**Causa** — Dos: el **service worker** devuelve su copia en caché, y a veces
+queda un **proceso de servidor viejo** con el puerto (servía ficheros antiguos
+de memoria).
+
+**Arreglo** — Limpieza antes de cada prueba:
+
+```bash
+pkill -f "servidor.py"            # mata TODOS los que se hayan quedado
+lsof -nP -iTCP:8915 -sTCP:LISTEN  # comprueba que el puerto queda libre
+```
+
+Y en el navegador: desregistrar el service worker, vaciar `caches` y borrar
+`sessionStorage`, antes de recargar.
+
+---
+
+## 9 · Se ven DOS portadas seguidas
+
+**Síntoma** (Albert, 06/12/2026, con captura): «aparece lo nuevo y lo
+antiguo». Debajo de la portada nueva seguían saliendo «Seguid escuchando»,
+los carruseles, «Ver toda la biblioteca» y las secciones 1.x.
+
+**Causa**: la portada nueva se *monta delante* de lo que ya había, pero nada
+escondía lo de atrás. Peor: `pintarInicio1x()` se ejecuta en **cada** visita
+a Inicio y vuelve a mostrar lo clásico, así que ocultarlo a mano no basta.
+
+**Solución**: una clase en la vista (`v3-portada`) y las reglas en
+`css/v3.css`:
+
+```css
+[data-vista="inicio"].v3-portada #inicio-1x > :not(#inicio-v3) { display: none !important; }
+```
+
+Como la clase la pone el JS al cargar el módulo, basta con **quitarla** para
+volver a lo de antes: el diseño nuevo es reversible en una línea.
+
+## 10 · Una línea que se coló dentro de un oyente
+
+**Síntoma**: la portada nueva solo aparecía si antes ponías música; recargada
+la página, Inicio salía **vacío** (lo clásico ocultado y lo nuevo sin pintar).
+
+**Causa**: al insertar `inicioV3().catch(() => {});` al final de `app.js`,
+el ancla elegida estaba **dentro** del cuerpo de
+`audio.addEventListener('play', ...)`. El módulo se cargaba (por eso se veía
+la clase), pero la función solo se llamaba al dispararse el evento `play`.
+
+**Truco para no volver a caer**: si añades una llamada de arranque y luego
+compruebas que «se ve pero solo a veces», busca el ancla:
+
+```bash
+grep -n -B3 -A3 "laLlamadaQueFalta" js/app.js
+```
+
+Si justo encima hay un `addEventListener`, estás dentro del oyente.
+
+## 11 · `Cannot access 'T' before initialization`
+
+**Síntoma**: el módulo nuevo se descarga con 200, pero **no se pinta nada**
+y en la consola aparece ese error. La app entera «va lenta» o sale en blanco.
+
+**Causa**: un `const` se usa **arriba** del fichero y se define **abajo**.
+En los módulos ES eso no es «undefined», es un error de tiempo de
+ejecución (TDZ) que mata el módulo entero, no solo esa línea.
+
+**Solución**: definir el helper antes de usarlo, y mejor aún usarlo al
+*pintar* y no al *cargar*:
+
+```js
+const T = (k, d) => ...;            // ← arriba
+const secciones = () => [ T(...) ]; // ← se calcula al pintar, no al cargar
+```
+
+**Ojo con la caché**: si `node --check` pasa y el navegador insiste en el
+mismo error, no estás leyendo el fichero nuevo. Las URLs llevan `?v=` con la
+versión: sube `version.txt` (y reinicia el servidor local, que lee la versión
+al arrancar) o usa otro puerto.
+
+## 12 · La pantalla nueva se pintaba UNA sola vez
+
+**Síntoma** (06/12/2026): los cuadrados de géneros de Buscar y las
+Estadísticas salían vacíos o a cero. Recargando la página ya iban bien.
+
+**Causa**: el módulo nuevo recordaba en qué idioma estaba pintado y, si
+coincidía, no volvía a pintar. Pero también se llama **al arrancar** la app, y
+al arrancar todavía **no hay sesión**: la API responde 401, no hay datos, y
+como no se repintaba hasta cambiar de idioma, la pantalla se quedaba en cero
+para toda la sesión.
+
+**Solución**: el contenido de estas pantallas se refresca **cada vez que se
+entra** (como hacía ya el inicio 1.x), no solo cuando cambia el idioma:
+
+```js
+export async function buscarV3() {   // sin «si ya está pintado, vuelve»
+  const b = await (await fetch('/api/biblioteca')).json();
+  buscarV3Pintar(b.canciones || []);
+}
+```
+
+**Regla**: en una app donde las pantallas se pintan al entrar (no al cargar),
+ cualquier caché de «ya lo pinté» envenena los datos. Los datos van por
+dentro; lo único que se pinta una vez es el armazón (pestañas, botones).
+
+## 13 · Medir ANTES de arreglar (los 5-6 segundos del «play»)
+
+**Síntoma** (Albert, 06/12/2026): «al pulsar play tarda 5-6 segundos», y antes
+era casi instantáneo.
+
+**Cómo se midió** (sin tocar código, en el navegador de verdad):
+
+```js
+// al pulsar play
+window.__t0 = performance.now();
+// y cuando suena
+performance.now() - window.__t0;
+// y por recursos: quién se lleva el tiempo
+performance.getEntriesByType('resource')
+  .filter(e => e.name.includes('/api/'))
+  .map(e => ({ url: e.name.slice(0, 60), ms: Math.round(e.responseEnd - e.startTime) }));
+```
+
+**Resultado**: `/api/resolver` = **12 s** (local; 5-6 s en producción). Todo lo
+demás (el `<audio>`, la interfaz) eran milisegundos. No había nada que
+«optimizar» en el cliente: el tiempo se iba en resolver la dirección del
+audio, que caduca y hay que resolver cada vez.
+
+**Solución**: memoria corta (10 min) en el servidor para la dirección resuelta,
+con el reintento que ya existía como red de seguridad.
+
+**Moraleja**: con dos líneas de `performance.getEntriesByType('resource')` se
+sabe dónde está el tiempo. Si no, se «optimiza» lo que ya iba bien.
+
+## 14 · `node --check` NO comprueba los módulos (y te lo tragas)
+
+**Síntoma**: escribes un `<script type="module">` con un error de sintaxis
+(una comilla sin cerrar, un texto partido en dos líneas dentro de un string),
+ejecutas `node --check js/el-modulo.js` y te dice que **todo está bien**.
+Luego el navegador no ejecuta el fichero y la pantalla sale en blanco.
+
+**Causa**: cuando Node ve un `import`, decide que el fichero es un módulo y
+`--check` **se sale con código 0 sin comprobarlo** (verificado con Node 24:
+`node --check t4.js` → 0 con un SyntaxError dentro; el mismo fichero por la
+entrada estándar → error).
+
+**La comprobación que SÍ sirve**:
+
+```bash
+node --input-type=module --check < js/app.js
+```
+
+(Así es como lo hace ya `tests/test_arranque_js.py`, y por eso la suite
+protegía el paquete aunque yo creyera que lo había comprobado a mano.)
+
+**Moraleja**: para módulos ES, `--check` a secas es peor que no comprobar:
+te da el visto bueno.
+
+## 15 · Reiniciar el servidor NO actualiza yt-dlp (va vendido)
+
+**Síntoma** (Albert, 06/12/2026): «pero no se supone que debería haberse
+actualizado?». La alarma decía que había una versión más nueva, se reinició el
+servidor y seguía apareciendo.
+
+**Causa**: yt-dlp no se instala con pip: viaja **dentro del paquete**
+(`motor/yt_dlp/`, 15 MB). El servidor arranca desde el paquete que se subió;
+reiniciar solo vuelve a abrir el mismo. `motor/fuentes.py` lo busca **primero
+en el paquete** (eso se arregló el 02/12/2026: antes mandaba el del sistema y
+actualizar no cambiaba nada).
+
+**Solución**: actualizar la copia vendida y **publicar una versión nueva**:
+
+```bash
+# 1) bajar la versión publicada (PyPI) y descomprimirla encima
+curl -sL -o /tmp/yt.whl "$(curl -s https://pypi.org/pypi/yt-dlp/json | \
+  python3 -c "import sys,json;print([u['url'] for u in json.load(sys.stdin)['urls'] if u['filename'].endswith('.whl')][0])")"
+cd /tmp && rm -rf ytx && mkdir ytx && cd ytx && unzip -q ../yt.whl
+rsync -a --delete yt_dlp/ /ruta/a/soundds/motor/yt_dlp/
+rm -rf /ruta/a/soundds/motor/yt_dlp/__pycache__
+```
+
+**Y OJO con el arreglo local**: nuestro yt-dlp lleva quitado el extractor
+*Shahid* porque su fichero trae incrustada una **clave de API de un tercero**
+(se quitó el 30/11/2026). Cada vez que se actualice hay que repetirlo:
+
+1. borrar `motor/yt_dlp/extractor/shahid.py`
+2. quitar las clases `ShahidBaseIE/ShahidIE/ShahidShowIE` de
+   `motor/yt_dlp/extractor/lazy_extractors.py`
+3. quitar el `from .shahid import (...)` de
+   `motor/yt_dlp/extractor/_extractors.py`
+4. comprobar: `grep -rn Shahid motor/yt_dlp/ --include=*.py` tiene que dar **0**
+
+Y verificar que sigue resolviendo antes de desplegar:
+
+```bash
+python3 -c "import sys;sys.path.insert(0,'.');from motor import fuentes;\
+print(fuentes.resolver({'fuente':'youtube','id_externo':'y4zdDXPYo0I','titulo':'x'})['ok'])"
+```
+
+## 16 · El perfil musical fallaba SIEMPRE (y por eso nada se recomendaba)
+
+**Síntoma** (Albert, 08/12/2026): «Sorpréndeme» decía «no encuentro nada
+nuevo que encaje» incluso teniendo años de escucha.
+
+**Causa**: en `motor/recomendador.py`, `PerfilMusical.calcular()` montaba el
+diccionario de canciones con una columna que **no existe**:
+
+```python
+canciones = {r["cancion_id"]: r for r in self.db(
+    "SELECT id, genero, artista, album, anio FROM canciones", ())}
+```
+
+El `SELECT` devuelve `id`, no `cancion_id` → `KeyError` en **cada** llamada.
+La ruta capturaba la excepción y devolvía `ok: false`, y el cliente enseñaba
+el mensaje de «no hay nada». Un fallo que llevaba años ahí sin ruido.
+
+**Solución**: `r["id"]`. Y un test que monta una BD de menta con eventos y
+comprueba que el perfil sale con datos (`tests/test_recomendador_porque.py`).
+
+---
+
+## 17 · «Es de {artista}, que escuchas» — el hueco sin rellenar
+
+**Síntoma** (Albert, 08/12/2026): la razón de la canción salía con el
+marcador puesto en vez del nombre.
+
+**Causa**: `t(clave, porDefecto)` interpretaba el segundo parámetro como
+**texto por defecto**, no como parámetros. Todo el código que llamaba
+`t('impLista.resNoEncontradasTitulo', { n: no.length })` llevaba años
+devolviendo el objeto tal cual.
+
+**Solución**: si el segundo parámetro es un **objeto**, se rellenan los
+`{huecos}`:
+
+```js
+export function t(clave, porDefecto) {
+  let d = TEXTOS[actual] && TEXTOS[actual][clave];
+  if (d === undefined) d = TEXTOS.es && TEXTOS.es[clave];
+  if (d === undefined) d = porDefecto;
+  if (d === undefined || d === null) return clave;
+  if (typeof d === "string" && porDefecto && typeof porDefecto === "object") {
+    for (const k of Object.keys(porDefecto)) {
+      d = d.split("{" + k + "}").join(String(porDefecto[k]));
+    }
+  }
+  return d;
+}
+```
+
+Retrocompatible: si el segundo parámetro es una cadena, sigue siendo el texto
+por defecto de siempre. `tests/test_i18n_modulo.js` lo comprueba.
+
+---
+
+## 18 · Un botón nuevo que «no hace nada»
+
+**Síntoma** (Albert, 08/12/2026): «no hace nada el sorprèn-me». El panel no
+se abría y **no salía ningún error** en consola.
+
+**Causa**: la hoja del «+» asignaba a todas sus filas el mismo manejador:
+
+```js
+document.querySelectorAll('.mas-fila').forEach(b => {
+  b.onclick = () => irA(b.dataset.ir);      // ← pisa el manejador propio
+});
+```
+
+El manejador de «Sorpréndeme» se asignaba **antes**, así que el genérico lo
+pisaba y el botón navegaba a ninguna parte.
+
+**Solución**: excluirlo por id en el bucle genérico:
+
+```js
+if (b.id === 'mas-sorprendeme') return;
+```
+
+**Regla**: si una fila no navega a una vista, no puede vivir en una lista cuyo
+manejador es «navegar a `data-ir`».
+
+---
+
+## 19 · La app se queda EN BLANCO al mover un botón de sitio
+
+**Síntoma**: tras quitar una fila del HTML, la app no cargaba: pantalla en
+blanco, ni un error visible a simple vista.
+
+**Causa**: seguía en el JS `$('mas-sorprendeme').onclick = …` con el elemento
+ya borrado → `TypeError` al evaluar el módulo → **todo** `app.js` debajo de
+esa línea no se ejecutaba.
+
+**Solución**:
+
+```js
+const el = $('mi-boton');
+if (el) el.onclick = …;
+```
+
+**Y un aviso del test**: `test_no_falta_ningun_elemento_que_el_js_pida` busca
+`$('algo')` en todo `js/app.js`, **incluidos los comentarios**. Escribir
+`$('mas-sorprendeme')` dentro de un comentario explicativo pone la suite en
+rojo. Describe el elemento con palabras, no con código.
+
+---
+
+## 20 · Con la versión despareja, la app se queda MUERTA en el login
+
+**Síntoma** (08/12/2026, desplegando 2.2.0): la sesión era válida
+(`/api/estado` decía `conectado: true`) pero la app seguía en la pantalla de
+acceso con `#app` oculto. No había forma de entrar.
+
+**Causa**: `comprobarSesion()` comparaba `VERSION_APP` (la versión con la que
+se sirvió `app.js`) con la del servidor. Al no cuadrar, recargaba la página
+**dos veces** y al final hacía `return`: no entraba nunca. Pasó porque el
+proceso del servidor seguía siendo el viejo (no se había reiniciado el
+contenedor) y servía `app.js` con la versión anterior.
+
+**Solución**: después de las dos recargas, **entrar igualmente** y avisar 9
+segundos con `comun.versionDispar`. Una versión despareja no debe dejar a
+nadie fuera de su música.
+
+**Y la lección de despliegue**: subir el paquete **no** cambia la versión que
+sirve el proceso en marcha. Hay que reiniciar el contenedor.
+
+---
+
+## 21 · El texto largo se SALE de la caja (la columna `1fr`)
+
+**Síntoma** (Albert, 08/12/2026): «cuando es algo con texto largo, se
+desborda fuera de la caja».
+
+**Causa**: en CSS Grid, `1fr` es `minmax(auto, 1fr)`: el ancho **mínimo** de la
+columna es el del contenido. Una palabra larguísima (un nombre de artista sin
+espacios) ensancha la columna por encima del contenedor y el texto se sale.
+Medido: columna de 429 px dentro de una caja de 324 px.
+
+**Solución**: `minmax(0, 1fr)` en todas las columnas que llevan texto, y
+`overflow-wrap: anywhere` en los títulos. Sitios corregidos: `.v3-cancion`
+(v3.css), `.rejilla` (soundds.css), `.exp-fila` (escritorio.css) y
+`.exp-tarjeta` (experience.css).
+
+---
+
+## 22 · En el móvil, canciones dentro de una rejilla de 2 columnas
+
+**Síntoma** (Albert, 08/12/2026): «todo pequeño, cortado y comprimido» en
+«Géneros para explorar» (Novedades). Los títulos salían en cuatro letras:
+«The ...», «DAN...», «Jor...».
+
+**Causa**: cada género lleva **dentro** su lista de canciones, pero vivía
+metida en `.rejilla`, que es `repeat(2, minmax(0, 1fr))`. En un iPhone cada
+género se quedaba con 171 px: la foto de 48 px se comía el sitio y el título y
+el artista se recortaban.
+
+**Solución**: clase propia, una columna mientras no haya sitio de sobra:
+
+```css
+.nov-generos-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) {
+  .nov-generos-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* y los títulos a dos líneas antes de cortarse */
+.nov-generos-rejilla .fila-tit {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  white-space: normal; overflow: hidden; overflow-wrap: anywhere;
+}
+```
+
+**Regla**: una lista de cosas con foto y texto **nunca** va dentro de una
+rejilla de dos columnas.
+
+---
+
+## 23 · Tres textos distintos compartían una clave de traducción
+
+**Síntoma**: al cambiar de idioma, tres textos distintos de la misma pantalla
+se convertían en el mismo.
+
+**Causa**: `ayuda.novedades` se usaba para el subtítulo de la vista
+«Novedades», para el aviso del panel de administración y para una tarjeta
+nueva. Una clave = un texto.
+
+**Solución**: clave propia para cada uno (`exp.novedades`), y el test
+`tests/test_idiomas.py` compara que las dos lenguas tengan las mismas claves.
+
+---
+
+## 24 · `afinidad_decada` no existía en ningún sitio
+
+**Síntoma**: la razón «porque te va la música de los 90» nunca salía.
+
+**Causa**: `porque()` leía `perfil.get("afinidad_decada")` (en singular) pero
+el perfil guardaba `afinidades_decada` (en plural)… y además **no la calculaba
+nunca**: no había contador por década.
+
+**Solución**: contador real a partir del año de la canción
+(`_decada_de(anio)`), afinidad normalizada como las demás, columna aditiva en
+`musica_perfil` (`ALTER TABLE … ADD COLUMN`, que falla sin más si ya está) y
+lectura con el nombre correcto.
+
+**Regla**: si una función lee una clave del perfil, comprueba que otra la
+escribe. Un `get()` con valor por defecto esconde este fallo para siempre.
+
+---
+
+## Cómo seguir aportando
+
+Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no
+con la teoría. Es lo que sirve cuando otra persona busca a las 2 de la mañana
+por qué su app no suena con el móvil bloqueado.

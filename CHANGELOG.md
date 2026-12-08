@@ -1,4 +1,46 @@
 # SoundDS — registro de cambios
+## 2.2.1 - Novedades se lee en el móvil, y la banda sonora encuentra más
+
+**Lo que arregla esta versión, en una frase: en «Novedades» la sección
+«Géneros para explorar» no se podía leer en el móvil.**
+
+Cada género lleva dentro su lista de canciones, pero esa lista vivía metida
+en la rejilla de dos columnas: en un iPhone cada género se quedaba con 171 px
+de ancho y los títulos de las canciones salían cortados en cuatro letras
+(«The ...»), con el artista igual. No se veía y no se entendía.
+
+| Antes | Ahora |
+|---|---|
+| 2 columnas de 171 px | **1 columna** a lo ancho del móvil (2 columnas a partir de 700 px) |
+| Título cortado en una línea | **2 líneas**, y si sobra texto se corta al final |
+| Texto largo que se salía de la caja | Se parte y se queda dentro |
+
+El «texto que se salía de la caja» era un fallo de CSS que estaba en varios
+sitios a la vez: una columna de rejilla escrita como `1fr` tiene como ancho
+mínimo el del texto, así que una palabra larguísima empujaba la caja hacia
+fuera. Corregido donde aparecía (canciones en v3, rejilla de tarjetas,
+Experience en escritorio y las tarjetas de «Descubrir»).
+
+**Y además:**
+
+- La **banda sonora de un año** ahora busca también por el año de la canción,
+  no solo por cuándo se añadió a casa. Antes, si tenías música de 2009 añadida
+  en 2024, ponías «2009» y te decía que no había nada.
+- Si la versión que sirve el navegador no cuadra con la del servidor, la app
+  ya no se queda **bloqueada en la pantalla de acceso**: entra y avisa.
+
+```novedades-es
+Funciones: —
+Mejoras: «Géneros para explorar» (Novedades) pasa a una columna en el móvil y dos en pantalla ancha, con los títulos a dos líneas; la banda sonora de un año busca también por el año de la canción además de por cuándo se añadió
+Correcciones: En el móvil, las listas de canciones dentro de «Géneros para explorar» se Cortaban a 171 px de ancho y los títulos salían en cuatro letras; el texto largo se salía de la caja en varios sitios (columnas de rejilla escritas como 1fr); si la versión del navegador no cuadraba, la app se quedaba bloqueada en la pantalla de acceso
+```
+
+```novedades-ca
+Funcions: —
+Millores: «Gèneres per explorar» (Novetats) passa a una columna al mòbil i dues en pantalla ampla, amb els títols a dues línies; la banda sonora d’un any cerca també per l’any de la cançó a més de per quan es va afegir
+Correccions: Al mòbil, les llistes de cançons dins «Gèneres per explorar» es retallaven a 171 px d’ample i els títols sortien en quatre lletres; el text llarg se sortia de la caixa en diversos llocs (columnes de reixeta escrites com a 1fr); si la versió del navegador no quadrava, l’app es quedava blocada a la pantalla d’accés
+```
+
 ## 2.2.0 - «Sorpréndeme» con el motivo dicho, y el menú «+» más corto
 
 Dos cosas grandes en esta versión.

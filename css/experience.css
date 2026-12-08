@@ -237,7 +237,8 @@
 }
 .exp-tarjeta {
   display: grid;
-  grid-template-columns: 40px 1fr;
+  /* minmax(0, …) para que un nombre largo no desborde la tarjeta */
+  grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -267,7 +268,7 @@
   background: linear-gradient(140deg, #ff2e88, #8f5cff);
   color: #fff; border-color: transparent;
 }
-.exp-tarjeta-txt { min-width: 0; }
+.exp-tarjeta-txt { min-width: 0; overflow-wrap: anywhere; }
 .exp-tarjeta-txt strong { display: block; font-size: 15px; font-weight: 800; }
 .exp-tarjeta-txt em {
   display: block; margin-top: 2px;

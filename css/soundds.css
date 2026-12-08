@@ -3,6 +3,39 @@
  * distinta de la de SkateDS (morado) para que SoundDS tenga identidad
  * reconocible sin parecer una sección de otra app. */
 
+/* REGLA IMPRESCINDIBLE, y su historia es un fallo de seguridad real:
+   cualquier clase nuestra que ponga `display` (`.nav-btn { display: flex }`,
+   `.admin-pan`, `.capa`, la que sea) GANA al `[hidden]` del navegador, porque
+   el estilo del autor tiene más prioridad que el del agente de usuario.
+   Consecuencia: un elemento marcado como oculto se seguía viendo. En
+   concreto, «Administración» aparecía para cuentas Familiar y Free, que
+   podían abrir el panel entero.
+
+   El servidor sigue protegiendo las rutas (`_solo_admin` responde 403): no
+   había fuga de datos, lo que fallaba es que se enseñaba una puerta cerrada.
+   Pero una puerta cerrada no debe parecer abierta.
+
+   Con `!important` aquí ninguna clase nuestra puede volver a pisarlo. */
+[hidden] { display: none !important; }
+/* Color BASE del texto. Sin esta línea, cualquier elemento que no declare su
+   propio color hereda el NEGRO del navegador, que sobre el fondo oscuro de
+   SoundDS es ilegible. Le pasaba a `.tarjeta-tit` (no declara color y su
+   cadena de padres tampoco): la lista «Viaje» se veía en negro en Inicio.
+   No es un boton ni un detalle: es el texto de media aplicación. */
+body { color: var(--texto); }
+/* Red de seguridad contra el DESBORDE HORIZONTAL. Con un título largo (una
+   lista, un artista) la fila empujaba y la pantalla se podía desplazar hacia
+   los lados, dejando elementos a medio recortar fuera de la vista.
+   El arreglo de verdad es truncar el texto (`.fila-tit`, `.fila-sub`); esto
+   evita que se vuelva a notar aunque se cuele uno nuevo. */
+body { overflow-x: hidden; }
+/* Los BOTONES tampoco heredan el color: el navegador les aplica el suyo
+   (negro) por defecto. Las tarjetas que son botones —«Viaje» y el resto de
+   listas del Inicio— se veian en negro aunque `body` ya dijera lo contrario. */
+button { color: inherit; }
+
+
+
 :root {
   /* Fondo y colores base - más suaves y modernos */
   --fondo: #121212;
@@ -93,6 +126,19 @@ a:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 8px;
 }
 
+/* --- accesibilidad: movimiento reducido ---
+ * Quien pide menos movimiento en su sistema no quiere animaciones: se
+ * quitan las transiciones y las animaciones de entrada. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
 #app {
   max-width: 520px;
   margin: 0 auto;
@@ -100,6 +146,11 @@ a:focus-visible, [tabindex]:focus-visible {
   min-height: 100dvh;
   padding-bottom: calc(var(--nav-alto) + var(--player-alto) + env(safe-area-inset-bottom));
   position: relative;
+  /* Cinturón y tirantes: si algo se pasa de ancho (un título largo, una
+     tarjeta), la app NUNCA se desplaza de lado. Sin esto, un elemento
+     ancho dejaba el inicio escorado y las filas se veían cortadas por la
+     izquierda (Albert, 02/12/2026). */
+  overflow-x: hidden;
   background: linear-gradient(180deg, var(--fondo) 0%, var(--fondo-alto) 100%);
 }
 
@@ -115,7 +166,9 @@ a:focus-visible, [tabindex]:focus-visible {
 /* ===== REJILLA DE TARJETAS ===== */
 .rejilla { 
   display: grid; 
-  grid-template-columns: repeat(2, 1fr); 
+  /* minmax(0, …): sin el 0, una palabra larguísima dentro de una tarjeta
+     ensancha la columna y la tarjeta se sale de la pantalla. */
+  grid-template-columns: repeat(2, minmax(0, 1fr)); 
   gap: 16px;
 }
 .tarjeta {
@@ -228,6 +281,76 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 .lista-nueva button.primario:hover { background: var(--acento-osc); }
 .lista-nueva button.primario:active { transform: scale(0.98); }
+
+/* Lista inteligente: plegada por defecto para no llenar la vista de listas. */
+/* Enlaces hacia la ficha de un artista o de un álbum, dentro de las tarjetas
+   y de las filas: se ven como texto normal, pero se puede tocar. */
+.enlace-ir {
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+  text-decoration: underline; text-decoration-color: var(--borde);
+  text-underline-offset: 3px;
+}
+.enlace-ir:hover, .enlace-ir:focus-visible {
+  text-decoration-color: var(--acento); color: var(--acento-texto);
+}
+#ficha-cabecera, #ficha-cabecera-b { margin-top: 8px; }
+
+/* Hitos y calendario musical. */
+.hitos-lista { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 18px; }
+.hito {
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 12px; padding: 12px 14px;
+}
+.hito-tit { font-size: 15px; font-weight: 750; color: var(--texto); }
+/* El detalle del hito (canción · artista) va sobre la tarjeta OSCURA, así que
+   lleva el violeta CLARO. Con `--acento-texto` (la tinta oscura que se usa
+   encima del botón violeta) quedaba en `rgb(23,9,58)` sobre `#282828`: 1,4:1
+   de contraste, es decir, invisible. */
+.hito-detalle { font-size: 14px; color: var(--acento-osc); font-weight: 650; }
+.hitos-calendario { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.mes-musical {
+  flex: 1 1 150px; background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 12px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.mes-barras {
+  display: flex; align-items: flex-end; gap: 2px; height: 46px;
+  border-bottom: 1px solid var(--borde); padding-bottom: 2px;
+}
+.barra-dia {
+  flex: 1 1 0; min-width: 3px; background: var(--acento);
+  border-radius: 2px 2px 0 0; opacity: .85;
+}
+
+/* Velocidad, tono y muestras, dentro de los controles de la vista de escucha. */
+.esc-velocidad {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  width: 100%; padding-top: 2px;
+}
+.esc-velocidad .esc-vel {
+  min-width: 44px; padding: 7px 9px; font-size: 13px; font-weight: 700;
+}
+.esc-velocidad .esc-vel.activo {
+  background: var(--acento); color: var(--acento-texto);
+  border-color: var(--acento);
+}
+.esc-controles { flex-wrap: wrap; row-gap: 8px; }
+
+.lista-inteligente { margin: 0 0 18px; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); }
+.lista-inteligente > summary {
+  padding: 12px 14px; cursor: pointer; font-weight: 650; font-size: 14px;
+  min-height: var(--tactil); display: flex; align-items: center;
+}
+.lista-inteligente[open] > summary { border-bottom: 1px solid var(--borde); }
+.lista-inteligente .lista-nueva { padding: 12px 14px; margin: 0; }
+.lista-nueva select {
+  background: var(--fondo-alto); color: var(--texto);
+  border: 1px solid var(--borde); border-radius: 11px;
+  padding: 13px 14px; font-size: 16px; font-family: inherit; width: 100%;
+  min-height: var(--tactil);
+}
 .lista-fila { min-height: 56px; }
 .lista-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .lista-cab h3 { margin: 0; font-size: 17px; flex: 1; min-width: 120px; }
@@ -286,10 +409,24 @@ a:focus-visible, [tabindex]:focus-visible {
 
 .fila { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-radius: 10px; cursor: pointer; }
 .fila:active { background: var(--fondo-alto); }
+/* Las filas que son BOTONES (las pistas del álbum que se busca fuera): el
+   navegador les pone su fondo CLARO de botón y, con el texto blanco del tema
+   oscuro, no se leía nada (Albert, 04/12/2026). Fondo transparente y el
+   texto como el de las demás filas. */
+button.fila {
+  width: 100%; border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left;
+  -webkit-appearance: none; appearance: none;
+}
+button.fila:active { background: var(--fondo-alto); }
 .fila img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--fondo-alto); }
 .fila-info { flex: 1; min-width: 0; }
 .fila-tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fila-sub { color: var(--texto-suave); font-size: 12.5px; margin-top: 1px; }
+/* El subtítulo también se trunca. Sin ello, un nombre largo de lista o de
+   artista («Lo Mejor del 2026 ✨ Top Éxitos Españ…») empujaba la fila y la
+   pantalla se desbordaba hacia los lados (Albert, 01/12/2026). */
+.fila-sub { color: var(--texto-suave); font-size: 12.5px; margin-top: 1px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-play { color: var(--acento); font-size: 20px; }
 /* Corazón de la lista compacta: mismo trato que el de las tarjetas. */
 .fila-fav {
@@ -323,7 +460,12 @@ a:focus-visible, [tabindex]:focus-visible {
   z-index: 20;
 }
 .player-info { display: flex; align-items: center; gap: 8px; padding: 9px 12px 6px; }
-.player-caratula { border-radius: 8px; object-fit: cover; background: var(--fondo-alto); }
+.player-caratula {
+  /* Forma FIJA: aunque la imagen tarde o falte, el hueco no se deforma ni
+     cambia de tamaño (era una de las quejas de la carátula). */
+  border-radius: 8px; object-fit: cover; background: var(--fondo-alto);
+  aspect-ratio: 1 / 1; flex: 0 0 auto;
+}
 .player-texto { flex: 1; min-width: 0; }
 .player-titulo { font-weight: 650; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-artista { color: var(--texto-suave); font-size: 11.5px; margin-top: 1px; }
@@ -349,7 +491,7 @@ a:focus-visible, [tabindex]:focus-visible {
 /* La línea se ve de 3 px pero el área de toque es de 16 px: con 3 px de
  * verdad no se puede buscar desde el móvil, y el dedo pierde el destino. */
 .player-barra {
-  position: relative; height: 16px; margin: 0 12px 3px;
+  position: relative; height: 22px; margin: 0 12px 2px;
   display: flex; align-items: center; cursor: pointer;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
@@ -524,6 +666,8 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 
 /* Crear una lista desde el propio elegidor, cuando todavía no hay ninguna. */
+.elegir-crear-tit { margin: 4px 0 2px; font-size: 12px; font-weight: 600;
+                   color: var(--texto-suave); }
 .elegir-crear {
   display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;
 }
@@ -544,10 +688,21 @@ a:focus-visible, [tabindex]:focus-visible {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--borde);
 }
-/* La marca y la versión, en una sola línea, centradas como un logotipo. */
+/* La marca: logo y nombre EN LA PRIMERA FILA y la versión justo DEBAJO,
+   centrada. Así la versión no roba ancho a los botones de la derecha
+   («salir» se quedaba fuera de pantalla en un móvil estrecho) y las dos
+   filas quedan centradas entre sí. */
 .cab-marca {
-  display: flex; align-items: center; justify-content: center;
-  gap: 8px; min-height: 30px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 1px; min-height: 0;
+}
+.cab-marca-fila {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+/* El nombre y la versión, centrados entre sí: la versión cae justo debajo
+   del texto del nombre, que es lo que se lee como «el título». */
+.cab-marca-tit {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
 }
 /* Mismo truco que en el acceso: fondo negro + screen = sin recuadro. */
 .cab-logo { width: 26px; height: 26px; border-radius: 7px; flex: none;
@@ -562,10 +717,33 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 .cabecera-acciones {
   display: flex; align-items: center; justify-content: center;
-  gap: 6px; margin-top: 6px; flex-wrap: nowrap;
+  /* Sin `wrap`: si la fila no entraba justa, «salir» caía a una segunda fila
+     debajo de «Admin» (pasaba con 296 px de ancho útiles). En una línea
+     siempre; si sobrara algo, antes se encoge el selector de idioma.
+     Sin `margin-top`: la barra entera usa `align-items: center`, así los
+     botones quedan centrados en alto respecto a las DOS filas de la marca
+     (nombre y versión), no descolgados hacia abajo. */
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.cabecera-acciones > * { max-width: 100%; min-width: 0; }
+/* El selector de idioma es el primero en encogerse para que ni «Admin» ni
+   «salir» se salgan de la línea. */
+.cabecera-acciones #sel-idioma { flex: 0 1 auto; width: auto; max-width: 120px; }
+/* En un móvil de 320 px sobra poco sitio: se aprietan los huecos y el
+   selector (que ya solo muestra ES/CA) antes de que «salir» se salga. */
+@media (max-width: 360px) {
+  .cabecera-acciones { gap: 2px; }
+  .cabecera-acciones .icono { padding: 7px 6px; }
+  .cabecera-acciones #sel-idioma { max-width: 54px; }
+  .cab-marca-fila { gap: 6px; }
 }
 .cabecera-acciones .icono-txt { display: none; }
 @media (min-width: 460px) { .cabecera-acciones .icono-txt { display: inline; } }
+/* La configuración va solo con la rueda: así idioma, ayuda, configuración,
+   administración y salir caben en UNA línea y no hay que dejar «Admin» y
+   «salir» en una segunda fila. El título sigue estando en el aria-label. */
+.cabecera-acciones #btn-perfil .icono-txt { display: none !important; }
 /* El título de cada pestaña ya no está en la cabecera: va en el contenido. */
 #vistas > .vista-tit { margin-top: 14px; }
 
@@ -596,6 +774,34 @@ a:focus-visible, [tabindex]:focus-visible {
 .imp-lista-botones .primario { flex: 1 1 auto; }
 #imp-lista-progreso { font-variant-numeric: tabular-nums; }
 
+/* Casilla «crear lista nueva con el nombre original» y el resumen final de
+   la importación (nombre, plataforma, totales, no encontradas). */
+.imp-lista-nueva { margin-top: 10px; }
+.imp-resumen {
+  margin-top: 12px; padding: 10px 12px; border: 1px solid var(--borde);
+  border-radius: 10px; background: var(--acento-claro);
+}
+.imp-resumen-tit { font-weight: 600; margin: 0 0 6px; }
+.imp-resumen-fila {
+  display: flex; justify-content: space-between; gap: 12px;
+  font-size: 13px; padding: 2px 0;
+}
+.imp-resumen-fila span { color: var(--texto-suave); }
+.imp-resumen-fila strong { font-variant-numeric: tabular-nums; text-align: right; }
+/* Las canciones que no se encontraron, con su nombre y su botón para
+   buscarlas a mano (Albert, 04/12/2026). */
+.imp-resumen-no-tit {
+  font-weight: 600; margin: 12px 0 4px; font-size: 13px;
+  color: var(--acento-osc);
+}
+.imp-resumen-no-fila {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; font-size: 13px; padding: 4px 0;
+  border-top: 1px solid var(--borde);
+}
+.imp-resumen-no-fila span { flex: 1; min-width: 0; }
+.imp-resumen-no-fila .mini { flex: none; }
+
 /* Botón «Ver más» al final de los resultados de búsqueda. */
 #ver-mas-resultados {
   grid-column: 1 / -1; margin: 6px 0 4px; min-height: 44px;
@@ -610,6 +816,18 @@ a:focus-visible, [tabindex]:focus-visible {
    La línea que suena resalta de verdad y se mantiene siempre a la vista; las
    que ya pasaron se apagan. Antas las clases se ponían pero no tenían estilo,
    así que no se distinguía nada. */
+
+/* Los botones del karaoke (Dúo, Canta y puntúa, Poner la letra) van ARRIBA de
+   la letra: si van debajo, la letra crece al cargar y se los lleva fuera de la
+   pantalla —con letra larga no se veían nunca (Albert, 03/12/2026). En una
+   fila que no se estira, para que quepan hasta en pantallas estrechas. */
+.kar-acciones {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  position: relative; z-index: 4;      /* por encima del fondo difuminado */
+  margin: 2px 0 10px;
+}
+.kar-acciones .mini { flex: 0 1 auto; margin: 0; }
+.kar-acciones .mini.primario { font-weight: 700; }
 .letra {
   /* Altura propia con scroll: la línea activa se centra y nunca se queda
      escondida detrás de los botones o del reproductor. */
@@ -627,6 +845,10 @@ a:focus-visible, [tabindex]:focus-visible {
   opacity: 1; transform: scale(1.03); transform-origin: left center;
 }
 .letra p.pasada { color: var(--texto-suave); opacity: .35; }
+/* En el dúo de karaoke, las frases que le tocan a la OTRA mitad se
+   apartan: así se ve de un vistazo qué línea te toca cantar a ti. */
+.letra p.ajena { opacity: .28; }
+.letra p.ajena.on { opacity: .45; }
 /* En el coche (CarPlay) la letra se ve grande: poco texto, mucho contraste. */
 @media (min-width: 900px) {
   .letra { max-height: 60vh; }
@@ -844,9 +1066,58 @@ a:focus-visible, [tabindex]:focus-visible {
 }
 .adn-item:last-child { border-bottom: none; }
 .adn-item span:first-child { color: var(--texto); }
-.adn-vacío {
+.adn-vacio {
   font-size: 11px; color: var(--texto-muy-suave); text-align: center;
   padding: 8px 0;
+}
+
+/* ---- radar musical ----
+ * El SVG le pone la clase `radar-anillo`, `radar-eje`, `radar-area` y
+ * `radar-txt`: se estilizan desde aquí para que el gráfico siga el tema
+ * (claro u oscuro) en vez de llevar colores grabados dentro del marcado. */
+.radar-caja { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.radar-lienzo { width: 300px; max-width: 100%; height: auto; flex: 0 0 auto; }
+.radar-anillo {
+  fill: none; stroke: var(--borde); stroke-width: 1;
+}
+.radar-eje { stroke: var(--borde); stroke-width: 1; }
+.radar-area {
+  fill: color-mix(in srgb, var(--acento) 26%, transparent);
+  stroke: var(--acento); stroke-width: 2;
+  stroke-linejoin: round;
+}
+.radar-centro { fill: var(--acento); }
+.radar-txt {
+  font-size: 11px; fill: var(--texto); font-weight: 600;
+}
+.radar-pct { font-size: 10px; font-weight: 400; fill: var(--texto-suave); }
+.radar-leyenda { margin: 0; flex: 1 1 240px; min-width: 220px; }
+.radar-fila {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 2px 10px; padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.radar-fila:last-child { border-bottom: none; }
+.radar-fila span { font-size: 13px; color: var(--texto); font-weight: 600; }
+.radar-fila b { font-size: 13px; color: var(--acento); }
+.radar-fila em {
+  grid-column: 1 / -1; font-size: 11px; font-style: normal;
+  color: var(--texto-muy-suave); line-height: 1.45;
+}
+.radar-explicacion {
+  margin-top: 8px; padding: 10px 12px;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+.radar-explicacion p {
+  margin: 0 0 8px; font-size: 12px; line-height: 1.5;
+  color: var(--texto-suave);
+}
+.radar-explicacion p:last-child { margin-bottom: 0; }
+.radar-explicacion strong { color: var(--texto); }
+.vacio-radar { padding: 14px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .radar-area, .radar-anillo, .radar-eje { transition: none; }
 }
 
 /* Botón peligro del resumen */
@@ -874,11 +1145,28 @@ a:focus-visible, [tabindex]:focus-visible {
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px; margin-bottom: 18px; }
 .admin-card { background: var(--tarjeta); border: 1px solid var(--borde);
-  border-radius: 10px; padding: 14px 12px; }
+  border-radius: 10px; padding: 14px 12px; min-width: 0; overflow: hidden; }
+/* El valor puede ser largo (una ruta de fichero, una lista de cuentas): baja
+   de línea dentro del cuadro en vez de salirse de la tarjeta. */
 .admin-card-valor { font-size: 22px; font-weight: 700; color: var(--texto);
-  line-height: 1; }
+  line-height: 1.2; overflow-wrap: anywhere; word-break: break-word; }
 .admin-card-etiqueta { font-size: 11px; color: var(--texto-suave); margin-top: 6px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Destinatarios de una lista: «chips» de correo que se pueden quitar. */
+.imp-lista-correos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.imp-lista-correo { display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; padding: 4px 8px; border-radius: 999px;
+  background: var(--panel2); border: 1px solid var(--borde); }
+.imp-lista-correo .mini { padding: 0 4px; font-size: 11px; line-height: 1; }
+
+/* Tarjetas que se despliegan al pulsarlas (cuentas sin datos). */
+.admin-card.desplegable { cursor: pointer; }
+.admin-card.desplegable:hover { border-color: var(--acento); }
+.admin-card.desplegable .admin-card-valor::after {
+  content: " ▾";
+  font-size: .7em; color: var(--acento);
+}
+.admin-card.desplegable[data-abierta="1"] .admin-card-valor::after { content: " ▴"; }
 
 .admin-lista { margin-top: 8px; color: var(--texto-suave); font-size: 13px;
   line-height: 1.6; }
@@ -924,7 +1212,7 @@ a:focus-visible, [tabindex]:focus-visible {
   --borde: #333338;
   --texto: #e5e7eb;
   --texto-suave: #9ca3af;
-  --texto-muy-suave: #6b7280;
+  --texto-muy-suave: #8b8f9c;
   --tarjeta: #25252b;
   --peligro: #ef4444;
   --peligro-claro: rgba(239, 68, 68, 0.10);
@@ -933,4 +1221,273 @@ a:focus-visible, [tabindex]:focus-visible {
   --advertencia: #f59e0b;
   --exito: #10b981;
   --exito-claro: rgba(16, 185, 129, 0.10);
+}
+
+/* ============ HOJA DEL «+» (el resto de secciones) ============
+ * La barra de abajo tiene CINCO destinos y ninguno más. El resto de
+ * secciones vive en esta hoja, que es el pataje que usa Spotify: así las
+ * etiquetas no se comen unas a otras y cada sección guarda su nombre y una
+ * línea de qué hace.
+ * En el móvil sube desde abajo; en escritorio se coloca junto a la barra
+ * lateral (está en escritorio.css). */
+.mas-capa {
+  align-items: end;
+  justify-items: stretch;
+  padding: 0;
+  background: rgba(0, 0, 0, .66);
+}
+.mas-hoja {
+  width: 100%;
+  max-width: 560px;
+  /* La hoja baja desde abajo: si el contenido es más alto que la pantalla
+     (móvil, o muchos apartados), scroll dentro de la propia hoja. Sin esto la
+     última fila — «Administración» incluida— se quedaba fuera de la pantalla. */
+  max-height: min(88vh, 100dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 auto;
+  background: var(--tarjeta);
+  border-top: 1px solid var(--borde);
+  border-radius: 20px 20px 0 0;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, .45);
+  animation: mas-sube .2s ease;
+}
+@keyframes mas-sube {
+  from { transform: translateY(14px); opacity: .4; }
+  to   { transform: none; opacity: 1; }
+}
+.mas-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mas-cab-txt h2 { font-size: 17px; margin: 0 0 2px; }
+.mas-cab-txt .ayuda { margin: 0; font-size: 12px; max-width: 44ch; }
+.mas-lista { display: grid; gap: 4px; margin-top: 10px; }
+.mas-fila {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tactil);
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+}
+.mas-fila:hover, .mas-fila:focus-visible { background: var(--tarjeta-hover); }
+.mas-fila.activo { background: var(--acento-claro); color: var(--acento); }
+.mas-fila.activo em { color: var(--acento-osc); }
+.mas-ico {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: var(--fondo-alto);
+  border: 1px solid var(--borde);
+  font-size: 19px;
+}
+.mas-fila.activo .mas-ico { border-color: var(--acento-oscuro); }
+.mas-txt strong { display: block; font-size: 14px; font-weight: 700; }
+.mas-txt em {
+  display: block; margin-top: 2px;
+  font-size: 11.5px; font-style: normal; line-height: 1.35;
+  color: var(--texto-suave);
+  /* Nunca se recorta: baja de línea si hace falta. */
+  white-space: normal;
+}
+
+/* El destino del centro lleva la MARCA: se le da un poco más de presencia
+   para que se lea como el eje de la barra, sin romper la altura de la fila. */
+.nav-centro { position: relative; }
+.nav-centro::after {
+  content: "";
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 22px; height: 3px; border-radius: 999px;
+  background: var(--acento);
+  opacity: .9;
+}
+.nav-centro.activo::after { opacity: 1; }
+/* El «+» se dibuja grande y redondo: es el botón que abre la hoja. */
+.nav-mas .nav-ico { font-size: 26px; font-weight: 700; line-height: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .mas-hoja { animation: none; }
+}
+
+/* ============ LEYENDA DE LAS GRÁFICAS DE ADMINISTRACIÓN ============
+   Una fila por serie, con su unidad; se pulsa para ocultar o mostrar. */
+.graf-leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 2px 0; }
+.graf-ley-fila { display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; color: var(--texto-suave); cursor: pointer;
+  padding: 3px 6px; border-radius: 8px; user-select: none; }
+.graf-ley-fila:hover { background: var(--tarjeta-hover); color: var(--texto); }
+.graf-ley-fila.apagado { opacity: .45; text-decoration: line-through; }
+.graf-ley-punto { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.graf-ley-nota { opacity: .75; }
+svg .oculto { display: none; }
+
+/* ============ GRÁFICAS DEL RESUMEN MUSICAL (tarea 5) ============
+ * Calendario de intensidad, hábitos y comparativa. Todo lo que se pinta aquí
+ * llega CALCULADO del servidor: el CSS solo coloca. Los cinco niveles de
+ * color salen del mismo acento que el resto de la app, así que el tema claro
+ * y el oscuro se pintan solos.
+ * ------------------------------------------------------------------ */
+
+/* ---- 5.3 · calendario de escucha (cuadraditos por día) ---- */
+.cal-meses {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  font-size: 10px; color: var(--texto-muy-suave); margin-bottom: 4px;
+  padding-left: 0;
+}
+.cal-mes { grid-column-start: calc(var(--col) / 7 * 1fr); }
+.cal-rejilla {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr; gap: 3px; max-width: 340px;
+}
+.cal-dia {
+  width: 100%; aspect-ratio: 1 / 1; border-radius: 3px;
+  background: var(--borde);
+  /* el número del día: pequeño, en la esquina, y se lee sobre cualquier nivel */
+  position: relative; overflow: hidden;
+}
+.cal-num {
+  position: absolute; top: 1px; left: 3px;
+  font-size: 8.5px; font-weight: 700; line-height: 1;
+  color: rgba(255,255,255,.78);
+  text-shadow: 0 1px 2px rgba(0,0,0,.85);
+  pointer-events: none;
+}
+/* cinco niveles: de vacío a lleno, todos del mismo acento */
+.cal-n0 { background: var(--borde); }
+.cal-n1 { background: color-mix(in srgb, var(--acento) 22%, var(--borde)); }
+.cal-n2 { background: color-mix(in srgb, var(--acento) 45%, var(--borde)); }
+.cal-n3 { background: color-mix(in srgb, var(--acento) 68%, var(--borde)); }
+.cal-n4 { background: var(--acento); }
+.cal-pie {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
+  font-size: 11px; color: var(--texto-suave);
+}
+.cal-menudo, .cal-llencio {
+  width: 12px; height: 12px; border-radius: 3px; flex: none;
+}
+.cal-menudo { background: var(--borde); }
+.cal-llencio { background: var(--acento); }
+
+/* ---- 5.6 · hábitos: barras por hora y día de la semana ---- */
+.hab-barras { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; }
+.hab-fila {
+  display: grid; grid-template-columns: 52px 1fr 34px;
+  align-items: center; gap: 8px; font-size: 11px;
+}
+.hab-etq { color: var(--texto-suave); text-align: right; white-space: nowrap; }
+.hab-pista {
+  display: block; height: 10px; border-radius: 999px;
+  background: var(--borde); overflow: hidden;
+}
+.hab-relleno {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--acento) 55%, transparent), var(--acento));
+  min-width: 2px;
+}
+.hab-num {
+  color: var(--texto); font-variant-numeric: tabular-nums;
+  text-align: right; font-size: 11px;
+}
+.hab-dias .hab-fila { grid-template-columns: 76px 1fr 34px; }
+
+/* ---- 5.5 · comparativa de periodos ---- */
+.comp-caja {
+  display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.comp-tarjeta {
+  flex: 1 1 120px; min-width: 104px; padding: 10px 12px;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 10px; text-align: center;
+}
+.comp-tarjeta.fuerte { border-color: var(--acento); }
+.comp-etq {
+  font-size: 11px; color: var(--texto-suave); margin: 0 0 4px;
+}
+.comp-num {
+  font-size: 24px; font-weight: 700; color: var(--texto); margin: 0;
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.comp-num.pequeño { font-size: 17px; color: var(--texto-suave); }
+.comp-delta {
+  display: inline-block; margin-top: 6px; font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.comp-delta.sube { color: #4ade80; }
+.comp-delta.baja { color: var(--peligro-texto); }
+.comp-delta.igual { color: var(--texto-suave); }
+.comp-flecha { align-self: center; color: var(--texto-suave); }
+
+/* ---- texto solo para lectores de pantalla ----
+   La clase `.sr` se usaba en index.html (el nombre accesible del calendario)
+   pero NO estaba definida en ninguna hoja de estilo: al quitarle el `hidden`
+   al elemento se veía EN PANTALLA la lista entera de días («2026-10-07: 0 min,
+   2026-10-08: 0 min…»), larguísima, desbordando la pantalla (Albert, 01/12).
+   Este es el patrón estándar: se oye, no se ve. */
+.sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  -webkit-clip-path: inset(50%);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* El mensaje de «estoy recuperando datos» de Novedades: se lee solo y no
+   da la sensación de que la app se ha quedado colgada (Albert, 06/12/2026). */
+.nov-espera {
+  font-size: 15px; line-height: 1.5; font-weight: 600;
+  color: var(--texto); text-align: center;
+  padding: 18px 14px; margin: 8px 0 4px;
+}
+
+/* ============================================================
+   LA LISTA DE «VER QUÉ CAMBIARÍA» (enriquecer metadatos)
+   Sin esto el botón solo enseñaba números y no se entendía qué iba a
+   pasar (Albert, 06/12/2026: «¿qué cambiará de qué?»).
+   ============================================================ */
+#bib-enriquecer-estado { line-height: 1.5; }
+#bib-enriquecer-estado .enr-tit {
+  display: block;
+  margin-top: 8px;
+  font-weight: 800;
+  color: #fff;
+}
+#bib-enriquecer-estado .enr-lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#bib-enriquecer-estado .enr-lista li {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .04);
+  font-size: .92rem;
+}
+#bib-enriquecer-estado .enr-lista li b { font-weight: 700; }
+#bib-enriquecer-estado .enr-lista li i {
+  font-style: normal;
+  color: rgba(255, 255, 255, .55);
+}
+#bib-enriquecer-estado .enr-lista li span {
+  display: block;
+  margin-top: 2px;
+  font-size: .85rem;
+  color: rgba(255, 255, 255, .75);
 }

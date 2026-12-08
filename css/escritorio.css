@@ -14,14 +14,16 @@
  * Tabletas (768-1023 px): se mantiene la barra de abajo pero con rejillas de
  * tres columnas y algo más de aire: ni móvil ni escritorio, lo que toque. */
 
-/* ============ MÓVIL Y TABLET: SEIS botones en la barra de abajo ============
- * Inicio · Buscar · Biblioteca · Listas · Tu música · Experience. Con siete
- * (los seis más «Favoritos») el dueño lo vio apretado en su móvil, así que
- * «Favoritos» se quita de la barra en pantallas estrechas: se llega a él desde
- * el bloque «Favoritos» de la pantalla de inicio. En el escritorio no se toca,
- * la barra lateral es ancha y allí siguen los siete. */
+/* ============ MÓVIL Y TABLET: CINCO destinos en la barra de abajo ============
+ * Inicio · Buscar · Tu música · Biblioteca · «+». El resto de secciones
+ * (Experience, Resumen musical, Hitos, Listas, Favoritos y, si toca,
+ * Administración) vive en la hoja que abre el «+» (#mas): antes había nueve
+ * botones aquí y las etiquetas se comían unas a otras en pantallas estrechas.
+ * En el escritorio la barra pasa a la izquierda y la hoja se coloca a su
+ * lado, con el mismo contenido. */
 @media (max-width: 1023.98px) {
-  #nav .nav-btn[data-ir="favoritos"] { display: none; }
+  /* Nada que ocultar aquí: «Favoritos» ya no está en la barra, está en la
+     hoja del «+» y lo muestra el JS solo cuando hay alguno. */
 }
 
 /* ============ TABLET: más colas, misma barra de abajo ============ */
@@ -86,6 +88,21 @@
     color: var(--acento);
   }
 
+  /* --- 2b. la hoja del «+» se coloca JUNTO a la barra lateral ---
+     En el móvil sube desde abajo; aquí hay sitio a la izquierda, así que se
+     abre como una tarjeta al lado del lateral y no tapa el contenido. */
+  .mas-capa {
+    align-items: flex-start;
+    justify-items: start;
+    padding: 28px 20px 28px calc(var(--lateral) + 22px);
+  }
+  .mas-hoja {
+    max-width: 430px;
+    border: 1px solid var(--borde);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  }
+
   /* --- 2. el contenido se va a la derecha --- */
   #app {
     max-width: none;
@@ -121,7 +138,7 @@
   .tm-lista .fila { break-inside: avoid; }
   .experience-rejilla { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
   .act-boton img { aspect-ratio: 16 / 10; }
-  .exp-fila { grid-template-columns: 1fr 260px 70px; }
+  .exp-fila { grid-template-columns: minmax(0, 1fr) 260px 70px; }
   .ayuda { max-width: 70ch; }
 
   /* --- 4. el reproductor, barra ancha abajo ---
