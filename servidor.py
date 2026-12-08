@@ -11000,13 +11000,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # vez, en el correo de bienvenida, diciendo que se cambie.
                 if clave_puesta:
                     if len(clave_puesta) < MIN_CLAVE:
+                        # clave traducible: el panel la muestra tal cual, y
+                        # antes decía «la clave necesita 8 caracteres o más»
+                        # en castellano aunque la app fuera en catalán
+                        # (Albert, 08/12/2026).
                         self._json(
-                            {
-                                "ok": False,
-                                "error": "la clave necesita %d caracteres "
-                                "o más" % MIN_CLAVE,
-                            },
-                            400,
+                            {"ok": False, "error": "sol.claveCorta"}, 400
                         )
                         return
                     provisional = clave_puesta

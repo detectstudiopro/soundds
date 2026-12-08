@@ -10373,6 +10373,12 @@ async function cargarSolicitudes() {
          blanco, la genera el servidor y se manda en el correo. */
       const clave = (prompt(t('sol.clavePrompt').replace('{u}', cual.usuario),
                             '') || '').trim();
+      /* Como mínimo 8 caracteres: si no, el servidor la rechaza y antes el
+         panel solo decía «alguna cosa no ha salido bien» sin explicar qué. */
+      if (clave && clave.length < 8) {
+        aviso(t('sol.claveCorta'), true);
+        return;
+      }
       const res = await api('/api/admin/solicitud-resolver',
                             { id: cual.id, aceptar: true,
                               clave: clave }).catch(() => null);
@@ -10381,7 +10387,9 @@ async function cargarSolicitudes() {
               (res.clave ? ' ' + t('sol.claveEnviada').replace('{c}', res.clave)
                          : ''));
       } else {
-        aviso(t('est.error'));
+        /* El error de verdad, no el genérico: si el servidor dice por qué
+           («ya está resuelta», «la clave es muy corta») se ve. */
+        aviso(res && res.error ? t(res.error) : t('est.error'), true);
       }
       await cargarSolicitudes();
       await cargarAdmin();

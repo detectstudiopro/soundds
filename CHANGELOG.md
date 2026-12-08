@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.72 - Aceptar invitaciones: que se vea el error de verdad
+
+Al aceptar una solicitud de ingreso, si la contraseña provisional era corta el
+panel decía solo «alguna cosa no ha salido bien» y no se sabía qué pasaba. El
+servidor sí lo decía, pero el mensaje se perdía.
+
+- El error del servidor se muestra tal cual (traducido), no el genérico.
+- Si la contraseña es más corta que el mínimo, se avisa ANTES de enviarla.
+- El mensaje del mínimo está en castellano y catalán, no solo en castellano.
+
+```novedades-es
+Funciones: —
+Mejoras: Al aceptar una solicitud de ingreso se ve el error real (traducido) en vez de «alguna cosa no ha salido bien», y se avisa antes de enviar si la contraseña provisional es demasiado corta
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: En acceptar una sol·licitud d'ingrés es veu l'error real (traduït) en comptes de «alguna cosa no ha sortit bé», i s'avisa abans d'enviar si la contrasenya provisional és massa curta
+Correccions: —
+```
+
 ## 2.1.71 - Volvemos a poder sacar el audio de YouTube
 
 Todas las canciones daban «no se ha podido resolver»: el yt-dlp que viaja en
