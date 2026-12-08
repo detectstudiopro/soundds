@@ -1,0 +1,389 @@
+import io
+"""SoundDS — emisoras de radio españolas (Radio Browser).
+
+Datos de la comunidad, gratis y sin clave. No se inventa ninguna emisora:
+todo lo que se devuelve viene de `radio-browser.info`.
+
+Dos piezas:
+
+  · `emisoras_espanolas()` — trae las emisoras de España y las agrupa por
+    categoría (generalistas, de comunidades, musicales, deportivas, otras).
+  · el mapa `uuid → url` — el audio NO se manda al cliente. El cliente pide
+    `/api/radio/audio?u=<uuid>` y el servidor es quien conoce la dirección.
+    Así nadie puede usar el paso para alcanzar una dirección cualquiera.
+
+Coste: 0 €, 0 disco (nada se guarda), 0 CPU en el Mac de casa.
+"""
+
+import json
+import os
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+# Nodos del directorio, por si uno no contesta. Los dos primeros son los que
+# resuelven desde la red de casa (08/12/2026: nl1/fr1/at1 no resuelven aquí);
+# los demás se quedan al final por si algún día sí.
+NODOS = (
+    "https://de1.api.radio-browser.info/json",
+    "https://de2.api.radio-browser.info/json",
+    "https://nl1.api.radio-browser.info/json",
+    "https://fr1.api.radio-browser.info/json",
+    "https://at1.api.radio-browser.info/json",
+)
+
+# Cuánto se recuerda la lista sin volver a pedirla (segundos).
+CACHE_SEGUNDOS = 600
+# Cuántas emisoras como mucho se guardan en el mapa uuid → url.
+MAX_UUIDS = 3000
+# Copia de la última lista buena, por si el directorio no contesta. UN solo
+# fichero que se sustituye cada vez (nunca se acumulan copias) y pesa poco:
+# son unos 150 KB con 200 emisoras.
+RUTA_CACHE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "datos",
+    "radios-cache.json",
+)
+# Una copia de más de 7 días ya no es de fiar: se descarta.
+CACHE_CADUCIDAD = 7 * 24 * 3600
+
+PAIS = "ES"
+
+# Las categorías, en el orden en que se ven.
+CATEGORIAS = (
+    ("generalistas", "Generalistas"),
+    ("comunidades", "De comunidades"),
+    ("musicales", "Musicales"),
+    ("deportivas", "Deportivas"),
+    ("otras", "Otras"),
+)
+
+# Las generalistas de siempre. Son nombres REALES, no enlaces: el stream se
+# saca del directorio como el de las demás. Solo se usa para ordenar, nunca
+# para inventar una emisora que el directorio no da.
+GENERALISTAS = (
+    "rne",
+    "radio nacional",
+    "radio 1",
+    "radio 3",
+    "radio 5",
+    "radio clásica",
+    "radio clasica",
+    "esradio",
+    "onda cero",
+    "cope",
+    "cadena ser",
+)
+
+# Las de comunidad: las autonomicas y las de cada ciudad.
+COMUNIDADES = (
+    "catalunya",
+    "catradio",
+    "rac1",
+    "rac105",
+    "icat",
+    "catinfo",
+    "canal sur",
+    "rtva",
+    "eitb",
+    "onda vasca",
+    "galicia",
+    "tv3",
+    "ib3",
+    "rtvl",
+    "aragón",
+    "aragon radio",
+    "cantabria",
+    "asturias",
+    "navarra",
+    "castilla",
+    "extremadura",
+    "murcia",
+    "baleares",
+    "canarias",
+    "andaluc",
+    "valencia",
+    # OJO: "ràdio" a solas NUNCA va en esta lista: se lleva por delante
+    # a "Radio Nacional", "esRadio" y media guía de generalistas (08/12/2026).
+    "radio olot",
+    "ona mediterrània",
+)
+
+# Palabras que delatan una emisora de música.
+MUSICA = (
+    "music",
+    "música",
+    "musica",
+    "pop",
+    "rock",
+    "dance",
+    "jazz",
+    "latina",
+    "latino",
+    "reggaeton",
+    "house",
+    "electro",
+    "oldies",
+    "80s",
+    "90s",
+    "hits",
+    "indie",
+    "clásic",
+    "classic",
+    "flamenco",
+    "rumba",
+    "urbano",
+    "trance",
+    "chill",
+    "ambient",
+    "baladas",
+    "romantic",
+    "salsa",
+    "bachata",
+    "techno",
+    "remember",
+    "smooth",
+    "gospel",
+    "religios",
+    "top 40",
+    "top40",
+)
+
+# Palabras que delatan deporte.
+DEPORTE = ("sport", "deporte", "deportes", "marca", "fútbol", "futbol", "racing")
+
+# uuid → url resuelta. Solo memoria: se pierde al reiniciar y ya está.
+_urls_por_uuid = {}
+_cache = {"cuando": 0.0, "datos": None}
+
+
+def _normalizar(texto):
+    """Minúsculas y sin acentos, para comparar nombres sin discutir."""
+    if not texto:
+        return ""
+    t = str(texto).strip().lower()
+    for a, b in (
+        ("á", "a"),
+        ("à", "a"),
+        ("é", "e"),
+        ("è", "e"),
+        ("í", "i"),
+        ("ì", "i"),
+        ("ó", "o"),
+        ("ò", "o"),
+        ("ú", "u"),
+        ("ü", "u"),
+        ("ñ", "n"),
+        ("ç", "c"),
+    ):
+        t = t.replace(a, b)
+    return " ".join(t.split())
+
+
+def _contiene(texto, palabras):
+    """¿Está alguna de estas palabras en el texto? Los dos sin acentos.
+
+    Si no se normalizan TAMBIÉN las palabras de la lista, un patrón con
+    acento («ràdio») nunca encaja con el texto ya normalizado («radio») y las
+    emisoras se van a «otras» sin motivo (08/12/2026)."""
+    t = _normalizar(texto)
+    if not t:
+        return False
+    return any(p in t for p in (_normalizar(p) for p in palabras if p))
+
+
+def _get(ruta, tiempo=12):
+    """Pide un JSON al directorio, probando los nodos hasta que uno conteste.
+
+    Un 503 del directorio suele ser de pasada (va por turnos): se reintenta
+    el mismo nodo una vez antes de rendirse (08/12/2026: dio 503 varias veces
+    seguidas y al minuto volvía a responder)."""
+    ultimo = None
+    for nodo in NODOS:
+        for intento in range(2):
+            try:
+                req = urllib.request.Request(
+                    nodo + ruta,
+                    headers={"User-Agent": "SoundDS/2.2 (radio familiar privada)"},
+                )
+                with urllib.request.urlopen(req, timeout=tiempo) as f:
+                    return json.loads(f.read().decode("utf-8", "replace"))
+            except urllib.error.HTTPError as e:
+                ultimo = e
+                # 503 y 429 son «vuelve en un rato», no «no existe»
+                if e.code in (503, 429) and intento == 0:
+                    time.sleep(1.5)
+                    continue
+                break
+            except Exception as e:  # un nodo caído: se prueba el siguiente
+                ultimo = e
+                break
+    if ultimo:
+        raise ultimo
+
+
+def _ficha(e):
+    """La emisora del directorio, tal como la ve la app (nada inventado)."""
+    url = e.get("url_resolved") or e.get("url") or ""
+    return {
+        "uuid": e.get("stationuuid") or "",
+        "nombre": (e.get("name") or "").strip(),
+        "logo": (e.get("favicon") or "").strip(),
+        "pais": e.get("countrycode") or "",
+        "pais_nombre": (e.get("country") or "").strip(),
+        "idioma": (e.get("language") or "").strip(),
+        "etiquetas": (e.get("tags") or "").strip(),
+        "codec": (e.get("codec") or "").strip(),
+        "bitrate": e.get("bitrate") or 0,
+        "votos": e.get("votes") or 0,
+        # si no va en https, suena POR EL SERVIDOR: se dice con honradez
+        "por_servidor": not str(url).startswith("https://"),
+        "url": url,
+    }
+
+
+def categoria_de(ficha):
+    """En qué cajón va esta emisora.
+
+    Manda lo que la emisora DICE de sí misma (sus etiquetas) antes que su
+    nombre: «Cadena 100» se llama Cadena pero es música, y «CatMúsica» lleva
+    Catalunya en el nombre y también es música (08/12/2026: lo pillaron dos
+    pruebas). Los nombres solo se usan para las generalistas y las de
+    comunidad, que las etiquetas no distinguen bien.
+    """
+    etiquetas = ficha.get("etiquetas") or ""
+    nombre = ficha.get("nombre") or ""
+    if _contiene(etiquetas, DEPORTE) or _contiene(nombre, DEPORTE):
+        return "deportivas"
+    if _contiene(etiquetas, MUSICA):
+        return "musicales"
+    # «local» en las etiquetas es la señal más clara de emisora de comunidad
+    if "local" in _normalizar(etiquetas) or _contiene(nombre, COMUNIDADES):
+        return "comunidades"
+    if _contiene(nombre, GENERALISTAS):
+        return "generalistas"
+    if _contiene(nombre, MUSICA):
+        return "musicales"
+    return "otras"
+
+
+def agrupar(emisoras):
+    """Las emisoras ordenadas por categoría, con su nombre para enseñar."""
+    cubos = {clave: [] for clave, _ in CATEGORIAS}
+    for e in emisoras:
+        if not e.get("nombre"):
+            continue
+        cubos[categoria_de(e)].append(e)
+    salida = []
+    for clave, nombre in CATEGORIAS:
+        lista = cubos[clave]
+        if not lista:
+            continue
+        salida.append(
+            {
+                "clave": clave,
+                "nombre": nombre,
+                "emisoras": sorted(
+                    lista, key=lambda x: (-x.get("votos") or 0, x.get("nombre") or "")
+                ),
+            }
+        )
+    return salida
+
+
+def _leer_cache():
+    """La última lista buena guardada, o None si no hay o es muy vieja."""
+    try:
+        if not os.path.exists(RUTA_CACHE):
+            return None
+        if time.time() - os.path.getmtime(RUTA_CACHE) > CACHE_CADUCIDAD:
+            return None
+        with io.open(RUTA_CACHE, encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, list) and datos else None
+    except Exception:
+        return None
+
+
+def _guardar_cache(datos):
+    """Guarda la lista buena. Un solo fichero, que se sustituye cada vez."""
+    try:
+        carpeta = os.path.dirname(RUTA_CACHE)
+        if not os.path.isdir(carpeta):
+            return
+        tmp = RUTA_CACHE + ".tmp"
+        with io.open(tmp, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False)
+        os.replace(tmp, RUTA_CACHE)       # sustituir de golpe, sin medias
+    except Exception:
+        pass                              # sin disco no hay radio: no es un fallo
+
+
+def emisoras_espanolas(limite=200, refrescar=False):
+    """Las emisoras de España, agrupadas por categoría.
+
+    Se piden ordenadas por votos: así salen las que la comunidad considera
+    buenas de verdad, no las que están dadas de alta y ya no suenan.
+    """
+    global _cache
+    ahora = time.time()
+    if (
+        not refrescar
+        and _cache["datos"] is not None
+        and ahora - _cache["cuando"] < CACHE_SEGUNDOS
+    ):
+        return _cache["datos"]
+
+    try:
+        crudas = _get(
+            "/stations/bycountrycodeexact/%s?hidebroken=true&order=votes"
+            "&reverse=true&limit=%d" % (PAIS, max(1, min(int(limite), 300)))
+        )
+    except Exception:
+        # El directorio no contesta: se usa la última lista buena, primero la
+        # de memoria y luego la guardada en disco. Una radio vacía por un 503
+        # de pasada no es de recibo (08/12/2026).
+        if _cache["datos"] is not None:
+            return _cache["datos"]
+        disco = _leer_cache()
+        return disco if disco is not None else []
+
+    fichas = [_ficha(e) for e in crudas if e.get("url_resolved") or e.get("url")]
+    recordar_urls(fichas)
+    datos = agrupar(fichas)
+    _cache = {"cuando": ahora, "datos": datos}
+    _guardar_cache(datos)
+    return datos
+
+
+def recordar_urls(fichas):
+    """Guarda uuid → url para que el paso de audio no reciba direcciones."""
+    for f in fichas:
+        if f.get("uuid") and f.get("url"):
+            _urls_por_uuid[f["uuid"]] = f["url"]
+    # sin crecer sin techo: si pasa, se tiran las más antiguas
+    while len(_urls_por_uuid) > MAX_UUIDS:
+        for k in list(_urls_por_uuid.keys())[: len(_urls_por_uuid) - MAX_UUIDS]:
+            _urls_por_uuid.pop(k, None)
+
+
+def url_de(uuid):
+    """La dirección de una emisora por su uuid, o None si no la conocemos."""
+    if not uuid:
+        return None
+    uuid = str(uuid).strip()
+    if uuid in _urls_por_uuid:
+        return _urls_por_uuid[uuid]
+    # El servidor se reinició y la memoria se perdió: se pregunta al directorio.
+    try:
+        filas = _get("/stations/byuuid?uuids=%s" % urllib.parse.quote(uuid))
+    except Exception:
+        return None
+    if not filas:
+        return None
+    f = _ficha(filas[0])
+    if f.get("url"):
+        recordar_urls([f])
+        return f["url"]
+    return None

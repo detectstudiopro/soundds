@@ -329,6 +329,25 @@
       <div id="nov-comunidad" class="lista-filas"></div>
     </section>
 
+    <!-- ============ RADIOS DE ESPAÑA ============
+         Lista plana: categoría + emisoras, cada una con su logo. Nada de
+         rejillas de dos columnas con listas dentro (2.2.1). -->
+    <section class="vista v3-pantalla" data-vista="radios">
+      <p class="vista-sub" data-i18n="rad.sub">Emisoras de España, agrupadas por tipo</p>
+      <p class="ayuda" data-i18n="ayuda.radiosPanel">Toca una emisora para escucharla. Si su sonido va por el servidor, se marca con un puntito: quiere decir que la emisora solo emite sin candado y el navegador no la dejaría sonar directamente.</p>
+
+      <div class="rad-filtros" id="rad-filtros" role="group" data-i18n-title="ayuda.radFiltros"></div>
+      <div id="rad-lista"></div>
+
+      <div class="rad-sonando" id="rad-sonando" hidden>
+        <div class="rad-sonando-info">
+          <b id="rad-sonando-nombre"></b>
+          <span id="rad-sonando-etiquetas"></span>
+        </div>
+        <button class="mini peligro" id="rad-parar" data-i18n="rad.parar">Parar</button>
+      </div>
+    </section>
+
     <section class="vista" data-vista="artista">
       <button class="mini" id="ficha-volver" data-i18n="comun.volver">← Volver</button>
       <div id="ficha-cabecera"></div>
@@ -555,6 +574,13 @@
           <span class="exp-tarjeta-txt">
             <strong data-i18n="mas.novedades">Novedades</strong>
             <em data-i18n="ayuda.novedades">Los tops del día, los álbumes nuevos, los artistas de moda y géneros para explorar.</em>
+          </span>
+        </button>
+        <button class="exp-tarjeta" id="exp-radios">
+          <span class="exp-tarjeta-ico" aria-hidden="true">📻</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="rad.titulo">Radios de España</strong>
+            <em data-i18n="ayuda.radios">Emisoras de verdad, agrupadas por tipo: generalistas, de comunidad, musicales y deportivas. El audio pasa por el servidor, así que suenan todas.</em>
           </span>
         </button>
       </div>

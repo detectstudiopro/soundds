@@ -1,4 +1,47 @@
 # SoundDS — registro de cambios
+## 2.2.2 - Radios de España, con su audio pasado por el servidor
+
+Nueva sección en Experience, en el bloque **Descobrir**: **📻 Radios de
+España**. Emisoras de verdad, agrupadas por tipo, cada una con su logo.
+
+Cómo está organizado:
+
+| Categoría | Qué hay |
+|---|---|
+| Generalistas | RNE, esRadio, Onda Cero, COPE, SER… |
+| De comunidades | Catalunya Informació, RAC1, Canal Sur, Onda Vasca, SER de cada ciudad… |
+| Musicales | LOS40, Cadena 100, Dial, Loca FM, Flaix FM, Kiss FM, RNE Radio 3… |
+| Deportivas | Radio Marca y las SER de deportes |
+| Otras | las que no dicen nada de sí mismas: no se finge su tipo |
+
+- **200 emisoras** del directorio comunitario Radio Browser (gratis y sin
+  clave), ordenadas por lo que la comunidad considera mejores. Ninguna está
+  inventada: si el directorio no la da, no sale.
+- **El audio pasa por el servidor**, así que también suenan las emisoras que
+  emiten sin candado. Las que van así se marcan con un **puntito**, y se dice
+  para qué es el puntito.
+- Si una emisora está caída, se dice («esta emisora no ha respondido, prueba
+  con otra»). Nunca se promete una emisora que no suena.
+- Si el directorio no contesta, se usa la última lista buena (una copia
+  única de ~75 KB) para no quedarse con la pantalla vacía.
+- Funciona en los dos idiomas.
+
+Lo que viene después, cuando digas: límite de escucha, favoritas, el «dial» a
+pantalla completa con el visualizador que ya tenemos, y el nombre de la
+canción que suena con su carátula.
+
+```novedades-es
+Funciones: «Radios de España»: 200 emisoras reales agrupadas por tipo (generalistas, de comunidades, musicales, deportivas y otras), cada una con su logo, y el audio pasado por el servidor para que suenen también las que emiten sin candado
+Mejoras: La lista de emisoras sobrevive a los cortes del directorio (copia única de la última lista buena, y reintentos antes de darse por vencido)
+Correcciones: «Cadena 100» y «CatMúsica» se colaban en la categoría equivocada porque se miraba el nombre antes que las etiquetas; el audio daba 502 en emisoras que sí responden por una cabecera que no se usaba
+```
+
+```novedades-ca
+Funcions: «Ràdios d’Espanya»: 200 emissores reals agrupades per tipus (generalistes, de comunitat, musicals, esportives i altres), cadascuna amb el seu logo, i l’àudio passat pel servidor perquè sonin també les que emeten sense cadenat
+Millores: La llista d’emissores sobreviu als talls del directori (còpia única de la darrera llista bona, i reintents abans de donar-se per vençut)
+Correccions: «Cadena 100» i «CatMúsica» es colaven a la categoria equivocada perquè es mirava el nom abans que les etiquetes; l’àudio donava 502 en emissores que sí responen per una capçalera que no s’usava
+```
+
 ## 2.2.1 - Novedades se lee en el móvil, y la banda sonora encuentra más
 
 **Lo que arregla esta versión, en una frase: en «Novedades» la sección

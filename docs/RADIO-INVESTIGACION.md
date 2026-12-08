@@ -130,10 +130,11 @@ retransmite el servidor, se marca. Nunca prometer una emisora que no suena.
 
 | Fase | Qué | Coste | Riesgo |
 |---|---|---|---|
-| **1** | Sección «Radios» en Experience («Descobrir»): buscador, fichas con foto, filtros por país/idioma/género, botón de escuchar. **Solo https.** | 0 | Bajo |
-| **2** | Favoritas + URL compartible + reconexión si se corta | 0 | Bajo |
-| **3** | El **dial** a pantalla completa con visualizador | 0 | Medio (CSS) |
-| **4** | Proxy de metadatos ICY + portada en vivo + «Sorpréndeme con una radio» | 0 €, algo de CPU | Medio |
+| **1** ✅ | Sección «Radios» en Experience («Descobrir»), agrupada por tipo, con logos | 0 | Hecho (2.2.2) |
+| **2** ✅ | Audio por proxy para las emisoras sin candado + tolerancia a cortes del directorio | 0 | Hecho (2.2.2) |
+| **3** | **Límite de escucha** y **favoritas** | 0 | Pendiente |
+| **4** | El **dial** a pantalla completa con visualizador | 0 | Pendiente (CSS) |
+| **5** | Proxy de metadatos ICY + portada en vivo + «Sorpréndeme con una radio» | 0 €, algo de CPU | Pendiente |
 
 La fase 1 ya es útil y se ve bien. El dial (3) es lo que la hace espectacular
 y se puede hacer **después**, sin romper nada de lo anterior.

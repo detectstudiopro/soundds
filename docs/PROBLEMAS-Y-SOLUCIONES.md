@@ -632,6 +632,70 @@ escribe. Un `get()` con valor por defecto esconde este fallo para siempre.
 
 ---
 
+## 25 · Las radios: el directorio va a ratos y la radio se quedaba vacía
+
+**Síntoma** (08/12/2026): la pantalla de Radios salía vacía un minuto y con
+200 emisoras al siguiente, sin haber cambiado nada.
+
+**Causa**: Radio Browser (el directorio comunitario) reparte la carga entre
+nodos y contesta **503 «no available server»** cuando le toca. Además, desde
+la red de casa **solo resuelven `de1` y `de2`** por DNS: `nl1`, `fr1`, `at1`…
+dan «nodename nor servname provided», así que los nodos de respaldo no servían
+de nada allí.
+
+**Solución**: tres capas.
+
+1. **Reintentar el mismo nodo** en 503 y 429 (son «vuelve en un rato», no «no
+   existe»), antes de pasar al siguiente.
+2. **Copia de la última lista buena en disco**: `datos/radios-cache.json`,
+   **un solo fichero que se sustituye** (nunca se acumulan copias) y pesa
+   ~75 KB con 200 emisoras. Si el directorio no contesta, se usa la copia; si
+   tiene más de 7 días, se descarta.
+3. **Caché en memoria** de 10 minutos para no martillear el directorio cada
+   vez que se entra en la pantalla.
+
+Comprobado: con todos los nodos caídos, la radio sigue dando las 200 emisoras.
+
+---
+
+## 26 · La radio del proxy daba 502 en una emisora que SÍ responde
+
+**Síntoma**: una emisora sonaba al pedirla a mano y luego daba 502 al
+reproducirla.
+
+**Causa**: el paso de audio mandaba la cabecera `Icy-MetaData: 1` — algo que
+**todavía no se usa** (los metadatos en vivo son una fase posterior). Algunos
+servidores Shoutcast se mosquean si se les pide algo que el cliente no va a
+leer.
+
+**Solución**: fuera la cabecera. Se pondrá cuando se lean los metadatos de
+verdad (fase 4 de `docs/RADIO-INVESTIGACION.md`).
+
+**Y la parte honrada**: si una emisora está caída de verdad (pasó con
+esRadio), la app lo dice («esta emisora no ha respondido, prueba con otra») y
+no se queda en silencio.
+
+---
+
+## 27 · Cadena 100 se colaba en «Generalistas» (y CatMúsica en «De comunidad»)
+
+**Síntoma**: al estrenar las radios, «Cadena 100» salía entre las
+generalistas y «CatMúsica» entre las de comunidad.
+
+**Causa**: el agrupamiento miraba el **nombre** antes que las etiquetas.
+«Cadena 100» se llama Cadena (parece generalista) pero es música; «CatMúsica»
+lleva Catalunya en el nombre pero es música clásica.
+
+**Solución**: **las etiquetas mandan sobre el nombre**. El nombre solo decide
+en las generalistas y las de comunidad, que las etiquetas no distinguen bien.
+Y «ràdio»/«radio» a solas **nunca** va en la lista de comunidades: se lleva
+por delante a «Radio Nacional», «esRadio» y a media guía de generalistas.
+
+Cinco pruebas en rojo de golpe lo delataron (`tests/test_radio_browser.py`,
+clase `PruebasVolcadoReal`, con un volcado real del directororio).
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

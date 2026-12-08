@@ -9577,6 +9577,129 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             )
             return
 
+        # ---- RADIOS: emisoras españolas y el paso de su audio ----
+        if ruta == "/api/radios/emisoras":
+            """Las emisoras de España, agrupadas por categoría.
+
+            Sin sesión no se deja mirar: el directorio es público, pero la
+            radio de casa no es un servicio abierto a internet.
+
+            Las emisoras vienen de Radio Browser (comunitario y gratis). No
+            se inventa ninguna: si el directorio no la da, no sale."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            try:
+                from motor.radio_browser import emisoras_espanolas
+
+                grupos = emisoras_espanolas()
+                # El cliente NO debe conocer la dirección del stream: solo el
+                # uuid. El audio se pide por /api/radio/audio?u=<uuid>.
+                limpios = []
+                for g in grupos:
+                    limpios.append({
+                        "clave": g["clave"],
+                        "nombre": g["nombre"],
+                        "emisoras": [{k: v for k, v in e.items() if k != "url"}
+                                     for e in g["emisoras"]],
+                    })
+                self._json({
+                    "ok": True,
+                    "pais": "España",
+                    "categorias": limpios,
+                    "total": sum(len(g["emisoras"]) for g in limpios),
+                })
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta.startswith("/api/radio/audio"):
+            """El audio de una emisora, pasado por el servidor.
+
+            ¿Por qué pasar por aquí y no mandar la dirección al móvil?
+
+            1. Las emisoras que emiten en `http` no suenan en una web `https`:
+               el navegador las bloquea. Pasándolas por el servidor suenan
+               todas.
+            2. La dirección real no sale nunca al cliente, y nadie puede usar
+               este paso para alcanzar una dirección cualquiera: solo se
+               acepta un uuid de emisora que el servidor conoce.
+
+            No se guarda nada en disco: se copia el stream al vuelo."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            q = parse_qs(urlparse(self.path).query)
+            uuid = (q.get("u") or [""])[0].strip()
+            from motor.radio_browser import url_de
+
+            url = url_de(uuid)
+            if not url:
+                self._json(
+                    {"ok": False, "error": "emisora desconocuda"}, 404)
+                return
+            # Anti-SSRF: mismo vigilante que usa el audio de las canciones.
+            if _host_privado(url):
+                self._json({"ok": False, "error": "dirección no permitida"},
+                           403)
+                return
+            import urllib.request
+
+            # Sin «Icy-MetaData»: todavía no se leen los metadatos de la
+            # emisora, y algunas (Shoutcast) se mosquean si se les pide algo
+            # que el cliente no va a usar (08/12/2026: 502 en una emisora que
+            # sí responde).
+            cab = {"User-Agent": "Mozilla/5.0 (SoundDS; radio familiar privada)"}
+            ultimo_error = None
+            f = None
+            for intento in range(3):
+                try:
+                    req = urllib.request.Request(url, headers=cab)
+                    f = urllib.request.urlopen(req, timeout=30)
+                    break
+                except Exception as e:
+                    ultimo_error = e
+                    f = None
+                    if intento < 2:
+                        time.sleep(0.4 * (intento + 1))
+            if f is None:
+                print("[radio-audio] la emisora no ha respondido (%s): %s"
+                      % (uuid[:12], str(ultimo_error)[:160]))
+                try:
+                    self._json(
+                        {"ok": False,
+                         "error": "la emisora no ha respondido: %s"
+                                  % str(ultimo_error)[:120]},
+                        502)
+                except Exception:
+                    pass
+                return
+            _quitar_timeout_lectura(f)
+            try:
+                with f:
+                    self.send_response(f.status)
+                    tipo = f.headers.get("Content-Type") or "audio/mpeg"
+                    self.send_header("Content-Type", tipo)
+                    if f.headers.get("Content-Length"):
+                        self.send_header("Content-Length",
+                                         f.headers["Content-Length"])
+                    self.end_headers()
+                    while True:
+                        bloque = f.read(65536)
+                        if not bloque:
+                            break
+                        self.wfile.write(bloque)
+            except Exception as e:
+                # Si la persona ha dado a otra emisora, no hay a quién
+                # responder y no es un fallo: se calla.
+                try:
+                    self._json({"ok": False,
+                                "error": "la emisora se ha cortado: %s"
+                                         % str(e)[:100]}, 502)
+                except Exception:
+                    pass
+            return
+
         if ruta == "/api/capsula":
             """Cápsula del tiempo: una lista que no se abre hasta su fecha.
 

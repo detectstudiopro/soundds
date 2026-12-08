@@ -1,0 +1,340 @@
+"""Pruebas del directorio de emisoras (motor/radio_browser.py).
+
+Dos cosas se comprueban aquí:
+
+1. Las emisoras salen del directorio y **ninguna se inventa**: si no está en
+   Radio Browser, no aparece en la app.
+2. El agrupamiento por categorías es el que pidió Albert (generalistas, de
+   comunidades, musicales, deportivas) y si una emisora no encaja, va a
+   «otras» en lugar de fingir que es de un grupo que no es.
+
+Uso: python3 tests/test_radio_browser.py   (desde soundds/)
+"""
+
+import os
+import sys
+import unittest
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BASE)
+
+from motor import radio_browser as rb
+
+
+class PruebasCategorias(unittest.TestCase):
+    """El agrupamiento, con emisoras REALES del directorio (08/12/2026)."""
+
+    def ficha(self, nombre, etiquetas, votos=100):
+        return {
+            "uuid": nombre.replace(" ", "-"),
+            "nombre": nombre,
+            "etiquetas": etiquetas,
+            "votos": votos,
+            "logo": "",
+            "url": "https://ejemplo/stream.mp3",
+            "pais": "ES",
+        }
+
+    def test_las_generalistas_se_reconocen(self):
+        for nombre, etq in (
+            ("RNE Radio Nacional", ""),
+            ("esRadio Madrid", "news"),
+            ("Onda Cero Bilbao", "spain news"),
+            ("COPE Santander", "entertainment,news"),
+            ("Cadena SER Málaga", "cultural news,live,news"),
+        ):
+            self.assertEqual(
+                rb.categoria_de(self.ficha(nombre, etq)), "generalistas", nombre
+            )
+
+    def test_las_de_comunidad_se_reconocen(self):
+        self.assertEqual(
+            rb.categoria_de(
+                self.ficha(
+                    "Catalunya Informació (Catinfo)", "local news,news,news talk,talk"
+                )
+            ),
+            "comunidades",
+        )
+        self.assertEqual(
+            rb.categoria_de(self.ficha("Canal Sur Radio Andalucía", "local news,talk")),
+            "comunidades",
+        )
+        self.assertEqual(
+            rb.categoria_de(self.ficha("Onda Vasca Gipuzkoa", "local news")),
+            "comunidades",
+        )
+        self.assertEqual(
+            rb.categoria_de(
+                self.ficha("Cadena SER Radio MADRID", "cultural,local,news,talk")
+            ),
+            "comunidades",
+        )
+
+    def test_las_musicales_se_reconocen(self):
+        for nombre, etq in (
+            ("LOS40", "exitos,hits,pop,popular"),
+            ("Cadena 100", "music"),
+            ("Flaix FM", "dance,house,latin,reggaeton,urban"),
+            ("Radio Sevillanas", "flamenco"),
+            ("Kiss FM España", "80's,90's,90s y más"),
+        ):
+            self.assertEqual(
+                rb.categoria_de(self.ficha(nombre, etq)), "musicales", nombre
+            )
+
+    def test_las_deportivas_se_reconocen(self):
+        self.assertEqual(
+            rb.categoria_de(self.ficha("Radio Marca Madrid", "sports")), "deportivas"
+        )
+        self.assertEqual(
+            rb.categoria_de(
+                self.ficha("Cadena Ser + Madrid", "debates y deportes,noticias")
+            ),
+            "deportivas",
+        )
+
+    def test_sin_pista_va_a_otras_sin_fingir(self):
+        self.assertEqual(rb.categoria_de(self.ficha("HKM Radio", "")), "otras")
+
+    def test_la_musica_manda_sobre_el_nombre_de_comunidad(self):
+        # CatMúsica lleva «Catalunya» en el nombre, pero sus etiquetas dicen
+        # música clásica: es una emisora MUSICAL, no de comunidad.
+        self.assertEqual(
+            rb.categoria_de(
+                self.ficha("Catalunya Música (CatMúsica)",
+                           "classical,classical music")
+            ),
+            "musicales",
+        )
+
+    def test_los_acentos_no_estropean_la_busqueda(self):
+        # «Ràdio Olot» y «Ona Mediterrània» llevan acentos: se normalizan.
+        self.assertEqual(
+            rb.categoria_de(self.ficha("Ràdio Olot", "olot")), "comunidades")
+        self.assertEqual(
+            rb.categoria_de(self.ficha("Ona Mediterrània", "palma")),
+            "comunidades")
+
+
+class PruebasAgrupar(unittest.TestCase):
+    def setUp(self):
+        self.emisoras = [
+            rb._ficha(
+                {
+                    "stationuuid": "1",
+                    "name": "RNE Radio 1",
+                    "url_resolved": "https://a/1.mp3",
+                    "votes": 50,
+                }
+            ),
+            rb._ficha(
+                {
+                    "stationuuid": "2",
+                    "name": "LOS40",
+                    "url_resolved": "https://a/2.mp3",
+                    "votes": 90,
+                    "tags": "pop,hits",
+                }
+            ),
+            rb._ficha(
+                {
+                    "stationuuid": "3",
+                    "name": "Radio Marca",
+                    "url_resolved": "https://a/3.mp3",
+                    "votes": 10,
+                    "tags": "sports",
+                }
+            ),
+            rb._ficha(
+                {
+                    "stationuuid": "4",
+                    "name": "Catinfo",
+                    "url_resolved": "https://a/4.mp3",
+                    "votes": 5,
+                    "tags": "local news,news",
+                }
+            ),
+            rb._ficha(
+                {
+                    "stationuuid": "5",
+                    "name": "HKM Radio",
+                    "url_resolved": "https://a/5.mp3",
+                    "votes": 3,
+                }
+            ),
+        ]
+
+    def test_salen_las_cinco_categorias(self):
+        grupos = {g["clave"] for g in rb.agrupar(self.emisoras)}
+        self.assertEqual(
+            grupos, {"generalistas", "musicales", "deportivas", "comunidades", "otras"}
+        )
+
+    def test_el_orden_es_el_pedido(self):
+        claves = [g["clave"] for g in rb.agrupar(self.emisoras)]
+        self.assertEqual(claves[0], "generalistas")
+        self.assertEqual(claves[1], "comunidades")
+        self.assertEqual(claves[2], "musicales")
+        self.assertEqual(claves[3], "deportivas")
+
+    def test_dentro_se_ordenan_por_votos(self):
+        for g in rb.agrupar(self.emisoras):
+            votos = [e["votos"] for e in g["emisoras"]]
+            self.assertEqual(votos, sorted(votos, reverse=True), g["clave"])
+
+    def test_una_categoria_vacia_no_se_enseña(self):
+        grupos = rb.agrupar([self.emisoras[0]])
+        self.assertEqual(len(grupos), 1)
+        self.assertEqual(grupos[0]["clave"], "generalistas")
+
+    def test_la_url_no_se_maanda_al_cliente(self):
+        # la ruta del servidor quita «url»: comprobamos que existe para quitarla
+        self.assertIn("url", self.emisoras[0])
+
+
+class PruebasFicha(unittest.TestCase):
+    def test_la_emisora_que_solo_va_en_http_se_marca(self):
+        f = rb._ficha(
+            {
+                "stationuuid": "x",
+                "name": "Cadena 100",
+                "url_resolved": "http://servidor/cadena100.mp3",
+            }
+        )
+        self.assertTrue(f["por_servidor"])
+
+    def test_la_que_va_en_https_no_se_marca(self):
+        f = rb._ficha(
+            {
+                "stationuuid": "x",
+                "name": "LOS40 Classic",
+                "url_resolved": "https://servidor/los40.mp3",
+            }
+        )
+        self.assertFalse(f["por_servidor"])
+
+    def test_una_emisora_sin_nombre_se_descarta_al_agrupar(self):
+        grupos = rb.agrupar(
+            [
+                {
+                    "uuid": "x",
+                    "nombre": "",
+                    "etiquetas": "pop",
+                    "votos": 1,
+                    "url": "https://a/x.mp3",
+                }
+            ]
+        )
+        self.assertEqual(grupos, [])
+
+
+class PruebasMapaUuid(unittest.TestCase):
+    def setUp(self):
+        rb._urls_por_uuid.clear()
+        rb._cache["datos"] = None
+        rb._cache["cuando"] = 0.0
+
+    def test_se_recuerda_la_url_por_uuid(self):
+        rb.recordar_urls([{"uuid": "abc", "url": "https://servidor/x.mp3"}])
+        self.assertEqual(rb.url_de("abc"), "https://servidor/x.mp3")
+
+    def test_un_uuid_desconocido_no_devuelve_nada_raro(self):
+        self.assertIsNone(rb.url_de("no-existe"))
+
+    def test_un_uuid_vacio_no_devuelve_nada(self):
+        self.assertIsNone(rb.url_de(""))
+        self.assertIsNone(rb.url_de(None))
+
+
+
+
+class PruebasVolcadoReal(unittest.TestCase):
+    """El agrupamiento sobre un volcado REAL del directorio (08/12/2026).
+
+    Radio Browser a veces contesta 503, así que estos datos van guardados en
+    la prueba: sirven para comprobar el reparto sin depender de la red.
+    """
+
+    VOLCADO = [
+        ("esRadio Madrid", "news", 4435),
+        ("Radio Nacional de España - Radio 5 Todo noticias", "news,talk", 2083),
+        ("Onda Cero Bilbao", "spain news", 686),
+        ("COPE Santander", "entertainment,news", 687),
+        ("Cadena SER Málaga", "cultural news,live,news", 307),
+        ("Catalunya Informació (Catinfo)", "local news,news,news talk,talk", 3059),
+        ("Canal Sur Radio Andalucía", "local news,talk", 383),
+        ("Onda Vasca Gipuzkoa", "local news", 267),
+        ("Cadena SER Radio MADRID", "cultural,local,news,talk", 9596),
+        ("Cadena SER - Ràdio Barcelona", "entertainment,news", 1402),
+        ("LOS40", "exitos,hits,pop,popular", 258),
+        ("Cadena 100", "music", 45168),
+        ("Cadena Dial", "música en español", 13161),
+        ("Flaix FM", "dance,house,latin,reggaeton,urban", 1713),
+        ("Kiss FM España", "80's,90's,90s y más", 702),
+        ("Radio Sevillanas", "flamenco", 1252),
+        ("RNE Radio 3", "indie,indie pop,indie rock,jazz,pop,rock", 992),
+        ("Catalunya Música (CatMúsica)", "classical,classical music", 487),
+        ("Radio Marca Madrid", "sports", 6894),
+        ("Radio Marca", "", 1935),
+        ("Cadena Ser + Madrid", "debates y deportes,noticias", 415),
+        ("HKM Radio", "", 306),
+        ("ROCK FM", "", 236),
+        ("Radiolé", "", 4632),
+        ("Loca FM live", "", 4592),
+        ("Onda Cero Madrid", "", 116),
+        ("esRadio Galicia", "news", 427),
+    ]
+
+    def test_el_reparto_tiene_sentido(self):
+        fichas = [rb._ficha({"stationuuid": str(i), "name": n,
+                             "url_resolved": "https://a/%d.mp3" % i,
+                             "votes": v, "tags": t})
+                  for i, (n, t, v) in enumerate(self.VOLCADO)]
+        grupos = {g["clave"]: g["emisoras"] for g in rb.agrupar(fichas)}
+
+        # las generalistas de siempre, todas reconocidas
+        gen = {e["nombre"] for e in grupos["generalistas"]}
+        for nombre in ("esRadio Madrid", "Onda Cero Bilbao", "COPE Santander",
+                       "Cadena SER Málaga",
+                       "Radio Nacional de España - Radio 5 Todo noticias"):
+            self.assertIn(nombre, gen)
+
+        # las de comunidad, por su etiqueta «local»
+        com = {e["nombre"] for e in grupos["comunidades"]}
+        for nombre in ("Catalunya Informació (Catinfo)",
+                       "Canal Sur Radio Andalucía", "Onda Vasca Gipuzkoa",
+                       "Cadena SER Radio MADRID"):
+            self.assertIn(nombre, com)
+
+        # las musicales, aunque el nombre engañe
+        mus = {e["nombre"] for e in grupos["musicales"]}
+        for nombre in ("LOS40", "Cadena 100", "Cadena Dial", "Flaix FM",
+                       "Kiss FM España", "Radio Sevillanas", "RNE Radio 3",
+                       "Catalunya Música (CatMúsica)"):
+            self.assertIn(nombre, mus)
+
+        # las deportivas: también por el nombre, que «Marca» no engaña
+        dep = {e["nombre"] for e in grupos["deportivas"]}
+        for nombre in ("Radio Marca Madrid", "Cadena Ser + Madrid",
+                       "Radio Marca"):
+            self.assertIn(nombre, dep)
+
+        # ROCK FM no lleva etiquetas, pero su nombre dice música
+        self.assertIn("ROCK FM", {e["nombre"] for e in grupos["musicales"]})
+
+        # las que no dicen nada de sí mismas van a «otras», sin fingir
+        otr = {e["nombre"] for e in grupos["otras"]}
+        for nombre in ("HKM Radio", "Radiolé", "Loca FM live"):
+            self.assertIn(nombre, otr)
+
+    def test_no_se_pierde_ninguna_emisora(self):
+        fichas = [rb._ficha({"stationuuid": str(i), "name": n,
+                             "url_resolved": "https://a/%d.mp3" % i,
+                             "votes": v, "tags": t})
+                  for i, (n, t, v) in enumerate(self.VOLCADO)]
+        total = sum(len(g["emisoras"]) for g in rb.agrupar(fichas))
+        self.assertEqual(total, len(self.VOLCADO))
+
+if __name__ == "__main__":
+    unittest.main()

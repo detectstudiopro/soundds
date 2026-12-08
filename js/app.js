@@ -1824,6 +1824,133 @@ async function abrirSorprendeme() {
    no está, no se asigna nada. Antes se colgaba del botón del menú «+» y, al
    quitarse esa fila del HTML, el módulo ENTERO fallaba al cargar y la app se
    quedaba en blanco (por eso se comprueba antes). */
+/* Y la tercera del bloque «Descobrir»: las radios de España. */
+const _expRad = $('exp-radios');
+if (_expRad) _expRad.onclick = () => { irA('radios'); };
+
+/* ================= RADIOS DE ESPAÑA =================
+ * Las emisoras vienen del directorio (Radio Browser) por /api/radios/emisoras.
+ * De ahí solo sale lo que se enseña: nombre, logo, etiquetas y un uuid. La
+ * dirección del stream NO sale del servidor: se pide por
+ * /api/radio/audio?u=<uuid>, que es quien la conoce. Así nadie puede usar
+ * este reproductor para alcanzar una dirección cualquiera.
+ *
+ * El audio vive en su propio <audio>, aparte del de la biblioteca: una radio
+ * en directo no tiene «siguiente canción» y no debe tocar la cola. */
+let radDatos = null;
+let radCategoria = 'todas';
+let radAudio = null;
+
+function radCerrarAudio() {
+  if (radAudio) {
+    try { radAudio.pause(); } catch (e) {}
+    try { radAudio.src = ''; } catch (e) {}
+  }
+  const caja = $('rad-sonando');
+  if (caja) caja.hidden = true;
+}
+
+function radPintarFiltros() {
+  const caja = $('rad-filtros');
+  if (!caja || !radDatos) return;
+  const cats = [{clave: 'todas', nombre: t('rad.todas'), n: radDatos.total}]
+    .concat(radDatos.categorias.map(c => ({clave: c.clave,
+                                           nombre: c.nombre,
+                                           n: c.emisoras.length})));
+  caja.innerHTML = cats.map(c => `
+    <button class="mini${radCategoria === c.clave ? ' primario' : ''}"
+            data-rad-cat="${c.clave}">${esc(c.nombre)}
+      <span class="rad-cuenta">${c.n}</span></button>`).join('');
+  caja.querySelectorAll('[data-rad-cat]').forEach(b => {
+    b.onclick = () => { radCategoria = b.dataset.radCat; radPintar(); };
+  });
+}
+
+function radPintar() {
+  const caja = $('rad-lista');
+  if (!caja) return;
+  radPintarFiltros();
+  if (!radDatos) {
+    caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
+    return;
+  }
+  if (!radDatos.total) {
+    caja.innerHTML = `<p class="ayuda">${t('rad.sinEmisoras')}</p>`;
+    return;
+  }
+  let grupos = radDatos.categorias;
+  if (radCategoria !== 'todas') {
+    grupos = grupos.filter(c => c.clave === radCategoria);
+  }
+  caja.innerHTML = grupos.map(c => `
+    <h3 class="rad-tit">${esc(c.nombre)}
+      <span class="rad-cuenta">${c.emisoras.length}</span></h3>
+    <div class="rad-grupo">${c.emisoras.map(e => `
+      <button class="rad-emo" data-rad="${esc(e.uuid)}">
+        <img src="${esc(e.logo) || SIN_CARATULA}" alt=""
+             onerror="this.onerror=null;this.src='${SIN_CARATULA}';this.classList.add('rad-sin-logo')">
+        <span class="rad-emo-txt">
+          <b>${esc(e.nombre)}</b>
+          <em>${esc([e.etiquetas, e.codec].filter(Boolean).join(' · '))}</em>
+        </span>
+        ${e.por_servidor ? '<span class="rad-punto" title="'
+          + esc(t('rad.porServidor')) + '"></span>' : ''}
+      </button>`).join('')}</div>`).join('');
+  caja.querySelectorAll('[data-rad]').forEach(b => {
+    b.onclick = () => radEscuchar(b.dataset.rad, b);
+  });
+}
+
+async function radCargar() {
+  const caja = $('rad-lista');
+  if (caja) caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
+  let r;
+  try { r = await api('/api/radios/emisoras'); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    if (caja) caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
+    return;
+  }
+  radDatos = r;
+  radPintar();
+}
+
+function radEscuchar(uuid, boton) {
+  if (!uuid) return;
+  /* Su propia pista de audio: si ya suena otra emisora, se para antes. */
+  if (!radAudio) {
+    radAudio = new Audio();
+    radAudio.crossOrigin = 'anonymous';
+    radAudio.preload = 'none';
+    radAudio.addEventListener('error', () => {
+      aviso(t('rad.noSuena'), true);
+      radCerrarAudio();
+    });
+  }
+  const caja = $('rad-sonando');
+  const nombre = (boton.querySelector('b') || {}).textContent || '';
+  const etq = (boton.querySelector('em') || {}).textContent || '';
+  try {
+    radAudio.src = '/api/radio/audio?u=' + encodeURIComponent(uuid);
+    const p = radAudio.play();
+    if (p && p.catch) p.catch(() => aviso(t('rad.noSuena'), true));
+  } catch (e) {
+    aviso(t('rad.noSuena'), true);
+    return;
+  }
+  if (caja) {
+    $('rad-sonando-nombre').textContent = nombre;
+    $('rad-sonando-etiquetas').textContent = etq;
+    caja.hidden = false;
+  }
+  /* La emisora que suena se marca, para saber dónde se está. */
+  document.querySelectorAll('[data-rad]').forEach(b =>
+    b.classList.toggle('sonando', b === boton));
+  aviso(t('rad.sonando').replace('{nombre}', nombre));
+}
+
+const _radParar = $('rad-parar');
+if (_radParar) _radParar.onclick = () => { radCerrarAudio(); radCargar(); };
+
 const _expSorp = $('exp-sorprendeme');
 if (_expSorp) _expSorp.onclick = () => abrirSorprendeme();
 const _expNov = $('exp-novedades');
@@ -8663,6 +8790,7 @@ const _irAoriginal = irA;
 irA = function (v) {
   _irAoriginal(v);
   if (v === 'novedades') cargarNovedades();
+  if (v === 'radios') radCargar();
 };
 
 /* ================= PEGAR UN ENLACE (mejora 3) ================
