@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 2.1.73 - Solicitudes con el nombre ya cogido
+
+Pasó con «didacmarques»: una cuenta ya tenía ese nombre y otra persona se
+registró con el mismo. El servidor no dejaba aceptarla (decía «ese usuario ya
+existe»), pero el panel no avisaba antes y parecía que había dos cuentas.
+
+- En la lista de solicitudes, las que tienen el nombre YA COGIDO salen con un
+  aviso en la propia fila, antes de aceptar.
+- Al aceptar, si el nombre apareció mientras tanto, el error se explica: que
+  se registre con otro nombre o que se le cambie la contraseña a la cuenta
+  existente.
+- Los mensajes están en castellano y catalán.
+
+```novedades-es
+Funciones: —
+Mejoras: Las solicitudes de ingreso cuyo nombre de usuario ya está cogido por otra cuenta se avisan en la lista antes de aceptar, con instrucciones de qué hacer (registrarse con otro nombre o cambiar la contraseña de la cuenta existente)
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: —
+Millores: Les sol·licituds d'ingrés el nom d'usuari de les quals ja està agafat per un altre compte s'avisen a la lista abans d'acceptar, amb instruccions de què fer (registrar-se amb un altre nom o canviar la contrasenya del compte existent)
+Correccions: —
+```
+
 ## 2.1.72 - Aceptar invitaciones: que se vea el error de verdad
 
 Al aceptar una solicitud de ingreso, si la contraseña provisional era corta el

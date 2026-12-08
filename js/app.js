@@ -10346,6 +10346,12 @@ async function cargarSolicitudes() {
     caja.innerHTML = `<p class="ayuda">${t('sol.vacia')}</p>`;
     return;
   }
+  /* Si el nombre de la solicitud YA está cogido por otra cuenta, se avisa
+     en la propia fila: aceptarla sería un lío (Albert, 08/12/2026: «ya
+     tenemos 2 didacmarques»). */
+  const avisoOcupado = (x) => x.nombre_ocupado
+    ? `<p class="ayuda sol-ocupado">⚠ ${t('sol.nombreOcupadoAviso')}</p>`
+    : '';
   const fila = (x, pend) => `
     <div class="sol-ficha${pend ? '' : ' resuelta'}">
       <div class="sol-datos">
@@ -10353,6 +10359,7 @@ async function cargarSolicitudes() {
         <span class="admin-correo">${esc(x.email || '—')}</span>
         <span class="sol-cuando">${esc(x.cuando || '')}</span>
         <span class="sol-idioma">${x.idioma === 'ca' ? 'CA' : 'ES'}</span>
+        ${avisoOcupado(x)}
         ${pend ? '' : `<span class="etiqueta ${x.estado === 'aceptada' ? 'activo' : 'bloqueado'}">${
           x.estado === 'aceptada' ? t('sol.aceptada') : t('sol.denegada')}</span>`}
       </div>

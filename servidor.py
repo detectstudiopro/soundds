@@ -10961,6 +10961,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             for f in filas:
                 f.pop("sal", None)
                 f.pop("hash", None)
+            # Los nombres que YA existen en la app: se avisa en la lista, para
+            # que quien acepta no se lleve la sorpresa. Una solicitud con el
+            # nombre cogido no se puede aceptar tal cual (Albert, 08/12/2026:
+            # «ya existe este nombre, ¿cómo lo gestionamos?»).
+            for f in filas:
+                f["nombre_ocupado"] = bool(
+                    f.get("estado") == "pendiente"
+                    and usuario_por_nombre(f.get("usuario"))
+                )
             self._json(
                 {
                     "ok": True,
@@ -11011,6 +11020,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     provisional = clave_puesta
                 else:
                     provisional = secrets.token_urlsafe(9)
+                if usuario_por_nombre(sol["usuario"]):
+                    self._json(
+                        {"ok": False, "error": "sol.nombreOcupado"}, 400
+                    )
+                    return
                 nuevo, err = crear_usuario(
                     sol["usuario"],
                     provisional,
