@@ -1721,21 +1721,18 @@ function filaTopHTML(c, i) {
  *  Si no hay razón, se dice que no hay: nunca se inventa. */
 function sorpRazon(porque) {
   if (!porque || !porque.clave) return '';
-  const p = porque.params || {};
-  let txt = t('rec.' + porque.clave.substring(4), p);
-  return txt && txt.indexOf('rec.') !== 0 ? txt : '';
+  /* La clave ya viene completa («rec.porArtista», «sorp.comunidad»): lo de
+     recortar y volver a pegarla era un lío que además rompía con las claves
+     nuevas. Si la traducción no existe, no se dice nada. */
+  const txt = t(porque.clave, porque.params || {});
+  return txt && txt !== porque.clave ? txt : '';
 }
 
-/* Carga «Sorpréndeme» y pinta la lista con su razón. */
-async function abrirSorprendeme() {
+/* Pinta la lista de «Sorpréndeme» y engancha el clic de cada canción.
+ * Se llama dos veces: primero con lo de dentro (al instante) y luego con la
+ * música de fuera cuando llega. */
+function pintarSorp(lista) {
   const caja = $('sorp-cuerpo');
-  $('sorprendeme').hidden = false;
-  caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
-  let r;
-  try {
-    r = await api('/api/musica/recomendar', { excluir_conocidas: true, limite: 12 });
-  } catch (e) { r = null; }
-  const lista = (r && r.recomendaciones) || [];
   if (!lista.length) {
     caja.innerHTML = `<p class="ayuda">${t('sorp.vacia')}</p>`;
     return;
@@ -1769,7 +1766,69 @@ async function abrirSorprendeme() {
   });
 }
 
+/* Carga «Sorpréndeme».
+ *
+ *  1) Si en los últimos 30 días no has escuchado nada, se dice y punto
+ *     (Albert, 08/12/2026: «entonces sí, no hay datos suficientes»).
+ *  2) Se pinta AL INSTANTE lo de dentro que no has oído: resolver la música
+ *     de fuera tarda medio minuto y no se deja la pantalla en blanco
+ *     mientras tanto.
+ *  3) Cuando llega la música de fuera (canciones que NO tienes, con su
+ *     origen como razón), sustituye a la lista: es la sorpresa de verdad. */
+async function abrirSorprendeme() {
+  const caja = $('sorp-cuerpo');
+  $('sorprendeme').hidden = false;
+  caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
+
+  let r = null;
+  try {
+    r = await api('/api/musica/recomendar', { excluir_conocidas: true, limite: 12 });
+  } catch (e) { r = null; }
+  if (r && r.datos_suficientes === false) {
+    caja.innerHTML = `<p class="ayuda">${t('sorp.sinDatos', { dias: r.ventana_dias || 30 })}</p>`;
+    return;
+  }
+  const dentro = (r && r.recomendaciones) || [];
+  if (dentro.length) {
+    pintarSorp(dentro);
+    /* Resolver la música de fuera tarda medio minuto: se avisa de que sigue
+       buscando, para que la espera no parezca un fallo. */
+    const nota = document.createElement('p');
+    nota.className = 'ayuda';
+    nota.id = 'sorp-nota';
+    nota.textContent = t('sorp.buscandoFuera');
+    $('sorp-cuerpo').appendChild(nota);
+  }
+
+  let fuera = [];
+  try {
+    const d = await api('/api/musica/descubrir', { limite: 12 });
+    fuera = (d && d.canciones) || [];
+  } catch (e) { fuera = []; }
+  const lista = fuera.map(normalizarSorp);
+  if (lista.length) {
+    pintarSorp(lista);
+    return;
+  }
+  if (!dentro.length) {
+    caja.innerHTML = `<p class="ayuda">${t('sorp.sinDatos', { dias: (r && r.ventana_dias) || 30 })}</p>`;
+  }
+}
+
 $('mas-sorprendeme').onclick = () => { masCerrada(); abrirSorprendeme(); };
+
+/* Las canciones de fuera vienen con su «origen» (comunidad, deezer,
+   artistas): eso ES la razón por la que te las pongo. */
+function normalizarSorp(c) {
+  if (!c) return c;
+  const razones = { comunidad: 'sorp.comunidad', deezer: 'sorp.deezer',
+                    artistas: 'sorp.artistas' };
+  const clave = razones[c.origen];
+  const porque = clave
+    ? { clave: clave, params: { artista: c.de_donde || c.artista || '' } }
+    : (c.porque || null);
+  return Object.assign({}, c, { porque: porque });
+}
 $('sorp-cerrar').onclick = () => { $('sorprendeme').hidden = true; };
 
 function mezclarPorTempo(canciones) {

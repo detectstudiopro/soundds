@@ -876,6 +876,11 @@ export const TEXTOS = {
     'ayuda.sorprendeme': 'Una canción que no has oído, y te digo por qué te la pongo.',
     'ayuda.sorprendemePanel': 'Canciones que no has oído, con el motivo por el que te las pongo. Toca una para escucharla.',
     'sorp.vacia': 'Ahora mismo no encuentro nada nuevo que encaje. Escucha un rato más y vuelve a probar.',
+    'sorp.sinDatos': 'Todavía no hay datos suficientes: no has escuchado música en los últimos {dias} días. Escucha un rato y vuelve a probar.',
+        'sorp.buscandoFuera': 'Buscando también música que no tienes…',
+'sorp.comunidad': 'Lo escuchan otras casas',
+    'sorp.deezer': 'Está entre lo nuevo de hoy',
+    'sorp.artistas': 'Es de {artista}, que escuchas',
     'ayuda.junts': 'Escuchad la misma canción al mismo tiempo, cada uno con su móvil. Uno lleva la voz y los demás la siguen.',
     'junts.titulo': 'Amb els teus',
     'junts.crear': 'Crear una sala',
@@ -2765,6 +2770,11 @@ export const TEXTOS = {
     'ayuda.sorprendeme': 'Una cançó que no has sentit, i et dic per què et la poso.',
     'ayuda.sorprendemePanel': 'Cançons que no has sentit, amb el motiu pel qual et les poso. Toca’n una per escoltar-la.',
     'sorp.vacia': 'Ara mateix no trobo res nou que encaixi. Escolta una estona més i torna-ho a provar.',
+    'sorp.sinDatos': 'Encara no hi ha dades suficients: no has escoltat música els últims {dias} dies. Escolta una estona i torna-ho a provar.',
+        'sorp.buscandoFuera': 'Buscant també música que no tens…',
+'sorp.comunidad': 'Ho escolten altres cases',
+    'sorp.deezer': 'Està entre el nou d’avui',
+    'sorp.artistas': 'És de {artista}, que escoltes',
     'rec.porArtista': 'Perquè escoltes {artista}',
     'rec.porGenero': 'Perquè et agrada el {genero}',
     'rec.porDecada': 'Perquè et va la música dels {decada}',
@@ -3483,10 +3493,20 @@ let actual = localStorage.getItem('soundds.idioma') || 'es';
 export function idioma() { return actual; }
 
 export function t(clave, porDefecto) {
-  const d = TEXTOS[actual] && TEXTOS[actual][clave];
-  if (d !== undefined) return d;
-  const e = TEXTOS.es && TEXTOS.es[clave];
-  return e !== undefined ? e : (porDefecto !== undefined ? porDefecto : clave);
+  let d = TEXTOS[actual] && TEXTOS[actual][clave];
+  if (d === undefined) d = TEXTOS.es && TEXTOS.es[clave];
+  if (d === undefined) d = porDefecto;
+  if (d === undefined || d === null) return clave;
+  /* El segundo parámetro sirve para DOS cosas y antes solo valía para una:
+     si es un objeto con nombres ({artista: 'Shakira'}), se rellenan los
+     huecos del texto. Con ello, «Es de {artista}, que escuchas» sale con
+     el nombre de verdad en vez de con el hueco puesto. */
+  if (typeof d === "string" && porDefecto && typeof porDefecto === "object") {
+    for (const k of Object.keys(porDefecto)) {
+      d = d.split("{" + k + "}").join(String(porDefecto[k]));
+    }
+  }
+  return d;
 }
 
 export function cambiarIdioma(cod) {

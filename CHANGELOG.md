@@ -1,4 +1,40 @@
 # SoundDS — registro de cambios
+## 2.1.84 - «Sorpréndeme» da siempre algo, y dice el porqué de verdad
+
+El panel se quedaba en «no encuentro nada». Había tres fallos debajo, y los
+tres están arreglados:
+
+1. **El perfil musical estaba roto**: leía una columna que no existía
+   (`cancion_id` en vez de `id`), así que calcularlo fallaba SIEMPRE. Con ese
+   arreglo, las recomendaciones vuelven a tener razones reales.
+2. **El perfil ahora se calcula con los ÚLTIMOS 30 DÍAS**, no con todo el
+   historial: si no has escuchado nada en 30 días, la app te lo dice («no hay
+   datos suficientes») en vez de recomendarte de memoria.
+3. **La música de fuera tarda ~30 s en resolverse**: la pantalla se quedaba en
+   «buscando…». Ahora se pinta al instante lo de dentro que no has oído y,
+   cuando llega la música de fuera (canciones que NO tienes), la sustituye.
+
+Además, el porqué de cada canción se rellena de verdad («Es de Shakira, que
+escuchas» en vez de «Es de {artista}, que escuchas»): el traductor no ponía
+los datos en los huecos.
+
+- Las razones salen de tus datos reales: artista que escuchas, género que te
+  gusta, década de los últimos 30 días, o el origen de la canción de fuera
+  (comunidad / novedades de hoy / tus artistas).
+- Si no hay motivo claro, no se dice nada: no se inventa nunca.
+
+```novedades-es
+Funciones: «Sorpréndeme» usa también música de fuera (Descubrir ampliado) y da siempre resultado si has escuchado algo en los últimos 30 días
+Mejoras: El perfil musical se calcula con los últimos 30 días (antes era todo el historial) y vuelve a funcionar: leía una columna que no existía y fallaba siempre; el panel pinta al instante y la música de fuera se añade cuando llega; las traducciones rellenan sus huecos ({artista}, {dias}…) de verdad
+Correcciones: «Sorpréndeme» no daba nada porque el perfil musical estaba roto y la música de fuera tardaba 30 s sin verse; si en 30 días no se escucha nada, ahora lo dice claro
+```
+
+```novedades-ca
+Funcions: «Sorprèn-me» fa servir també música de fora (Descobrir ampliat) i dóna sempre resultat si has escoltat alguna cosa els últims 30 dies
+Millores: El perfil musical es calcula amb els últims 30 dies (abans era tot l’historial) i torna a funcionar: llegia una columna que no existia i fallava sempre; el panell pinta a l’instant i la música de fora s’afegeix quan arriba; les traduccions reomplen els seus buits ({artista}, {dias}…) de debò
+Correccions: «Sorprèn-me» no donava res perquè el perfil musical estava trencat i la música de fora tardava 30 s sense veure’s; si en 30 dies no s’escolta res, ara ho diu clar
+```
+
 ## 2.1.83 - «Sorpréndeme» ya funciona
 
 Ayer se estrenó el botón y no hacía nada: la hoja del «+» tiene un manejador

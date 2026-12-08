@@ -35,6 +35,20 @@ MIN_ESCUCHAS_CONOCIDA = 2
 SEGUNDOS_ESCUCHADA = 60
 
 
+def _decada_de(anio, fecha=None):
+    """La década de una canción, como texto («1990»), o '' si no se sabe.
+
+    Sale del año guardado; si no hay año, se prueba con la fecha completa.
+    No se adivina nunca: si no hay dato, no hay década."""
+    for valor in (anio, fecha):
+        if not valor:
+            continue
+        s = str(valor).strip()
+        if len(s) >= 4 and s[:4].isdigit():
+            return "%d0" % (int(s[:4]) // 10)
+    return ""
+
+
 class PerfilMusical:
     """Perfil individual construido a partir de eventos de escucha reales.
 
@@ -45,22 +59,50 @@ class PerfilMusical:
     def __init__(self, db):
         self.db = db
 
-    def calcular(self, usuario_id):
+    # Ventana por defecto: el perfil se construye con lo de los ÚLTIMOS 30 DÍAS.
+    # Es lo que el oyente está escuchando AHORA, no lo que oyó en 2019.
+    VENTANA_DIAS = 30
+
+    def calcular(self, usuario_id, ventana_dias=None):
         """Calcula el perfil de un usuario desde sus eventos de escucha.
+
+        `ventana_dias`: cuántos días hacia atrás se miran (por defecto 30).
+        Si en esa ventana no hay ningún evento, el perfil sale vacío: no se
+        inventa afición con datos viejos (Albert, 08/12/2026: «si en 30 días
+        no he escuchado nada, entonces no hay datos suficientes»).
 
         Devuelve un dict con afinidades, total de canciones distintas, segundos
         de escucha, descubrimientos y evolución. Todo derivado de datos reales.
         """
         ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+        if ventana_dias is None:
+            ventana_dias = self.VENTANA_DIAS
+        try:
+            ventana_dias = max(0, int(ventana_dias))
+        except (TypeError, ValueError):
+            ventana_dias = self.VENTANA_DIAS
 
-        # ---- datos brutos de escucha ----
-        filas = self.db(
-            "SELECT cancion_id, actividad, origen, segundos, tipo, cuando "
-            "FROM escucha_eventos WHERE usuario_id=? ORDER BY id",
-            (usuario_id,))
+        # ---- datos brutos de escucha (solo la ventana) ----
+        if ventana_dias > 0:
+            desde = time.strftime(
+                "%Y-%m-%d %H:%M:%S",
+                time.localtime(time.time() - ventana_dias * 86400))
+            filas = self.db(
+                "SELECT cancion_id, actividad, origen, segundos, tipo, cuando "
+                "FROM escucha_eventos WHERE usuario_id=? AND cuando>=? "
+                "ORDER BY id",
+                (usuario_id, desde))
+        else:
+            filas = self.db(
+                "SELECT cancion_id, actividad, origen, segundos, tipo, cuando "
+                "FROM escucha_eventos WHERE usuario_id=? ORDER BY id",
+                (usuario_id,))
 
-        canciones = {r["cancion_id"]: r for r in self.db(
-            "SELECT id, genero, artista, album FROM canciones", ())}
+        # OJO: la clave es el id de la canción, no «cancion_id» (esa columna
+        # no existe en `canciones`). Con el nombre viejo, `calcular()` rompía
+        # SIEMPRE con KeyError y ninguna recomendación salía nunca.
+        canciones = {r["id"]: r for r in self.db(
+            "SELECT id, genero, artista, album, anio FROM canciones", ())}
 
         # ---- contadores ----
         por_cancion = Counter()       # id -> veces
@@ -68,6 +110,7 @@ class PerfilMusical:
         por_artista = Counter()
         por_genero = Counter()
         por_album = Counter()
+        por_decada = Counter()
         total_segundos = 0.0
         canciones_distintas = set()
         descubrimientos = 0
@@ -99,6 +142,9 @@ class PerfilMusical:
                         por_genero[genero] += 1
                     if album:
                         por_album[album] += 1
+                    decada = _decada_de(c.get("anio"), c.get("fecha"))
+                    if decada:
+                        por_decada[decada] += 1
 
             # repetición explícita del usuario
             if tipo == "repeticion" and cid:
@@ -114,6 +160,7 @@ class PerfilMusical:
         afinidades_artista = self._normalizar(por_artista)
         afinidades_genero = self._normalizar(por_genero)
         afinidades_album = self._normalizar(por_album)
+        afinidades_decada = self._normalizar(por_decada)
 
         # canciones conocidas (escuchadas más de una vez o > 60s acumulados)
         conocidas = set()
@@ -131,25 +178,35 @@ class PerfilMusical:
             "afinidades_artista": afinidades_artista,
             "afinidades_genero": afinidades_genero,
             "afinidades_album": afinidades_album,
+            "afinidades_decada": afinidades_decada,
             "origen_contador": dict(origen_contador),
             "canciones_conocidas_ids": list(conocidas),
             "cuando": ahora,
         }
 
         # ---- persistencia del perfil calculado (para lecturas rápidas) ----
+        # La columna «afinidades_decada» es nueva: si la BD es vieja y aún no
+        # la tiene, se añade (aditivo, no rompe nada).
+        try:
+            self.db("ALTER TABLE musica_perfil ADD COLUMN afinidades_decada TEXT DEFAULT '{}'")
+        except Exception:
+            pass  # ya estaba
         self.db(
             "INSERT OR REPLACE INTO musica_perfil "
             "(usuario_id, total_canciones_distintas, total_segundos_escucha, "
             "afinidades_artista, afinidades_genero, afinidades_album, "
-            "descubrimientos, ultimo_calculo) VALUES (?,?,?,?,?,?,?,?)",
+            "afinidades_decada, descubrimientos, ultimo_calculo) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
             (usuario_id,
              perfil["total_canciones_distintas"],
              perfil["total_segundos_escucha"],
              json.dumps(afinidades_artista),
              json.dumps(afinidades_genero),
              json.dumps(afinidades_album),
+             json.dumps(afinidades_decada),
              perfil["descubrimientos"],
              ahora))
+        perfil["ventana_dias"] = ventana_dias
         return perfil
 
     @staticmethod
@@ -160,19 +217,18 @@ class PerfilMusical:
         maximo = max(contador.values()) or 1
         return {k: round(v / maximo, 3) for k, v in contador.items()}
 
-    def obtener(self, usuario_id):
-        """Devuelve el perfil calculado si existe, o calcula uno vacío."""
-        filas = self.db(
-            "SELECT * FROM musica_perfil WHERE usuario_id=?", (usuario_id,))
-        if filas:
-            p = dict(filas[0])
-            for clave in ("afinidades_artista", "afinidades_genero", "afinidades_album"):
-                try:
-                    p[clave] = json.loads(p.get(clave) or "{}")
-                except Exception:
-                    p[clave] = {}
-            return p
-        return self.calcular(usuario_id)
+    def obtener(self, usuario_id, ventana_dias=None):
+        """Devuelve el perfil de los últimos días, SIEMPRE recalculado.
+
+        La fila de `musica_perfil` se sigue guardando (la leen los paneles de
+        administración), pero NO se devuelve tal cual: le faltan campos que
+        el motor necesita (`total_eventos`, las canciones conocidas...) y
+        guarda afinidades de hace días. Como la ventana es de 30 días, el
+        cálculo es barato; lo correcto es recalcular y listo.
+
+        «El porqué de una recomendación tiene que hablar de lo que suena
+        AHORA, no de lo que sonaba en marzo» (Albert, 08/12/2026)."""
+        return self.calcular(usuario_id, ventana_dias)
 
 
 class Recomendador:
@@ -432,7 +488,7 @@ class Recomendador:
         c = cancion or {}
         afinidad_artista = (perfil or {}).get("afinidad_artista") or {}
         afinidad_genero = (perfil or {}).get("afinidad_genero") or {}
-        afinidad_decada = (perfil or {}).get("afinidad_decada") or {}
+        afinidad_decada = (perfil or {}).get("afinidades_decada") or {}
         artista = (c.get("artista") or "").strip()
         genero = (c.get("genero") or "").strip()
         # lo que más pesa primero: el artista que escuchas

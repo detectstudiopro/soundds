@@ -1435,3 +1435,25 @@ nav {
   color: #a8d92f;
 }
 .v3-epi-bajar:disabled { opacity: .6; }
+
+/* ============ «SORPRÉNDEME»: panel con el motivo de cada canción ============
+   La caja reutiliza .capa y .caja-admin; aquí solo va lo propio: la razón en
+   color de acento y la fila destacada del menú «+». */
+.caja-sorp { max-width: 520px; }
+.sorp-cuerpo { padding: 4px 14px 16px; }
+.sorp-fila { align-items: flex-start; padding: 10px 4px; }
+.sorp-fila img { width: 52px; height: 52px; }
+.sorp-razon {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--acento, #ff2e88);
+  /* La razón puede ocupar dos líneas: aquí SÍ se permite (no como .fila-sub). */
+  white-space: normal;
+}
+/* La fila del «+» se ve un poco más viva que las demás: es la sorpresa. */
+.mas-destacada { border: 1px solid var(--borde); background: var(--tarjeta); }
+.mas-destacada .mas-ico {
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  color: #fff; border-color: transparent;
+}

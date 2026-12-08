@@ -5253,6 +5253,15 @@ def _db_init():
       ultimo_calculo TEXT
     );
     """)
+    # Afinidad por DÉCADA: el perfil de los últimos 30 días también mira en
+    # qué años se mueve el oyente. Columna aditiva: si la BD ya la tiene, el
+    # ALTER falla y se sigue (nada que hacer).
+    try:
+        _conn.c.execute(
+            "ALTER TABLE musica_perfil ADD COLUMN afinidades_decada "
+            "TEXT DEFAULT '{}'")
+    except Exception:
+        pass  # ya estaba
 
     # ----------------------------------------------------------------- memoria
     # musical (fase 3): evento detallado de reproducción. Cada registro guarda
@@ -9161,6 +9170,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 )
                 # Validar disponibilidad antes de devolver
                 lista = rec.validar_disponible(lista)
+                # ¿Hay datos de los ÚLTIMOS 30 DÍAS? Si no, la app lo dice y
+                # no recomienda de memoria (Albert, 08/12/2026). Si el motor no
+                # lleva perfil (versiones simuladas), no se bloquea: se muestra
+                # lo que haya.
+                perfil = getattr(rec, "perfil", None)
+                eventos_ventana = None
+                ventana_dias = 30
+                if perfil is not None:
+                    try:
+                        p_v = perfil.obtener(u["id"]) or {}
+                        eventos_ventana = int(p_v.get("total_eventos") or 0)
+                        ventana_dias = p_v.get("ventana_dias") or 30
+                    except Exception:
+                        eventos_ventana = None
                 self._json(
                     {
                         "ok": True,
@@ -9168,6 +9191,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "actividad": actividad,
                         "ia_usada": ia_usada,
                         "intencion": intencion_ia or {},
+                        "ventana_dias": ventana_dias,
+                        "eventos_ventana": eventos_ventana,
+                        "datos_suficientes": eventos_ventana is None or eventos_ventana > 0,
                     }
                 )
             except Exception as e:
