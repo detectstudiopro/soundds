@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 2.1.80 - Radio continua: que la música no pare
+
+Si tenías puesta una cola y se acababa, la música se paraba. Ahora puedes
+decirle que siga sola, con canciones parecidas de TU biblioteca (nunca busca
+nada fuera ni inventa canciones).
+
+- Se activa en Configuración → «Que la música no pare» (sí/no).
+- Al acabar la cola pide 20 canciones parecidas y las encola; nunca repite lo
+  que ya ha sonado. Si no queda nada nuevo, para como antes.
+- Funciona con la cola que tengas puesta (una lista, un aleatorio, una
+  búsqueda); si la cola es la biblioteca entera, se hace una copia para no
+  tocar el orden de siempre.
+
+```novedades-es
+Funciones: Radio continua: al acabar la cola sigue con canciones parecidas de tu biblioteca sin repetir lo ya escuchado; se enciende en Configuración
+Mejoras: —
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Ràdio contínua: en acabar la cua segueix amb cançons paregudes de la teva biblioteca sense repetir el ja escoltat; s'encén a Configuració
+Millores: —
+Correccions: —
+```
+
 ## 2.1.79 - Avisos de espacio y sacar la canción del móvil
 
 Dos cosas que pediste el 08/12/2026: que avise antes de quedarse sin sitio, y

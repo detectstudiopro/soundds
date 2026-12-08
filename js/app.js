@@ -304,6 +304,11 @@ function entrar() {
      `hidden` en el HTML. */
   if ($('ayuda-admin-tit')) $('ayuda-admin-tit').hidden = !esAdmin;
   if ($('ayuda-admin-txt')) $('ayuda-admin-txt').hidden = !esAdmin;
+  if ($('perfil-radio')) {
+    $('perfil-radio').value =
+      (usuario.pref && usuario.pref.radio_continua) ? '1' : '0';
+  }
+  radioContinua = !!(usuario.pref && usuario.pref.radio_continua);
   if ($('perfil-experiencia')) {
     $('perfil-experiencia').value =
       (usuario.pref && usuario.pref.experience_registro === false) ? '0' : '1';
@@ -3207,7 +3212,7 @@ document.addEventListener('visibilitychange', () => {
    pueden saltar casi a la vez: esta guarda hace que solo salte una vez. */
 let _ultimoSaltoAuto = 0;
 
-function siguienteAutomatico() {
+async function siguienteAutomatico() {
   const ahora = Date.now();
   if (ahora - _ultimoSaltoAuto < 2500) return;        // ya se saltó hace poco
   _ultimoSaltoAuto = ahora;
@@ -3227,8 +3232,18 @@ function siguienteAutomatico() {
   }
   experienceCerrar('fin');                // llegó al final por sí sola
   musicaCerrar('fin', 'directo');
-  const ultimo = estado.indice >= estado.cola.length - 1;
-  if (ultimo && estado.repeticion === 'no') { audio.pause(); return; }
+  const ultimo = estado.indice >= estado.indice >= 0
+              && estado.indice >= estado.cola.length - 1;
+  if (ultimo && estado.repeticion === 'no') {
+    /* Radio continua: si la cuenta la tiene puesta, se sigue con canciones
+       parecidas en vez de parar (Albert, 08/12/2026). */
+    if (radioContinua && _radioIntentos < 3) {
+      const puso = await radioEncadenar();
+      if (puso) { _radioIntentos += 1; siguiente(); return; }
+    }
+    audio.pause();
+    return;
+  }
   siguiente();
 }
 
@@ -3258,6 +3273,67 @@ function mover(n) {
   if (!c) return;
   estado.indice = n;
   sonarFicha(c);
+}
+
+/* ================= RADIO CONTINUA =================
+ * Que la música NO pare al acabar la cola: se sigue con canciones parecidas
+ * de la propia biblioteca (nunca se busca nada fuera, y nunca se repite lo
+ * que ya ha sonado).
+ *
+ * `colaRadioElegir` es PURA (se prueba con node sin navegador): decide qué
+ * canciones de las que propone el servidor entran y cuáles no.
+ */
+const RADIO_CONTINUA_LIMITE = 20;      /* cuantas se piden de golpe */
+let radioContinua = false;              /* la preferencia de la cuenta */
+let _radioYaPuestas = new Set();        /* ids que la radio ya ha añadido */
+let _radioIntentos = 0;                 /* para no entrar en bucle */
+
+/** Elige, de las propuestas, las que no están ya en la cola ni ha puesto la
+ *  radio antes. Devuelve {nuevas, agotada}. */
+/* Pide canciones parecidas al servidor y las ENCOLADAS. Devuelve true si
+   logró poner al menos una. */
+async function radioEncadenar() {
+  const actual = cancionSonando() || sonandoAhora;
+  const semilla = actual && actual.id ? String(actual.id) : '';
+  if (!semilla) return false;               // solo biblioteca: sin id no hay radio
+  /* Lo que ya está en la cola, para que no repita */
+  const salto = estado.cola.map((c) => c.id).concat([..._radioYaPuestas]);
+  try {
+    const r = await api('/api/radio?cancion=' + encodeURIComponent(semilla)
+                        + '&limite=' + RADIO_CONTINUA_LIMITE
+                        + '&salto=' + encodeURIComponent(salto.join(',')));
+    if (!r || !r.ok) return false;
+    const { nuevas, agotada } = colaRadioElegir(r.canciones || [], estado.cola,
+                                               _radioYaPuestas);
+    if (agotada) return false;
+    /* La cola puede SER la biblioteca: entonces se hace una copia para no
+       tocar el orden de siempre. */
+    if (estado.cola === biblioteca) {
+      estado.cola = biblioteca.slice();
+      colaOrigen = biblioteca;
+    }
+    nuevas.forEach((c) => { _radioYaPuestas.add(String(c.id)); });
+    estado.cola = estado.cola.concat(nuevas);
+    if (!$('cola').hidden) abrirCola();     // que se vea lo que se ha añadido
+    aviso(t('radio.siguiendo').replace('{n}', String(nuevas.length)), false);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function colaRadioElegir(propuestas, cola, yaPuestas, limite) {
+  const enCola = new Set((cola || []).map((c) => String(c.id)));
+  const puestas = yaPuestas instanceof Set ? yaPuestas : new Set(yaPuestas || []);
+  const nuevas = [];
+  for (const c of (propuestas || [])) {
+    if (!c || !c.id) continue;
+    const id = String(c.id);
+    if (enCola.has(id) || puestas.has(id)) continue;
+    nuevas.push(c);
+    if (nuevas.length >= (limite || RADIO_CONTINUA_LIMITE)) break;
+  }
+  return { nuevas: nuevas, agotada: nuevas.length === 0 };
 }
 
 /* CALLEJÓN SIN SALIDA (idea de diciembre de 2026): si llevas TRES canciones
@@ -7122,6 +7198,15 @@ document.querySelectorAll('.vistas-toggle .toggle').forEach(b => {
 
 /* ¿Guarda esta cuenta su actividad musical? Se guarda en el servidor con el
    resto de preferencias; si se dice que no, no se registra nada. */
+if ($('perfil-radio')) {
+  $('perfil-radio').onchange = async (ev) => {
+    const si = ev.target.value === '1';
+    await api('/api/preferencias', { pref: { radio_continua: si } }).catch(() => {});
+    radioContinua = si;
+    aviso(si ? t('radio.activada') : t('radio.apagada'));
+  };
+}
+
 $('perfil-experiencia').onchange = async (ev) => {
   const si = ev.target.value === '1';
   await api('/api/preferencias', { pref: { experience_registro: si } }).catch(() => {});
