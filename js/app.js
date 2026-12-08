@@ -1712,6 +1712,33 @@ function filaTopHTML(c, i) {
    mejor si el tempo no salta. Se hace una a una: de la que suena se busca la
    más parecida de las que quedan. Las que no tienen análisis (aún) se quedan
    al final, en su orden de siempre: nunca se pierde ninguna. */
+/* MEZCLAR POR TEMPO: pensado para EMPEZAR una mezcla desde cero (una lista,
+   un aleatorio). En vez de colgarse de la que está sonando, se empieza por la
+   MÁS LENTA y se sube: así la sesión arranca suave y va subiendo de energía,
+   que es como se hace una mezcla. Al final quedan las que no tienen medida. */
+function mezclarPorTempo(canciones) {
+  const lista = (canciones || []).filter(c => c && c.bpm);
+  const sin = (canciones || []).filter(c => !c || !c.bpm);
+  if (lista.length < 2) return (canciones || []).slice();
+  // se empieza por el pulso más lento de la lista
+  let mejorI = 0, mejorBpm = Infinity;
+  lista.forEach((c, i) => {
+    if ((c.bpm || 0) < mejorBpm) { mejorBpm = c.bpm; mejorI = i; }
+  });
+  const orden = [lista[mejorI]];
+  const resto = lista.slice(0, mejorI).concat(lista.slice(mejorI + 1));
+  while (resto.length) {
+    const ultima = orden[orden.length - 1];
+    let i = 0, d = Infinity;
+    resto.forEach((c, k) => {
+      const dd = Math.abs((c.bpm || 0) - (ultima.bpm || 0));
+      if (dd < d) { d = dd; i = k; }
+    });
+    orden.push(resto.splice(i, 1)[0]);
+  }
+  return orden.concat(sin);      // las sin medir, al final como siempre
+}
+
 function ordenarPorTempo(cola) {
   if (!cola || cola.length < 2) return cola || [];
   const conBpm = cola.filter((c) => c.bpm);
@@ -2054,6 +2081,7 @@ async function ponerListaEnOrden(orden) {
   let cola = canciones;
   if (orden === 'inverso') cola = [...canciones].reverse();
   else if (orden === 'azar') cola = [...canciones].sort(() => Math.random() - 0.5);
+  else if (orden === 'tempo') cola = mezclarPorTempo(canciones);
   estado.cola = cola;
   estado.indice = 0;
   await sonarFicha(cola[0]);

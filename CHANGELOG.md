@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 2.1.81 - «Mezclar por tempo» al empezar una lista
+
+Al darle a una lista se podía elegir el orden: normal, inverso o aleatorio. El
+aleatorio mezcla los ritmos y de vez en cuando pega un frenazo (una balada
+seguida de un temazo de discoteca). Nueva opción: **Mezclar por tempo**.
+
+- Ordena las canciones **de la más lenta a la más rápida**, buscando siempre el
+  pulso más parecido: la sesión arranca suave y va subiendo, sin cortes raros.
+- Las canciones que aún no tienen el pulso medido se quedan al final, en su
+  orden (nunca se inventa un ritmo).
+- Funciona desde el mismo panel de siempre («¿Cómo quieres reproducir la
+  lista?» → 🎚 Mezclar por tempo).
+
+```novedades-es
+Funciones: Opción «Mezclar por tempo» al empezar una lista: ordena de la más lenta a la más rápida, sin saltos de ritmo, y deja al final las canciones sin medir
+Mejoras: —
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Opció «Mesclar per tempo» en començar una llista: ordena de la més lenta a la més ràpida, sense salts de ritme, i deixa al final les cançons sense mesurar
+Millores: —
+Correccions: —
+```
+
 ## 2.1.80 - Radio continua: que la música no pare
 
 Si tenías puesta una cola y se acababa, la música se paraba. Ahora puedes
