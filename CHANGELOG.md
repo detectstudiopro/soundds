@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.74 - «Descartar» una solicitud, sin correo
+
+Para los duplicados y los errores: a veces una persona se registra dos veces, o
+ya está dentro, y su solicitud se queda colgada. Denegarla manda un correo de
+rechazo a quien ya es de la casa, que solo confunde.
+
+- Botón nuevo «Descartar» en cada solicitud pendiente: la resuelve SIN mandar
+  ningún correo y queda anotada en la auditoría quién y cuándo.
+- Con confirmación, para no pulsarlo sin querer.
+
+```novedades-es
+Funciones: Botón «Descartar» en las solicitudes de ingreso pendientes: las resuelve sin mandar ningún correo (pensado para duplicados y errores), y queda anotado en la auditoría
+Mejoras: —
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: Botó «Descartar» a les sol·licituds d'ingrés pendents: les resol sense enviar cap correu (pensat per a duplicats i errors), i queda anotat a l'auditoria
+Millores: —
+Correccions: —
+```
+
 ## 2.1.73 - Solicitudes con el nombre ya cogido
 
 Pasó con «didacmarques»: una cuenta ya tenía ese nombre y otra persona se

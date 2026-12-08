@@ -10991,6 +10991,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             sid = cuerpo.get("id")
             aceptar = bool(cuerpo.get("aceptar"))
+            # Descartar: resuelve la solicitud SIN mandar ningún correo. Es
+            # para los duplicados y los errores (la persona se registró dos
+            # veces, o se aceptó por otro camino): mandar el correo de rechazo
+            # a quien ya está dentro solo confunde (Albert, 08/12/2026).
+            descartar = bool(cuerpo.get("descartar"))
             motivo = str(cuerpo.get("motivo") or "")[:200]
             # La contraseña provisional: la pone quien acepta. Si la deja en
             # blanco, la genera el servidor. Se manda en el correo de
@@ -11059,6 +11064,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     admin_nombre,
                     "correo=%s" % sol["email"],
                 )
+            elif descartar:
+                _auditar_admin(
+                    "solicitud-descartada",
+                    sol["usuario"],
+                    admin_nombre,
+                    "sin correo",
+                )
             else:
                 asunto, texto = _correo_denegacion(sol["email"], sol["usuario"])
                 correo_ok = enviar_correo(sol["email"], asunto, texto)
@@ -11072,7 +11084,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 "UPDATE solicitudes_ingreso SET estado=?, admin=?, "
                 "resuelta=?, motivo=? WHERE id=?",
                 (
-                    "aceptada" if aceptar else "denegada",
+                    "descartada"
+                    if descartar
+                    else ("aceptada" if aceptar else "denegada"),
                     admin_nombre,
                     time.strftime("%Y-%m-%d %H:%M:%S"),
                     motivo,
@@ -11089,7 +11103,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     # falta (no se vuelve a guardar en claro en ningún
                     # sitio)
                     "clave": provisional if aceptar else None,
-                    "mensaje": "sol.aceptada" if aceptar else "sol.denegada",
+                    "mensaje": "sol.aceptada"
+                    if aceptar
+                    else ("sol.descartada" if descartar else "sol.denegada"),
                 }
             )
             return

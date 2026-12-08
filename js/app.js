@@ -10366,6 +10366,8 @@ async function cargarSolicitudes() {
       ${pend ? `<div class="sol-acciones">
         <button class="mini primario" data-sol-ok="${x.id}">${t('sol.aceptar')}</button>
         <button class="mini peligro" data-sol-no="${x.id}">${t('sol.denegar')}</button>
+        <button class="mini" data-sol-x="${x.id}"
+                title="${t('sol.descartarAyuda')}">${t('sol.descartar')}</button>
       </div>` : ''}
     </div>`;
   caja.innerHTML = pendientes.map(x => fila(x, true)).join('') +
@@ -10413,6 +10415,17 @@ async function cargarSolicitudes() {
                     .catch(() => null);
       aviso(res && res.ok ? t('sol.denegada') : t('est.error'));
       await cargarSolicitudes();
+    };
+  });
+  caja.querySelectorAll('[data-sol-x]').forEach(b => {
+    b.onclick = async () => {
+      const cual = (r.solicitudes || []).find(x => String(x.id) === b.dataset.solX);
+      if (!cual || !confirm(t('sol.descartarConfirm').replace('{u}', cual.usuario))) return;
+      const res = await api('/api/admin/solicitud-resolver',
+                            { id: cual.id, descartar: true }).catch(() => null);
+      aviso(res && res.ok ? t('sol.descartada') : t('est.error'), !!(res && res.ok));
+      await cargarSolicitudes();
+      await cargarAdmin();
     };
   });
 }
