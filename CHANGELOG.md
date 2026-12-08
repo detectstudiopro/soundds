@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 2.1.77 - El panel de «Pruebas y auditoría» vuelve a funcionar
+
+Al abrir la pestaña de pruebas del administrador salía «No se ha podido desar o
+llegir la configuració» y no se veía nada. No era la configuración: la ruta
+leía mal el nombre de la cuenta y el servidor se caía en esa petición.
+
+- Corregido: la query se lee como toca (`.query`), y ya funciona.
+- Revisadas las 30 rutas que leen la query: era la única que quedaba mal.
+- Prueba nueva que revisa todas las rutas de un tirón, para que no se repita.
+
+```novedades-es
+Funciones: —
+Mejoras: —
+Correcciones: La pestaña «Pruebas y auditoría» del administrador no cargaba (daba error al leer el nombre de la cuenta); corregido y revisadas el resto de rutas que leen la query
+```
+
+```novedades-ca
+Funcions: —
+Millores: —
+Correccions: La pestanya «Proves i auditoria» de l'administrador no carregava (donava error en llegir el nom del compte); corregit i revisades la resta de rutes que lligen la query
+```
+
 ## 2.1.76 - El tempo se mide en tu móvil, no en el servidor
 
 El AutoMix necesita saber el BPM y la tonalidad de cada canción. A partir de

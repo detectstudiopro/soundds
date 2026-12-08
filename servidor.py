@@ -13595,7 +13595,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             nom = (
                 cuerpo.get("usuario")
-                or (parse_qs(urlparse(self.path)).get("usuario") or [""])[0]
+                or (parse_qs(urlparse(self.path).query)
+                            .get("usuario") or [""])[0]
             )
             cand = usuario_por_nombre(nom)
             if not cand:
