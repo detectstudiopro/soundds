@@ -3,7 +3,7 @@
 
 Dos cosas grandes en esta versión.
 
-**1. «Sorpréndete con una canción que no has oído, y te digo por qué.**
+**1. «Sorpréndeme» con una canción que no has oído, y te digo por qué.**
 
 Está en Experience, en un bloque nuevo que se llama **Descubrir**, junto a
 Novedades: las dos son "enséñame algo que no conozco", así que ahora viven
