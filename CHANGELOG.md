@@ -1,4 +1,52 @@
 # SoundDS — registro de cambios
+## 2.2.0 - «Sorpréndeme» con el motivo dicho, y el menú «+» más corto
+
+Dos cosas grandes en esta versión.
+
+**1. «Sorpréndete con una canción que no has oído, y te digo por qué.**
+
+Está en Experience, en un bloque nuevo que se llama **Descubrir**, junto a
+Novedades: las dos son "enséñame algo que no conozco", así que ahora viven
+juntas. Cada canción sale con su razón de verdad, sacada de tus datos:
+
+| Razón | Lo que verás |
+|---|---|
+| Artista que escuchas | «Porque escuchas a Shakira» |
+| Género que te gusta | «Porque te gusta el pop» |
+| Década de los últimos 30 días | «Porque te va la música de los 90» |
+| Actividad puesta | «Porque encaja con lo que estás haciendo» |
+| Canción de fuera | «Lo escuchan otras casas», «Está entre lo nuevo de hoy», «Es de Aitana, que escuchas» |
+
+Si no hay motivo claro, **no se dice nada**: no se inventa nunca. Y si en los
+últimos 30 días no has escuchado música, te lo dice («no hay datos
+suficientes») en lugar de recomendarte de memoria.
+
+**2. Fallos internos de verdad, arreglados.**
+
+- **El perfil musical estaba roto**: leía una columna que no existe
+  (`cancion_id` en vez de `id`), así que calcularlo fallaba SIEMPRE. Con ese
+  arreglo, las recomendaciones vuelven a tener razones reales.
+- El perfil se calcula con los **últimos 30 días**, no con todo el historial.
+- El traductor **no ponía los datos** en los huecos: se veía «Es de {artista},
+  que escuchas» con el hueco puesto. Ahora sale con el nombre.
+- La música de fuera tarda ~30 s en resolverse: la pantalla se queda al
+  instante con lo de dentro que no has oído, y la de fuera se añade cuando
+  llega (con un aviso de que sigue buscando).
+
+**Y el menú «+» baja de 10 a 8 filas** al salir de él Sorpréndeme y Novedades.
+
+```novedades-es
+Funciones: «Sorpréndeme»: canciones que no has oído con el motivo real de cada una (artista, género, década de los últimos 30 días, actividad, o el origen de la canción de fuera); vive en Experience, en un bloque nuevo llamado «Descubrir»
+Mejoras: «Sorpréndeme» y «Novedades» salen del menú «+» y van a Experience (el «+» baja de 10 a 8 filas); el perfil musical se calcula con los últimos 30 días; el panel pinta al instante y la música de fuera se añade cuando llega; las traducciones rellenan sus huecos ({artista}, {dias}…) de verdad
+Correcciones: El perfil musical estaba roto (leía una columna que no existía y fallaba siempre), así que ninguna recomendación salía ni tenía motivo; la música de fuera tardaba 30 s sin verse nada en pantalla; faltaba la descripción de «Novedades»; catalán: «pel qual et les poso» → «pel qual te les poso»
+```
+
+```novedades-ca
+Funcions: «Sorprèn-me»: cançons que no has sentit amb el motiu real de cadascuna (artista, gènere, dècada dels darrers 30 dies, activitat, o l’origen de la cançó de fora); viu a Experience, en un bloc nou que es diu «Descobrir»
+Millores: «Sorprèn-me» i «Novetats» surten del menú «+» i van a Experience (el «+» baixa de 10 a 8 files); el perfil musical es calcula amb els darrers 30 dies; el panell pinta a l’instant i la música de fora s’afegeix quan arriba; les traduccions reomplen els seus buits ({artista}, {dias}…) de debò
+Correccions: El perfil musical estava trencat (llegia una columna que no existia i fallava sempre), així que cap recomanació sortia ni tenia motiu; la música de fora tardava 30 s sense veure res per pantalla; faltava la descripció de «Novetats»; català: «pel qual et les poso» → «pel qual te les poso»
+```
+
 ## 2.1.84 - «Sorpréndeme» da siempre algo, y dice el porqué de verdad
 
 El panel se quedaba en «no encuentro nada». Había tres fallos debajo, y los

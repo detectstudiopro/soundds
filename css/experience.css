@@ -109,6 +109,15 @@
 
 /* ---- resumen: minutos escuchados con cada ambiente ---- */
 .experience-resumen { margin-top: 10px; }
+/* El nombre de la actividad. Sin regla propia la columna de la rejilla se lo
+   comía cuando el nombre era largo («Estudiar concentrado», en catalán) y el
+   texto se salía de la fila. */
+.exp-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .exp-fila {
   display: grid;
   grid-template-columns: 1fr 120px 62px;
@@ -215,3 +224,55 @@
   font-family: inherit;
 }
 .ajuste-peticion input::placeholder { color: var(--texto-suave); }
+/* ============ DESCUBRIR, dentro de Experience ============
+ * «Sorpréndeme» y «Novedades» salieron del menú «+» (que tenía demasiadas
+ * filas) y viven aquí, debajo de «Tu música de esta semana». Son tarjetas
+ * horizontales: icono, título y una línea de qué hace, igual que las filas
+ * del «+» tenían su descripción. */
+.exp-descubrir {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.exp-tarjeta {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.exp-tarjeta:active { transform: scale(.985); }
+.exp-tarjeta:hover, .exp-tarjeta:focus-visible { border-color: var(--acento-oscuro); }
+.exp-tarjeta-ico {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: var(--fondo-alto);
+  border: 1px solid var(--borde);
+  font-size: 19px;
+}
+/* El de «Sorpréndeme» lleva el degradado de la casa: es la sorpresa. */
+#exp-sorprendeme .exp-tarjeta-ico {
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  color: #fff; border-color: transparent;
+}
+.exp-tarjeta-txt { min-width: 0; }
+.exp-tarjeta-txt strong { display: block; font-size: 15px; font-weight: 800; }
+.exp-tarjeta-txt em {
+  display: block; margin-top: 2px;
+  font-size: 12px; font-style: normal; line-height: 1.4;
+  color: var(--texto-suave);
+  /* Igual que en el «+»: la descripción baja de línea, no se recorta. */
+  white-space: normal;
+}

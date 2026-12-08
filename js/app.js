@@ -1815,7 +1815,15 @@ async function abrirSorprendeme() {
   }
 }
 
-$('mas-sorprendeme').onclick = () => { masCerrada(); abrirSorprendeme(); };
+/* «Sorpréndeme» y «Novedades» salieron del menú «+» y viven dentro de
+   Experience (2.2.0). Los dos botones se buscan con cuidado: si el elemento
+   no está, no se asigna nada. Antes se colgaba del botón del menú «+» y, al
+   quitarse esa fila del HTML, el módulo ENTERO fallaba al cargar y la app se
+   quedaba en blanco (por eso se comprueba antes). */
+const _expSorp = $('exp-sorprendeme');
+if (_expSorp) _expSorp.onclick = () => abrirSorprendeme();
+const _expNov = $('exp-novedades');
+if (_expNov) _expNov.onclick = () => { irA('novedades'); };
 
 /* Las canciones de fuera vienen con su «origen» (comunidad, deezer,
    artistas): eso ES la razón por la que te las pongo. */

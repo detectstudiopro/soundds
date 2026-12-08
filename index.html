@@ -533,6 +533,26 @@
       </div>
       <h3 class="tm-tit" data-i18n="experience.resumen">Tu música de esta semana</h3>
       <div id="experience-resumen" class="experience-resumen"></div>
+
+      <!-- DESCUBRIR: lo que todavía no conoces. Estas dos viven AQUÍ y no en
+           el menú «+», que ya tenía demasiadas filas (Albert, 08/12/2026). -->
+      <h3 class="tm-tit" data-i18n="exp.descubrir">Descubrir</h3>
+      <div class="exp-descubrir">
+        <button class="exp-tarjeta" id="exp-sorprendeme">
+          <span class="exp-tarjeta-ico" aria-hidden="true">✨</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="nav.sorprendeme">Sorpréndeme</strong>
+            <em data-i18n="ayuda.sorprendeme">Una canción que no has oído, y te digo por qué te la pongo.</em>
+          </span>
+        </button>
+        <button class="exp-tarjeta" id="exp-novedades">
+          <span class="exp-tarjeta-ico" aria-hidden="true">✦</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="mas.novedades">Novedades</strong>
+            <em data-i18n="ayuda.novedades">Los tops del día, los álbumes nuevos, los artistas de moda y géneros para explorar.</em>
+          </span>
+        </button>
+      </div>
     </section>
 
     <!-- ============ SOUNDDS RESUMEN MUSICAL (parte de Experience) ============ -->
@@ -1243,10 +1263,6 @@
           <span class="mas-ico">≡</span>
           <span class="mas-txt"><strong data-i18n="nav.listas">Listas</strong><em data-i18n="ayuda.listas">Tus listas y las de casa. Guardan canciones, nunca el audio.</em></span>
         </button>
-        <button class="mas-fila" data-ir="novedades">
-          <span class="mas-ico" aria-hidden="true">✦</span>
-          <span data-i18n="mas.novedades">Novedades</span>
-        </button>
         <button class="mas-fila" data-ir="podcasts">
           <span class="mas-ico" aria-hidden="true">🎙️</span>
           <span class="mas-txt"><strong data-i18n="nav.podcasts">Pódcasts</strong><em data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</em></span>
@@ -1261,13 +1277,6 @@
           <span class="mas-txt"><strong data-i18n="ayuda.bAdmin">Administración</strong><em data-i18n="ayuda.configIntro">Solo ve esta pantalla el administrador. Aquí se gestiona todo lo que no es la música.</em></span>
         </button>
       </div>
-      <!-- SORPRÉNDEME va FUERA de .mas-lista a propósito: esas filas navegan
-           todas con el mismo manejador genérico (data-ir), que pisaba el
-           manejador propio de este botón y no hacía nada. -->
-      <button class="mas-fila mas-destacada" id="mas-sorprendeme">
-        <span class="mas-ico" aria-hidden="true">✨</span>
-        <span class="mas-txt"><strong data-i18n="nav.sorprendeme">Sorpréndeme</strong><em data-i18n="ayuda.sorprendeme">Una canción que no has oído, y te digo por qué te la pongo.</em></span>
-      </button>
     </div>
   </div>
 
