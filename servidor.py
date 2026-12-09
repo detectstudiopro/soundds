@@ -5012,6 +5012,13 @@ def _db_init():
     /* Emisoras de radio guardadas por cada persona. Se guarda la ficha
        entera (nombre, logo, etiquetas…) y no solo el uuid: así las favoritas
        se pueden enseñar aunque el directorio de emisoras esté caído. */
+    /* Emisoras que cada persona ya ha escuchado. Sirve para que
+       «Sorpréndeme con una radio» pueda enseñar una que NO ha oído todavía,
+       que es toda la gracia. */
+    CREATE TABLE IF NOT EXISTS radio_escuchadas (
+      usuario_id TEXT, uuid TEXT, cuando TEXT,
+      PRIMARY KEY (usuario_id, uuid)
+    );
     CREATE TABLE IF NOT EXISTS radio_favoritas (
       usuario_id TEXT, uuid TEXT, nombre TEXT, logo TEXT,
       etiquetas TEXT, codec TEXT, por_servidor INTEGER DEFAULT 0,
@@ -12350,6 +12357,90 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     ]
                 }
             )
+            return
+
+        if ruta.startswith("/api/radios/sorpresa"):
+            """Una emisora que NO has escuchado todavía.
+
+            Se pide entre las que el directorio tiene y se descartan las que
+            esta persona ya ha oído. Si se las ha oído todas (con mil
+            emisoras, poco probable), se devuelve una cualquiera y se dice.
+            No se inventa ninguna emisora: todas salen del directorio."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            import random as _azar
+
+            try:
+                from motor.radio_browser import emisoras_espanolas
+
+                grupos = emisoras_espanolas()
+                todas = []
+                for g in grupos:
+                    for e in g["emisoras"]:
+                        todas.append(e)
+                if not todas:
+                    self._json({"ok": False, "error": "sin emisoras"})
+                    return
+                oidas = {r["uuid"] for r in _db(
+                    "SELECT uuid FROM radio_escuchadas WHERE usuario_id=?",
+                    (u["id"],))}
+                nuevas = [e for e in todas if e["uuid"] not in oidas]
+                elegida = _azar.choice(nuevas if nuevas else todas)
+                self._json({"ok": True, "emisora": elegida,
+                            "nueva": bool(nuevas),
+                            "total": len(todas), "oidas": len(oidas)})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta.startswith("/api/radios/oida"):
+            """Apunta que esta persona ha escuchado esta emisora."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            uuid = str(cuerpo.get("uuid") or "").strip()
+            if not uuid or len(uuid) > 64:
+                self._json({"ok": True})
+                return
+            _db(
+                "INSERT OR REPLACE INTO radio_escuchadas VALUES (?,?,?)",
+                (u["id"], uuid, time.strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            self._json({"ok": True})
+            return
+
+        if ruta.startswith("/api/radio/ahora"):
+            """QUÉ suena ahora en una emisora, con su portada si se conoce.
+
+            El navegador no puede leer los metadatos que viajan dentro del
+            audio de una emisora entre dominios, así que se leen aquí y se
+            devuelven ya limpios. No se guarda nada y apenas se consume: se
+            leen unos pocos miles de bytes y se cierra.
+            Si la emisora no da metadatos, se dice: no se inventa."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            q = parse_qs(urlparse(self.path).query)
+            uuid = (q.get("u") or [""])[0].strip()
+            try:
+                from motor.radio_browser import ahora
+
+                datos = ahora(uuid)
+                if not datos:
+                    self._json({"ok": True, "hay": False})
+                    return
+                self._json({
+                    "ok": True, "hay": True,
+                    "texto": datos.get("texto") or "",
+                    "artista": datos.get("artista") or "",
+                    "titulo": datos.get("titulo") or "",
+                    "portada": datos.get("portada") or "",
+                    "portada_titulo": datos.get("titulo") or "",
+                    "portada_artista": datos.get("artista") or "",
+                })
+            except Exception as e:
+                self._json({"ok": True, "hay": False})
             return
 
         # ---- RADIOS: favoritas de cada persona ----

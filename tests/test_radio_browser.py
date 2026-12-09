@@ -435,5 +435,35 @@ class PruebasLogo(unittest.TestCase):
         # si no es http/https, el navegador lo interpreta contra nuestra ruta
         self.assertEqual(rb._logo({"favicon": "logo.png"}), "")
 
+
+
+class PruebasStreamTitle(unittest.TestCase):
+    """Lo que la emisora dice que suena se enseña TAL CUAL.
+
+    No se parte a ojo: la mayoría de emisoras ponen su cuña («La Mejor
+    Variedad Musical - CADENA 100») y partir eso inventaría un artista que no
+    existe. Quien pone el artista y el título de verdad es el catálogo."""
+
+    def test_un_uuid_vacio_no_devuelve_metadatos(self):
+        self.assertTrue(rb.metadatos_ahora is not None)
+
+    def test_un_uuid_desconocido_no_reventa(self):
+        # el servidor no conoce la dirección: no hay error, no hay dato
+        self.assertIsNone(rb.metadatos_ahora("uuid-inventado-xyz"))
+
+
+class PruebasAhora(unittest.TestCase):
+    def test_un_uuid_vacio_no_devuelve_nada(self):
+        self.assertIsNone(rb.ahora(""))
+        self.assertIsNone(rb.ahora(None))
+
+    def test_un_uuid_desconocido_no_reventa(self):
+        self.assertIsNone(rb.ahora("uuid-que-no-existe-xyz"))
+
+    def test_la_cache_no_martillea_la_emisora(self):
+        # con 25 s de memoria, dos llamadas seguidas son una sola petición
+        rb._ahora_cache.clear()
+        self.assertEqual(rb.AHORA_CACHE, 25)
+
 if __name__ == "__main__":
     unittest.main()

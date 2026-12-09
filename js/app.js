@@ -1848,6 +1848,20 @@ let radFavoritas = new Set();
 let radFavDatos = [];
 
 function radCerrarAudio() {
+  radAhoraParar();
+  const cajaA = $('rad-ahora');
+  if (cajaA) cajaA.hidden = true;
+  const pista = $('rad-dial-pista');
+  if (pista) pista.textContent = t('rad.pista');
+  if ($('rad-dial') && !$('rad-dial').hidden) {
+    const volver = $('rad-dial-logo');
+    if (volver && radDialUuid) {
+      const e = radDialLista.find(x => String(x.uuid) === String(radDialUuid));
+      if (e) { volver.src = e.logo || SIN_CARATULA;
+               $('rad-dial-nombre').textContent = e.nombre || '';
+               $('rad-dial-etq').textContent = [e.etiquetas, e.codec].filter(Boolean).join(' · '); }
+    }
+  }
   if (radAudio) {
     try { radAudio.pause(); } catch (e) {}
     try { radAudio.src = ''; } catch (e) {}
@@ -2335,12 +2349,67 @@ function radEscuchar(uuid, boton) {
   /* La emisora que suena se marca, para saber dónde se está. */
   document.querySelectorAll('[data-rad]').forEach(b =>
     b.classList.toggle('sonando', b === boton));
-  /* Y se dice a la pantalla de bloqueo y al coche QUÉ suena. Sin esto, la
+  /* Cada 30 s se pregunta QUÉ suena en la emisora. El navegador no puede leer
+   los metadatos que van dentro del audio entre dominios: los lee el servidor
+   y nos los da con su portada. Si la emisora no los da, no se inventa nada. */
+let radAhoraReloj = null;
+
+function radAhoraArrancar() {
+  if (radAhoraReloj) return;
+  radPreguntarAhora();
+  radAhoraReloj = setInterval(radPreguntarAhora, 30000);
+}
+
+function radAhoraParar() {
+  if (radAhoraReloj) { clearInterval(radAhoraReloj); radAhoraReloj = null; }
+}
+
+async function radPreguntarAhora() {
+  const uuid = radDialUuid || (document.querySelector('.rad-emo.sonando') || {}).dataset;
+  const U = radDialUuid || ((document.querySelector('.rad-emo.sonando') || {}).dataset || {}).rad;
+  if (!U) return;
+  let r;
+  try { r = await api('/api/radio/ahora?u=' + encodeURIComponent(U)); }
+  catch (e) { return; }
+  if (!r || !r.ok || !r.hay) return;
+  const texto = r.texto || '';
+  if (!texto || texto === radAhoraUltimo) return;
+  radAhoraUltimo = texto;
+  radPintarAhora(r);
+}
+
+function radPintarAhora(r) {
+  /* En la barra de «suena ahora»: debajo del nombre de la emisora. */
+  const caja = $('rad-ahora');
+  if (caja) {
+    caja.innerHTML = r.portada
+      ? `<img src="${esc(r.portada)}" alt="" onerror="this.remove()">
+         <span class="rad-ahora-txt"><b>${esc(r.titulo || r.texto)}</b>
+         <em>${esc(r.artista || '')}</em></span>`
+      : `<span class="rad-ahora-txt"><b>${esc(r.texto)}</b></span>`;
+    caja.hidden = false;
+  }
+  /* Y en el dial: la portada de lo que suena, si la conocemos. */
+  if ($('rad-dial') && !$('rad-dial').hidden && r.portada) {
+    const img = $('rad-dial-logo');
+    if (img) { img.onerror = null; img.src = r.portada; }
+    $('rad-dial-fondo').style.backgroundImage = 'url("' + r.portada.replace(/"/g, '%22') + '")';
+    if (r.titulo) $('rad-dial-nombre').textContent = r.titulo;
+    if (r.artista) $('rad-dial-etq').textContent = r.artista;
+    $('rad-dial-pista').textContent = t('rad.suenaAhora');
+  }
+}
+
+let radAhoraUltimo = '';
+
+/* Y se dice a la pantalla de bloqueo y al coche QUÉ suena. Sin esto, la
      radio se oía pero el sistema seguía enseñando la última canción de la
      biblioteca, con su carátula y su barra de progreso: parecía que la radio
      no estaba sonando (Albert, 09/12/2026). */
   radPublicarSesion(nombre, etq);
   aviso(t('rad.sonando').replace('{nombre}', nombre));
+  radAhoraUltimo = '';
+  radAhoraArrancar();
 
 /* La radio en la pantalla de bloqueo, en Android Auto y en CarPlay. */
 function radPublicarSesion(nombre, etq, logo) {
@@ -2381,6 +2450,25 @@ if (_radDialPuerta) _radDialPuerta.onclick = () => {
     : null;
   if (!uuid) { aviso(t('rad.sinEmisoras'), true); return; }
   radDialAbrir(uuid);
+};
+
+/* «Sorpréndeme con una radio»: una emisora que NO has escuchado. */
+const _radSorpresa = $('rad-sorpresa');
+if (_radSorpresa) _radSorpresa.onclick = async () => {
+  let r;
+  try { r = await api('/api/radios/sorpresa'); } catch (e) { r = null; }
+  if (!r || !r.ok || !r.emisora) { aviso(t('rad.sinSorpresa'), true); return; }
+  const e = r.emisora;
+  aviso(t('rad.sorpresa').replace('{nombre}', e.nombre));
+  radDialAbrir(e.uuid);
+};
+
+/* Cada vez que una emisora empieza a sonar se apunta: es lo que permite que
+   «Sorpréndeme» enseñe una que no has oído. */
+const _radOidaOriginal = radEscuchar;
+radEscuchar = async function (uuid, boton) {
+  await _radOidaOriginal(uuid, boton);
+  try { await api('/api/radios/oida', { uuid: uuid }); } catch (e) {}
 };
 
 const _radParar = $('rad-parar');

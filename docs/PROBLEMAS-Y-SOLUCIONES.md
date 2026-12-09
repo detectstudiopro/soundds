@@ -906,6 +906,44 @@ sin comprobar que es una URL. «null» como texto es más común de lo que parec
 
 ---
 
+## 35 · «Sorpréndeme con una radio» no hacía nada: la ruta en singular y en plural
+
+**Síntoma** (09/12/2026): al darle al botón salía «ahora mismo no encuentro
+ninguna emisora», pese a que el servidor tenía mil.
+
+**Causa**: el servidor escuchaba en `/api/radio/sorpresa` y el cliente pedía
+`/api/radios/sorpresa`. Una letra. Las demás rutas de radio iban en plural
+(`/api/radios/emisoras`, `/api/radios/favoritas`) y estas dos se habían
+colado en singular.
+
+**Solución**: unificar. Todo lo de emisoras va en `/api/radios/…`; solo el
+**audio** y el **«suena ahora»** van en `/api/radio/…`, porque son de una
+emisora sola.
+
+**Regla**: cuando se añade una familia de rutas, decides el prefijo UNA vez y
+lo apuntas. Mirar una por una es exactamente cómo se cuela esta errata.
+
+---
+
+## 36 · No se parte el «StreamTitle» a ojo (o se inventa un artista)
+
+**Síntoma**: la primera versión partía el texto de la emisora por el « - » y
+se enseñaba «Artista: La Mejor Variedad Musical».
+
+**Causa**: la mayoría de emisoras ponen su **cuña** en el StreamTitle («La
+Mejor Variedad Musical - CADENA 100»), no la canción. Partir eso da un artista
+que no existe.
+
+**Solución**: no se parte. Se enseña el texto **tal cual lo dice la emisora**, y
+el artista y el título de verdad los pone el **catálogo** (Deezer), que es de
+fiar. Si el catálogo no conoce la canción, no hay artista inventado: se ve el
+logo de la emisora.
+
+**Regla**: los datos de un servicio de fuera se enseñan como datos, no se
+moldean a lo que «parece» que son.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

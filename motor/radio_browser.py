@@ -17,6 +17,7 @@ Coste: 0 €, 0 disco (nada se guarda), 0 CPU en el Mac de casa.
 import io
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -472,3 +473,130 @@ def url_de(uuid):
         recordar_urls([f])
         return f["url"]
     return None
+
+
+# ---------------------------------------------------------------- «suena ahora»
+
+# Cuánto se recuerda lo que suena en una emisora (segundos). Las canciones en
+# la radio duran 3-4 minutos: con 25 s no se martillea la emisora y se pilla el
+# cambio de canción.
+AHORA_CACHE = 25
+_ahora_cache = {}
+
+
+def metadatos_ahora(uuid):
+    """Qué está sonando AHORA en la emisora, leído de su propio stream.
+
+    Las emisoras Shoutcast/Icecast mandan dentro del audio un bloque de texto
+    cada pocos segundos con el nombre de lo que suena («StreamTitle»). El
+    navegador NO puede leerlo entre dominios, así que se lee aquí y se le da
+    al cliente ya limpio. No se guarda nada y no se descarga audio: se leen
+    unos pocos miles de bytes y se cierra.
+
+    Devuelve {"texto": …} o None si la emisora no da metadatos."""
+    url = url_de(uuid)
+    if not url:
+        return None
+    cab = {"User-Agent": "Mozilla/5.0 (SoundDS; radio familiar privada)",
+           "Icy-MetaData": "1"}
+    f = None
+    try:
+        req = urllib.request.Request(url, headers=cab)
+        f = urllib.request.urlopen(req, timeout=12)
+    except Exception:
+        return None
+    try:
+        try:
+            metaint = int(f.headers.get("icy-metaint") or 0)
+        except (TypeError, ValueError):
+            metaint = 0
+        if not metaint:
+            return None
+        # Se salta el primer bloque de audio y se lee el de metadatos.
+        restante = metaint
+        while restante > 0:
+            trozo = f.read(min(65536, restante))
+            if not trozo:
+                return None
+            restante -= len(trozo)
+        uno = f.read(1)
+        if not uno:
+            return None
+        largo = uno[0] * 16
+        if not largo:
+            return None
+        bloque = f.read(largo)
+        texto = bloque.decode("utf-8", "replace")
+        m = re.search(r"StreamTitle='([^']*)'", texto)
+        if not m:
+            return None
+        titulo = " ".join(m.group(1).split())
+        if not titulo:
+            return None
+        # El texto TAL CUAL lo dice la emisora. No se parte a ojo: muchas
+        # emisoras ponen su cuña («La Mejor Variedad Musical - CADENA 100») y
+        # partir eso daría un artista que no existe. Quien pone el artista y
+        # el título de verdad es el catálogo, más abajo.
+        return {"texto": titulo}
+    except Exception:
+        return None
+    finally:
+        try:
+            f.close()
+        except Exception:
+            pass
+
+
+def portada_para(texto):
+    """La portada de lo que suena, buscando el texto en el catálogo de Deezer.
+
+    Es la misma fuente que usa la app para las carátulas: si Deezer no
+    conoce la canción, no se inventa ninguna: se devuelve None y la radio
+    enseña el logo de la emisora, que es de verdad."""
+    if not texto:
+        return None
+    try:
+        q = urllib.parse.urlencode({"q": texto, "limit": 3})
+        d = _get_json_deezer("https://api.deezer.com/search?" + q)
+    except Exception:
+        return None
+    for item in (d or {}).get("data", []):
+        album = item.get("album") or {}
+        portada = (album.get("cover_xl") or album.get("cover_big")
+                   or album.get("cover_medium") or "")
+        if portada:
+            artista = (item.get("artist") or {}).get("name") or ""
+            return {"portada": portada,
+                    "titulo": item.get("title") or "",
+                    "artista": artista}
+    return None
+
+
+def _get_json_deezer(url):
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "SoundDS/2.2 (radio familiar privada)"})
+    with urllib.request.urlopen(req, timeout=10) as f:
+        return json.loads(f.read().decode("utf-8", "replace"))
+
+
+def ahora(uuid):
+    """Lo que suena ahora en una emisora, con su portada si se conoce.
+
+    Se guarda 25 segundos: si el cliente pregunta cada 30 s, no se martillea
+    la emisora ni Deezer."""
+    if not uuid:
+        return None
+    clave = str(uuid)
+    antes = _ahora_cache.get(clave)
+    if antes and time.time() - antes[0] < AHORA_CACHE:
+        return antes[1]
+
+    meta = metadatos_ahora(uuid)
+    if not meta:
+        _ahora_cache[clave] = (time.time(), None)
+        return None
+    portada = portada_para(meta.get("texto"))
+    if portada:
+        meta.update(portada)
+    _ahora_cache[clave] = (time.time(), meta)
+    return meta

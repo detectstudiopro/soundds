@@ -343,6 +343,9 @@
         <button class="mini primario" id="rad-abrir-dial" data-i18n="rad.abrirDial">
           Abrir el dial
         </button>
+        <button class="mini" id="rad-sorpresa" data-i18n="rad.sorpresaBtn">
+          ✨ Sorpréndeme con una radio
+        </button>
         <span class="ayuda" data-i18n="ayuda.radDial">La emisora a pantalla completa, con el sonido dibujado en vivo. Desliza para cambiar de emisora.</span>
       </p>
 
@@ -366,7 +369,7 @@
         <p class="rad-dial-etq" id="rad-dial-etq"></p>
         <canvas class="rad-dial-viz" id="rad-dial-viz" width="600" height="160"
                 aria-hidden="true"></canvas>
-        <p class="rad-dial-pista" data-i18n="rad.pista">En directo</p>
+        <p class="rad-dial-pista" id="rad-dial-pista" data-i18n="rad.pista">En directo</p>
       </div>
 
       <footer class="rad-dial-pie">
@@ -382,6 +385,9 @@
         <div class="rad-sonando-info">
           <b id="rad-sonando-nombre"></b>
           <span id="rad-sonando-etiquetas"></span>
+          <!-- Lo que suena AHORA, con su portada. Se rellena solo; si la
+               emisora no da metadatos, se queda vacío y no se inventa nada. -->
+          <span class="rad-ahora" id="rad-ahora" hidden></span>
         </div>
         <button class="mini peligro" id="rad-parar" data-i18n="rad.parar">Parar</button>
       </div>

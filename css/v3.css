@@ -1828,3 +1828,35 @@ nav {
 /* La puerta del dial, al final de la lista. */
 .rad-dial-puerta { margin: 18px 2px 4px; }
 .rad-dial-puerta .ayuda { display: block; margin-top: 8px; max-width: 46ch; }
+
+/* Lo que suena AHORA en la emisora, debajo del nombre en la barra. */
+.rad-ahora {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.rad-ahora[hidden] { display: none; }
+.rad-ahora img {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, .1);
+  flex: none;
+}
+.rad-ahora-txt { min-width: 0; }
+.rad-ahora-txt b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rad-ahora-txt em {
+  display: block;
+  font-size: 11px;
+  font-style: normal;
+  color: rgba(255, 255, 255, .55);
+}

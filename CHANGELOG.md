@@ -1,4 +1,44 @@
 # SoundDS — registro de cambios
+## 2.2.7 - La radio te dice QUÉ suena, con su carátula
+
+**Lo que suena ahora, con su portada.** La radio ya no es solo el nombre de la
+emisora: mientras suena, la app va mirando cada 30 segundos qué canción está
+poniendo y la enseña con su carátula.
+
+| Dónde | Qué se ve |
+|---|---|
+| Barra de «suena ahora» | La **carátula de la canción**, su título y su artista |
+| El dial | La portada de la canción a lo grande (y de fondo, desenfocada) |
+| La emisora | Sigue ahí: si la canción no se conoce, se ve el logo de la emisora |
+
+Detrás: las emisoras mandan dentro del audio el nombre de lo que suena. El
+navegador no puede leerlo entre dominios, así que lo lee el servidor (unos
+pocos miles de bytes, sin descargar audio) y busca la carátula en el mismo
+catálogo que usa la app para las canciones.
+
+**Y «✨ Sorpréndeme con una radio»:** te pone una emisora que **no has escuchado
+todavía** y la abre en el dial. Con mil emisoras, hay donde elegir.
+
+**Nada de esto cuesta nada:** 0 €, 0 disco (no se guarda nada) y las emisoras
+no se martillean (se recuerda 25 segundos lo que suena).
+
+**Honesto:** si una emisora no dice qué suena, no se inventa: se ve el logo de
+la emisora y punto. Y el artista y el título salen del catálogo, no de partir
+el texto a ojo: muchas emisoras ponen su cuña («La Mejor Variedad Musical -
+CADENA 100»), y partir eso sería inventarse un artista.
+
+```novedades-es
+Funciones: La radio muestra qué canción suena AHORA con su carátula (en la barra y en el dial), y «Sorpréndeme con una radio» te pone una emisora que no has escuchado
+Mejoras: Lo que suena se lee de los metadatos de la emisora en el servidor (unos pocos KB, sin descargar audio) y se recuerda 25 s para no martillearla
+Correcciones: «Sorpréndeme con una radio» no funcionaba: la ruta iba en singular en el servidor y en plural en el cliente
+```
+
+```novedades-ca
+Funcions: La ràdio mostra quina cançó sona ARA amb la seva caràtula (a la barra i al dial), i «Sorprèn-me amb una ràdio» et posa una emissora que no has escoltat
+Millores: El que sona es llegeix dels metadades de l’emissora al servidor (uns pocs KB, sense descarregar àudio) i es recorda 25 s per no martellejar-la
+Correccions: «Sorprèn-me amb una ràdio» no funcionava: la ruta anava en singular al servidor i en plural al client
+```
+
 ## 2.2.6 - Favoritas de radio y «el dial», con el sonido dibujado
 
 **Las emisoras que te gustan se quedan contigo.** Cada emisora lleva un
