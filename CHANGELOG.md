@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 2.2.8 - El dial y «Sorpréndeme» arriba, las radios en desplegables, y un error
+
+**Los dos botones estaban abajo del todo** y había que bajar hasta el final
+para encontrarlos. Ahora están **arriba**, antes de la lista.
+
+**Cada categoría es un desplegable.** Con mil emisoras, tener las cinco listas
+abiertas era una pantalla que no acababa: ahora solo se ven los nombres con su
+contador («Generalistes 76») y se abren cuando quieres. Una vez abierta, siguen
+saliendo 40 con el botón de ver el resto.
+
+**Y una leyenda arriba** que dice qué significan las marcas de cada emisora:
+el **punto lila** es «esta emisora emite sin candado, suena por el servidor», y
+el **corazón** es «guardar en favoritas». Preguntaste qué era el punto: ya no
+hay que adivinarlo.
+
+**Un error que había que arreglar:** al tocar una emisora podía saltar
+«SoundDS no va bé» con «no se encuentra radAhoraParar». Las funciones de «lo
+que suena ahora» se habían quedado dentro de otra función y no se veían desde
+donde se llamaban. Ahora están donde tocan y queda documentado el porqué.
+
+```novedades-es
+Funciones: —
+Mejoras: «Abrir el dial» y «Sorpréndeme con una radio» pasan arriba de la lista; cada categoría de emisoras es un desplegable que se abre y se cierra; hay una leyenda que explica el punto lila (suena por el servidor) y el corazón (favoritas)
+Correcciones: Al tocar una emisora saltaba «Can't find variable: radAhoraParar» porque las funciones de «lo que suena ahora» estaban anidadas dentro de otra función
+```
+
+```novedades-ca
+Funcions: —
+Millores: «Obre el dial» i «Sorprèn-me amb una ràdio» passen a dalt de la llista; cada categoria d’emissores és un desplegable que s’obre i es tanca; hi ha una llegenda que explica el punt lila (sona pel servidor) i el cor (favorites)
+Correccions: En tocar una emissora saltava «Can't find variable: radAhoraParar» perquè les funcions de «el que sona ara» estaven imbricades dins d’una altra funció
+```
+
 ## 2.2.7 - La radio te dice QUÉ suena, con su carátula
 
 **Lo que suena ahora, con su portada.** La radio ya no es solo el nombre de la

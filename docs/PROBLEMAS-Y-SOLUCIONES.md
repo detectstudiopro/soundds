@@ -944,6 +944,31 @@ moldean a lo que «parece» que son.
 
 ---
 
+## 37 · «Can't find variable: radAhoraParar» (funciones dentro de otra función)
+
+**Síntoma** (Albert, 09/12/2026): al tocar una emisora saltaba el aviso rojo
+«⚠ SoundDS no va bé (1): "ReferenceError: Can't find variable: radAhoraParar"
+en app.js:1851 (toca per tançar)». La emisora SONABA, pero la carátula de «lo
+que suena ahora» no salía.
+
+**Causa**: al añadir las funciones de «lo que suena ahora», se colaron
+**dentro de `radEscuchar`** en vez de a nivel de módulo. Una `function`
+declarada dentro de otra función es de esa función: `radCerrarAudio`, que está
+fuera, no la veía.
+
+**Solución**: sacarlas fuera. Y de paso se comprobó que el cierre de
+`radEscuchar` estaba donde toca.
+
+**Cómo se ve la próxima vez**: `node --check` NO detecta esto (el fichero es
+válido: las funciones existen, solo que en otro sitio). El síntoma es el aviso
+rojo de la app con un `ReferenceError` y un número de línea.
+
+**Regla**: cuando se añaden funciones junto a código existente, se comprueba
+**la columna**: si las demás funciones del fichero están en la columna 0 y las
+nuevas tienen dos espacios, se han colado dentro de algo.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

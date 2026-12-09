@@ -1846,6 +1846,9 @@ const RAD_POR_CATEGORIA = 40;
 /* Los uuid de las emisoras guardadas. Se rellenan al entrar en la pantalla. */
 let radFavoritas = new Set();
 let radFavDatos = [];
+/* Categorías abiertas. Con mil emisoras, tener las cinco abiertas es una
+   pantalla que no acaba: se abren cuando la persona quiere (Albert, 09/12/2026). */
+let radAbiertas = new Set();
 
 function radCerrarAudio() {
   radAhoraParar();
@@ -1930,19 +1933,25 @@ function radPintar() {
     grupos = grupos.filter(c => c.clave === radCategoria);
   }
   caja.innerHTML = grupos.map(c => {
-    /* El directorio tiene MIL emisoras de España. Enseñarlas todas de golpe
-       en el móvil es una pantalla que no acaba y un teléfono que se ahoga:
-       se ven las primeras y hay un botón para sacar el resto de la categoría
-       (Albert, 09/12/2026). */
+    const abierta = radAbiertas.has(c.clave);
+    /* El directorio tiene MIL emisoras de España: cada categoría es un
+       desplegable. Cerrada solo se ve su nombre y cuántas tiene (Albert,
+       09/12/2026: «hay muchas radios, podrían estar dentro de desplegables?»). */
     const cuantas = radExpandidas[c.clave] ? c.emisoras.length : RAD_POR_CATEGORIA;
-    const filas = c.emisoras.slice(0, cuantas).map(e => radFilaHTML(e)).join('');
-    const mas = c.emisoras.length > cuantas
+    const filas = abierta
+      ? c.emisoras.slice(0, cuantas).map(e => radFilaHTML(e)).join('')
+      : '';
+    const mas = (abierta && c.emisoras.length > cuantas)
       ? `<button class="mini rad-mas" data-rad-mas="${c.clave}">
            ${esc(t('rad.verMas', { n: c.emisoras.length - cuantas }))}</button>`
       : '';
-    return `<h3 class="rad-tit">${esc(t('rad.cat.' + c.clave, c.nombre))}
-      <span class="rad-cuenta">${c.emisoras.length}</span></h3>
-      <div class="rad-grupo">${filas}${mas}</div>`;
+    return `<button class="rad-tit${abierta ? ' abierta' : ''}"
+              data-rad-cat="${c.clave}" aria-expanded="${abierta ? 'true' : 'false'}">
+        <span class="rad-tit-flecha" aria-hidden="true">${abierta ? '▾' : '▸'}</span>
+        <span class="rad-tit-nom">${esc(t('rad.cat.' + c.clave, c.nombre))}</span>
+        <span class="rad-cuenta">${c.emisoras.length}</span>
+      </button>
+      <div class="rad-grupo"${abierta ? '' : ' hidden'}>${filas}${mas}</div>`;
   }).join('');
   radEnganchar(caja);
 }
@@ -1993,6 +2002,15 @@ function radEnganchar(caja) {
   caja.querySelectorAll('[data-rad-mas]').forEach(b => {
     b.onclick = () => {
       radExpandidas[b.dataset.radMas] = true;
+      radPintar();
+    };
+  });
+  /* La cabecera de cada categoría abre y cierra su desplegable. */
+  caja.querySelectorAll('[data-rad-cat]').forEach(b => {
+    b.onclick = () => {
+      const clave = b.dataset.radCat;
+      if (radAbiertas.has(clave)) radAbiertas.delete(clave);
+      else radAbiertas.add(clave);
       radPintar();
     };
   });
@@ -2352,6 +2370,15 @@ function radEscuchar(uuid, boton) {
   /* Cada 30 s se pregunta QUÉ suena en la emisora. El navegador no puede leer
    los metadatos que van dentro del audio entre dominios: los lee el servidor
    y nos los da con su portada. Si la emisora no los da, no se inventa nada. */
+  /* Cada 30 s se pregunta QUÉ suena en la emisora. El navegador no puede
+     leer los metadatos que van dentro del audio entre dominios: los lee el
+     servidor y nos los da con su portada. Si no los da, no se inventa. */
+  radPublicarSesion(nombre, etq);
+  aviso(t('rad.sonando').replace('{nombre}', nombre));
+  radAhoraUltimo = '';
+  radAhoraArrancar();
+}
+
 let radAhoraReloj = null;
 
 function radAhoraArrancar() {
@@ -2406,10 +2433,6 @@ let radAhoraUltimo = '';
      radio se oía pero el sistema seguía enseñando la última canción de la
      biblioteca, con su carátula y su barra de progreso: parecía que la radio
      no estaba sonando (Albert, 09/12/2026). */
-  radPublicarSesion(nombre, etq);
-  aviso(t('rad.sonando').replace('{nombre}', nombre));
-  radAhoraUltimo = '';
-  radAhoraArrancar();
 
 /* La radio en la pantalla de bloqueo, en Android Auto y en CarPlay. */
 function radPublicarSesion(nombre, etq, logo) {
@@ -2439,7 +2462,6 @@ function radPublicarSesion(nombre, etq, logo) {
       navigator.mediaSession.setActionHandler('stop', () => radCerrarAudio());
     } catch (e) { /* navegadores viejos: no pasa nada */ }
   } catch (e) { /* sin MediaSession no se puede enseñar: no es un fallo */ }
-}
 }
 
 /* El botón que abre el dial con la emisora que suena (o con la primera). */

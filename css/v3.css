@@ -1526,16 +1526,7 @@ nav {
   font-weight: 700;
   vertical-align: middle;
 }
-.rad-tit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 16px 2px 8px;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -.01em;
-  color: var(--acento, #ff2e88);
-}
+
 .rad-grupo { display: flex; flex-direction: column; gap: 8px; }
 .rad-emo {
   display: grid;
@@ -1860,3 +1851,53 @@ nav {
   font-style: normal;
   color: rgba(255, 255, 255, .55);
 }
+
+/* Cada categoría es ahora un DESPLEGABLE: con mil emisoras, cinco listas
+   abiertas eran una pantalla que no acababa (Albert, 09/12/2026). La cabecera
+   es un botón de verdad: se puede llegar con teclado. */
+.rad-tit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 10px 2px 8px;
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .04);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  text-align: left;
+  cursor: pointer;
+}
+.rad-tit:hover { background: rgba(255, 255, 255, .07); }
+.rad-tit.abierta { border-color: rgba(255, 46, 136, .35);
+                   background: rgba(255, 46, 136, .07); }
+.rad-tit-flecha { color: var(--acento, #ff2e88); font-size: 12px; }
+.rad-tit-nom { flex: 1; min-width: 0; }
+.rad-grupo[hidden] { display: none; }
+
+/* Los dos botones grandes, ARRIBA de todo. */
+.rad-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.rad-arriba .mini { border-radius: 999px; font-weight: 700; }
+
+/* La leyenda: qué significan las marcas de cada emisora. */
+.rad-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 2px 12px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, .55);
+}
+.rad-leyenda-sep { opacity: .5; }
+.rad-fav-mini { color: #ff2e88; font-size: 12px; }

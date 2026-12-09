@@ -336,18 +336,28 @@
       <p class="vista-sub" data-i18n="rad.sub">Emisoras de España, agrupadas por tipo</p>
       <p class="ayuda" data-i18n="ayuda.radiosPanel">Toca una emisora para escucharla. Si su sonido va por el servidor, se marca con un puntito: quiere decir que la emisora solo emite sin candado y el navegador no la dejaría sonar directamente.</p>
 
-      <div class="rad-filtros" id="rad-filtros" role="group" data-i18n-title="ayuda.radFiltros"></div>
-      <div id="rad-lista"></div>
-      <!-- El DIAL: la emisora a pantalla completa con el sonido dibujado. -->
-      <p class="rad-dial-puerta">
+      <!-- Los dos botones grandes van ARRIBA (Albert, 09/12/2026: «si no
+           tengo que bajar hasta abajo del todo para buscar estos botones»). -->
+      <div class="rad-arriba">
         <button class="mini primario" id="rad-abrir-dial" data-i18n="rad.abrirDial">
-          Abrir el dial
+          📻 Abrir el dial
         </button>
         <button class="mini" id="rad-sorpresa" data-i18n="rad.sorpresaBtn">
           ✨ Sorpréndeme con una radio
         </button>
-        <span class="ayuda" data-i18n="ayuda.radDial">La emisora a pantalla completa, con el sonido dibujado en vivo. Desliza para cambiar de emisora.</span>
+      </div>
+      <p class="ayuda" data-i18n="ayuda.radDial">La emisora a pantalla completa, con el sonido dibujado en vivo. Desliza para cambiar de emisora.</p>
+      <!-- Leyenda: qué significan las marcas de cada emisora. -->
+      <p class="rad-leyenda">
+        <span class="rad-punto" aria-hidden="true"></span>
+        <span data-i18n="rad.leyendaPunto">Suena por el servidor (la emisora emite sin candado)</span>
+        <span class="rad-leyenda-sep">·</span>
+        <span class="rad-fav-mini" aria-hidden="true">♥</span>
+        <span data-i18n="rad.leyendaFav">Guardar en favoritas</span>
       </p>
+
+      <div class="rad-filtros" id="rad-filtros" role="group" data-i18n-title="ayuda.radFiltros"></div>
+      <div id="rad-lista"></div>
 
     </section>
 
