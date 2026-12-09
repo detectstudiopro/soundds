@@ -242,13 +242,27 @@ def _get(ruta, tiempo=12):
         raise ultimo
 
 
+def _logo(e):
+    """El logo de la emisora, o cadena vacía si no trae uno de verdad.
+
+    Algunas emisoras del directorio traen literalmente «null» o «none» en el
+    favicon: si se guarda tal cual, el navegador pide /null y la consola se
+    llena de errores (09/12/2026)."""
+    logo = (e.get("favicon") or "").strip()
+    if logo.lower() in ("null", "none", "undefined", ""):
+        return ""
+    if not logo.lower().startswith(("http://", "https://")):
+        return ""
+    return logo
+
+
 def _ficha(e):
     """La emisora del directorio, tal como la ve la app (nada inventado)."""
     url = e.get("url_resolved") or e.get("url") or ""
     return {
         "uuid": e.get("stationuuid") or "",
         "nombre": (e.get("name") or "").strip(),
-        "logo": (e.get("favicon") or "").strip(),
+        "logo": _logo(e),
         "pais": e.get("countrycode") or "",
         "pais_nombre": (e.get("country") or "").strip(),
         "idioma": (e.get("language") or "").strip(),

@@ -5009,6 +5009,15 @@ def _db_init():
       usuario_id TEXT, cancion_id TEXT, cuando TEXT,
       PRIMARY KEY (usuario_id, cancion_id)
     );
+    /* Emisoras de radio guardadas por cada persona. Se guarda la ficha
+       entera (nombre, logo, etiquetas…) y no solo el uuid: así las favoritas
+       se pueden enseñar aunque el directorio de emisoras esté caído. */
+    CREATE TABLE IF NOT EXISTS radio_favoritas (
+      usuario_id TEXT, uuid TEXT, nombre TEXT, logo TEXT,
+      etiquetas TEXT, codec TEXT, por_servidor INTEGER DEFAULT 0,
+      cuando TEXT,
+      PRIMARY KEY (usuario_id, uuid)
+    );
     CREATE TABLE IF NOT EXISTS listas (
       id TEXT PRIMARY KEY, usuario_id TEXT, nombre TEXT, compartida INTEGER,
       cuando TEXT
@@ -12341,6 +12350,62 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     ]
                 }
             )
+            return
+
+        # ---- RADIOS: favoritas de cada persona ----
+        if ruta == "/api/radios/favoritas":
+            """Las emisoras guardadas. Se devuelve la ficha completa, no solo
+            el uuid, para poder enseñarlas aunque el directorio esté caído."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            # «cuerpo» es el JSON ya leído por el repartidor de rutas: en un
+            # GET viene vacío, y entonces se lista.
+            accion = (cuerpo.get("accion") or "").strip()
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+
+            if accion in ("anadir", "quitar"):
+                uuid = str(cuerpo.get("uuid") or "").strip()
+                if not uuid or len(uuid) > 64:
+                    self._json({"ok": False, "error": "emisora no válida"}, 400)
+                    return
+                if accion == "anadir":
+                    e = cuerpo.get("emisora") or {}
+                    _db(
+                        "INSERT OR REPLACE INTO radio_favoritas "
+                        "(usuario_id, uuid, nombre, logo, etiquetas, codec, "
+                        "por_servidor, cuando) VALUES (?,?,?,?,?,?,?,?)",
+                        (u["id"], uuid,
+                         str(e.get("nombre") or "")[:200],
+                         str(e.get("logo") or "")[:300],
+                         str(e.get("etiquetas") or "")[:200],
+                         str(e.get("codec") or "")[:20],
+                         1 if e.get("por_servidor") else 0,
+                         ahora),
+                    )
+                else:
+                    _db(
+                        "DELETE FROM radio_favoritas "
+                        "WHERE usuario_id=? AND uuid=?",
+                        (u["id"], uuid),
+                    )
+                self._json({"ok": True})
+                return
+
+            filas = _db(
+                "SELECT * FROM radio_favoritas WHERE usuario_id=? "
+                "ORDER BY nombre COLLATE NOCASE",
+                (u["id"],),
+            )
+            self._json({
+                "ok": True,
+                "favoritas": [{
+                    "uuid": f["uuid"], "nombre": f["nombre"],
+                    "logo": f["logo"], "etiquetas": f["etiquetas"],
+                    "codec": f["codec"],
+                    "por_servidor": bool(f["por_servidor"]),
+                } for f in filas],
+            })
             return
 
         # -------- letra (para el karaoke) --------

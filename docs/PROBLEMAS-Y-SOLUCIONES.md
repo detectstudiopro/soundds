@@ -848,6 +848,64 @@ Browser. No se inventa: la app enseña las que el directorio tiene.
 
 ---
 
+## 33 · El visualizador se quedaba CONGELADO y no decía nada
+
+**Síntoma** (09/12/2026): el dial de la radio se abría, la emisora sonaba, pero
+las barras del sonido no se movían ni una sola vez. Sin error en consola.
+
+**Causa**: el dibujo iba con `requestAnimationFrame`. **RAF deja de disparar
+cuando la ventana no está a la vista** —el navegador detrás de otra ventana, o
+la pantalla del móvil a punto de apagarse— y entonces el visualizador se queda
+quieto para siempre. Es el peor de los fallos: no avisa.
+
+**Solución**: un temporizador (`setInterval` a 50 ms = 20 por segundo), que
+funcione siempre:
+
+```js
+radReloj = setInterval(radDialDibujar, 50);
+```
+
+**Regla**: si algo se tiene que mover en pantalla, que no dependa solo de RAF.
+RAF es para el máximo de suavidad; un temporizador es para que funcione.
+
+**Cómo se detectó**: midiendo los píxeles pintados en el `<canvas>` dos veces
+separadas por 2 s. Si el número no cambia, está congelado:
+
+```js
+const d = ctx.getImageData(0, 0, lona.width, lona.height).data;
+let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 10) n++;
+```
+
+(12.417 píxeles → 9.428: se mueve.)
+
+---
+
+## 34 · El logo que decía «null» y el navegador pidiendo una imagen fantasma
+
+**Síntoma**: en la consola, peticiones a `/null` y a imágenes de emisoras que
+daban 404 o 403, docenas cada vez que se entraba en Radios.
+
+**Causa**: algunas emisoras del directorio traen en `favicon` el texto
+**«null»** o **«none»** (no vacío: el texto). Al ponerse tal cual en el `src`,
+el navegador lo interpreta como una ruta relativa y pide `/null`.
+
+**Solución**: tratar el logo con una función que solo acepta una URL de verdad:
+
+```python
+def _logo(e):
+    logo = (e.get("favicon") or "").strip()
+    if logo.lower() in ("null", "none", "undefined", ""):
+        return ""
+    if not logo.lower().startswith(("http://", "https://")):
+        return ""
+    return logo
+```
+
+**Regla**: ningún campo que venga de un servicio de fuera se pone en un `src`
+sin comprobar que es una URL. «null» como texto es más común de lo que parece.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

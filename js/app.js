@@ -1843,6 +1843,9 @@ let radAudio = null;
 let radExpandidas = {};
 /* Cuántas emisoras se ven de cada categoría antes de pedir «ver más». */
 const RAD_POR_CATEGORIA = 40;
+/* Los uuid de las emisoras guardadas. Se rellenan al entrar en la pantalla. */
+let radFavoritas = new Set();
+let radFavDatos = [];
 
 function radCerrarAudio() {
   if (radAudio) {
@@ -1869,7 +1872,9 @@ function radPintarFiltros() {
   /* El nombre de cada categoría se traduce AQUÍ: el servidor manda solo la
      clave. Si no, un usuario en català veía «De comunidades» en castellano
      (Albert, 09/12/2026). */
-  const cats = [{clave: 'todas', nombre: t('rad.todas'), n: radDatos.total}]
+  const cats = [{clave: 'todas', nombre: t('rad.todas'), n: radDatos.total},
+                {clave: 'favoritas', nombre: t('rad.favoritas'),
+                 n: radFavoritas.size}]
     .concat(radDatos.categorias.map(c => ({clave: c.clave,
                                            nombre: t('rad.cat.' + c.clave, c.nombre),
                                            n: c.emisoras.length})));
@@ -1894,6 +1899,18 @@ function radPintar() {
     caja.innerHTML = `<p class="ayuda">${t('rad.sinEmisoras')}</p>`;
     return;
   }
+  /* Si está el filtro de favoritas, se pintan las guardadas (que el
+     directorio puede no tener) y sanseacabó. */
+  if (radCategoria === 'favoritas') {
+    if (!radFavDatos.length) {
+      caja.innerHTML = `<p class="ayuda">${t('rad.sinFavoritas')}</p>`;
+      return;
+    }
+    caja.innerHTML = radFichaHTML(radFavDatos, 'favoritas');
+    radEnganchar(caja);
+    return;
+  }
+
   let grupos = radDatos.categorias;
   if (radCategoria !== 'todas') {
     grupos = grupos.filter(c => c.clave === radCategoria);
@@ -1904,17 +1921,7 @@ function radPintar() {
        se ven las primeras y hay un botón para sacar el resto de la categoría
        (Albert, 09/12/2026). */
     const cuantas = radExpandidas[c.clave] ? c.emisoras.length : RAD_POR_CATEGORIA;
-    const filas = c.emisoras.slice(0, cuantas).map(e => `
-      <button class="rad-emo" data-rad="${esc(e.uuid)}">
-        <img src="${esc(e.logo) || SIN_CARATULA}" alt=""
-             onerror="this.onerror=null;this.src='${SIN_CARATULA}';this.classList.add('rad-sin-logo')">
-        <span class="rad-emo-txt">
-          <b>${esc(e.nombre)}</b>
-          <em>${esc([e.etiquetas, e.codec].filter(Boolean).join(' · '))}</em>
-        </span>
-        ${e.por_servidor ? '<span class="rad-punto" title="'
-          + esc(t('rad.porServidor')) + '"></span>' : ''}
-      </button>`).join('');
+    const filas = c.emisoras.slice(0, cuantas).map(e => radFilaHTML(e)).join('');
     const mas = c.emisoras.length > cuantas
       ? `<button class="mini rad-mas" data-rad-mas="${c.clave}">
            ${esc(t('rad.verMas', { n: c.emisoras.length - cuantas }))}</button>`
@@ -1923,8 +1930,51 @@ function radPintar() {
       <span class="rad-cuenta">${c.emisoras.length}</span></h3>
       <div class="rad-grupo">${filas}${mas}</div>`;
   }).join('');
+  radEnganchar(caja);
+}
+
+/* Una emisora, en HTML. El corazón va a parte: así no se enciende la emisora
+   al darle a guardarla (que es justo lo que pasaba si iba dentro del botón). */
+function radFilaHTML(e) {
+  const favorita = radFavoritas.has(e.uuid);
+  return `<button class="rad-emo" data-rad="${esc(e.uuid)}">
+      <img src="${esc(e.logo) || SIN_CARATULA}" alt=""
+           onerror="this.onerror=null;this.src='${SIN_CARATULA}';this.classList.add('rad-sin-logo')">
+      <span class="rad-emo-txt">
+        <b>${esc(e.nombre)}</b>
+        <em>${esc([e.etiquetas, e.codec].filter(Boolean).join(' · '))}</em>
+      </span>
+      <span class="rad-fav${favorita ? ' activo' : ''}" role="button" tabindex="-1"
+            data-rad-fav="${esc(e.uuid)}"
+            title="${esc(t(favorita ? 'rad.quitarFav' : 'rad.ponerFav'))}"
+            aria-pressed="${favorita ? 'true' : 'false'}">♥</span>
+      ${e.por_servidor ? '<span class="rad-punto" title="'
+        + esc(t('rad.porServidor')) + '"></span>' : ''}
+    </button>`;
+}
+
+function radFichaHTML(lista, clave) {
+  const titulo = clave === 'favoritas' ? t('rad.favoritas')
+                                       : t('rad.cat.' + clave, clave);
+  return `<h3 class="rad-tit">${esc(titulo)}
+      <span class="rad-cuenta">${lista.length}</span></h3>
+    <div class="rad-grupo">${lista.map(e => radFilaHTML(e)).join('')}</div>`;
+}
+
+/* Engancha los clics de una lista de emisoras ya pintada. */
+function radEnganchar(caja) {
   caja.querySelectorAll('[data-rad]').forEach(b => {
-    b.onclick = () => radEscuchar(b.dataset.rad, b);
+    b.onclick = (ev) => {
+      /* El corazón manda aparte: si el clic viene de él, no se enciende la
+         radio, se guarda o se quita de favoritas. */
+      if (ev.target && ev.target.closest('[data-rad-fav]')) {
+        const cor = ev.target.closest('[data-rad-fav]');
+        ev.stopPropagation();
+        radFavorita(cor.dataset.radFav, cor.closest('.rad-emo'));
+        return;
+      }
+      radEscuchar(b.dataset.rad, b);
+    };
   });
   caja.querySelectorAll('[data-rad-mas]').forEach(b => {
     b.onclick = () => {
@@ -1932,7 +1982,9 @@ function radPintar() {
       radPintar();
     };
   });
+  radMarcarCorazones();
 }
+
 
 async function radCargar() {
   const caja = $('rad-lista');
@@ -1944,7 +1996,312 @@ async function radCargar() {
     return;
   }
   radDatos = r;
+  await radCargarFavoritas();
   radPintar();
+}
+
+/* Las emisoras guardadas. Se piden aparte para no retrasar la lista. */
+/* ================= EL DIAL DE LA RADIO =================
+ * Pantalla completa: la emisora grande, el sonido dibujado en vivo y se cambia
+ * de emisora deslizando (o con las flechas). Es la pieza que hace que oír la
+ * radio se vea ESPECTACULAR, y sale casi gratis: el analizador de sonido ya
+ * existe en la app.
+ *
+ * El sonido se COPIANTE del reproductor (captureStream) cuando se puede, igual
+ * que hace el reproductor de la biblioteca: así la radio no se para al bloquear
+ * la pantalla en el coche (la incidencia del 29/11/2026). */
+let radDialUuid = null;
+let radDialLista = [];
+let radAudioCtx = null, radAnalizador = null, radFreq = null, radReloj = null;
+
+function radDialAbrir(uuid) {
+  if (!uuid) return;
+  /* La lista por la que se desliza: la que se está viendo, en el orden que
+     esté puesta. Si está el filtro de favoritas, se desliza por las guardadas. */
+  if (radCategoria === 'favoritas') {
+    radDialLista = radFavDatos.slice();
+  } else {
+    radDialLista = [];
+    for (const c of radDatos.categorias) {
+      if (radCategoria !== 'todas' && c.clave !== radCategoria) continue;
+      for (const e of c.emisoras) radDialLista.push(e);
+    }
+  }
+  if (!radDialLista.length) return;
+  const i = radDialLista.findIndex(x => String(x.uuid) === String(uuid));
+  radDialUuid = uuid;
+  $('rad-dial').hidden = false;
+  radDialPintar(i < 0 ? 0 : i);
+}
+
+function radDialCerrar() {
+  $('rad-dial').hidden = true;
+  radDialPararViz();
+  radDialUuid = null;
+}
+
+function radDialPintar(indice) {
+  const e = radDialLista[indice];
+  if (!e) return;
+  radDialUuid = e.uuid;
+  const cuerpo = $('rad-dial-cuerpo');
+  cuerpo.classList.add('cambiando');
+  setTimeout(() => cuerpo.classList.remove('cambiando'), 220);
+
+  const logo = e.logo || SIN_CARATULA;
+  const img = $('rad-dial-logo');
+  img.src = logo;
+  img.onerror = () => { img.onerror = null; img.src = SIN_CARATULA; };
+  $('rad-dial-fondo').style.backgroundImage = 'url("' + logo.replace(/"/g, '%22') + '")';
+  $('rad-dial-nombre').textContent = e.nombre || '';
+  $('rad-dial-etq').textContent = [e.etiquetas, e.codec].filter(Boolean).join(' · ');
+  const esFav = radFavoritas.has(e.uuid);
+  const fav = $('rad-dial-fav');
+  fav.setAttribute('aria-pressed', esFav ? 'true' : 'false');
+  fav.onclick = () => {
+    radFavorita(e.uuid, { querySelector: () => ({
+      textContent: e.nombre || '' }) });
+    const ahora = radFavoritas.has(e.uuid);
+    fav.setAttribute('aria-pressed', ahora ? 'true' : 'false');
+  };
+  const play = $('rad-dial-play');
+  play.textContent = '❚❚';
+  play.classList.add('sonando');
+  play.onclick = () => radDialParar();
+
+  radEscuchar(e.uuid, { querySelector: () => ({ textContent: e.nombre || '' }) });
+  /* El nombre que se ve en la barra de «suena ahora» es el de la emisora. */
+  radDialIndice = indice;
+  radDialArrancarViz();
+}
+
+let radDialIndice = 0;
+
+function radDialMover(delta) {
+  const n = radDialLista.length;
+  if (!n) return;
+  radDialPararViz();
+  radDialPintar((radDialIndice + delta + n) % n);
+}
+
+function radDialParar() {
+  radCerrarAudio();
+  const play = $('rad-dial-play');
+  if (play) { play.textContent = '▶'; play.classList.remove('sonando'); }
+  radDialPararViz();
+}
+
+/* ---------- el sonido dibujado ---------- */
+
+function radDialArrancarViz() {
+  if (!radAudio) return;
+  try {
+    if (!radAudioCtx) {
+      radAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (radAudioCtx.state === 'suspended') radAudioCtx.resume();
+    if (!radAnalizador) {
+      let fuente = null;
+      if (typeof radAudio.captureStream === 'function') {
+        try {
+          fuente = radAudioCtx.createMediaStreamSource(radAudio.captureStream());
+          /* El sonido se COPIÓ: la salida va al silencio o sonaría dos veces. */
+          const muda = radAudioCtx.createGain();
+          muda.gain.value = 0;
+          fuente.connect(muda);
+          muda.connect(radAudioCtx.destination);
+        } catch (e) { fuente = null; }
+      }
+      if (!fuente) fuente = radAudioCtx.createMediaElementSource(radAudio);
+      radAnalizador = radAudioCtx.createAnalyser();
+      radAnalizador.fftSize = 1024;
+      radAnalizador.smoothingTimeConstant = 0.7;
+      radAnalizador.minDecibels = -80;
+      radAnalizador.maxDecibels = -10;
+      fuente.connect(radAnalizador);
+      radFreq = new Uint8Array(radAnalizador.frequencyBinCount);
+    }
+    radDialArrancarReloj();
+  } catch (e) {
+    /* Sin analizador el dial se ve igual: solo no late. */
+    radAnalizador = null;
+  }
+}
+
+/* El reloj que mueve las barras. NO es requestAnimationFrame: cuando la
+   ventana no está a la vista (el navegador detrás de otra ventana, o la
+   pantalla del móvil a punto de apagarse) RAF deja de disparar y el
+   visualizador se quedaba CONGELADO sin decir nada (08/12/2026). Con un
+   temporizador funciona siempre. */
+function radDialArrancarReloj() {
+  if (radReloj) return;
+  radReloj = setInterval(radDialDibujar, 50);   // 20 por segundo: basta
+}
+
+function radDialPararReloj() {
+  if (radReloj) { clearInterval(radReloj); radReloj = null; }
+}
+
+/* El fondo respira con el nivel del sonido. */
+function radDialFondoNivel() {
+  if (!radAnalizador || !radFreq) return 0;
+  try {
+    radAnalizador.getByteFrequencyData(radFreq);
+    let s = 0;
+    for (let i = 0; i < radFreq.length; i++) s += radFreq[i];
+    return Math.min(1, (s / Math.max(1, radFreq.length)) / 120);
+  } catch (e) { return 0; }
+}
+
+function radDialDibujar() {
+  const lona = $('rad-dial-viz');
+  if (!lona || !radAnalizador || !radFreq) return;
+  const g = lona.getContext('2d');
+  const W = lona.width, H = lona.height;
+  g.clearRect(0, 0, W, H);
+  radAnalizador.getByteFrequencyData(radFreq);
+  /* 28 barras, repartidas por el espectro. En el centro van las graves (donde
+     está la fuerza de la música) y a los lados las agudas. */
+  const N = 28;
+  const bw = W / N;
+  const fondo = $('rad-dial-fondo');
+  for (let i = 0; i < N; i++) {
+    const desde = Math.floor(Math.pow(i / N, 1.6) * radFreq.length);
+    const hasta = Math.max(desde + 1,
+        Math.floor(Math.pow((i + 1) / N, 1.6) * radFreq.length));
+    let v = 0;
+    for (let j = desde; j < hasta; j++) v += radFreq[j];
+    v = Math.min(255, v / (hasta - desde));
+    const alto = Math.max(3, (v / 255) * (H - 12));
+    const x = i * bw + 2;
+    const ancho = bw - 4;
+    const grad = g.createLinearGradient(0, H - alto, 0, H);
+    grad.addColorStop(0, '#8f5cff');
+    grad.addColorStop(1, '#ff2e88');
+    g.fillStyle = grad;
+    /* barra redondeada por arriba */
+    const r = Math.min(6, ancho / 2);
+    g.beginPath();
+    g.moveTo(x, H);
+    g.lineTo(x, H - alto + r);
+    g.quadraticCurveTo(x, H - alto, x + r, H - alto);
+    g.lineTo(x + ancho - r, H - alto);
+    g.quadraticCurveTo(x + ancho, H - alto, x + ancho, H - alto + r);
+    g.lineTo(x + ancho, H);
+    g.closePath();
+    g.fill();
+    /* el brillo de arriba, que es lo que hace que baile */
+    g.fillStyle = 'rgba(255,255,255,' + (0.35 * (v / 255)).toFixed(3) + ')';
+    g.fillRect(x, H - alto, ancho, 2);
+  }
+  if (fondo) {
+    const nivel = radDialFondoNivel();
+    fondo.style.opacity = (0.35 + 0.4 * nivel).toFixed(3);
+    fondo.style.transform = 'scale(' + (1.04 + 0.05 * nivel).toFixed(3) + ')';
+  }
+
+}
+
+/* Para depurar (y para quien venga detrás): cómo está el visualizador. */
+window.radDialEstado = () => ({
+  audio: !!radAudio, ctx: !!radAudioCtx,
+  ctxEstado: radAudioCtx ? radAudioCtx.state : null,
+  analizador: !!radAnalizador, freq: !!radFreq, reloj: !!radReloj,
+  sonando: radAudio ? !radAudio.paused : null,
+});
+
+function radDialPararViz() {
+  radDialPararReloj();
+  const lona = $('rad-dial-viz');
+  if (lona) {
+    const g = lona.getContext('2d');
+    g.clearRect(0, 0, lona.width, lona.height);
+  }
+}
+
+/* Deslizar para cambiar de emisora, como la rueda de una radio. */
+(function radDialGestos() {
+  let x0 = null, y0 = null;
+  const caja = () => $('rad-dial');
+  document.addEventListener('touchstart', (ev) => {
+    const d = caja();
+    if (!d || d.hidden || !ev.touches.length) return;
+    x0 = ev.touches[0].clientX;
+    y0 = ev.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', (ev) => {
+    const d = caja();
+    if (!d || d.hidden || x0 === null) return;
+    const t = ev.changedTouches && ev.changedTouches[0];
+    if (!t) { x0 = null; return; }
+    const dx = t.clientX - x0;
+    const dy = t.clientY - y0;
+    /* Solo si el gesto es claramente horizontal: si no, sería el scroll. */
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      radDialMover(dx < 0 ? 1 : -1);
+    }
+    x0 = null;
+  }, { passive: true });
+})();
+
+const _radDialVolver = $('rad-dial-volver');
+if (_radDialVolver) _radDialVolver.onclick = radDialCerrar;
+const _radDialPrev = $('rad-dial-prev');
+if (_radDialPrev) _radDialPrev.onclick = () => radDialMover(-1);
+const _radDialNext = $('rad-dial-next');
+if (_radDialNext) _radDialNext.onclick = () => radDialMover(1);
+
+async function radCargarFavoritas() {
+  try {
+    const f = await api('/api/radios/favoritas');
+    radFavoritas = new Set((f.favoritas || []).map(x => x.uuid));
+    radFavDatos = f.favoritas || [];
+  } catch (e) {
+    radFavoritas = new Set();
+  }
+}
+
+/* Guardar o quitar una emisora. El corazón se mueve YA, sin esperar al
+   servidor: si falla, se vuelve a donde estaba y se avisa. */
+async function radFavorita(uuid, boton) {
+  if (!uuid) return;
+  const emisora = {
+    uuid: uuid,
+    nombre: (boton.querySelector('b') || {}).textContent || '',
+    logo: (boton.querySelector('img') || {}).getAttribute('src') || '',
+    etiquetas: (boton.querySelector('em') || {}).textContent || '',
+    codec: '',
+    por_servidor: !!boton.querySelector('.rad-punto'),
+  };
+  const estaba = radFavoritas.has(uuid);
+  if (estaba) radFavoritas.delete(uuid); else radFavoritas.add(uuid);
+  radMarcarCorazones();
+  aviso(t(estaba ? 'rad.quitada' : 'rad.guardada').replace('{nombre}', emisora.nombre));
+  try {
+    await api('/api/radios/favoritas', {
+      accion: estaba ? 'quitar' : 'anadir',
+      uuid: uuid,
+      emisora: emisora,
+    });
+    if (estaba) {
+      radFavDatos = radFavDatos.filter(x => x.uuid !== uuid);
+    } else {
+      radFavDatos = radFavDatos.concat([emisora]);
+    }
+    if (radCategoria === 'favoritas') radPintar();
+  } catch (e) {
+    if (estaba) radFavoritas.add(uuid); else radFavoritas.delete(uuid);
+    radMarcarCorazones();
+    aviso(t('err.red'), true);
+  }
+}
+
+function radMarcarCorazones() {
+  document.querySelectorAll('[data-rad-fav]').forEach(b => {
+    const es = radFavoritas.has(b.dataset.radFav);
+    b.classList.toggle('activo', es);
+    b.setAttribute('aria-pressed', es ? 'true' : 'false');
+  });
 }
 
 function radEscuchar(uuid, boton) {
@@ -2015,6 +2372,16 @@ function radPublicarSesion(nombre, etq, logo) {
   } catch (e) { /* sin MediaSession no se puede enseñar: no es un fallo */ }
 }
 }
+
+/* El botón que abre el dial con la emisora que suena (o con la primera). */
+const _radDialPuerta = $('rad-abrir-dial');
+if (_radDialPuerta) _radDialPuerta.onclick = () => {
+  const uuid = radDialUuid || (document.querySelector('.rad-emo') || {}).dataset
+    ? (radDialUuid || (document.querySelector('.rad-emo') || {}).dataset.rad)
+    : null;
+  if (!uuid) { aviso(t('rad.sinEmisoras'), true); return; }
+  radDialAbrir(uuid);
+};
 
 const _radParar = $('rad-parar');
 if (_radParar) _radParar.onclick = () => { radCerrarAudio(); radCargar(); };
@@ -8859,6 +9226,10 @@ irA = function (v) {
   _irAoriginal(v);
   if (v === 'novedades') cargarNovedades();
   if (v === 'radios') radCargar();
+  /* El dial se cierra al irse a otra pantalla: si no, se quedaba flotando
+     encima de otra vista y con el reloj comiendo batería. */
+  if (v !== 'radios' && typeof radDialCerrar === 'function'
+      && $('rad-dial') && !$('rad-dial').hidden) radDialCerrar();
 };
 
 /* ================= PEGAR UN ENLACE (mejora 3) ================

@@ -414,5 +414,26 @@ class PruebasSinTextoRoto(unittest.TestCase):
                     self.assertIn("amb\\u00edg\\u00fces", linea,
                                   "tiene que decir «ambígües»: " + linea.strip())
 
+
+
+class PruebasLogo(unittest.TestCase):
+    """El logo de una emisora: el que hay, o nada. Nunca «null»."""
+
+    def test_null_no_es_un_logo(self):
+        self.assertEqual(rb._logo({"favicon": "null"}), "")
+        self.assertEqual(rb._logo({"favicon": "NULL"}), "")
+        self.assertEqual(rb._logo({"favicon": " none "}), "")
+        self.assertEqual(rb._logo({"favicon": ""}), "")
+        self.assertEqual(rb._logo({}), "")
+
+    def test_un_logo_de_verdad_se_queda(self):
+        self.assertEqual(
+            rb._logo({"favicon": "https://emisora.es/logo.png"}),
+            "https://emisora.es/logo.png")
+
+    def test_algo_que_no_es_url_no_se_queda(self):
+        # si no es http/https, el navegador lo interpreta contra nuestra ruta
+        self.assertEqual(rb._logo({"favicon": "logo.png"}), "")
+
 if __name__ == "__main__":
     unittest.main()

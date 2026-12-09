@@ -1,4 +1,42 @@
 # SoundDS — registro de cambios
+## 2.2.6 - Favoritas de radio y «el dial», con el sonido dibujado
+
+**Las emisoras que te gustan se quedan contigo.** Cada emisora lleva un
+corazón: tócalo y se guarda en tu cuenta. Hay un filtro **«Favoritas»** arriba
+del todo para verlas solas, y se pueden escuchar aunque el directorio de
+emisoras esté caído (se guarda la ficha, no solo el nombre).
+
+**Y el DIAL.** Un botón al final de la lista abre la emisora a pantalla
+completa:
+
+| | |
+|---|---|
+| El logo de la emisora | grande, y desenfocado de fondo: el fondo **late con la música** |
+| El sonido | **28 barras dibujadas en vivo**, con el color de la casa |
+| Cambiar de emisora | **deslizando** a izquierda o derecha, como la rueda de una radio |
+| Control | play/pausa, flechas ‹ ›, y el corazón para guardarla |
+| La pantalla de bloqueo | sigue diciendo qué emisora suena |
+
+Detrás usa el analizador de sonido que la app ya tenía: cuesta 0 € y 0 disco.
+
+**Y un fallo que sólo se ve en según qué ventanas:** el dibujo se movía con
+`requestAnimationFrame`, que **deja de disparar cuando la ventana no está a la
+vista** (el navegador detrás de otra ventana, o el móvil a punto de apagarse):
+el visualizador se quedaba congelado sin decir nada. Ahora va con un
+temporizador, que funciona siempre.
+
+```novedades-es
+Funciones: Favoritas de radio (corazón en cada emisora, filtro «Favoritas» que funciona aunque el directorio esté caído) y «el dial»: la emisora a pantalla completa con el sonido dibujado en vivo, el fondo latiendo con la música y cambio de emisora deslizando
+Mejoras: El visualizador del dial usa un temporizador en vez de requestAnimationFrame, que se congelaba cuando la ventana no estaba a la vista; el dial se cierra solo al irse a otra pantalla
+Correcciones: Algunas emisoras traían de logo el texto «null» y el navegador se pegaba pidiendo una imagen que no existía
+```
+
+```novedades-ca
+Funcions: Favorites de ràdio (cor a cada emissora, filtre «Favorites» que funciona encara que el directori estigui caigut) i «el dial»: l’emissora a pantalla completa amb el so dibuixat en viu, el fons bategant amb la música i canvi d’emissora lliscant
+Millores: El visualitzador del dial fa servir un temporitzador en comptes de requestAnimationFrame, que es congelava quan la finestra no era a la vista; el dial es tanca sol en anar-se’n a una altra pantalla
+Correccions: Algunes emissores portaven de logo el text «null» i el navegador s’encallava demanant una imatge que no existia
+```
+
 ## 2.2.5 - Todas las emisoras de España (1.000) y las categorías en tu idioma
 
 **De 200 a 1.000 emisoras.** Con 200 se quedaban fuera casi todas las de las

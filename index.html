@@ -338,6 +338,45 @@
 
       <div class="rad-filtros" id="rad-filtros" role="group" data-i18n-title="ayuda.radFiltros"></div>
       <div id="rad-lista"></div>
+      <!-- El DIAL: la emisora a pantalla completa con el sonido dibujado. -->
+      <p class="rad-dial-puerta">
+        <button class="mini primario" id="rad-abrir-dial" data-i18n="rad.abrirDial">
+          Abrir el dial
+        </button>
+        <span class="ayuda" data-i18n="ayuda.radDial">La emisora a pantalla completa, con el sonido dibujado en vivo. Desliza para cambiar de emisora.</span>
+      </p>
+
+    </section>
+
+    <!-- ============ EL DIAL DE LA RADIO ============
+         Pantalla completa encima de todo: la emisora grande, el sonido
+         dibujado en vivo, y se cambia de emisora deslizando o con las flechas.
+         Es la pieza que hace que escuchar la radio se vea ESPECTACULAR. -->
+    <div id="rad-dial" class="rad-dial" hidden>
+      <div class="rad-dial-fondo" id="rad-dial-fondo" aria-hidden="true"></div>
+      <header class="rad-dial-cab">
+        <button class="mini" id="rad-dial-volver" data-i18n="rad.volver">← Volver</button>
+        <span class="rad-dial-modo" data-i18n="rad.dial">Dial</span>
+        <button class="mini" id="rad-dial-fav" aria-pressed="false">♥</button>
+      </header>
+
+      <div class="rad-dial-cuerpo" id="rad-dial-cuerpo">
+        <img class="rad-dial-logo" id="rad-dial-logo" alt="">
+        <h2 class="rad-dial-nombre" id="rad-dial-nombre"></h2>
+        <p class="rad-dial-etq" id="rad-dial-etq"></p>
+        <canvas class="rad-dial-viz" id="rad-dial-viz" width="600" height="160"
+                aria-hidden="true"></canvas>
+        <p class="rad-dial-pista" data-i18n="rad.pista">En directo</p>
+      </div>
+
+      <footer class="rad-dial-pie">
+        <button class="rad-dial-flecha" id="rad-dial-prev" data-i18n-title="rad.anterior"
+                aria-label="‹">‹</button>
+        <button class="rad-dial-play" id="rad-dial-play" aria-label="▶">▶</button>
+        <button class="rad-dial-flecha" id="rad-dial-next" data-i18n-title="rad.siguiente"
+                aria-label="›">›</button>
+      </footer>
+    </div>
 
       <div class="rad-sonando" id="rad-sonando" hidden>
         <div class="rad-sonando-info">

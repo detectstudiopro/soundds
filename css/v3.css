@@ -1648,3 +1648,183 @@ nav {
   border-color: rgba(255, 46, 136, .35);
   background: rgba(255, 46, 136, .08);
 }
+
+/* El corazón de favoritas, en la esquina de cada emisora. Es un botón
+   aparte del que hace sonar la emisora: si no, darle a guardar la
+   encendía. */
+.rad-fav {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(8, 8, 16, .55);
+  color: rgba(255, 255, 255, .75);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: transform .14s ease, color .14s ease;
+}
+.rad-fav:active { transform: scale(.9); }
+.rad-fav.activo { color: #ff2e88; }
+/* El puntito de «suena por el servidor» se aparta un poco para no pisarse
+   con el corazón. */
+.rad-emo .rad-punto { margin-left: 4px; }
+
+/* ============ EL DIAL DE LA RADIO ============
+ * Pantalla completa encima de todo. La emisora grande, el sonido dibujado en
+ * vivo, y se cambia deslizando. Referencia: la rueda de una radio de verdad. */
+.rad-dial {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  padding: calc(14px + env(safe-area-inset-top)) 18px
+           calc(18px + env(safe-area-inset-bottom));
+  background: #07070d;
+  color: #fff;
+  overflow: hidden;
+}
+.rad-dial[hidden] { display: none; }
+
+/* El logo de la emisora, enorme y desenfocado, de fondo. Se mueve con el
+   nivel del sonido (js: radDialFondo). */
+.rad-dial-fondo {
+  position: absolute;
+  inset: -12%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(46px) saturate(1.4);
+  opacity: .45;
+  transform: scale(1.06);
+  transition: opacity .5s ease, background-image .5s ease;
+}
+.rad-dial::after {
+  /* velo para que el texto se lea sobre el fondo que sea */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7,7,13,.55) 0%, rgba(7,7,13,.2) 40%,
+                                      rgba(7,7,13,.9) 100%);
+  pointer-events: none;
+}
+.rad-dial > * { position: relative; z-index: 1; }
+
+.rad-dial-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rad-dial-modo {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .5);
+}
+#rad-dial-fav {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+#rad-dial-fav[aria-pressed="true"] { color: #ff2e88; border-color: rgba(255,46,136,.5); }
+
+.rad-dial-cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  min-height: 0;
+}
+.rad-dial-logo {
+  width: min(52vw, 260px);
+  height: min(52vw, 260px);
+  object-fit: contain;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, .06);
+  padding: 10px;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .95);
+  transition: transform .18s ease;
+}
+.rad-dial-cuerpo.cambiando .rad-dial-logo { transform: scale(.94); opacity: .4; }
+.rad-dial-nombre {
+  margin: 18px 8px 0;
+  font-size: clamp(20px, 5.6vw, 30px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  max-width: 30ch;
+}
+.rad-dial-etq {
+  margin: 0 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, .6);
+  max-width: 34ch;
+}
+/* El dibujo del sonido. */
+.rad-dial-viz {
+  width: 100%;
+  max-width: 620px;
+  height: 130px;
+  margin-top: 14px;
+}
+.rad-dial-pista {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .45);
+}
+
+.rad-dial-pie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding-top: 8px;
+}
+.rad-dial-flecha {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rad-dial-flecha:active { transform: scale(.93); }
+.rad-dial-play {
+  width: 78px;
+  height: 78px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ff2e88, #8f5cff);
+  color: #fff;
+  font-size: 30px;
+  box-shadow: 0 18px 44px -14px rgba(255, 46, 136, .8);
+  cursor: pointer;
+}
+.rad-dial-play:active { transform: scale(.95); }
+.rad-dial-play.sonando { background: rgba(255, 255, 255, .12); }
+
+/* La puerta del dial, al final de la lista. */
+.rad-dial-puerta { margin: 18px 2px 4px; }
+.rad-dial-puerta .ayuda { display: block; margin-top: 8px; max-width: 46ch; }
