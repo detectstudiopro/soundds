@@ -1,4 +1,42 @@
 # SoundDS — registro de cambios
+## 2.2.14 - «de la casa» -> «de SoundDS», y catalán corregido
+
+Dos cosas que pediste.
+
+**1 · «De la casa» no te gusta, y tienes razón: es la emisora de la app.** Ahora
+todo dice **SoundDS**:
+
+| Antes | Ahora |
+|---|---|
+| El muro **de la casa** | El muro **de SoundDS** |
+| Lo que la casa ha descubierto | Lo que **SoundDS** ha descubierto |
+| Echar **a la radio de la casa** | **Enviar** a la radio de SoundDS |
+| «está en la cola de la casa» | «está en la cola de SoundDS» |
+| música de casa | música de SoundDS |
+
+**2 · El catalán tenía «tirar» donde debía ser «enviar»** (Albert: «te
+equivocas mucho en las traducciones»):
+
+| Antes | Ahora |
+|---|---|
+| «si quelcom t’agrada, **tira-l** a la ràdio» | «si quelcom t’agrada, **envia’l** a la ràdio» |
+| «**Tira** una cançó i sona per a tothom» | «**Envia** una cançó i sona per a tothom» |
+| «**Tirar** a la ràdio de la casa» | «**Enviar** a la ràdio de SoundDS» |
+
+Corregido en los dos idiomas, que si no se desincronizan.
+
+```novedades-es
+Funciones: —
+Mejoras: Todo lo que decía «de la casa» dice ahora «de SoundDS» (el muro, la emisora, la cola, la música); los textos en catalán usan «enviar» en vez de «tirar», que era incorrecto
+Correcciones: Varias traducciones al catalán estaban mal («tirar» por «enviar», «la ràdio de la casa» por «la ràdio de SoundDS»)
+```
+
+```novedades-ca
+Funcions: —
+Millores: Tot el que deia «de la casa» diu ara «de SoundDS» (el mur, l’emissora, la cua, la música); els textos en català fan servir «enviar» en comptes de «tirar», que era incorrecte
+Correccions: Diverses traduccions al català estaven malament («tirar» per «enviar», «la ràdio de la casa» per «la ràdio de SoundDS»)
+```
+
 ## 2.2.13 - 🧱 El muro de la casa
 
 Lo que la casa ha descubierto esta semana, **sin decir de quién**:
