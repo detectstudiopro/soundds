@@ -315,15 +315,6 @@
       <p class="ayuda" data-i18n="ayuda.novNunca">De cada artista que escuchas, la canción suya que menos has oído. Joyas justo al lado de lo que te gusta.</p>
       <div id="nov-nunca" class="lista-filas"></div>
 
-      <h3 data-i18n="bs.titulo">Banda sonora de un año</h3>
-      <p class="ayuda" data-i18n="ayuda.bs">Pon un año y suena lo que había en casa entonces. Útil para cumpleaños y aniversarios.</p>
-      <div class="fila">
-        <input class="ancho" id="bs-anio" type="number" inputmode="numeric"
-               min="1900" max="2100" placeholder="2005" data-i18n-ph="bs.ph">
-        <button class="primario" id="bs-buscar" data-i18n="bs.buscar">Preparar</button>
-      </div>
-      <div id="bs-canciones" class="lista-filas"></div>
-
       <h3 data-i18n="nov.comunidad">Lo que escucha la comunidad</h3>
       <p class="ayuda" data-i18n="ayuda.novComunidad">Canciones que otras personas de esta SoundDS escuchan y tú no tienes. Nunca dice de quién.</p>
       <div id="nov-comunidad" class="lista-filas"></div>
@@ -359,6 +350,22 @@
       <div class="rad-filtros" id="rad-filtros" role="group" data-i18n-title="ayuda.radFiltros"></div>
       <div id="rad-lista"></div>
 
+    </section>
+
+    <!-- ============ BANDA SONORA DE UN AÑO ============
+         Estaba escondida al final de Novedades y nadie la encontraba
+         (Albert, 09/12/2026: «¿dónde está? no lo encuentro»). Ahora tiene su
+         pantalla y su tarjeta en el bloque Descobrir. -->
+    <section class="vista v3-pantalla" data-vista="banda-sonora">
+      <p class="vista-sub" data-i18n="bs.sub">Pon un año y suena lo que había en casa entonces</p>
+      <p class="ayuda" data-i18n="ayuda.bs">Útil para cumpleaños y aniversarios: la banda sonora del año que elijas, con la música de tu biblioteca.</p>
+
+      <div class="bs-caja">
+        <input class="ancho" id="bs-anio" type="number" inputmode="numeric"
+               min="1900" max="2100" placeholder="2005" data-i18n-ph="bs.ph">
+        <button class="primario" id="bs-buscar" data-i18n="bs.buscar">Preparar</button>
+      </div>
+      <div id="bs-canciones" class="lista-filas"></div>
     </section>
 
     <!-- ============ LA RADIO DE LA CASA ============
@@ -664,6 +671,13 @@
           <span class="exp-tarjeta-txt">
             <strong data-i18n="rad.titulo">Radios de España</strong>
             <em data-i18n="ayuda.radios">Emisoras de verdad, agrupadas por tipo: generalistas, de comunidad, musicales y deportivas. El audio pasa por el servidor, así que suenan todas.</em>
+          </span>
+        </button>
+        <button class="exp-tarjeta" id="exp-banda-sonora">
+          <span class="exp-tarjeta-ico" aria-hidden="true">🎬</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="bs.titulo">Banda sonora de un año</strong>
+            <em data-i18n="ayuda.bs">Pon un año y suena lo que había en casa entonces. Útil para cumpleaños y aniversarios.</em>
           </span>
         </button>
         <button class="exp-tarjeta" id="exp-casa-radio">

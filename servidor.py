@@ -9631,12 +9631,61 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             canciones = [dict(f) for f in filas]
             for c in canciones:
                 c["de_anio"] = str(c.get("anio") or "")[:4] == anio
+                c["de_fuera"] = False
+                c["origen_bs"] = "casa"
+
+            # Si en casa no hay bastante, se busca FUERA (Albert, 09/12/2026:
+            # «quedamos que buscaba canciones fuera de casa, también»).
+            # Se busca por LOS ARTISTAS QUE YA ESCUCHAS + el año: así son
+            # canciones de verdad de ese año, no recopilaciones de dos horas
+            # que es lo que sale si solo se busca «canciones de 2009».
+            if len(canciones) < 8:
+                try:
+                    artistas = [f["artista"] for f in _db(
+                        "SELECT c.artista AS artista, COUNT(*) AS n "
+                        "FROM escucha_eventos e JOIN canciones c "
+                        "ON e.cancion_id = c.id "
+                        "WHERE e.usuario_id=? AND c.artista IS NOT NULL "
+                        "AND c.artista<>'' GROUP BY c.artista "
+                        "ORDER BY n DESC LIMIT 8", (u["id"],))]
+                    consultas = ["%s %s" % (a, anio) for a in artistas]
+                    consultas += ["canciones de %s" % anio,
+                                  "música de %s" % anio]
+                    for texto in consultas:
+                        if not texto.strip():
+                            continue
+                        cands = fuentes.buscar(
+                            texto, limite=6, incluir=("youtube",)) or []
+                        for c in cands:
+                            if len(canciones) >= 20:
+                                break
+                            # Las recopilaciones largas no son canciones
+                            if float(c.get("duracion") or 0) > 900:
+                                continue
+                            if any(str(c.get("titulo") or "").lower() ==
+                                   str(x.get("titulo") or "").lower()
+                                   and str(c.get("artista") or "").lower() ==
+                                   str(x.get("artista") or "").lower()
+                                   for x in canciones):
+                                continue
+                            cc = dict(c)
+                            cc["de_fuera"] = True
+                            cc["origen_bs"] = "fuera"
+                            cc["de_anio"] = True
+                            canciones.append(cc)
+                        if len(canciones) >= 12:
+                            break
+                except Exception as e:
+                    print("[banda-sonora] la búsqueda fuera falló: %s"
+                          % str(e)[:120])
+
             self._json(
                 {
                     "ok": True,
                     "anio": anio,
                     "canciones": canciones,
-                    "origen": "casa" if canciones else "nada",
+                    "origen": ("casa" if canciones else "nada") if not any(
+                        c.get("de_fuera") for c in canciones) else "fuera",
                 }
             )
             return

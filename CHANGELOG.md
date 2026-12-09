@@ -1,4 +1,73 @@
 # SoundDS — registro de cambios
+## 2.2.12 - «Banda sonora de un año» tenía su propia pantalla, y busca FUERA
+
+**Dos cosas.**
+
+**1 · No se encontraba.** Estaba escondida al final de Novedades, detrás de
+cinco secciones (Albert, 09/12/2026: «¿dónde está? no lo encuentro»). Ahora:
+
+| | |
+|---|---|
+| Una **tarjeta 🎬** en Experience → Descobrir | Se entra directo |
+| Su **propia pantalla** | El año bien grande y el botón «Preparar» |
+| También pulsando **Enter** | Sin ir al botón |
+
+**2 · Buscaba solo en casa.** Quedamos en que también buscaría fuera, y no lo
+hacía (Albert: «quedamos que buscaba canciones fuera de casa, también»). Ahora
+sí: si en tu biblioteca no hay bastante, busca **canciones de ese año fuera**,
+que suenan **enteras**.
+
+Y lo busca por **los artistas que ya escuchas** + el año: así salen canciones de
+ese año, no recopilaciones de dos horas. Comprobado con el 1998: salen
+canciones de Coldplay y de James de ese año.
+
+**Cada canción dice de dónde sale** —«de fora, sona sencera»—: nunca se hace
+pasar por tuya una canción que no lo es.
+
+**Y la radio de la casa ya no se llama «de la casa»:** ahora es **la emisora de
+SoundDS**, porque es la emisora de la app, no de una familia.
+
+```novedades-es
+Funciones: La banda sonora de un año busca también FUERA de tu biblioteca: canciones de ese año que suenan enteras, elegidas por los artistas que ya escuchas
+Mejoras: «Banda sonora de un año» tiene su propia pantalla y su tarjeta en Experience → Descobrir (estaba enterrada al final de Novedades); se puede buscar pulsando Enter; cada canción dice si es de casa o de fuera; «La radio de la casa» pasa a llamarse «La radio de SoundDS»
+Correcciones: No se encontraba el campo para poner el año; la banda sonora no buscaba fuera pese a haberse acordado
+```
+
+```novedades-ca
+Funcions: La banda sonora d’un any cerca també FORA de la teva biblioteca: cançons d’aquell any que sonen senceres, triades pels artistes que ja escoltes
+Millores: «Banda sonora d’un any» té la seva pròpia pantalla i la seva targeta a Experience → Descobrir (estava enterrada al final de Novetats); es pot cercar prement Enter; cada cançó diu si és de casa o de fora; «La ràdio de la casa» passa a dir-se «La ràdio de SoundDS»
+Correccions: No es trobava el camp per posar l’any; la banda sonora no cercava fora tot i haver-se quedat així
+```
+
+## 2.2.12 - «Banda sonora de un año» tenía su propia pantalla
+
+Estaba escondida al **final de Novedades**, detrás de cinco secciones, y no la
+encontraba nadie (Albert, 09/12/2026: «¿dónde está? no lo encuentro»).
+
+Ahora:
+
+| | |
+|---|---|
+| Una **tarjeta 🎬** en Experience → Descobrir | Se entra directo |
+| Su **propia pantalla** | El año bien grande, y el botón «Preparar» |
+| También pulsando **Enter** | Sin tener que ir al botón |
+
+Y sigue funcionando como la dejamos: busca por el año de la canción además de
+por cuándo se añadió, así que si tienes música del 2009 añadida en 2024, el
+2009 ya no sale vacío.
+
+```novedades-es
+Funciones: —
+Mejoras: «Banda sonora de un año» tiene su propia pantalla y una tarjeta en Experience → Descobrir (antes estaba enterrada al final de Novedades); se puede buscar pulsando Enter
+Correcciones: No se encontraba el campo para poner el año: estaba debajo de todas las secciones de Novedades
+```
+
+```novedades-ca
+Funcions: —
+Millores: «Banda sonora d’un any» té la seva pròpia pantalla i una targeta a Experience → Descobrir (abans estava enterrada al final de Novetats); es pot cercar prement Enter
+Correccions: No es trobava el camp per posar l’any: estava sota totes les seccions de Novetats
+```
+
 ## 2.2.11 - 📡 La radio de la casa
 
 **La emisora de la familia.** Una cola compartida con un «suena ahora» que

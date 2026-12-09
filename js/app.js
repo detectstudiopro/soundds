@@ -2299,6 +2299,9 @@ let casaCola = [];
 let casaIndice = 0;
 let casaOyentes = 0;
 
+const _bsTarjeta = $('exp-banda-sonora');
+if (_bsTarjeta) _bsTarjeta.onclick = () => { irA('banda-sonora'); };
+
 const _casaRadioTarjeta = $('exp-casa-radio');
 if (_casaRadioTarjeta) _casaRadioTarjeta.onclick = () => { irA('casa-radio'); };
 
@@ -9354,12 +9357,19 @@ async function bandaSonora() {
     return;
   }
   if (caja) {
-    caja.innerHTML = r.canciones.map(c => `
+    /* Cada canción dice de dónde sale: de casa o de fuera. No se hace pasar
+       por de casa lo que no lo es. */
+    const deCasa = r.canciones.filter(c => !c.de_fuera).length;
+    caja.innerHTML = (r.origen === 'fuera' || deCasa === 0
+        ? `<p class="ayuda bs-de">${esc(t('bs.deFuera', { n: r.canciones.length }))}</p>`
+        : `<p class="ayuda bs-de">${esc(t('bs.mezcla', { casa: deCasa, fuera: r.canciones.length - deCasa }))}</p>`)
+      + r.canciones.map(c => `
       <div class="fila">
         <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
         <div class="fila-info">
           <div class="fila-tit">${esc(c.titulo)}</div>
           <div class="fila-sub">${esc([c.artista, c.album].filter(Boolean).join(' · '))}</div>
+          ${c.de_fuera ? `<div class="bs-fuera">${esc(t('bs.fuera'))}</div>` : ''}
         </div>
         <span class="fila-play">›</span>
       </div>`).join('');
@@ -9569,6 +9579,14 @@ irA = function (v) {
   if (v === 'novedades') cargarNovedades();
   if (v === 'radios') radCargar();
   if (v === 'casa-radio') casaCargar();
+  if (v === 'banda-sonora' && $('bs-anio') && !$('bs-buscar').onclick) {
+    /* Los enganches se perdieron al mover el HTML: se vuelven a poner al
+       entrar en la pantalla (Albert, 09/12/2026). */
+    $('bs-buscar').onclick = bandaSonora;
+    $('bs-anio').addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); bandaSonora(); }
+    });
+  }
   /* El dial se cierra al irse a otra pantalla: si no, se quedaba flotando
      encima de otra vista y con el reloj comiendo batería. */
   if (v !== 'radios' && typeof radDialCerrar === 'function'

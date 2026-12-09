@@ -1993,3 +1993,28 @@ nav {
   border-radius: 50%;
   color: rgba(255, 255, 255, .5);
 }
+
+/* La caja de «pon un año», en su propia pantalla. */
+.bs-caja { display: flex; gap: 10px; align-items: center; margin: 6px 0 14px; }
+.bs-caja input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+.bs-caja .mini { border-radius: 999px; font-weight: 700; padding: 12px 20px; }
+
+/* En «Banda sonora de un año»: de dónde sale cada canción. */
+.bs-de { margin-bottom: 10px; }
+.bs-fuera {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--acento, #ff2e88);
+}
