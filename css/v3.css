@@ -2018,3 +2018,38 @@ nav {
   font-weight: 700;
   color: var(--acento, #ff2e88);
 }
+
+/* ============ EL MURO DE LA CASA ============
+ * Lo descubierto esta semana, sin decir de quién. */
+.muro-lista { display: flex; flex-direction: column; gap: 6px; }
+.muro-artista {
+  display: inline-block;
+  margin: 0 6px 6px 0;
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  font-size: 13px;
+  font-weight: 700;
+}
+.muro-artista em { margin-left: 6px; font-style: normal; font-size: 11px;
+                  font-weight: 600; color: rgba(255, 255, 255, .5); }
+.muro-generos { display: flex; flex-wrap: wrap; gap: 6px; }
+.muro-genero {
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 46, 136, .3);
+  border-radius: 999px;
+  background: rgba(255, 46, 136, .1);
+  font-size: 13px;
+  font-weight: 700;
+}
+.muro-fila { grid-template-columns: 22px 46px minmax(0, 1fr) auto; }
+.muro-pos { font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, .35);
+            text-align: center; }
+.muro-quiero {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--acento, #ff2e88);
+}

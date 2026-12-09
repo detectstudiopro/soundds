@@ -1062,6 +1062,32 @@ hay tabla, no hay `SELECT`.
 
 ---
 
+## 42 · Al insertar código, el ancla quedaba DUPLICADA y el fichero se rompía
+
+**Síntoma** (09/12/2026, dos veces): `node --check` fallaba con
+`Unexpected end of input` o `Identifier already declared`, y el fichero entero
+quedaba inservible.
+
+**Causa**: al insertar un bloque antes de una línea concreta, el script hacía
+`t.replace(ancla, bloque + ancla)`… pero la línea del `assert` o el corte
+previo ya habían dejado el ancla partida, y el resultado era
+`const _bsTarjeta = $('x');const _bsTarjeta = $('x');` en la misma línea. Con
+`node --check` el síntoma es confuso: parece un problema de llaves lejano.
+
+**Solución**: arreglar la línea partida (quedó
+`X();X();` → `X();`) y verificarlo al momento.
+
+**Cómo se ve la próxima vez**: si `node --check` dice «Unexpected end of input»
+o «already declared» justo después de insertar código nuevo, mira **la línea del
+ancla**: casi siempre está duplicada. Y con `wc -l` comparado con la copia de
+seguridad sabes si el fichero se ha cortado.
+
+**Regla**: después de cada inserción automática, comprobar SIEMPRE
+`node --input-type=module --check` y `wc -l`. Si algo cuadra mal, arreglarlo
+antes de seguir escribiendo encima.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

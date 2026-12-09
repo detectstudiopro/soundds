@@ -12545,6 +12545,61 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": True, "hay": False})
             return
 
+        # ---- EL MURO DE LA CASA: lo que se ha descubierto esta semana ----
+        if ruta.startswith("/api/casa-muro"):
+            """Lo que la casa ha descubierto esta semana, SIN decir de quién.
+
+            No es un «me gusta» público: son hechos con datos reales de
+            escucha —artistas que se han oído por primera vez, canciones que
+            más han sonado, géneros nuevos—. Cada uno con un botón «quiero oír
+            eso» que lo echa a la radio de la casa."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            semana = "datetime('now', '-7 days')"
+            artistas = []
+            try:
+                for f in _db(
+                        "SELECT c.artista AS artista, MIN(e.cuando) AS primera,"
+                        " COUNT(*) AS veces FROM escucha_eventos e "
+                        "JOIN canciones c ON e.cancion_id = c.id "
+                        "WHERE c.artista IS NOT NULL AND c.artista<>'' "
+                        "GROUP BY c.artista HAVING primera >= " + semana +
+                        " ORDER BY veces DESC LIMIT 10", ()):
+                    artistas.append({"artista": f["artista"],
+                                     "veces": f["veces"]})
+            except Exception:
+                artistas = []
+
+            canciones = []
+            try:
+                for f in _db(
+                        "SELECT c.*, COUNT(*) AS veces, MAX(e.cuando) AS ult "
+                        "FROM escucha_eventos e JOIN canciones c "
+                        "ON e.cancion_id = c.id WHERE e.cuando >= " + semana +
+                        " GROUP BY c.id ORDER BY veces DESC LIMIT 10", ()):
+                    canciones.append(dict(f))
+            except Exception:
+                canciones = []
+
+            generos = []
+            try:
+                for f in _db(
+                        "SELECT c.genero AS genero, MIN(e.cuando) AS primera,"
+                        " COUNT(*) AS veces FROM escucha_eventos e "
+                        "JOIN canciones c ON e.cancion_id = c.id "
+                        "WHERE c.genero IS NOT NULL AND c.genero<>'' "
+                        "GROUP BY c.genero HAVING primera >= " + semana +
+                        " ORDER BY veces DESC LIMIT 8", ()):
+                    generos.append({"genero": f["genero"],
+                                    "veces": f["veces"]})
+            except Exception:
+                generos = []
+
+            self._json({"ok": True, "artistas": artistas,
+                        "canciones": canciones, "generos": generos})
+            return
+
         # ---- LA RADIO DE LA CASA: una cola compartida por toda la familia --
         if ruta.startswith("/api/casa-radio"):
             """La emisora de la casa: la cola que compartís, quién la ha

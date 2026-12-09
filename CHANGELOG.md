@@ -1,4 +1,37 @@
 # SoundDS — registro de cambios
+## 2.2.13 - 🧱 El muro de la casa
+
+Lo que la casa ha descubierto esta semana, **sin decir de quién**:
+
+| Bloque | Qué enseña |
+|---|---|
+| 🎤 **Artistas descubiertos** | Los que se han oído por primera vez aquí, con cuántas veces |
+| 🔥 **Lo que más ha sonado** | Las 10 canciones de la semana, con su carátula |
+| 🎨 **Géneros estrenados** | Los que habéis pisado por primera vez |
+
+Y lo que más mola: cada canción tiene un botón **＋ «quiero oír eso»** que la
+echa de inmediato a la **radio de SoundDS**. Lo que a alguien de casa le ha
+gustado, lo oís todos.
+
+**Nada de lo que se inventa:** sale todo de los eventos reales de escucha. No
+hay «me gusta» que pulsan las personas: son hechos.
+
+Tercera de las cinco. Quedan dos: el resumen del año para compartir y las
+emisoras por artista (el widget de la pantalla de inicio depende del móvil, así
+que lo miro aparte).
+
+```novedades-es
+Funciones: «El muro de la casa»: lo descubierto esta semana por la familia (artistas nuevos, lo que más ha sonado y géneros estrenados), sin decir de quién, y con un botón «quiero oír eso» que lo echa a la radio de SoundDS
+Mejoras: —
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: «El mur de la casa»: el descobert aquesta setmana per la familia (artistes nous, el que més ha sonat i gèneres estrenats), sense dir de qui, i amb un botó «vull sentir això» que el tira a la ràdio de SoundDS
+Millores: —
+Correccions: —
+```
+
 ## 2.2.12 - «Banda sonora de un año» tenía su propia pantalla, y busca FUERA
 
 **Dos cosas.**

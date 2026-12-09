@@ -2299,6 +2299,61 @@ let casaCola = [];
 let casaIndice = 0;
 let casaOyentes = 0;
 
+const _muroTarjeta = $('exp-casa-muro');
+if (_muroTarjeta) _muroTarjeta.onclick = () => { irA('casa-muro'); };
+
+async function muroCargar() {
+  let r;
+  try { r = await api('/api/casa-muro'); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    ['muro-artistas', 'muro-canciones', 'muro-generos'].forEach(id => {
+      const c = $(id);
+      if (c) c.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
+    });
+    return;
+  }
+  /* Artistas nuevos, sin decir de quién. */
+  const ca = $('muro-artistas');
+  if (ca) {
+    ca.innerHTML = (r.artistas || []).length
+      ? r.artistas.map(a => `
+        <span class="muro-artista">${esc(a.artista)}
+          <em>${t('muro.nVeces', { n: a.veces })}</em></span>`).join('')
+      : `<p class="ayuda">${t('muro.vacio')}</p>`;
+  }
+  /* Canciones de la semana, con «quiero oír eso». */
+  const cc = $('muro-canciones');
+  if (cc) {
+    cc.innerHTML = (r.canciones || []).length
+      ? r.canciones.map((c, i) => `
+        <div class="fila muro-fila">
+          <span class="muro-pos">${i + 1}</span>
+          <img src="${portada(c)}" alt="">
+          <div class="fila-info">
+            <div class="fila-tit">${esc(c.titulo)}</div>
+            <div class="fila-sub">${esc([c.artista, c.album].filter(Boolean).join(' · '))}</div>
+          </div>
+          <button class="mini muro-quiero" data-muro-cancion="${i}"
+                  title="${esc(t('muro.quiero'))}">＋</button>
+        </div>`).join('')
+      : `<p class="ayuda">${t('muro.vacio')}</p>`;
+    cc.querySelectorAll('[data-muro-cancion]').forEach(b => {
+      b.onclick = async () => {
+        const c = (r.canciones || [])[Number(b.dataset.muroCancion)];
+        if (!c) return;
+        await casaAnadir(c);
+      };
+    });
+  }
+  /* Géneros estrenados. */
+  const cg = $('muro-generos');
+  if (cg) {
+    cg.innerHTML = (r.generos || []).length
+      ? r.generos.map(g => `<span class="muro-genero">${esc(g.genero)}</span>`).join('')
+      : `<p class="ayuda">${t('muro.vacio')}</p>`;
+  }
+}
+
 const _bsTarjeta = $('exp-banda-sonora');
 if (_bsTarjeta) _bsTarjeta.onclick = () => { irA('banda-sonora'); };
 
@@ -9579,6 +9634,7 @@ irA = function (v) {
   if (v === 'novedades') cargarNovedades();
   if (v === 'radios') radCargar();
   if (v === 'casa-radio') casaCargar();
+  if (v === 'casa-muro') muroCargar();
   if (v === 'banda-sonora' && $('bs-anio') && !$('bs-buscar').onclick) {
     /* Los enganches se perdieron al mover el HTML: se vuelven a poner al
        entrar en la pantalla (Albert, 09/12/2026). */

@@ -352,6 +352,22 @@
 
     </section>
 
+    <!-- ============ EL MURO DE LA CASA ============
+         Lo descubierto esta semana con datos reales, sin decir de quién. -->
+    <section class="vista v3-pantalla" data-vista="casa-muro">
+      <p class="vista-sub" data-i18n="muro.sub">Lo que la casa ha descubierto esta semana</p>
+      <p class="ayuda" data-i18n="ayuda.casaMuroLarga">Son hechos con lo que se ha escuchado de verdad, nunca lo que alguien dice que le gusta. Ningún nombre: si algo te gusta, échalo a la radio de la casa.</p>
+
+      <h3 class="tm-tit" data-i18n="muro.artistasNuevos">Artistas descubiertos</h3>
+      <div id="muro-artistas" class="muro-lista"></div>
+
+      <h3 class="tm-tit" data-i18n="muro.cancionesSemana">Lo que más ha sonado</h3>
+      <div id="muro-canciones" class="muro-lista"></div>
+
+      <h3 class="tm-tit" data-i18n="muro.generosNuevos">Géneros estrenados</h3>
+      <div id="muro-generos" class="muro-generos"></div>
+    </section>
+
     <!-- ============ BANDA SONORA DE UN AÑO ============
          Estaba escondida al final de Novedades y nadie la encontraba
          (Albert, 09/12/2026: «¿dónde está? no lo encuentro»). Ahora tiene su
@@ -671,6 +687,13 @@
           <span class="exp-tarjeta-txt">
             <strong data-i18n="rad.titulo">Radios de España</strong>
             <em data-i18n="ayuda.radios">Emisoras de verdad, agrupadas por tipo: generalistas, de comunidad, musicales y deportivas. El audio pasa por el servidor, así que suenan todas.</em>
+          </span>
+        </button>
+        <button class="exp-tarjeta" id="exp-casa-muro">
+          <span class="exp-tarjeta-ico" aria-hidden="true">🧱</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="muro.titulo">El muro de la casa</strong>
+            <em data-i18n="ayuda.casaMuro">Lo que la casa ha descubierto esta semana: artistas nuevos, canciones que más han sonado y géneros estrenados. Sin decir de quién. Si algo te gusta, lo echas a la radio.</em>
           </span>
         </button>
         <button class="exp-tarjeta" id="exp-banda-sonora">
