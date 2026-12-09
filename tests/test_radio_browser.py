@@ -11,6 +11,7 @@ Dos cosas se comprueban aquí:
 Uso: python3 tests/test_radio_browser.py   (desde soundds/)
 """
 
+import io
 import os
 import sys
 import unittest
@@ -178,10 +179,23 @@ class PruebasAgrupar(unittest.TestCase):
         self.assertEqual(claves[2], "musicales")
         self.assertEqual(claves[3], "deportivas")
 
-    def test_dentro_se_ordenan_por_votos(self):
+    def test_dentro_se_ordenan_alfabeticamente(self):
+        # Albert, 09/12/2026: «estaria bé ordenar-les per ordre alfabètic».
         for g in rb.agrupar(self.emisoras):
-            votos = [e["votos"] for e in g["emisoras"]]
-            self.assertEqual(votos, sorted(votos, reverse=True), g["clave"])
+            nombres = [e["nombre"] for e in g["emisoras"]]
+            self.assertEqual(
+                nombres,
+                sorted(nombres, key=lambda s: s.lower()), g["clave"])
+
+    def test_los_acentos_no_estorpean_el_orden(self):
+        # La clave de orden compara sin acentos: «Ona Mediterrània» cae donde
+        # toca y no al final de todo (y no depende de en qué categoría caiga
+        # cada emisora).
+        nombres = ["Ona Mediterrània", "Ibiza Global", "Cadena 100"]
+        self.assertEqual(sorted(nombres, key=rb._clave_orden),
+                         ["Cadena 100", "Ibiza Global", "Ona Mediterrània"])
+        self.assertLess(rb._clave_orden("Ona Mediterrània"),
+                        rb._clave_orden("Zoo FM"))
 
     def test_una_categoria_vacia_no_se_enseña(self):
         grupos = rb.agrupar([self.emisoras[0]])
@@ -375,6 +389,30 @@ class PruebasSinRed(unittest.TestCase):
         rb.NODOS = ("https://no-existe.ejemplo.invalido/json",)
         rb.emisoras_espanolas(refrescar=True)
         self.assertIsNone(rb._cache["datos"])
+
+
+
+class PruebasSinTextoRoto(unittest.TestCase):
+    """El catalán no puede llevar caracteres suelos ni codificados mal.
+
+    Incidencia del 09/12/2026: «{a} ambígu¨s» y «{a} ambíguÜs» se veían en la
+    pantalla de Completar metadatos con la diéresis separada de la letra
+    («ambígu¨s»), porque alguien escribió el signo de diéresis SUELTO en vez
+    de la Ü minúscula delante de la e."""
+
+    def test_el_catalan_no_lleva_dieresis_suelta(self):
+        with io.open(os.path.join(BASE, "js", "i18n.js"), encoding="utf-8") as f:
+            t = f.read()
+        # ¨ (U+00A8) a solas y el carácter de reemplazo: nunca en el fichero
+        self.assertNotIn("\\u00a8", t)
+        self.assertNotIn("\\ufffd", t)
+
+    def test_no_hay_eses_que_falten_en_las_ambigues(self):
+        with io.open(os.path.join(BASE, "js", "i18n.js"), encoding="utf-8") as f:
+            for linea in f:
+                if "amb\\u00edgu" in linea:
+                    self.assertIn("amb\\u00edg\\u00fces", linea,
+                                  "tiene que decir «ambígües»: " + linea.strip())
 
 if __name__ == "__main__":
     unittest.main()

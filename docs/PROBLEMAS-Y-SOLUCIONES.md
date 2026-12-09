@@ -762,6 +762,92 @@ a ella.
 
 ---
 
+## 30 · La radio sonaba pero la pantalla de bloqueo enseñaba la canción anterior
+
+**Síntoma** (Albert, 09/12/2026): «se escucha pero no aparece en pantalla de
+bloqueo». En CarPlay y en la pantalla de bloqueo se veía la última canción de
+la biblioteca, con su carátula y su barra de progreso.
+
+**Causa**: el reproductor de radio usa **su propio `<audio>`**, y lo que el
+sistema enseña en la pantalla de bloqueo lo decide `navigator.mediaSession`,
+que solo había montado el reproductor de la biblioteca.
+
+**Solución**: la radio publica su propia sesión al darle a una emisora:
+
+```js
+navigator.mediaSession.metadata = new MediaMetadata({
+  title: nombre, artist: t('rad.titulo'), album: etiquetas,
+  artwork: logo ? [{src: logo, sizes: '512x512', type: 'image/png'}] : []
+});
+navigator.mediaSession.playbackState = 'playing';
+```
+
+Dos detalles que importan:
+
+- **Sin duración**: es música en directo. Si se pusiera una, la barra del
+  coche avanzaría hacia un final que no existe.
+- **Al parar, se limpia** (`playbackState = 'none'` y `metadata = null`). Si
+  no, se queda una sesión fantasma que es justo lo que liaba al sistema y
+  abría otra app al tocar el reproductor (la incidencia del 29/11/2026).
+
+---
+
+## 31 · Un texto en catalán con la diéresis SUELTA («ambígu¨s»)
+
+**Síntoma** (Albert, 09/12/2026): en la pantalla de completar metadatos se
+leía «5 ambígu¨» y «sense coincidència» con letras pegadas.
+
+**Causa**: en el fichero de traducciones había dos cadenas con el signo de
+diéresis **suelto** (U+00A8) o en mayúscula (U+00DC) donde tenía que ir la
+**Ü minúscula**:
+
+```js
+// MAL (lo que había)
+'{a} ambígu¨s i {s} sense coincidència'
+'{a} ambíguÜs'
+// BIEN
+'{a} ambígües i {s} sense coincidència'
+```
+
+**Solución**: corregir las dos cadenas y añadir una prueba
+(`tests/test_radio_browser.py`, clase `PruebasSinTextoRoto`) que **no deja
+pasar** un U+00A8 suelto ni el carácter de reemplazo en `js/i18n.js`, y que
+comprueba que donde pone «ambígu» sigue «ambígües».
+
+**Regla**: los caracteres compuestos se escriben compuestos (ü, é, ñ). Nunca
+letra + signo suelto, que el navegador los coloca como puede y quedan
+separados o desaparecen.
+
+---
+
+## 32 · Faltaban las emisoras de las comunidades (solo 23 de 570)
+
+**Síntoma** (Albert, 09/12/2026): «falta Catalunya Ràdio y otras. Sí aparece
+Catalunya Informació, pero no la general».
+
+**Causa**: se pedían las **200 primeras emisoras por votos**, y las de las
+comunidades tienen votos casi a cero: en toda España hay **570** emisoras
+etiquetadas como locales y solo 12 caían dentro de las 200 primeras. Catalunya
+Ràdio como tal no está en el directorio (sí «Catalunya Ràdio Exclusiu»,
+CatRàdio, CatMúsica, RAC1, RAC105, iCat…), así que tampoco se veía.
+
+**Solución**:
+
+- Se piden **1.000** emisoras en vez de 200. El reparto pasa a 76 / 95 / 433 /
+  66 / 330, y las comunidades suben de 23 a 95.
+- Como mil tarjetas en un móvil es una pantalla que no acaba, se enseñan
+  **40 por categoría** con un botón «Veure’n {n} més» que saca el resto.
+- Más nombres de autonómicas en la lista de comunidades (CCMA, EITB, IB3,
+  CRTVG, Canal Sur, RAB…).
+
+**Regla**: no ordenes por popularidad una lista donde lo que buscas es
+**variedad**. Si se ordena por votos, lo minoritario desaparece.
+
+**Nota honesta**: Catalunya Ràdio (la cadena general) no está en Radio
+Browser. No se inventa: la app enseña las que el directorio tiene.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

@@ -1,4 +1,73 @@
 # SoundDS — registro de cambios
+## 2.2.5 - Todas las emisoras de España (1.000) y las categorías en tu idioma
+
+**De 200 a 1.000 emisoras.** Con 200 se quedaban fuera casi todas las de las
+comunidades, porque tienen muy pocos votos: se veía Catalunya Informació pero
+no las demás. Ahora están todas, y cada categoría enseña las primeras 40 con
+un botón **«Ver {n} más»** para sacar el resto sin que el móvil se ahoga.
+
+| Categoría | Antes | Ahora |
+|---|---|---|
+| Generalistes | 22 | **76** |
+| De comunitats | 23 | **95** (Canal Sur, EITB, IB3, RAC1, CatMúsica, SER de cada ciudad…) |
+| Musicals | 102 | **433** |
+| Esportives | 66 | **66** |
+| Altres | 40 | **330** |
+
+**Y las categorías se traducen.** Antes el nombre venía del servidor en
+castellano, así que en català se leía «De comunidades» en medio de una pantalla
+en català. Ahora el servidor manda la clave y la traduce la app.
+
+También se amplió la lista de nombres de emisoras de comunidad (autonómicas y
+sus segundas cadenas) para que caigan en su categoría y no en «otras».
+
+```novedades-es
+Funciones: —
+Mejoras: Las emisoras pasan de 200 a 1.000 (sobre todo de comunidades: de 23 a 95), con 40 visibles por categoría y un botón «Ver {n} más»; los nombres de las categorías se traducen al idioma de la app
+Correcciones: Faltaban casi todas las emisoras de las comunidades (solo 23 de 570 que hay) porque tienen pocos votos y se quedaban fuera del límite; en català los nombres de categoría salían en castellano
+```
+
+```novedades-ca
+Funcions: —
+Millores: Les emissores passen de 200 a 1.000 (sobretot les de comunitats: de 23 a 95), amb 40 visibles per categoria i un botó «Veure’n {n} més»; els noms de les categories es tradueixen a l’idioma de l’app
+Correccions: Faltaven gairebe totes les emissores de les comunitats (només 23 de les 570 que hi ha) perquè tenen pocs vots i es quedaven fora del límit; en català els noms de categoria sortien en castellà
+```
+
+## 2.2.4 - La radio se ve en la pantalla de bloqueo, y va en orden alfabético
+
+**La radio ya aparece en la pantalla de bloqueo y en el coche.** Antes se
+oía, pero el sistema seguía enseñando la última canción de la biblioteca, con
+su carátula y su barra de progreso: parecía que la radio no estuviera sonando.
+
+| Antes | Ahora |
+|---|---|
+| Carátula y nombre de la última canción | **Nombre de la emisora**, «Ràdios d'Espanya» y sus etiquetas |
+| Barra de progreso hacia un final que no existe | Sin duración: es música en directo |
+| Al parar se quedaba un fantasma | **Parar** apaga la emisora y limpia la pantalla |
+
+Desde la pantalla de bloqueo y desde Android Auto se puede darle a play,
+pausa y parar.
+
+**Y las emisoras van en orden alfabético dentro de cada categoría**, sin que
+los acentos manden: «Ona Mediterrània» cae donde toca, no al final de todo.
+
+**También se arregla un texto catalán que se veía roto** en la pantalla de
+completar metadatos: decía «ambígu¨s» con la diéresis separada de la letra.
+Ahora dice **«ambígües»**. Hay una prueba que vigila que no vuelva a colarse
+ese carácter.
+
+```novedades-es
+Funciones: —
+Mejoras: La radio aparece en la pantalla de bloqueo y en el coche (nombre de la emisora, artista y etiquetas, sin barra de duración porque es en directo), con play/pausa/parar; las emisoras se ordenan alfabéticamente dentro de cada categoría
+Correcciones: La radio no salía en la pantalla de bloqueo: el sistema seguía enseñando la última canción de la biblioteca; texto catalán corrupto («ambígu¨s» con la diéresis suelta) en la pantalla de completar metadatos
+```
+
+```novedades-ca
+Funcions: —
+Millores: La ràdio surt a la pantalla de bloqueig i al cotxe (nom de l’emissora, artista i etiquetes, sense barra de durada perquè és en directe), amb play/pausa/parar; les emissores s’ordenen alfabèticament dins de cada categoria
+Correccions: La ràdio no sortia a la pantalla de bloqueig: el sistema seguia ensenyant la darrera cançó de la biblioteca; text català corromput («ambígu¨s» amb la dièresi sola) a la pantalla de completar metadades
+```
+
 ## 2.2.3 - Las radios ya arrancan solas al reiniciar
 
 **El fallo que arregla:** al reiniciar el contenedor, la pantalla de Radios

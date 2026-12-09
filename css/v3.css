@@ -1639,3 +1639,12 @@ nav {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* «Ver {n} más»: al final de cada categoría de radios. */
+.rad-mas {
+  margin: 2px 0 6px;
+  border-radius: 999px;
+  color: var(--acento, #ff2e88);
+  border-color: rgba(255, 46, 136, .35);
+  background: rgba(255, 46, 136, .08);
+}

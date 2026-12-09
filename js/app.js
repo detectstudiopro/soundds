@@ -1840,6 +1840,9 @@ if (_expRad) _expRad.onclick = () => { irA('radios'); };
 let radDatos = null;
 let radCategoria = 'todas';
 let radAudio = null;
+let radExpandidas = {};
+/* Cuántas emisoras se ven de cada categoría antes de pedir «ver más». */
+const RAD_POR_CATEGORIA = 40;
 
 function radCerrarAudio() {
   if (radAudio) {
@@ -1848,14 +1851,27 @@ function radCerrarAudio() {
   }
   const caja = $('rad-sonando');
   if (caja) caja.hidden = true;
+  document.querySelectorAll('.rad-emo.sonando').forEach(b =>
+    b.classList.remove('sonando'));
+  /* Se apaga también la sesión del sistema: si no, la pantalla de bloqueo
+     se queda diciendo que suena una emisora que ya está callada. */
+  try {
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = 'none';
+      navigator.mediaSession.metadata = null;
+    }
+  } catch (e) {}
 }
 
 function radPintarFiltros() {
   const caja = $('rad-filtros');
   if (!caja || !radDatos) return;
+  /* El nombre de cada categoría se traduce AQUÍ: el servidor manda solo la
+     clave. Si no, un usuario en català veía «De comunidades» en castellano
+     (Albert, 09/12/2026). */
   const cats = [{clave: 'todas', nombre: t('rad.todas'), n: radDatos.total}]
     .concat(radDatos.categorias.map(c => ({clave: c.clave,
-                                           nombre: c.nombre,
+                                           nombre: t('rad.cat.' + c.clave, c.nombre),
                                            n: c.emisoras.length})));
   caja.innerHTML = cats.map(c => `
     <button class="mini${radCategoria === c.clave ? ' primario' : ''}"
@@ -1882,10 +1898,13 @@ function radPintar() {
   if (radCategoria !== 'todas') {
     grupos = grupos.filter(c => c.clave === radCategoria);
   }
-  caja.innerHTML = grupos.map(c => `
-    <h3 class="rad-tit">${esc(c.nombre)}
-      <span class="rad-cuenta">${c.emisoras.length}</span></h3>
-    <div class="rad-grupo">${c.emisoras.map(e => `
+  caja.innerHTML = grupos.map(c => {
+    /* El directorio tiene MIL emisoras de España. Enseñarlas todas de golpe
+       en el móvil es una pantalla que no acaba y un teléfono que se ahoga:
+       se ven las primeras y hay un botón para sacar el resto de la categoría
+       (Albert, 09/12/2026). */
+    const cuantas = radExpandidas[c.clave] ? c.emisoras.length : RAD_POR_CATEGORIA;
+    const filas = c.emisoras.slice(0, cuantas).map(e => `
       <button class="rad-emo" data-rad="${esc(e.uuid)}">
         <img src="${esc(e.logo) || SIN_CARATULA}" alt=""
              onerror="this.onerror=null;this.src='${SIN_CARATULA}';this.classList.add('rad-sin-logo')">
@@ -1895,9 +1914,23 @@ function radPintar() {
         </span>
         ${e.por_servidor ? '<span class="rad-punto" title="'
           + esc(t('rad.porServidor')) + '"></span>' : ''}
-      </button>`).join('')}</div>`).join('');
+      </button>`).join('');
+    const mas = c.emisoras.length > cuantas
+      ? `<button class="mini rad-mas" data-rad-mas="${c.clave}">
+           ${esc(t('rad.verMas', { n: c.emisoras.length - cuantas }))}</button>`
+      : '';
+    return `<h3 class="rad-tit">${esc(t('rad.cat.' + c.clave, c.nombre))}
+      <span class="rad-cuenta">${c.emisoras.length}</span></h3>
+      <div class="rad-grupo">${filas}${mas}</div>`;
+  }).join('');
   caja.querySelectorAll('[data-rad]').forEach(b => {
     b.onclick = () => radEscuchar(b.dataset.rad, b);
+  });
+  caja.querySelectorAll('[data-rad-mas]').forEach(b => {
+    b.onclick = () => {
+      radExpandidas[b.dataset.radMas] = true;
+      radPintar();
+    };
   });
 }
 
@@ -1945,7 +1978,42 @@ function radEscuchar(uuid, boton) {
   /* La emisora que suena se marca, para saber dónde se está. */
   document.querySelectorAll('[data-rad]').forEach(b =>
     b.classList.toggle('sonando', b === boton));
+  /* Y se dice a la pantalla de bloqueo y al coche QUÉ suena. Sin esto, la
+     radio se oía pero el sistema seguía enseñando la última canción de la
+     biblioteca, con su carátula y su barra de progreso: parecía que la radio
+     no estaba sonando (Albert, 09/12/2026). */
+  radPublicarSesion(nombre, etq);
   aviso(t('rad.sonando').replace('{nombre}', nombre));
+
+/* La radio en la pantalla de bloqueo, en Android Auto y en CarPlay. */
+function radPublicarSesion(nombre, etq, logo) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: nombre,
+      artist: t('rad.titulo'),
+      album: etq,
+      /* El logo de la emisora, si lo tiene: en el coche es lo que más se ve. */
+      artwork: logo ? [{ src: logo, sizes: '512x512', type: 'image/png' }] : []
+    });
+    /* Una emisora en directo no tiene final: se dice el estado y ya. Si se
+       pusiera una duración, la barra del coche avanzaría hacia un final que
+       no existe. */
+    navigator.mediaSession.playbackState = 'playing';
+    navigator.mediaSession.setActionHandler('play', () => {
+      if (radAudio) { const p = radAudio.play(); if (p && p.catch) p.catch(() => {}); }
+    });
+    navigator.mediaSession.setActionHandler('pause', () => {
+      if (radAudio) radAudio.pause();
+      try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+    });
+    /* «Parar» desde la pantalla de bloqueo: apaga la emisora y limpia para
+       que no se quede un fantasma sonando (la incidencia del 29/11/2026). */
+    try {
+      navigator.mediaSession.setActionHandler('stop', () => radCerrarAudio());
+    } catch (e) { /* navegadores viejos: no pasa nada */ }
+  } catch (e) { /* sin MediaSession no se puede enseñar: no es un fallo */ }
+}
 }
 
 const _radParar = $('rad-parar');

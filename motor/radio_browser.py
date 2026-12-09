@@ -113,6 +113,16 @@ COMUNIDADES = (
     "canarias",
     "andaluc",
     "valencia",
+    # Las públicas autonómicas y sus segundas cadenas: sin esto se quedaban
+    # fuera de «De comunidades» (Albert, 09/12/2026: «falta Catalunya Ràdio y
+    # otras»). Catalunya Ràdio como tal no está en el directorio, pero sus
+    # segundas cadenas y el resto de autonómicas sí.
+    "catradio", "catràdio", "catalunya", "ccma", "rtvc", "rtvv",
+    "radio nacional catalunya", "rab ràdio", "rab radio",
+    "illes balears", "pais vasco", "país vasco", "euskadi", "euskal",
+    "galicia", "galega", "crtvg", "tv de galicia", "aragones", "arago",
+    "castilla", "extremadura", "asturias", "cantabria", "navarra", "rioja",
+    "region de murcia", "rtv cyl", "cyl tv", "junta de andalucia",
     # OJO: "ràdio" a solas NUNCA va en esta lista: se lleva por delante
     # a "Radio Nacional", "esRadio" y media guía de generalistas (08/12/2026).
     "radio olot",
@@ -277,6 +287,15 @@ def categoria_de(ficha):
     return "otras"
 
 
+def _clave_orden(nombre):
+    """Clave para ordenar por orden ALFABÉTICO, sin distingir acentos.
+
+    Albert, 09/12/2026: «estaria bé ordenar-les per ordre alfabètic». Se
+    compara siempre por el nombre sin acentos y en minúsculas, para que
+    «Ona Mediterrània» caiga donde toca y no al final del todo."""
+    return _normalizar(nombre)
+
+
 def agrupar(emisoras):
     """Las emisoras ordenadas por categoría, con su nombre para enseñar."""
     cubos = {clave: [] for clave, _ in CATEGORIAS}
@@ -294,7 +313,7 @@ def agrupar(emisoras):
                 "clave": clave,
                 "nombre": nombre,
                 "emisoras": sorted(
-                    lista, key=lambda x: (-x.get("votos") or 0, x.get("nombre") or "")
+                    lista, key=lambda x: _clave_orden(x.get("nombre"))
                 ),
             }
         )
@@ -369,7 +388,7 @@ def _arrancar_refresco():
     _hilo_refresco.start()
 
 
-def emisoras_espanolas(limite=200, refrescar=False):
+def emisoras_espanolas(limite=1000, refrescar=False):
     """Las emisoras de España, agrupadas por categoría.
 
     NO espera a la red nunca: devuelve lo que haya y, si toca, pide la lista
@@ -388,7 +407,7 @@ def emisoras_espanolas(limite=200, refrescar=False):
     try:
         crudas = _get(
             "/stations/bycountrycodeexact/%s?hidebroken=true&order=votes"
-            "&reverse=true&limit=%d" % (PAIS, max(1, min(int(limite), 300)))
+            "&reverse=true&limit=%d" % (PAIS, max(1, min(int(limite), 1000)))
         )
     except Exception:
         # El directorio no contesta. Se devuelve lo último bueno: memoria,
