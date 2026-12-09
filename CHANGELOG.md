@@ -1,4 +1,37 @@
 # SoundDS — registro de cambios
+## 2.2.15 - «Banda sonora de un año» busca en TODAS las fuentes
+
+Pediste que buscara «en YouTube y en todas las plataformas que buscamos en
+buscar canciones». Ya lo hace:
+
+| | |
+|---|---|
+| Dónde busca | Tu biblioteca, y si no hay bastante: **YouTube, Deezer, iTunes, MusicBrainz y Archive** —las mismas que usa la pantalla de Buscar |
+| Cómo suena | Lo que solo se oye de 30 segundos (Deezer, iTunes) se resuelve a la versión **entera** por el camino de siempre, el mismo que usa Descubrir |
+| Qué sale | Solo **canciones**: sedescartan recopilatorios, documentales, programas de radio y vídeos largos disfrazados de canción |
+| Sin repetidos | La misma canción no sale cuatro veces aunque llegue con «(Upbeat 1967)» o desde otra fuente |
+| Artista de verdad | En YouTube el «artista» suele ser el canal que subió el vídeo («vinylsolut»): ahora se saca del título («The Box Tops - The Letter») |
+
+Comprobado con el **1967**: salen The Letter (The Box Tops), Pata Pata (Miriam
+Makeba), Black Is Black (Los Bravos), Georgy Girl (The Seekers), Mas que nada
+(Sergio Mendes) y Daydream Believer (The Monkees). Canciones de ese año, no de
+cualquiera.
+
+**Y el botón «Preparar» no se entendía**: ahora dice **«Buscar»** (en català,
+**«Cercar»**) y es más grande.
+
+```novedades-es
+Funciones: La banda sonora de un año busca en TODAS las fuentes de SoundDS (YouTube, Deezer, iTunes, MusicBrainz y Archive), no solo en tu biblioteca, y resuelve a versión entera lo que suena 30 segundos
+Mejoras: Solo entran canciones de verdad (se descartan recopilatorios, documentales y vídeos largos); la misma canción no sale repetida aunque llegue con ruido en el título; en YouTube el artista es el real, no el canal que subió el vídeo; el botón pasa de «Preparar» a «Buscar» y es más grande
+Correcciones: La banda sonora traía canciones que no tenían nada que ver con el año (artistas que aún no habían nacido) y salían duplicadas
+```
+
+```novedades-ca
+Funcions: La banda sonora d’un any cerca en TOTES les fonts de SoundDS (YouTube, Deezer, iTunes, MusicBrainz i Archive), no només a la teva biblioteca, i resol a versió sencera el que sona 30 segons
+Millores: Només hi entren cançons de debò (es descarten recopilatoris, documentals i vídeos llargs disfressats de cançó); la mateixa cançó no surt repetida encara que arribi amb soroll al títol; a YouTube l’artista és el real, no el canal que va pujar el vídeo; el botó passa de «Preparar» a «Cercar» i és més gran
+Correccions: La banda sonora portava cançons que no tenien res a veure amb l’any (artistes que encara no havien nascut) i sortien duplicades
+```
+
 ## 2.2.14 - «de la casa» -> «de SoundDS», y catalán corregido
 
 Dos cosas que pediste.

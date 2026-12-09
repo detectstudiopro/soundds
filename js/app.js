@@ -9408,7 +9408,9 @@ async function bandaSonora() {
   catch (e) { r = null; }
   if (!r || !r.ok) { aviso(t('err.red'), true); return; }
   if (!r.canciones.length) {
-    if (caja) caja.innerHTML = `<p class="ayuda">${t('bs.nada')}</p>`;
+    /* No hay nada de ese año, ni en casa ni fuera: se dice claro y no se
+       rellena con canciones de otros años (Albert, 09/12/2026). */
+    if (caja) caja.innerHTML = `<p class="ayuda">${t('bs.nadaAnio', { anio: anio })}</p>`;
     return;
   }
   if (caja) {

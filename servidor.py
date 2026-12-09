@@ -25,6 +25,9 @@ import string
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import Counter
 from email import policy as _policy_email
 from email.message import EmailMessage
@@ -3845,6 +3848,7 @@ def _casa_radio_rellenar(cola, cuantas=30):
     if not filas:
         return cola
     import random as _azar
+
     candidatas = [str(f["id"]) for f in filas]
     _azar.shuffle(candidatas)
     for cid in candidatas:
@@ -3853,6 +3857,267 @@ def _casa_radio_rellenar(cola, cuantas=30):
         if cid not in cola:
             cola.append(cid)
     return cola
+
+
+def _mb_canciones_de_anio(artista, anio, limite=4):
+    """Canciones de un artista PUBLICADAS en un año, según MusicBrainz.
+
+    MusicBrainz es la única fuente abierta que deja filtrar por fecha, así que
+    es la única manera de responder «canciones de 1967» sin inventárselas.
+    Devuelve fichas {titulo, artista, duracion, anio}; si no hay, devuelve []
+    y ya está: mejor nada que canciones de otro año (Albert, 09/12/2026: «las
+    primeras, nada que ver con el año, no habían ni nacido los artistas»)."""
+    if not artista or not str(anio).isdigit():
+        return []
+    consulta = 'artist:"%s" AND date:[%s-01-01 TO %s-12-31]' % (
+        artista.replace('"', ""),
+        anio,
+        anio,
+    )
+    q = urllib.parse.urlencode(
+        {"query": consulta, "fmt": "json", "limit": max(5, min(limite, 15))}
+    )
+    url = "https://musicbrainz.org/ws/2/recording?" + q
+    pet = urllib.request.Request(
+        url, headers={"User-Agent": "SoundDS/2.2 (radio familiar privada)"}
+    )
+    try:
+        with urllib.request.urlopen(pet, timeout=15) as f:
+            d = json.loads(f.read().decode("utf-8", "replace"))
+    except Exception:
+        return []
+    salida = []
+    for rec in d.get("recordings") or []:
+        titulo = (rec.get("title") or "").strip()
+        if not titulo:
+            continue
+        salida.append(
+            {
+                "titulo": titulo,
+                "artista": (rec.get("artist-credit-phrase") or artista).strip(),
+                "album": (
+                    (rec.get("releases") or [{}])[0].get("title")
+                    if rec.get("releases")
+                    else ""
+                ),
+                "duracion": (rec.get("length") or 0) / 1000.0,
+                "anio": (rec.get("first-release-date") or anio)[:4],
+            }
+        )
+    return salida
+
+
+# Palabras que delatan que NO es una canción: recopilatorios, documentales,
+# programas de radio… Se quedan fuera de la banda sonora de un año.
+_BS_NO_CANCION = (
+    "recopilacion",
+    "recopilación",
+    "compilation",
+    "mix",
+    "megamix",
+    "medley",
+    "top ",
+    "top10",
+    "top 10",
+    "top40",
+    "top 40",
+    "mejores canciones",
+    "grandes exitos",
+    "grandes éxitos",
+    "las 40",
+    "los 40",
+    "playlist",
+    "lista de",
+    "documentary",
+    "documental",
+    "entrevista",
+    "behind the",
+    "detras de",
+    "detrás de",
+    "before they were",
+    "concierto",
+    "en directo",
+    "en vivo",
+    "live at",
+    "live from",
+    "gira",
+    "tour",
+    "podcast",
+    "programa",
+    "noticiero",
+    "noticias",
+    "resumen",
+    "especial",
+    "karaoke",
+    "tutorial",
+    "reaction",
+    "react",
+    "review",
+    "análisis",
+    "analisis",
+    "historia de",
+    "1 hora",
+    "2 horas",
+    "una hora",
+    "dos horas",
+    "hour",
+    "hours",
+    "exitos",
+    "éxitos",
+    "canciones del año",
+    "canciones del ano",
+    "del año 19",
+    "del año 20",
+    "año completo",
+    "ano completo",
+    "megahits",
+    "hitmix",
+    "hit parade",
+    "charts",
+    "chart",
+    "mundiales",
+    "parte 1",
+    "parte 2",
+    "parte 3",
+    "vol. 1",
+    "vol. 2",
+    "dj set",
+    "sesion",
+    "sesión",
+    "radio en directo",
+    "corneta",
+    "promocional",
+    "recopilatorio",
+)
+
+
+def _bs_parece_cancion(c):
+    """¿Es esto una canción y no un programa de radio o un recopilatorio?"""
+    titulo = str(c.get("titulo") or "").lower()
+    if not titulo:
+        return False
+    if any(m in titulo for m in _BS_NO_CANCION):
+        return False
+    # Una canción dura entre minuto y cuarto y siete minutos. Fuera de eso,
+    # es un vídeo largo disfrazado de canción.
+    dur = float(c.get("duracion") or 0)
+    if dur and not (75 <= dur <= 430):
+        return False
+    return True
+
+
+def _bs_titulo_limpio(titulo):
+    """El título sin ruido, para poder comparar si dos son la misma canción.
+
+    «The Box Tops - The Letter (Upbeat 1967)» y «The Box Tops - The Letter»
+    son la misma canción: se les quita lo que va entre paréntesis y el año."""
+    import re as _re
+
+    s = str(titulo or "").lower()
+    s = _re.sub(r"\\([^)]*\\)", " ", s)  # lo de entre paréntesis
+    s = _re.sub(r"\\[[^\\]]*\\]", " ", s)  # lo de entre corchetes
+    s = _re.sub(r"\\b(19|20)\\d{2}\\b", " ", s)  # el año
+    s = _re.sub(r"[\\-_\\.,;:/\\\\]+", " ", s)
+    return " ".join(s.split())
+
+
+def _bs_artista_titulo(c):
+    """Para lo que viene de YouTube: el canal no es el artista.
+
+    En YouTube el «artista» suele ser el canal que subió el vídeo
+    («vinylsolut»), y el artista de verdad viene en el título
+    («The Box Tops - The Letter»). Si el título trae «artista - canción», se
+    separa; si no, se deja como está."""
+    fuente = (c.get("fuente") or "").lower()
+    titulo = str(c.get("titulo") or "").strip()
+    artista = str(c.get("artista") or "").strip()
+    if not titulo:
+        return artista, titulo
+    if " - " in titulo or " — " in titulo:
+        izq, der = titulo.replace(" — ", " - ").split(" - ", 1)
+        izq, der = izq.strip(), der.strip()
+        # solo si la parte de la izquierda es corta: parece un nombre
+        if izq and der and len(izq) <= 40 and not izq.isdigit():
+            return izq, der
+    if fuente == "youtube" and not artista:
+        return "", titulo
+    return artista, titulo
+
+
+def _bs_de_fuentes(anio, ya_estan, cuantas=12):
+    """Canciones de ese año, buscadas en TODAS las fuentes de SoundDS.
+
+    Es lo que pedía Albert (09/12/2026): «en YouTube y en todas las
+    plataformas que buscamos en buscar canciones». Se busca igual que en la
+    pantalla de Buscar, y lo que solo se puede oír de 30 segundos (Deezer,
+    iTunes) se resuelve a la versión ENTERA por el camino de siempre, el
+    mismo que usa Descubrir: así todo lo que sale suena entero."""
+    salida = []
+    vistos = {str(x.get("id_externo") or "") for x in ya_estan}
+    # Se compara por el título LIMPIO: la misma canción puede llegar con
+    # «(Upbeat 1967)», con el año suelto o desde otra fuente, y no queremos
+    # tenerla cuatro veces en la lista.
+    vistos_titulos = {_bs_titulo_limpio(x.get("titulo")) for x in ya_estan}
+    for texto in (
+        "canciones de %s" % anio,
+        "música de %s" % anio,
+        "éxitos de %s" % anio,
+        "canciones famosas de %s" % anio,
+    ):
+        if len(salida) >= cuantas:
+            break
+        try:
+            cands = (
+                fuentes.buscar(
+                    texto,
+                    limite=8,
+                    incluir=(
+                        "youtube",
+                        "deezer",
+                        "itunes",
+                        "musicbrainz",
+                        "archive.org",
+                    ),
+                )
+                or []
+            )
+        except Exception:
+            cands = []
+        for c in cands:
+            if len(salida) >= cuantas:
+                break
+            if not _bs_parece_cancion(c):
+                continue
+            clave = _bs_titulo_limpio(c.get("titulo"))
+            if clave and clave in vistos_titulos:
+                continue
+            vistos_titulos.add(clave)
+            if str(c.get("id_externo") or "") and str(c["id_externo"]) in vistos:
+                continue
+            ficha = dict(c)
+            if (c.get("fuente") or "") and c.get("fuente") != "youtube":
+                # Solo se oye un adelanto: se busca la misma canción entera
+                try:
+                    from motor.descubrir import resolver_entera
+
+                    entera = resolver_entera(c, fuentes)
+                    if entera:
+                        ficha = dict(entera)
+                except Exception:
+                    ficha = dict(c)
+            ficha["de_fuera"] = True
+            ficha["origen_bs"] = "fuera"
+            ficha["de_anio"] = True
+            # El artista y el título, bien puestos: en YouTube el «artista»
+            # suele ser el canal que subió el vídeo («vinylsolut») y el de
+            # verdad viene en el título («The Box Tops - The Letter»).
+            artista, titulo = _bs_artista_titulo(ficha)
+            if titulo:
+                ficha["titulo"] = titulo
+            if artista:
+                ficha["artista"] = artista
+            salida.append(ficha)
+    return salida
 
 
 def _permiso_lista(u, lid):
@@ -5322,8 +5587,8 @@ def _db_init():
     # ALTER falla y se sigue (nada que hacer).
     try:
         _conn.c.execute(
-            "ALTER TABLE musica_perfil ADD COLUMN afinidades_decada "
-            "TEXT DEFAULT '{}'")
+            "ALTER TABLE musica_perfil ADD COLUMN afinidades_decada TEXT DEFAULT '{}'"
+        )
     except Exception:
         pass  # ya estaba
 
@@ -8064,8 +8329,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 modo = ""
             # Si ya había una medida con MÁS confianza, se respeta la vieja:
             # la mejor información manda, no la última.
-            previa = _db("SELECT confianza FROM cancion_analisis WHERE cancion_id=?",
-                         (cid,))
+            previa = _db(
+                "SELECT confianza FROM cancion_analisis WHERE cancion_id=?", (cid,)
+            )
             if previa and (previa[0].get("confianza") or 0) > conf:
                 self._json({"ok": True, "guardado": False, "motivo": "había una mejor"})
                 return
@@ -8073,8 +8339,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 "INSERT OR REPLACE INTO cancion_analisis"
                 " (cancion_id, bpm, tonalidad, modo, confianza, cuando)"
                 " VALUES (?,?,?,?,?,?)",
-                (cid, bpm, tono, modo, conf,
-                 time.strftime("%Y-%m-%d %H:%M:%S")),
+                (cid, bpm, tono, modo, conf, time.strftime("%Y-%m-%d %H:%M:%S")),
             )
             self._json({"ok": True, "guardado": True})
             return
@@ -8107,28 +8372,42 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 c = filas[0]
                 archivo = (c.get("archivo") or "").strip()
                 if not archivo:
-                    return None          # no es de casa: no se puede
-                ruta_local = os.path.join(DATOS, "musica",
-                                          archivo[len("musica/"):]
-                                          if archivo.startswith("musica/")
-                                          else archivo)
+                    return None  # no es de casa: no se puede
+                ruta_local = os.path.join(
+                    DATOS,
+                    "musica",
+                    archivo[len("musica/") :]
+                    if archivo.startswith("musica/")
+                    else archivo,
+                )
                 if not os.path.isfile(ruta_local):
                     return None
                 res = analizar_wav(ruta_local)
                 if not res:
                     return None
-                _db("INSERT OR REPLACE INTO cancion_analisis"
+                _db(
+                    "INSERT OR REPLACE INTO cancion_analisis"
                     " (cancion_id, bpm, tonalidad, modo, confianza, cuando)"
                     " VALUES (?,?,?,?,?,?)",
-                    (cid, res.get("bpm"), res.get("tonalidad"),
-                     res.get("modo"), res.get("confianza_bpm"),
-                     time.strftime("%Y-%m-%d %H:%M:%S")))
+                    (
+                        cid,
+                        res.get("bpm"),
+                        res.get("tonalidad"),
+                        res.get("modo"),
+                        res.get("confianza_bpm"),
+                        time.strftime("%Y-%m-%d %H:%M:%S"),
+                    ),
+                )
                 return res
 
             if cuerpo.get("todas"):
-                ids = [r["id"] for r in _db(
-                    "SELECT id FROM canciones WHERE archivo IS NOT NULL"
-                    " AND archivo != ''")]
+                ids = [
+                    r["id"]
+                    for r in _db(
+                        "SELECT id FROM canciones WHERE archivo IS NOT NULL"
+                        " AND archivo != ''"
+                    )
+                ]
                 hechas = []
                 for cid in ids:
                     try:
@@ -8137,8 +8416,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                             hechas.append((cid, r.get("bpm")))
                     except Exception:
                         continue
-                self._json({"ok": True, "analizadas": len(hechas),
-                            "detalle": hechas[:50]})
+                self._json(
+                    {"ok": True, "analizadas": len(hechas), "detalle": hechas[:50]}
+                )
                 return
 
             cid = str(cuerpo.get("id") or "").strip()
@@ -8151,8 +8431,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)[:160]})
                 return
             if not res:
-                self._json({"ok": False,
-                            "error": "no se pudo analizar (¿tiene audio local?)"})
+                self._json(
+                    {"ok": False, "error": "no se pudo analizar (¿tiene audio local?)"}
+                )
                 return
             self._json({"ok": True, "analisis": res})
             return
@@ -9257,7 +9538,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "intencion": intencion_ia or {},
                         "ventana_dias": ventana_dias,
                         "eventos_ventana": eventos_ventana,
-                        "datos_suficientes": eventos_ventana is None or eventos_ventana > 0,
+                        "datos_suficientes": eventos_ventana is None
+                        or eventos_ventana > 0,
                     }
                 )
             except Exception as e:
@@ -9636,56 +9918,96 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
             # Si en casa no hay bastante, se busca FUERA (Albert, 09/12/2026:
             # «quedamos que buscaba canciones fuera de casa, también»).
-            # Se busca por LOS ARTISTAS QUE YA ESCUCHAS + el año: así son
-            # canciones de verdad de ese año, no recopilaciones de dos horas
-            # que es lo que sale si solo se busca «canciones de 2009».
+            #
+            # Y se busca BIEN: MusicBrainz deja filtrar por fecha, así que se
+            # piden las canciones de TUS artistas publicadas EN ESE AÑO. Antes
+            # se buscaba «artista + año» en YouTube y salía de todo menos
+            # canciones de ese año: conciertos benéficos, recopilaciones y
+            # artistas que aún no habían nacido (Albert, 09/12/2026: «las
+            # primeras, nada que ver con el año»).
             if len(canciones) < 8:
                 try:
-                    artistas = [f["artista"] for f in _db(
-                        "SELECT c.artista AS artista, COUNT(*) AS n "
-                        "FROM escucha_eventos e JOIN canciones c "
-                        "ON e.cancion_id = c.id "
-                        "WHERE e.usuario_id=? AND c.artista IS NOT NULL "
-                        "AND c.artista<>'' GROUP BY c.artista "
-                        "ORDER BY n DESC LIMIT 8", (u["id"],))]
-                    consultas = ["%s %s" % (a, anio) for a in artistas]
-                    consultas += ["canciones de %s" % anio,
-                                  "música de %s" % anio]
-                    for texto in consultas:
-                        if not texto.strip():
-                            continue
-                        cands = fuentes.buscar(
-                            texto, limite=6, incluir=("youtube",)) or []
-                        for c in cands:
+                    from motor.descubrir import resolver_entera
+
+                    artistas = [
+                        f["artista"]
+                        for f in _db(
+                            "SELECT c.artista AS artista, COUNT(*) AS n "
+                            "FROM escucha_eventos e JOIN canciones c "
+                            "ON e.cancion_id = c.id "
+                            "WHERE e.usuario_id=? AND c.artista IS NOT NULL "
+                            "AND c.artista<>'' GROUP BY c.artista "
+                            "ORDER BY n DESC LIMIT 5",
+                            (u["id"],),
+                        )
+                    ]
+                    for artista in artistas:
+                        if len(canciones) >= 20:
+                            break
+                        for f in _mb_canciones_de_anio(artista, anio, 4):
                             if len(canciones) >= 20:
                                 break
-                            # Las recopilaciones largas no son canciones
-                            if float(c.get("duracion") or 0) > 900:
+                            if any(
+                                str(f.get("titulo") or "").lower()
+                                == str(x.get("titulo") or "").lower()
+                                and str(f.get("artista") or "").lower()
+                                == str(x.get("artista") or "").lower()
+                                for x in canciones
+                            ):
                                 continue
-                            if any(str(c.get("titulo") or "").lower() ==
-                                   str(x.get("titulo") or "").lower()
-                                   and str(c.get("artista") or "").lower() ==
-                                   str(x.get("artista") or "").lower()
-                                   for x in canciones):
+                            # Que suene ENTERA: si no, no sale (no se inventa)
+                            entera = None
+                            try:
+                                entera = resolver_entera(f, fuentes)
+                            except Exception:
+                                entera = None
+                            if not entera:
                                 continue
-                            cc = dict(c)
+                            cc = dict(f)
+                            cc.update(
+                                {
+                                    k: entera.get(k)
+                                    for k in (
+                                        "fuente",
+                                        "id_externo",
+                                        "portada",
+                                        "duracion",
+                                        "referencia",
+                                        "album",
+                                    )
+                                    if entera.get(k)
+                                }
+                            )
                             cc["de_fuera"] = True
                             cc["origen_bs"] = "fuera"
+                            cc["anio"] = anio
                             cc["de_anio"] = True
                             canciones.append(cc)
-                        if len(canciones) >= 12:
-                            break
+                        # MusicBrainz pide MÁS de un segundo entre consultas: con
+                        # 0,8 s devolvía 503 y la banda sonora se quedaba
+                        # vacía sin motivo (08/12/2026).
+                        time.sleep(1.1)
+                    # Y si con los artistas propios no ha habido suerte, se
+                    # busca el año en TODAS las fuentes de SoundDS —las mismas
+                    # que usa la pantalla de Buscar— y se resuelve a la versión
+                    # ENTERA por el camino de siempre (Albert, 09/12/2026: «en
+                    # YouTube y en todas las plataformas que buscamos»).
+                    if len(canciones) < 8:
+                        for c in _bs_de_fuentes(anio, canciones, 12):
+                            if len(canciones) >= 20:
+                                break
+                            canciones.append(c)
                 except Exception as e:
-                    print("[banda-sonora] la búsqueda fuera falló: %s"
-                          % str(e)[:120])
+                    print("[banda-sonora] la búsqueda fuera falló: %s" % str(e)[:120])
 
             self._json(
                 {
                     "ok": True,
                     "anio": anio,
                     "canciones": canciones,
-                    "origen": ("casa" if canciones else "nada") if not any(
-                        c.get("de_fuera") for c in canciones) else "fuera",
+                    "origen": ("casa" if canciones else "nada")
+                    if not any(c.get("de_fuera") for c in canciones)
+                    else "fuera",
                 }
             )
             return
@@ -9703,8 +10025,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "sesión no válida"}, 401)
                 return
             try:
-                from motor.radio_browser import (emisoras_espanolas,
-                                                 _arrancar_refresco)
+                from motor.radio_browser import emisoras_espanolas, _arrancar_refresco
 
                 grupos = emisoras_espanolas()
                 # La lista nueva se pide por detrás: si el directorio va mal,
@@ -9715,21 +10036,27 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # uuid. El audio se pide por /api/radio/audio?u=<uuid>.
                 limpios = []
                 for g in grupos:
-                    limpios.append({
-                        "clave": g["clave"],
-                        "nombre": g["nombre"],
-                        "emisoras": [{k: v for k, v in e.items() if k != "url"}
-                                     for e in g["emisoras"]],
-                    })
+                    limpios.append(
+                        {
+                            "clave": g["clave"],
+                            "nombre": g["nombre"],
+                            "emisoras": [
+                                {k: v for k, v in e.items() if k != "url"}
+                                for e in g["emisoras"]
+                            ],
+                        }
+                    )
                 # url_directa se queda a propósito: es la dirección PÚBLICA de
                 # una emisora en https, y oírla directa evita que un fallo de
                 # nuestro paso deje la emisora muda.
-                self._json({
-                    "ok": True,
-                    "pais": "España",
-                    "categorias": limpios,
-                    "total": sum(len(g["emisoras"]) for g in limpios),
-                })
+                self._json(
+                    {
+                        "ok": True,
+                        "pais": "España",
+                        "categorias": limpios,
+                        "total": sum(len(g["emisoras"]) for g in limpios),
+                    }
+                )
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:200]})
             return
@@ -9756,13 +10083,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
             url = url_de(uuid)
             if not url:
-                self._json(
-                    {"ok": False, "error": "emisora desconocuda"}, 404)
+                self._json({"ok": False, "error": "emisora desconocuda"}, 404)
                 return
             # Anti-SSRF: mismo vigilante que usa el audio de las canciones.
             if _host_privado(url):
-                self._json({"ok": False, "error": "dirección no permitida"},
-                           403)
+                self._json({"ok": False, "error": "dirección no permitida"}, 403)
                 return
             import urllib.request
 
@@ -9786,14 +10111,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     if intento < 2:
                         time.sleep(0.4 * (intento + 1))
             if f is None:
-                print("[radio-audio] la emisora no ha respondido (%s): %s"
-                      % (uuid[:12], str(ultimo_error)[:160]))
+                print(
+                    "[radio-audio] la emisora no ha respondido (%s): %s"
+                    % (uuid[:12], str(ultimo_error)[:160])
+                )
                 try:
                     self._json(
-                        {"ok": False,
-                         "error": "la emisora no ha respondido: %s"
-                                  % str(ultimo_error)[:120]},
-                        502)
+                        {
+                            "ok": False,
+                            "error": "la emisora no ha respondido: %s"
+                            % str(ultimo_error)[:120],
+                        },
+                        502,
+                    )
                 except Exception:
                     pass
                 return
@@ -9804,8 +10134,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     tipo = f.headers.get("Content-Type") or "audio/mpeg"
                     self.send_header("Content-Type", tipo)
                     if f.headers.get("Content-Length"):
-                        self.send_header("Content-Length",
-                                         f.headers["Content-Length"])
+                        self.send_header("Content-Length", f.headers["Content-Length"])
                     self.end_headers()
                     while True:
                         bloque = f.read(65536)
@@ -9816,9 +10145,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # Si la persona ha dado a otra emisora, no hay a quién
                 # responder y no es un fallo: se calla.
                 try:
-                    self._json({"ok": False,
-                                "error": "la emisora se ha cortado: %s"
-                                         % str(e)[:100]}, 502)
+                    self._json(
+                        {
+                            "ok": False,
+                            "error": "la emisora se ha cortado: %s" % str(e)[:100],
+                        },
+                        502,
+                    )
                 except Exception:
                     pass
             return
@@ -11353,17 +11686,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         # antes decía «la clave necesita 8 caracteres o más»
                         # en castellano aunque la app fuera en catalán
                         # (Albert, 08/12/2026).
-                        self._json(
-                            {"ok": False, "error": "sol.claveCorta"}, 400
-                        )
+                        self._json({"ok": False, "error": "sol.claveCorta"}, 400)
                         return
                     provisional = clave_puesta
                 else:
                     provisional = secrets.token_urlsafe(9)
                 if usuario_por_nombre(sol["usuario"]):
-                    self._json(
-                        {"ok": False, "error": "sol.nombreOcupado"}, 400
-                    )
+                    self._json({"ok": False, "error": "sol.nombreOcupado"}, 400)
                     return
                 nuevo, err = crear_usuario(
                     sol["usuario"],
@@ -12484,14 +12813,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if not todas:
                     self._json({"ok": False, "error": "sin emisoras"})
                     return
-                oidas = {r["uuid"] for r in _db(
-                    "SELECT uuid FROM radio_escuchadas WHERE usuario_id=?",
-                    (u["id"],))}
+                oidas = {
+                    r["uuid"]
+                    for r in _db(
+                        "SELECT uuid FROM radio_escuchadas WHERE usuario_id=?",
+                        (u["id"],),
+                    )
+                }
                 nuevas = [e for e in todas if e["uuid"] not in oidas]
                 elegida = _azar.choice(nuevas if nuevas else todas)
-                self._json({"ok": True, "emisora": elegida,
-                            "nueva": bool(nuevas),
-                            "total": len(todas), "oidas": len(oidas)})
+                self._json(
+                    {
+                        "ok": True,
+                        "emisora": elegida,
+                        "nueva": bool(nuevas),
+                        "total": len(todas),
+                        "oidas": len(oidas),
+                    }
+                )
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:200]})
             return
@@ -12532,15 +12871,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if not datos:
                     self._json({"ok": True, "hay": False})
                     return
-                self._json({
-                    "ok": True, "hay": True,
-                    "texto": datos.get("texto") or "",
-                    "artista": datos.get("artista") or "",
-                    "titulo": datos.get("titulo") or "",
-                    "portada": datos.get("portada") or "",
-                    "portada_titulo": datos.get("titulo") or "",
-                    "portada_artista": datos.get("artista") or "",
-                })
+                self._json(
+                    {
+                        "ok": True,
+                        "hay": True,
+                        "texto": datos.get("texto") or "",
+                        "artista": datos.get("artista") or "",
+                        "titulo": datos.get("titulo") or "",
+                        "portada": datos.get("portada") or "",
+                        "portada_titulo": datos.get("titulo") or "",
+                        "portada_artista": datos.get("artista") or "",
+                    }
+                )
             except Exception as e:
                 self._json({"ok": True, "hay": False})
             return
@@ -12560,24 +12902,29 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             artistas = []
             try:
                 for f in _db(
-                        "SELECT c.artista AS artista, MIN(e.cuando) AS primera,"
-                        " COUNT(*) AS veces FROM escucha_eventos e "
-                        "JOIN canciones c ON e.cancion_id = c.id "
-                        "WHERE c.artista IS NOT NULL AND c.artista<>'' "
-                        "GROUP BY c.artista HAVING primera >= " + semana +
-                        " ORDER BY veces DESC LIMIT 10", ()):
-                    artistas.append({"artista": f["artista"],
-                                     "veces": f["veces"]})
+                    "SELECT c.artista AS artista, MIN(e.cuando) AS primera,"
+                    " COUNT(*) AS veces FROM escucha_eventos e "
+                    "JOIN canciones c ON e.cancion_id = c.id "
+                    "WHERE c.artista IS NOT NULL AND c.artista<>'' "
+                    "GROUP BY c.artista HAVING primera >= "
+                    + semana
+                    + " ORDER BY veces DESC LIMIT 10",
+                    (),
+                ):
+                    artistas.append({"artista": f["artista"], "veces": f["veces"]})
             except Exception:
                 artistas = []
 
             canciones = []
             try:
                 for f in _db(
-                        "SELECT c.*, COUNT(*) AS veces, MAX(e.cuando) AS ult "
-                        "FROM escucha_eventos e JOIN canciones c "
-                        "ON e.cancion_id = c.id WHERE e.cuando >= " + semana +
-                        " GROUP BY c.id ORDER BY veces DESC LIMIT 10", ()):
+                    "SELECT c.*, COUNT(*) AS veces, MAX(e.cuando) AS ult "
+                    "FROM escucha_eventos e JOIN canciones c "
+                    "ON e.cancion_id = c.id WHERE e.cuando >= "
+                    + semana
+                    + " GROUP BY c.id ORDER BY veces DESC LIMIT 10",
+                    (),
+                ):
                     canciones.append(dict(f))
             except Exception:
                 canciones = []
@@ -12585,19 +12932,27 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             generos = []
             try:
                 for f in _db(
-                        "SELECT c.genero AS genero, MIN(e.cuando) AS primera,"
-                        " COUNT(*) AS veces FROM escucha_eventos e "
-                        "JOIN canciones c ON e.cancion_id = c.id "
-                        "WHERE c.genero IS NOT NULL AND c.genero<>'' "
-                        "GROUP BY c.genero HAVING primera >= " + semana +
-                        " ORDER BY veces DESC LIMIT 8", ()):
-                    generos.append({"genero": f["genero"],
-                                    "veces": f["veces"]})
+                    "SELECT c.genero AS genero, MIN(e.cuando) AS primera,"
+                    " COUNT(*) AS veces FROM escucha_eventos e "
+                    "JOIN canciones c ON e.cancion_id = c.id "
+                    "WHERE c.genero IS NOT NULL AND c.genero<>'' "
+                    "GROUP BY c.genero HAVING primera >= "
+                    + semana
+                    + " ORDER BY veces DESC LIMIT 8",
+                    (),
+                ):
+                    generos.append({"genero": f["genero"], "veces": f["veces"]})
             except Exception:
                 generos = []
 
-            self._json({"ok": True, "artistas": artistas,
-                        "canciones": canciones, "generos": generos})
+            self._json(
+                {
+                    "ok": True,
+                    "artistas": artistas,
+                    "canciones": canciones,
+                    "generos": generos,
+                }
+            )
             return
 
         # ---- LA RADIO DE LA CASA: una cola compartida por toda la familia --
@@ -12618,8 +12973,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             def _estado_casa():
                 filas = _db("SELECT * FROM casa_radio WHERE id=1", ())
                 if not filas:
-                    return {"cola": [], "indice": 0, "puesta_por": None,
-                            "desde": None}
+                    return {"cola": [], "indice": 0, "puesta_por": None, "desde": None}
                 f = filas[0]
                 try:
                     cola = json.loads(f.get("cola") or "[]")
@@ -12630,14 +12984,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # si la cola se ha quedado corta, se rellena con lo que más
                 # se escucha en casa: la radio NUNCA se queda sin música
                 cola = _casa_radio_rellenar(cola)
-                return {"cola": cola, "indice": f.get("indice") or 0,
-                        "puesta_por": f.get("puesta_por"),
-                        "desde": f.get("desde")}
+                return {
+                    "cola": cola,
+                    "indice": f.get("indice") or 0,
+                    "puesta_por": f.get("puesta_por"),
+                    "desde": f.get("desde"),
+                }
 
             def _oyentes():
                 filas = _db(
                     "SELECT COUNT(*) AS n FROM casa_radio_oyentes "
-                    "WHERE ultimo > datetime('now', '-5 minutes')", ())
+                    "WHERE ultimo > datetime('now', '-5 minutes')",
+                    (),
+                )
                 return filas[0]["n"] if filas else 0
 
             if not cuerpo:
@@ -12658,19 +13017,21 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if cola:
                     marcas = ",".join("?" * len(cola))
                     filas = _db(
-                        "SELECT * FROM canciones WHERE id IN (%s)" % marcas,
-                        tuple(cola))
+                        "SELECT * FROM canciones WHERE id IN (%s)" % marcas, tuple(cola)
+                    )
                     por_id = {str(f["id"]): dict(f) for f in filas}
                     canciones = [por_id.get(str(c)) for c in cola]
                     canciones = [c for c in canciones if c]
-                self._json({
-                    "ok": True,
-                    "cola": canciones,
-                    "indice": indice,
-                    "oyentes": _oyentes(),
-                    "puesta_por": puesta,
-                    "desde": est.get("desde"),
-                })
+                self._json(
+                    {
+                        "ok": True,
+                        "cola": canciones,
+                        "indice": indice,
+                        "oyentes": _oyentes(),
+                        "puesta_por": puesta,
+                        "desde": est.get("desde"),
+                    }
+                )
                 return
 
             accion = (cuerpo.get("accion") or "").strip()
@@ -12688,7 +13049,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 _db(
                     "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
                     "puesta_por, desde) VALUES (1,?,?,?,?)",
-                    (json.dumps(cola), indice, u["id"], est.get("desde") or ahora))
+                    (json.dumps(cola), indice, u["id"], est.get("desde") or ahora),
+                )
                 self._json({"ok": True, "total": len(cola)})
                 return
 
@@ -12705,7 +13067,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 _db(
                     "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
                     "puesta_por, desde) VALUES (1,?,?,?,?)",
-                    (json.dumps(cola), indice, u["id"], est.get("desde")))
+                    (json.dumps(cola), indice, u["id"], est.get("desde")),
+                )
                 self._json({"ok": True, "total": len(cola)})
                 return
 
@@ -12715,7 +13078,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 _db(
                     "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
                     "puesta_por, desde) VALUES (1,?,?,?,?)",
-                    (json.dumps(cola), indice, u["id"], ahora))
+                    (json.dumps(cola), indice, u["id"], ahora),
+                )
                 self._json({"ok": True, "indice": indice})
                 return
 
@@ -12723,7 +13087,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 _db(
                     "INSERT OR REPLACE INTO casa_radio_oyentes "
                     "(usuario_id, ultimo) VALUES (?,?)",
-                    (u["id"], ahora))
+                    (u["id"], ahora),
+                )
                 self._json({"ok": True, "oyentes": _oyentes()})
                 return
 
@@ -12753,18 +13118,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "INSERT OR REPLACE INTO radio_favoritas "
                         "(usuario_id, uuid, nombre, logo, etiquetas, codec, "
                         "por_servidor, cuando) VALUES (?,?,?,?,?,?,?,?)",
-                        (u["id"], uuid,
-                         str(e.get("nombre") or "")[:200],
-                         str(e.get("logo") or "")[:300],
-                         str(e.get("etiquetas") or "")[:200],
-                         str(e.get("codec") or "")[:20],
-                         1 if e.get("por_servidor") else 0,
-                         ahora),
+                        (
+                            u["id"],
+                            uuid,
+                            str(e.get("nombre") or "")[:200],
+                            str(e.get("logo") or "")[:300],
+                            str(e.get("etiquetas") or "")[:200],
+                            str(e.get("codec") or "")[:20],
+                            1 if e.get("por_servidor") else 0,
+                            ahora,
+                        ),
                     )
                 else:
                     _db(
-                        "DELETE FROM radio_favoritas "
-                        "WHERE usuario_id=? AND uuid=?",
+                        "DELETE FROM radio_favoritas WHERE usuario_id=? AND uuid=?",
                         (u["id"], uuid),
                     )
                 self._json({"ok": True})
@@ -12775,15 +13142,22 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 "ORDER BY nombre COLLATE NOCASE",
                 (u["id"],),
             )
-            self._json({
-                "ok": True,
-                "favoritas": [{
-                    "uuid": f["uuid"], "nombre": f["nombre"],
-                    "logo": f["logo"], "etiquetas": f["etiquetas"],
-                    "codec": f["codec"],
-                    "por_servidor": bool(f["por_servidor"]),
-                } for f in filas],
-            })
+            self._json(
+                {
+                    "ok": True,
+                    "favoritas": [
+                        {
+                            "uuid": f["uuid"],
+                            "nombre": f["nombre"],
+                            "logo": f["logo"],
+                            "etiquetas": f["etiquetas"],
+                            "codec": f["codec"],
+                            "por_servidor": bool(f["por_servidor"]),
+                        }
+                        for f in filas
+                    ],
+                }
+            )
             return
 
         # -------- letra (para el karaoke) --------
@@ -14202,8 +14576,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             nom = (
                 cuerpo.get("usuario")
-                or (parse_qs(urlparse(self.path).query)
-                            .get("usuario") or [""])[0]
+                or (parse_qs(urlparse(self.path).query).get("usuario") or [""])[0]
             )
             cand = usuario_por_nombre(nom)
             if not cand:

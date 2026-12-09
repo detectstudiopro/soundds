@@ -2053,3 +2053,13 @@ nav {
   border-radius: 50%;
   color: var(--acento, #ff2e88);
 }
+
+/* El botón de la banda sonora, que se lea bien: es una acción, no un
+   adorno. */
+.bs-caja .mini {
+  min-height: 50px;
+  padding: 13px 24px;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 16px;
+}
