@@ -1009,6 +1009,42 @@ convierte un fallo tuyo en un fallo del usuario.
 
 ---
 
+## 40 · La radio se paraba al cabo de un rato y no volvía
+
+**Síntoma** (Albert, 09/12/2026): «cuando lleva un rato se para. Al cabo de
+bastante, pero se para».
+
+**Causa**: una emisora en directo no tiene «fin». Si la conexión se cae —el
+servidor de la emisora cierra, el móvil cambia de red, el sistema se queda sin
+memoria—, el `<audio>` se queda mudo **sin lanzar ningún evento que se note**, y
+nadie lo vuelve a poner en marcha.
+
+**Solución**: tres piezas.
+
+1. **Al error, se reconecta**: 1 segundo de espera y se pide la misma emisora.
+2. **Un vigilante**: aunque no haya error, una emisora puede quedarse colgada
+   (suena, pero el tiempo no avanza). Si en 40 s no ha avanzado, reconecta.
+3. **Honestidad**: si a la tercera no hay manera, se dice y se para. No se
+   queda en silencio.
+
+**Los tres fallos que salieron probándolo** (y por eso se prueba):
+
+| Fallo | Qué pasaba |
+|---|---|
+| Escuchaba `stalled` y `abort` | Esos dos saltan cuando **cambiamos la fuente nosotros**, o sea al reconectar: bucle que acaba dando la emisora por perdida |
+| Sin candado de tiempo | Dos errores seguidos en 5 s son el **mismo** corte protestando: se contaban como dos cortes |
+| El vigilante mezclaba tiempos | Comparaba `currentTime` (segundos de audio) con `Date.now()` (milisegundos de 1970): habría reconectado a lo tonto |
+
+**Cómo se comprobó**: con un gancho de depuración que deja ver el elemento de
+audio (`window.radElemento()`), se lanzó un `error` a mano y se miró si el
+sonido seguía avanzando: pasó de 2 s a 7 s.
+
+**Regla**: todo lo que sea «en directo» necesita reconexión. Y si se escuchan
+eventos de error, comprueba cuáles saltan **tú** al arreglarlo: si no, te
+concomes tu propio remedio.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

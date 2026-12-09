@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 2.2.10 - La radio ya no se para: se reconecta sola
+
+**Si la emisora se corta, la radio vuelve.** Antes, al cabo un rato de escuchar
+(el servidor de la emisora cierra la conexión, el móvil cambia de red…), el
+sonido se paraba y había que darle otra vez a la emisora.
+
+| Qué pasa ahora | Cómo |
+|---|---|
+| La conexión se cae | Se espera 1 segundo y se vuelve a pedir la misma emisora |
+| La emisora se queda colgada (suena, pero no avanza) | Un vigilante lo detecta a los 40 s y reconecta |
+| Se corta de verdad y no hay manera | Se dice «esta emisora se ha cortado y no hay forma de recuperarla», y no se queda en silencio |
+| La paran a propósito (botón Parar) | **No** se reconecta: se quedas callada |
+
+Comprobado de verdad: cortando la conexión a mano, la radio siguió sonando.
+
+**Tres fallos que salieron probándolo y están arreglados:**
+
+- Escuchaba también `stalled` y `abort`… que **saltan cuando cambiamos la fuente nosotros**, o sea justo al reconectar: se montaba un bucle que daba la emisora por perdida. Ahora solo escucha `error`.
+- Dos errores seguidos en 5 segundos son el **mismo** corte protestando: con un candado, no se cuentan dos veces.
+- El vigilante mezclaba el tiempo del audio con el del reloj, así que habría reconectado a lo tonto. Ahora cada cosa en su variable.
+
+Y en el iPhone se le dice al sistema que el sonido es de «reproducción», para que no lo suspenda al bloquear la pantalla.
+
+```novedades-es
+Funciones: —
+Mejoras: La radio se reconecta sola si la emisora se corta o se queda colgada (con aviso honesto si no hay manera); en el iPhone se marca el sonido como reproducción para que no lo suspenda el sistema
+Correcciones: La radio se paraba al cabo de un rato y no volvía; escuchaba «stalled» y «abort», que saltan al reconectar y formaban un bucle; dos errores seguidos se contaban como dos cortes; el vigilante mezclaba el tiempo del audio con el del reloj
+```
+
+```novedades-ca
+Funcions: —
+Millores: La ràdio es reconnecta sola si l’emissora es talla o es queda penjada (amb avís honest si no hi ha manera); a l’iPhone es marca el so com a reproducció perquè no el suspengui el sistema
+Correccions: La ràdio es parava al cap d’una estona i no tornava; escoltava «stalled» i «abort», que salten en reconnectar i formaven un bucle; dos errors seguits es comptaven com dos talls; el vigilant barrejava el temps de l’àudio amb el del rellotge
+```
+
 ## 2.2.9 - La carátula en la pantalla de bloqueo, y menos emisoras que fallan
 
 **La carátula ya se ve en la pantalla de bloqueo y en el coche.** Antes salía

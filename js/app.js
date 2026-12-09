@@ -1854,6 +1854,8 @@ let radFichas = {};
 let radAbiertas = new Set();
 
 function radCerrarAudio() {
+  radVigilar(false);
+  if (radAudio) radAudio.dataset.parado = '1';
   radAhoraParar();
   const cajaA = $('rad-ahora');
   if (cajaA) cajaA.hidden = true;
@@ -2347,13 +2349,28 @@ function radEscuchar(uuid, boton) {
   /* Su propia pista de audio: si ya suena otra emisora, se para antes. */
   if (!radAudio) {
     radAudio = new Audio();
-    radAudio.crossOrigin = 'anonymous';
+    /* OJO: sin crossOrigin. Poniéndolo, una emisora que no mande cabeceras CORS
+       hace fallar la carga ENTERA (y nuestro paso de audio tampoco las manda).
+     Para el análisis da igual: si el sonido es de otro dominio, el analizador
+       recibe silencio y las barras no se mueven, pero la emisora suena. */
     radAudio.preload = 'none';
-    radAudio.addEventListener('error', () => {
-      aviso(t('rad.noSuena'), true);
-      radCerrarAudio();
-    });
+    /* Una emisora en directo no tiene «fin»: si la conexión se cae (pasa al
+       rato: el servidor de la emisora cierra, o el móvil cambia de red), el
+       <audio> se queda mudo sin decir nada. Aquí se reconecta solo. */
+    radAudio.addEventListener('error', radReconectar);
+    radAudio.addEventListener('stalled', radReconectar);
+    radAudio.addEventListener('abort', radReconectar);
+    /* Cuando vuelve a sonar, se le perdonan los cortes anteriores: si no, una
+       emisora que se corta dos veces en dos horas acabaría dando por perdida
+       la tercera aunque suene perfectamente. */
+    radAudio.addEventListener('playing', () => { radReintentos = 0; });
   }
+  if (radAudio && radAudio.dataset) delete radAudio.dataset.parado;
+  radReintentos = 0;
+  /* En el iPhone, sin esto el sistema puede suspender el sonido de la radio
+     cuando se bloquea la pantalla. */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; }
+  catch (e) {}
   const caja = $('rad-sonando');
   const nombre = (boton.querySelector('b') || {}).textContent || '';
   const etq = (boton.querySelector('em') || {}).textContent || '';
@@ -2391,7 +2408,70 @@ function radEscuchar(uuid, boton) {
   radPublicarSesion(nombre, etq, logoEmi);
   aviso(t('rad.sonando').replace('{nombre}', nombre));
   radAhoraUltimo = '';
+  radVigilar(true);
   radAhoraArrancar();
+}
+
+/* ---- RECONECTAR: una emisora en directo no debe quedarse muda ----
+ * Si la conexión se cae (el servidor de la emisora cierra, el móvil cambia de
+ * red, el sistema se queda sin memoria), el <audio> se para sin más. Se espera
+ * un segundo y se vuelve a pedir la misma emisora. Sin avisar a gritos: si a la
+ * tercera no hay manera, se dice. */
+let radReintentos = 0;
+let radUltimoAvance = -1;      /* último currentTime visto */
+let radUltimoCambio = 0;       /* cuándo cambió por última vez (Date.now) */
+let radUltimaReconexion = 0;   /* cuándo se reconectó por última vez */
+let radVigilante = null;
+
+/* Para depurar (y para quien venga detrás): el elemento de audio de la radio.
+   Con él se puede comprobar si suena y simular una caída. */
+window.radElemento = () => radAudio || null;
+
+function radReconectar() {
+  if (!radAudio || !radAudio.src) return;
+  /* Si se ha parado a propósito (botón Parar), no se reconecta. */
+  if (radAudio.dataset && radAudio.dataset.parado === '1') return;
+  /* Candado: si hace menos de 5 s que se reconectó, es el MISMO corte
+     protestando otra vez. Se espera a ver si con esa vale. */
+  if (radUltimaReconexion && Date.now() - radUltimaReconexion < 5000) return;
+  radUltimaReconexion = Date.now();
+  radReintentos += 1;
+  if (radReintentos > 3) {
+    aviso(t('rad.seCorto'), true);
+    radCerrarAudio();
+    return;
+  }
+  aviso(t('rad.reconectando'));
+  setTimeout(() => {
+    if (!radAudio || !radAudio.src) return;
+    const mismo = radAudio.src;
+    radAudio.src = mismo;
+    const p = radAudio.play();
+    if (p && p.catch) p.catch(() => {});
+    radUltimoCambio = Date.now();
+  }, 1200);
+}
+
+/* Vigilante: aunque el <audio> no de error, una emisora puede quedarse
+   colgada (el sonido no avanza). Si en 40 s no ha avanzado nada, se reconecta. */
+function radVigilar(si) {
+  if (radVigilante) { clearInterval(radVigilante); radVigilante = null; }
+  if (!si) return;
+  radUltimoAvance = -1;
+  radUltimoCambio = Date.now();
+  radReintentos = 0;
+  radVigilante = setInterval(() => {
+    if (!radAudio || radAudio.paused || !radAudio.src) return;
+    const t = radAudio.currentTime;
+    if (t !== radUltimoAvance) {
+      /* El sonido avanza: todo va bien. */
+      radUltimoAvance = t;
+      radUltimoCambio = Date.now();
+      return;
+    }
+    /* No avanza. Si lleva así 40 s, la emisora se ha quedado colgada. */
+    if (Date.now() - radUltimoCambio > 40000) radReconectar();
+  }, 5000);
 }
 
 let radAhoraReloj = null;
