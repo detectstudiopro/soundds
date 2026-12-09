@@ -696,6 +696,72 @@ clase `PruebasVolcadoReal`, con un volcado real del directororio).
 
 ---
 
+## 28 · Al reiniciar, la radio se quedaba sin emisoras
+
+**Síntoma** (Albert, 09/12/2026): recién reiniciado el contenedor, la pantalla
+de Radios decía «No s'ha pogut connectar amb el servidor» y no había ninguna
+emisora.
+
+**Causa**: dos fallos encadenados.
+
+1. La copia de emergencia de la lista vivía en `datos/radios-cache.json`, y
+   **`datos/` está en `.gitignore`**: no viaja en el paquete. Un contenedor
+   recién arrancado no tenía nada guardado.
+2. Y encima el servidor se pasaba **hasta un minuto** intentando hablar con el
+   directorio (5 nodos × 12 s de espera × reintentos) antes de responder. La
+   petición se colgaba y el cliente la daba por perdida.
+
+**Solución**:
+
+- **La lista se pide en segundo plano**, en un hilo aparte
+  (`_arrancar_refresco`). `/api/radios/emisoras` **nunca** espera a la red:
+  devuelve lo que tenga y se actualiza sola cuando llega.
+- Una **semilla** (`motor/semilla-radios.json`, ~70 KB) viaja en el paquete:
+  un contenedor recién arrancado tiene las 200 emisoras desde el primer
+  segundo.
+
+**Regla**: ningún endpoint debe poder colgarse minuto y medio por una fuente
+de fuera. Lo que dependa de la red se pide por detrás y se sirve lo que haya.
+
+**Cómose comprueba**: con todos los nodos caídos y sin copia en disco, la
+respuesta tarda 0,65 s y salen las 200 emisoras
+(`tests/test_radio_browser.py`, clase `PruebasSinRed`).
+
+---
+
+## 29 · Un fichero NUEVO no se sube solo: la lista del paquete es fija
+
+**Síntoma** (Albert, 09/12/2026): la pantalla de Radios decía «No s'ha pogut
+connectar amb el servidor» recién desplegada la 2.2.2, pese a que el paquete se
+había subido «correctamente» y verificado por SFTP.
+
+**Causa**: el paquete **no se hace con «todo lo que hay»**: se hace con una
+**lista de ficheros fija** (`lista-paquete.txt`). `motor/radio_browser.py`,
+que era nuevo, no estaba en esa lista. El servidor hacía
+`from motor.radio_browser import …`, no encontraba el módulo, la ruta
+devolvía `ok: false` y la app enseña «no me he podido conectar».
+
+**Solución**: añadir a la lista **cada fichero nuevo**:
+
+```
+motor/radio_browser.py
+motor/semilla-radios.json
+```
+
+Y comprobarlo antes de subir, que es lo que vale:
+
+```bash
+tar -czf /tmp/p.tgz -T "$TMPDIR/opencode/lista-paquete.txt"
+tar -tzf /tmp/p.tgz | grep -E "radio_browser|semilla"   # tiene que salir
+```
+
+**Regla**: cada vez que se añade un fichero nuevo al proyecto, se añade a la
+lista del paquete **en el mismo cambio**. Si no, la app en producción se
+queda sin esa pieza y el síntoma (un error de red que no es de red) no lleva
+a ella.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

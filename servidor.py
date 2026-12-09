@@ -9590,9 +9590,14 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "sesión no válida"}, 401)
                 return
             try:
-                from motor.radio_browser import emisoras_espanolas
+                from motor.radio_browser import (emisoras_espanolas,
+                                                 _arrancar_refresco)
 
                 grupos = emisoras_espanolas()
+                # La lista nueva se pide por detrás: si el directorio va mal,
+                # la pantalla responde al instante con lo que haya y se
+                # actualiza sola en cuanto se pueda (09/12/2026).
+                _arrancar_refresco()
                 # El cliente NO debe conocer la dirección del stream: solo el
                 # uuid. El audio se pide por /api/radio/audio?u=<uuid>.
                 limpios = []

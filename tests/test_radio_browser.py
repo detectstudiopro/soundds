@@ -336,5 +336,45 @@ class PruebasVolcadoReal(unittest.TestCase):
         total = sum(len(g["emisoras"]) for g in rb.agrupar(fichas))
         self.assertEqual(total, len(self.VOLCADO))
 
+
+
+class PruebasSinRed(unittest.TestCase):
+    """Con el directorio caído y sin memoria, la radio NO puede quedarse
+    vacía ni colgarse: está la semilla que viaja en el paquete.
+
+    Incidencia del 09/12/2026: al reiniciar el contenedor, la copia de
+    emergencia no viaja en el paquete (`datos/` está en .gitignore) y la
+    pantalla decía «no me he podido conectar»."""
+
+    def setUp(self):
+        rb._urls_por_uuid.clear()
+        rb._cache["datos"] = None
+        rb._cache["cuando"] = 0.0
+
+    def test_sin_red_y_sin_memoria_sale_la_semilla(self):
+        rb.NODOS = ("https://no-existe.ejemplo.invalido/json",)
+        datos = rb.emisoras_espanolas(refrescar=True)
+        self.assertTrue(datos, "la semilla tiene que estar en el paquete")
+        total = sum(len(c["emisoras"]) for c in datos)
+        self.assertGreater(total, 50, "la semilla trae muchas emisoras")
+        self.assertIn("generalistas", {c["clave"] for c in datos})
+
+    def test_el_endpoint_nunca_espera_a_la_red(self):
+        # Aunque el directorio tarde, la respuesta sale de lo que hay dentro
+        # y la lista nueva se pide por detrás.
+        import time
+        rb.NODOS = ("https://no-existe.ejemplo.invalido/json",)
+        t0 = time.time()
+        datos = rb.emisoras_espanolas()
+        self.assertLess(time.time() - t0, 1.0,
+                        "la lista no puede tardar: no debe tocar la red")
+        self.assertTrue(datos)
+
+    def test_la_semilla_no_se_guarda_como_cache(self):
+        # La semilla es solo un arranque: la memoria se llena con la de verdad.
+        rb.NODOS = ("https://no-existe.ejemplo.invalido/json",)
+        rb.emisoras_espanolas(refrescar=True)
+        self.assertIsNone(rb._cache["datos"])
+
 if __name__ == "__main__":
     unittest.main()

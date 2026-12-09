@@ -1,4 +1,38 @@
 # SoundDS — registro de cambios
+## 2.2.3 - Las radios ya arrancan solas al reiniciar
+
+**El fallo que arregla:** al reiniciar el contenedor, la pantalla de Radios
+decía «No s'ha pogut connectar amb el servidor» y no salía ninguna emisora.
+
+Dos cosas lo causaban:
+
+1. La copia de emergencia de la lista **no viajaba en el paquete** (la carpeta
+   de datos está fuera de git), así que un contenedor recién arrancado se
+   quedaba sin nada que enseñar.
+2. El servidor se pasaba **hasta un minuto** intentando hablar con el
+   directorio antes de responder.
+
+**Ahora:**
+
+- La lista se pide **por detrás**, en un hilo aparte. La pantalla responde al
+  instante con lo que tenga y se actualiza sola cuando llega la lista nueva.
+- El paquete lleva una **semilla** con las 200 emisoras: un contenedor recién
+  arrancado las tiene desde el primer segundo.
+- Comprobado: con el directorio completamente caído y sin ninguna copia, la
+  respuesta tarda **0,65 s** y salen las 200 emisoras de siempre.
+
+```novedades-es
+Funciones: —
+Mejoras: La lista de emisoras se pide en segundo plano, así la pantalla responde al instante; el paquete lleva una semilla con las 200 emisoras para que un contenedor recién reiniciado las tenga desde el primer segundo
+Correcciones: Al reiniciar, la pantalla de Radios se quedaba sin emisoras porque la copia de emergencia no viajaba en el paquete y el servidor se colgaba hasta un minuto intentando hablar con el directorio
+```
+
+```novedades-ca
+Funcions: —
+Millores: La llista d’emissores es demana en segon pla, així la pantalla respon a l’instant; el paquet porta una llavor amb les 200 emissores perquè un contenidor acabat de reiniciar les tingui des del primer moment
+Correccions: En reiniciar, la pantalla de Ràdios es quedava sense emissores perquè la còpia d’emergència no viatjava al paquet i el servidor es penjava fins a un minut provant de parlar amb el directori
+```
+
 ## 2.2.2 - Radios de España, con su audio pasado por el servidor
 
 Nueva sección en Experience, en el bloque **Descobrir**: **📻 Radios de

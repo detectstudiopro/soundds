@@ -1,4 +1,3 @@
-import io
 """SoundDS — emisoras de radio españolas (Radio Browser).
 
 Datos de la comunidad, gratis y sin clave. No se inventa ninguna emisora:
@@ -15,8 +14,10 @@ Dos piezas:
 Coste: 0 €, 0 disco (nada se guarda), 0 CPU en el Mac de casa.
 """
 
+import io
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -47,6 +48,14 @@ RUTA_CACHE = os.path.join(
 )
 # Una copia de más de 7 días ya no es de fiar: se descarta.
 CACHE_CADUCIDAD = 7 * 24 * 3600
+# Semilla: un volcado de la lista buena que VIAJA EN EL PAQUETE. Así un
+# contenedor recién arrancado enseña emisoras desde el primer segundo, aunque
+# el directorio esté caído o la red vaya lenta. En cuanto llega la lista de
+# verdad, se olvida de ella.
+RUTA_SEMILLA = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "semilla-radios.json")
+# El hilo que refresca la lista por detrás, sin molestar a nadie.
+_hilo_refresco = None
 
 PAIS = "ES"
 
@@ -306,6 +315,18 @@ def _leer_cache():
         return None
 
 
+def _leer_semilla():
+    """La semilla que viaja en el paquete, o None si no está."""
+    try:
+        if not os.path.exists(RUTA_SEMILLA):
+            return None
+        with io.open(RUTA_SEMILLA, encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, list) and datos else None
+    except Exception:
+        return None
+
+
 def _guardar_cache(datos):
     """Guarda la lista buena. Un solo fichero, que se sustituye cada vez."""
     try:
@@ -320,12 +341,41 @@ def _guardar_cache(datos):
         pass                              # sin disco no hay radio: no es un fallo
 
 
+# ------------------------------------------------------------------ refresco
+
+def _refrescar_en_segundo_plano():
+    """Pide la lista al directorio sin bloquear a quien pregunta.
+
+    La lección del 09/12/2026: el contenedor se reinició, la copia de
+    emergencia no viaja en el paquete (`datos/` está en .gitignore) y la
+    petición se quedaba colgada hasta un minuto intentando hablar con el
+    directorio. La pantalla decía «no me he podido conectar».
+
+    Con esto, `/api/radios/emisoras` **nunca** espera a la red: devuelve lo
+    que tenga (memoria, disco o la semilla) y pide la lista nueva por
+    detrás, en un hilo aparte."""
+    try:
+        emisoras_espanolas(refrescar=True)
+    except Exception:
+        pass  # en segundo plano un fallo no le estropea la noche a nadie
+
+
+def _arrancar_refresco():
+    global _hilo_refresco
+    if _hilo_refresco is not None and _hilo_refresco.is_alive():
+        return
+    _hilo_refresco = threading.Thread(
+        target=_refrescar_en_segundo_plano, name="radios-refresco", daemon=True)
+    _hilo_refresco.start()
+
+
 def emisoras_espanolas(limite=200, refrescar=False):
     """Las emisoras de España, agrupadas por categoría.
 
-    Se piden ordenadas por votos: así salen las que la comunidad considera
-    buenas de verdad, no las que están dadas de alta y ya no suenan.
-    """
+    NO espera a la red nunca: devuelve lo que haya y, si toca, pide la lista
+    nueva por detrás. Se piden ordenadas por votos: así salen las que la
+    comunidad considera buenas de verdad, no las que ya están dadas de alta y
+    no suena nadie."""
     global _cache
     ahora = time.time()
     if (
@@ -341,13 +391,16 @@ def emisoras_espanolas(limite=200, refrescar=False):
             "&reverse=true&limit=%d" % (PAIS, max(1, min(int(limite), 300)))
         )
     except Exception:
-        # El directorio no contesta: se usa la última lista buena, primero la
-        # de memoria y luego la guardada en disco. Una radio vacía por un 503
-        # de pasada no es de recibo (08/12/2026).
+        # El directorio no contesta. Se devuelve lo último bueno: memoria,
+        # disco y, si no hay nada, la SEMILLA que viaja en el paquete (así un
+        # contenedor recién arrancado tiene emisoras que enseñar desde el
+        # primer segundo, sin depender de que el directorio esté de buenas).
         if _cache["datos"] is not None:
             return _cache["datos"]
         disco = _leer_cache()
-        return disco if disco is not None else []
+        if disco is not None:
+            return disco
+        return _leer_semilla() or []
 
     fichas = [_ficha(e) for e in crudas if e.get("url_resolved") or e.get("url")]
     recordar_urls(fichas)
@@ -355,7 +408,6 @@ def emisoras_espanolas(limite=200, refrescar=False):
     _cache = {"cuando": ahora, "datos": datos}
     _guardar_cache(datos)
     return datos
-
 
 def recordar_urls(fichas):
     """Guarda uuid → url para que el paso de audio no reciba direcciones."""
