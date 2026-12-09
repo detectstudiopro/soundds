@@ -1901,3 +1901,95 @@ nav {
 }
 .rad-leyenda-sep { opacity: .5; }
 .rad-fav-mini { color: #ff2e88; font-size: 12px; }
+
+/* ============ LA RADIO DE LA CASA ============
+ * La emisora de la familia: una cola compartida con un «suena ahora». */
+.casa-ahora {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid rgba(255, 46, 136, .3);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 46, 136, .12), rgba(143, 92, 255, .1));
+}
+.casa-ahora[hidden] { display: none; }
+.casa-ahora img {
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, .08);
+  flex: none;
+}
+.casa-ahora-info { min-width: 0; }
+.casa-ahora-etq {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--acento, #ff2e88);
+}
+.casa-ahora-info b {
+  display: block;
+  margin-top: 3px;
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.casa-ahora-info span {
+  display: block;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, .6);
+}
+.casa-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.casa-cola { display: flex; flex-direction: column; gap: 6px; }
+.casa-fila {
+  display: grid;
+  grid-template-columns: 22px 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .03);
+}
+.casa-fila.sonando {
+  border-color: var(--acento, #ff2e88);
+  background: rgba(255, 46, 136, .1);
+}
+.casa-fila img {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.casa-pos {
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, .35);
+  text-align: center;
+}
+.casa-fila.sonando .casa-pos { color: var(--acento, #ff2e88); }
+.casa-marca {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--acento, #ff2e88);
+}
+.casa-quitar {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, .5);
+}

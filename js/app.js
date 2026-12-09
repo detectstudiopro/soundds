@@ -2291,6 +2291,120 @@ if (_radDialPrev) _radDialPrev.onclick = () => radDialMover(-1);
 const _radDialNext = $('rad-dial-next');
 if (_radDialNext) _radDialNext.onclick = () => radDialMover(1);
 
+/* ================= LA RADIO DE LA CASA =================
+ * Una cola COMPARTIDA con un «suena ahora». Aquí no se emite audio: cada
+ * persona lo oye en su móvil siguiendo la misma cola. Así funciona en el coche,
+ * en el salón y en cualquier aparato sin gastar nada del servidor. */
+let casaCola = [];
+let casaIndice = 0;
+let casaOyentes = 0;
+
+const _casaRadioTarjeta = $('exp-casa-radio');
+if (_casaRadioTarjeta) _casaRadioTarjeta.onclick = () => { irA('casa-radio'); };
+
+async function casaCargar(avisar) {
+  let r;
+  try { r = await api('/api/casa-radio'); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    const caja = $('casa-cola');
+    if (caja) caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
+    return;
+  }
+  casaCola = r.cola || [];
+  casaIndice = r.indice || 0;
+  casaOyentes = r.oyentes || 0;
+  casaPintar();
+  if (avisar) aviso(t('casa.alDia'));
+}
+
+function casaPintar() {
+  const actual = casaCola[casaIndice];
+  const img = $('casa-ahora-portada');
+  if (actual) {
+    img.src = portada(actual);
+    $('casa-ahora-titulo').textContent = actual.titulo || '';
+    $('casa-ahora-artista').textContent = actual.artista || '';
+    $('casa-ahora-meta').textContent =
+      [casaOyentes === 1 ? t('casa.unOyente') : t('casa.nOyentes', { n: casaOyentes })].join(' · ');
+    $('casa-ahora').hidden = false;
+  } else {
+    $('casa-ahora').hidden = true;
+  }
+  const caja = $('casa-cola');
+  if (!caja) return;
+  if (!casaCola.length) {
+    caja.innerHTML = `<p class="ayuda">${t('casa.vacia')}</p>`;
+    return;
+  }
+  caja.innerHTML = casaCola.map((c, i) => `
+    <div class="fila casa-fila${i === casaIndice ? ' sonando' : ''}">
+      <span class="casa-pos">${i + 1}</span>
+      <img src="${portada(c)}" alt="">
+      <div class="fila-info">
+        <div class="fila-tit">${esc(c.titulo)}</div>
+        <div class="fila-sub">${esc(c.artista || '')}</div>
+      </div>
+      ${i === casaIndice ? `<span class="casa-marca">${t('casa.ahora')}</span>` :
+        `<button class="mini casa-quitar" data-casa-quitar="${i}"
+                 title="${esc(t('casa.quitar'))}">✕</button>`}
+    </div>`).join('');
+  caja.querySelectorAll('[data-casa-quitar]').forEach(b => {
+    b.onclick = async () => {
+      await api('/api/casa-radio', { accion: 'quitar', pos: Number(b.dataset.casaQuitar) });
+      casaCargar();
+    };
+  });
+}
+
+/* Echar una canción a la cola de la casa. Se puede llamar desde el menú de
+   cualquier canción. */
+async function casaAnadir(cancion) {
+  if (!cancion || !cancion.id) return;
+  try {
+    await api('/api/casa-radio', { accion: 'anadir', cancion: cancion.id });
+  } catch (e) { aviso(t('err.red'), true); return; }
+  aviso(t('casa.anadida').replace('{titulo}', cancion.titulo || ''));
+}
+
+const _casaOir = $('casa-oir');
+if (_casaOir) _casaOir.onclick = async () => {
+  const actual = casaCola[casaIndice];
+  if (!actual) { aviso(t('casa.vacia'), true); return; }
+  /* Se pone la cola ENTERA: quien le da a «oírlo ahora» se une a la radio de
+     la casa, con su «siguiente canción» incluido. */
+  estado.cola = casaCola.slice(casaIndice).concat(casaCola.slice(0, casaIndice));
+  estado.indice = 0;
+  colaOrigen = null;
+  notifListaActual = t('casa.titulo');
+  await sonarFicha(estado.cola[0]);
+  pintarSiguiente();
+  try { await api('/api/casa-radio', { accion: 'oyente' }); } catch (e) {}
+  aviso(t('casa.unido'));
+};
+
+const _casaSig = $('casa-siguiente');
+if (_casaSig) _casaSig.onclick = async () => {
+  await api('/api/casa-radio', { accion: 'siguiente' });
+  casaCargar();
+  aviso(t('casa.pasada'));
+};
+
+const _casaComp = $('casa-compartir');
+if (_casaComp) _casaComp.onclick = async () => {
+  const texto = t('casa.textoCompartir').replace('{n}', String(casaCola.length));
+  const enlace = location.origin + location.pathname + '?casa=1';
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: t('casa.titulo'), text: texto, url: enlace });
+      return;
+    }
+  } catch (e) { /* se ha cancelado: no pasa nada */ }
+  try {
+    await navigator.clipboard.writeText(texto + ' ' + enlace);
+    aviso(t('casa.enlaceCopiado'));
+  } catch (e) { aviso(texto + ' ' + enlace); }
+};
+
 async function radCargarFavoritas() {
   try {
     const f = await api('/api/radios/favoritas');
@@ -2623,6 +2737,15 @@ function normalizarSorp(c) {
   return Object.assign({}, c, { porque: porque });
 }
 $('sorp-cerrar').onclick = () => { $('sorprendeme').hidden = true; };
+
+/* «Echar a la radio de la casa»: desde el menú de cualquier canción. */
+const _escCasa = $('esc-menu-casa');
+if (_escCasa) _escCasa.onclick = async () => {
+  cerrarMenuEscucha();
+  const c = cancionSonando();
+  if (!c) { aviso(t('ctx.sinCancion'), true); return; }
+  await casaAnadir(c);
+};
 
 function mezclarPorTempo(canciones) {
   const lista = (canciones || []).filter(c => c && c.bpm);
@@ -9445,6 +9568,7 @@ irA = function (v) {
   _irAoriginal(v);
   if (v === 'novedades') cargarNovedades();
   if (v === 'radios') radCargar();
+  if (v === 'casa-radio') casaCargar();
   /* El dial se cierra al irse a otra pantalla: si no, se quedaba flotando
      encima de otra vista y con el reloj comiendo batería. */
   if (v !== 'radios' && typeof radDialCerrar === 'function'

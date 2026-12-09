@@ -1045,6 +1045,23 @@ concomes tu propio remedio.
 
 ---
 
+## 41 · «no such table: usuarios» (las cuentas NO están en la BD)
+
+**Síntoma** (09/12/2026): la pantalla de la radio de la casa daba 502 y no
+enseñaba nada.
+
+**Causa**: para poner el nombre de quien había echado la canción, busqué en una
+tabla `usuarios` que **no existe**: las cuentas de SoundDS viven en un **fichero
+JSON** (`usuarios()`), no en la base de datos.
+
+**Solución**: leer de `usuarios().get("usuarios", [])` y emparejar por `id`.
+
+**Regla**: en este proyecto, los usuarios están en JSON y la música en SQLite.
+Antes de escribir un `SELECT` de cuentas, comprueba dónde vive ese dato: si no
+hay tabla, no hay `SELECT`.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

@@ -1,4 +1,40 @@
 # SoundDS — registro de cambios
+## 2.2.11 - 📡 La radio de la casa
+
+**La emisora de la familia.** Una cola compartida con un «suena ahora» que
+funciona en el salón, en el coche y en el móvil del abuelo.
+
+| | |
+|---|---|
+| Suena ahora | La canción que está sonando, con quién la ha echado |
+| Oyentes | Cuántos de casa la están oyendo |
+| La cola | Lo que viene, en orden, y se puede quitar |
+| **Nunca se queda muda** | Si la cola se queda corta, se rellena sola con música de casa |
+
+Tres botones: **«Oírlo ahora»** (te unes, con su siguiente canción), **«Pasar a la
+siguiente»** y **«Compartir por WhatsApp»**.
+
+Y desde el menú (⋯) de **cualquier canción**: **📡 Echar a la radio de la casa**.
+
+**Por qué no es un stream de audio:** cada persona lo oye en su móvil siguiendo
+la misma cola. Así funciona en cualquier aparato —incluido el coche— **sin
+gastar nada del servidor** y sin que el contenedor tenga que codificar audio.
+
+La primera de las cinco cosas que pediste. Quedan cuatro: el resumen del año
+para compartir, el muro de la casa, las emisoras por artista y el widget.
+
+```novedades-es
+Funciones: «La radio de la casa»: cola compartida por toda la familia con «suena ahora», oyentes, botón de oírlo, pasar a la siguiente y compartir por WhatsApp; botón «Echar a la radio de la casa» en el menú de cualquier canción
+Mejoras: La cola se rellena sola con música de casa si se queda corta, así la radio nunca se queda muda; funciona en cualquier aparato (coche incluido) sin codificar audio en el servidor
+Correcciones: —
+```
+
+```novedades-ca
+Funcions: «La ràdio de la casa»: cua compartida per tota la família amb «sona ara», oients, botó de sentir-ho, passar a la següent i compartir per WhatsApp; botó «Tirar a la ràdio de la casa» al menú de qualsevol cançó
+Millores: La cua es reomple sola amb música de casa si es queda curta, així la ràdio mai no es queda muda; funciona a qualsevol aparell (cotxe inclòs) sense codificar àudio al servidor
+Correccions: —
+```
+
 ## 2.2.10 - La radio ya no se para: se reconecta sola
 
 **Si la emisora se corta, la radio vuelve.** Antes, al cabo un rato de escuchar

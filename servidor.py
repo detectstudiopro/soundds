@@ -3822,6 +3822,39 @@ def _cuenta_por_correo(correo):
     return None
 
 
+def _casa_radio_rellenar(cola, cuantas=30):
+    """Si la cola de la radio de la casa se queda corta, se rellena sola.
+
+    La radio de la casa NO puede quedarse en silencio (esa es la gracia). Se
+    rellena con canciones de verdad de la biblioteca de casa, las que más
+    suenan: nada inventado. Si no hay ninguna, se devuelve la cola como estaba.
+    """
+    cola = list(cola or [])
+    if len(cola) >= cuantas:
+        return cola
+    try:
+        filas = _db(
+            "SELECT c.id, COUNT(e.id) AS veces FROM canciones c "
+            "LEFT JOIN escucha_eventos e ON e.cancion_id = c.id "
+            "WHERE c.usuario_id IS NULL GROUP BY c.id "
+            "ORDER BY veces DESC, c.anadido DESC LIMIT ?",
+            (cuantas * 2,),
+        )
+    except Exception:
+        return cola
+    if not filas:
+        return cola
+    import random as _azar
+    candidatas = [str(f["id"]) for f in filas]
+    _azar.shuffle(candidatas)
+    for cid in candidatas:
+        if len(cola) >= cuantas:
+            break
+        if cid not in cola:
+            cola.append(cid)
+    return cola
+
+
 def _permiso_lista(u, lid):
     """¿Qué puede hacer este usuario con esta lista? Devuelve (ve, edita).
 
@@ -5141,6 +5174,21 @@ def _db_init():
        el servidor para que el ajuste siga a la persona (mismo móvil, otro
        aparato), igual que sus listas. Ni Spotify ni Apple Music dejan
        guardar un ecualizador por canción dentro de la app. */
+    /* LA RADIO DE LA CASA: una emisora con la música de esta familia.
+       No es un stream de audio: es una COLA COMPARTIDA con un «suena ahora»
+       y quien está escuchando. Cada persona lo oye en su móvil siguiendo la
+       misma cola, y cualquiera puede echarle una canción (08/12/2026). */
+    CREATE TABLE IF NOT EXISTS casa_radio (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      cola TEXT DEFAULT '[]',
+      indice INTEGER DEFAULT 0,
+      puesta_por TEXT,
+      desde TEXT
+    );
+    CREATE TABLE IF NOT EXISTS casa_radio_oyentes (
+      usuario_id TEXT PRIMARY KEY,
+      ultimo TEXT
+    );
     CREATE TABLE IF NOT EXISTS eq_cancion (
       usuario_id TEXT, cancion_id TEXT, bandas TEXT, cuando TEXT,
       PRIMARY KEY (usuario_id, cancion_id)
@@ -12446,6 +12494,136 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 })
             except Exception as e:
                 self._json({"ok": True, "hay": False})
+            return
+
+        # ---- LA RADIO DE LA CASA: una cola compartida por toda la familia --
+        if ruta.startswith("/api/casa-radio"):
+            """La emisora de la casa: la cola que compartís, quién la ha
+            echado y quién está escuchando ahora.
+
+            No es un stream de audio: es una cola COMPARTIDA con un «suena
+            ahora». Cada persona lo oye en su móvil siguiendo la misma cola;
+            así funciona en el coche, en el salón y en el móvil del abuelo sin
+            gastar nada del servidor (08/12/2026: «una emisora con MI música,
+            no con la de un algoritmo»)."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            ahora = time.strftime("%Y-%m-%d %H:%M:%S")
+
+            def _estado_casa():
+                filas = _db("SELECT * FROM casa_radio WHERE id=1", ())
+                if not filas:
+                    return {"cola": [], "indice": 0, "puesta_por": None,
+                            "desde": None}
+                f = filas[0]
+                try:
+                    cola = json.loads(f.get("cola") or "[]")
+                except Exception:
+                    cola = []
+                if not isinstance(cola, list):
+                    cola = []
+                # si la cola se ha quedado corta, se rellena con lo que más
+                # se escucha en casa: la radio NUNCA se queda sin música
+                cola = _casa_radio_rellenar(cola)
+                return {"cola": cola, "indice": f.get("indice") or 0,
+                        "puesta_por": f.get("puesta_por"),
+                        "desde": f.get("desde")}
+
+            def _oyentes():
+                filas = _db(
+                    "SELECT COUNT(*) AS n FROM casa_radio_oyentes "
+                    "WHERE ultimo > datetime('now', '-5 minutes')", ())
+                return filas[0]["n"] if filas else 0
+
+            if not cuerpo:
+                est = _estado_casa()
+                indice = est["indice"]
+                cola = est["cola"]
+                actual = cola[indice] if 0 <= indice < len(cola) else None
+                # quién puso la que suena. Las cuentas viven en un JSON, no
+                # en la BD (no hay tabla «usuarios»: eso daba un 502).
+                puesta = None
+                if est.get("puesta_por"):
+                    for cuen in usuarios().get("usuarios", []):
+                        if cuen.get("id") == est["puesta_por"]:
+                            puesta = cuen.get("usuario")
+                            break
+                # la ficha completa de cada canción de la cola
+                canciones = []
+                if cola:
+                    marcas = ",".join("?" * len(cola))
+                    filas = _db(
+                        "SELECT * FROM canciones WHERE id IN (%s)" % marcas,
+                        tuple(cola))
+                    por_id = {str(f["id"]): dict(f) for f in filas}
+                    canciones = [por_id.get(str(c)) for c in cola]
+                    canciones = [c for c in canciones if c]
+                self._json({
+                    "ok": True,
+                    "cola": canciones,
+                    "indice": indice,
+                    "oyentes": _oyentes(),
+                    "puesta_por": puesta,
+                    "desde": est.get("desde"),
+                })
+                return
+
+            accion = (cuerpo.get("accion") or "").strip()
+            est = _estado_casa()
+            cola = list(est["cola"])
+            indice = est["indice"]
+
+            if accion == "anadir":
+                cid = str(cuerpo.get("cancion") or "").strip()
+                if not cid:
+                    self._json({"ok": False, "error": "falta la canción"}, 400)
+                    return
+                if cid not in cola:
+                    cola.append(cid)
+                _db(
+                    "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
+                    "puesta_por, desde) VALUES (1,?,?,?,?)",
+                    (json.dumps(cola), indice, u["id"], est.get("desde") or ahora))
+                self._json({"ok": True, "total": len(cola)})
+                return
+
+            if accion == "quitar":
+                pos = cuerpo.get("pos")
+                try:
+                    pos = int(pos)
+                except (TypeError, ValueError):
+                    pos = -1
+                if 0 <= pos < len(cola):
+                    cola.pop(pos)
+                    if indice >= len(cola):
+                        indice = 0
+                _db(
+                    "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
+                    "puesta_por, desde) VALUES (1,?,?,?,?)",
+                    (json.dumps(cola), indice, u["id"], est.get("desde")))
+                self._json({"ok": True, "total": len(cola)})
+                return
+
+            if accion == "siguiente":
+                if cola:
+                    indice = (indice + 1) % len(cola)
+                _db(
+                    "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
+                    "puesta_por, desde) VALUES (1,?,?,?,?)",
+                    (json.dumps(cola), indice, u["id"], ahora))
+                self._json({"ok": True, "indice": indice})
+                return
+
+            if accion == "oyente":
+                _db(
+                    "INSERT OR REPLACE INTO casa_radio_oyentes "
+                    "(usuario_id, ultimo) VALUES (?,?)",
+                    (u["id"], ahora))
+                self._json({"ok": True, "oyentes": _oyentes()})
+                return
+
+            self._json({"ok": False, "error": "qué quieres hacer"}, 400)
             return
 
         # ---- RADIOS: favoritas de cada persona ----

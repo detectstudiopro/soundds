@@ -361,6 +361,34 @@
 
     </section>
 
+    <!-- ============ LA RADIO DE LA CASA ============
+         Una cola compartida con un «suena ahora». Aquí NO se emite audio: cada
+         persona lo oye en su móvil siguiendo la misma cola, así que funciona en
+         el coche, en el salón y en cualquier aparato sin gastar servidor. -->
+    <section class="vista v3-pantalla" data-vista="casa-radio">
+      <p class="vista-sub" data-i18n="casa.sub">La emisora de la familia</p>
+      <p class="ayuda" data-i18n="ayuda.casaRadioLarga">Todos escucháis la misma cola. Echa una canción y suena para todos; quien entre, oye lo que estáis oyendo. Si la cola se queda corta, se rellena sola con música de casa.</p>
+
+      <div class="casa-ahora" id="casa-ahora">
+        <img id="casa-ahora-portada" alt="">
+        <div class="casa-ahora-info">
+          <span class="casa-ahora-etq" data-i18n="casa.suenaAhora">Suena ahora</span>
+          <b id="casa-ahora-titulo"></b>
+          <span id="casa-ahora-artista"></span>
+          <span id="casa-ahora-meta"></span>
+        </div>
+      </div>
+
+      <div class="casa-botones">
+        <button class="mini primario" id="casa-oir" data-i18n="casa.oir">Oírlo ahora</button>
+        <button class="mini" id="casa-siguiente" data-i18n="casa.siguiente">Pasar a la siguiente</button>
+        <button class="mini" id="casa-compartir" data-i18n="casa.compartir">Compartir por WhatsApp</button>
+      </div>
+
+      <h3 class="tm-tit" data-i18n="casa.cola">La cola</h3>
+      <div id="casa-cola" class="casa-cola"></div>
+    </section>
+
     <!-- ============ EL DIAL DE LA RADIO ============
          Pantalla completa encima de todo: la emisora grande, el sonido
          dibujado en vivo, y se cambia de emisora deslizando o con las flechas.
@@ -636,6 +664,13 @@
           <span class="exp-tarjeta-txt">
             <strong data-i18n="rad.titulo">Radios de España</strong>
             <em data-i18n="ayuda.radios">Emisoras de verdad, agrupadas por tipo: generalistas, de comunidad, musicales y deportivas. El audio pasa por el servidor, así que suenan todas.</em>
+          </span>
+        </button>
+        <button class="exp-tarjeta" id="exp-casa-radio">
+          <span class="exp-tarjeta-ico" aria-hidden="true">📡</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="casa.titulo">La radio de la casa</strong>
+            <em data-i18n="ayuda.casaRadio">La emisora de la familia: una cola con lo que echáis todos, que suena en el salón, en el coche y en el móvil del abuelo. Nunca se queda sin música.</em>
           </span>
         </button>
       </div>
@@ -2088,6 +2123,8 @@
                 id="esc-menu-artista" data-i18n="esc.mVerArtista">Ver artista</button>
         <button type="button" class="x-menu-fila" role="menuitem"
                 id="esc-menu-parecida" data-i18n="esc.mParecida">Escuchar música parecida</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-casa" data-i18n="casa.echar">📡 Echar a la radio de la casa</button>
         <button type="button" class="x-menu-fila" role="menuitem"
                 id="esc-menu-contexto" data-i18n="ctx.titulo">Conoce esta canción</button>
       </div>
