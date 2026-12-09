@@ -465,5 +465,32 @@ class PruebasAhora(unittest.TestCase):
         rb._ahora_cache.clear()
         self.assertEqual(rb.AHORA_CACHE, 25)
 
+
+
+class PruebasEscuchaDirecta(unittest.TestCase):
+    """Las emisoras en https se oyen DIRECTAS: no pasan por nuestro servidor.
+
+    Incidencia del 09/12/2026: varias emisoras daban «no ha respondido» porque
+    el paso de audio del servidor fallaba, pudiendo sonar directas."""
+
+    def test_una_emisora_https_se_puede_oir_directa(self):
+        f = rb._ficha({"stationuuid": "x", "name": "Cadena SER",
+                       "url_resolved": "https://servidor/stream.mp3"})
+        self.assertTrue(f["url_directa"])
+        self.assertFalse(f["por_servidor"])
+
+    def test_una_emisora_http_no_se_oir_directa(self):
+        f = rb._ficha({"stationuuid": "x", "name": "Cadena 100",
+                       "url_resolved": "http://servidor/stream.mp3"})
+        self.assertEqual(f["url_directa"], "")
+        self.assertTrue(f["por_servidor"])
+
+    def test_el_reparto_es_amplio(self):
+        # la mayoría de las emisoras españolas van en https
+        grupos = rb.emisoras_espanolas()
+        todas = [e for c in grupos for e in c["emisoras"]]
+        directas = [e for e in todas if e.get("url_directa")]
+        self.assertGreater(len(directas), len(todas) // 2)
+
 if __name__ == "__main__":
     unittest.main()

@@ -6434,7 +6434,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 ultimo_error = e
                 f = None
-                if intento < 2:
+                if intento < 3:
                     time.sleep(0.4 * (intento + 1))
         if f is None:
             print(
@@ -9624,6 +9624,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "emisoras": [{k: v for k, v in e.items() if k != "url"}
                                      for e in g["emisoras"]],
                     })
+                # url_directa se queda a propósito: es la dirección PÚBLICA de
+                # una emisora en https, y oírla directa evita que un fallo de
+                # nuestro paso deje la emisora muda.
                 self._json({
                     "ok": True,
                     "pais": "España",
@@ -9673,7 +9676,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             cab = {"User-Agent": "Mozilla/5.0 (SoundDS; radio familiar privada)"}
             ultimo_error = None
             f = None
-            for intento in range(3):
+            # Cuatro intentos: las emisoras en http son las que pasan por aquí
+            # y algunas rechazan la primera petición sin más (09/12/2026).
+            for intento in range(4):
                 try:
                     req = urllib.request.Request(url, headers=cab)
                     f = urllib.request.urlopen(req, timeout=30)

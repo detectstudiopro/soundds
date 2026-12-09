@@ -1,4 +1,37 @@
 # SoundDS — registro de cambios
+## 2.2.9 - La carátula en la pantalla de bloqueo, y menos emisoras que fallan
+
+**La carátula ya se ve en la pantalla de bloqueo y en el coche.** Antes salía
+el icono de la app. Ahora:
+
+| Si… | Se ve |
+|---|---|
+| La emisora tiene logo | El **logo de la emisora** en grande |
+| La emisora dice qué canción suena | La **portada de la canción**, con su título y su artista |
+
+Comprobado: bloqueando el móvil con una emisora sonando, sale «Not Giving Up On
+Us · Martin Garrix» con su carátula.
+
+**Y menos emisoras que fallan.** Las que emiten en `https` —753 de 1.000— se
+oyen ahora **directas**, sin pasar por nuestro servidor: si nuestro paso falla,
+la emisora suena igual. Las 247 que van sin candado siguen pasando por el paso
+del servidor, que además reintenta más veces antes de darse por vencido.
+
+**También:** los filtros de categoría y las cabeceras de los desplegables
+compartían el mismo atributo, que era un lío peligroso. Separados.
+
+```novedades-es
+Funciones: —
+Mejoras: La pantalla de bloqueo y el coche enseñan el logo de la emisora y, cuando se conoce, la portada de la canción que suena con su título y artista; las 753 emisoras que emiten en https se oyen directas (sin pasar por el servidor), lo que arregla las que daban «no ha respondido»
+Correcciones: La pantalla de bloqueo enseñaba el icono de la app en vez de la carátula porque no se pasaba el logo; varias emisoras en https fallaban al pasar por el servidor pudiendo sonar directas; los filtros y las cabeceras de los desplegables compartían el mismo atributo
+```
+
+```novedades-ca
+Funcions: —
+Millores: La pantalla de bloqueig i el cotxe ensenyen el logo de l’emissora i, quan es coneix, la portada de la cançó que sona amb el seu títol i artista; les 753 emissores que emeten en https se senten directes (sense passar pel servidor), la qual cosa arregla les que donaven «no ha respost»
+Correccions: La pantalla de bloqueig ensenyava la icona de l’app en comptes de la caràtula perquè no es passava el logo; diverses emissores en https fallaven en passar pel servidor podent sonar directes; els filtres i les capçaleres dels desplegables compartien el mateix atribut
+```
+
 ## 2.2.8 - El dial y «Sorpréndeme» arriba, las radios en desplegables, y un error
 
 **Los dos botones estaban abajo del todo** y había que bajar hasta el final

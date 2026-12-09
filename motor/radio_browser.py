@@ -273,6 +273,11 @@ def _ficha(e):
         "votos": e.get("votes") or 0,
         # si no va en https, suena POR EL SERVIDOR: se dice con honradez
         "por_servidor": not str(url).startswith("https://"),
+        # Las que van en https se pueden oír DIRECTAS, sin pasar por el
+        # servidor: es más fiable (si nuestro paso falla, la emisora suena
+        # igual) y no gasta ancho de banda del contenedor. Son direcciones
+        # públicas de emisoras: no hay nada que ocultar.
+        "url_directa": url if str(url).startswith("https://") else "",
         "url": url,
     }
 

@@ -1846,6 +1846,9 @@ const RAD_POR_CATEGORIA = 40;
 /* Los uuid de las emisoras guardadas. Se rellenan al entrar en la pantalla. */
 let radFavoritas = new Set();
 let radFavDatos = [];
+/* La ficha de cada emisora, por uuid: hace falta para oírla DIRECTA cuando
+   va en https (sin pasar por nuestro servidor). */
+let radFichas = {};
 /* Categorías abiertas. Con mil emisoras, tener las cinco abiertas es una
    pantalla que no acaba: se abren cuando la persona quiere (Albert, 09/12/2026). */
 let radAbiertas = new Set();
@@ -1946,7 +1949,7 @@ function radPintar() {
            ${esc(t('rad.verMas', { n: c.emisoras.length - cuantas }))}</button>`
       : '';
     return `<button class="rad-tit${abierta ? ' abierta' : ''}"
-              data-rad-cat="${c.clave}" aria-expanded="${abierta ? 'true' : 'false'}">
+              data-rad-desplegar="${c.clave}" aria-expanded="${abierta ? 'true' : 'false'}">
         <span class="rad-tit-flecha" aria-hidden="true">${abierta ? '▾' : '▸'}</span>
         <span class="rad-tit-nom">${esc(t('rad.cat.' + c.clave, c.nombre))}</span>
         <span class="rad-cuenta">${c.emisoras.length}</span>
@@ -1960,6 +1963,7 @@ function radPintar() {
    al darle a guardarla (que es justo lo que pasaba si iba dentro del botón). */
 function radFilaHTML(e) {
   const favorita = radFavoritas.has(e.uuid);
+  if (e.uuid) radFichas[e.uuid] = e;
   return `<button class="rad-emo" data-rad="${esc(e.uuid)}">
       <img src="${esc(e.logo) || SIN_CARATULA}" alt=""
            onerror="this.onerror=null;this.src='${SIN_CARATULA}';this.classList.add('rad-sin-logo')">
@@ -2005,10 +2009,12 @@ function radEnganchar(caja) {
       radPintar();
     };
   });
-  /* La cabecera de cada categoría abre y cierra su desplegable. */
-  caja.querySelectorAll('[data-rad-cat]').forEach(b => {
+  /* La cabecera de cada categoría abre y cierra su desplegable. OJO: es
+     «data-rad-desplegar», no «data-rad-cat» (ese es de los filtros de arriba).
+     Compartirlos fue un lío: los dos vivían en la misma pantalla. */
+  caja.querySelectorAll('[data-rad-desplegar]').forEach(b => {
     b.onclick = () => {
-      const clave = b.dataset.radCat;
+      const clave = b.dataset.radDesplegar;
       if (radAbiertas.has(clave)) radAbiertas.delete(clave);
       else radAbiertas.add(clave);
       radPintar();
@@ -2351,8 +2357,13 @@ function radEscuchar(uuid, boton) {
   const caja = $('rad-sonando');
   const nombre = (boton.querySelector('b') || {}).textContent || '';
   const etq = (boton.querySelector('em') || {}).textContent || '';
+  /* Si la emisora va en https, se oye DIRECTA: no pasa por nuestro servidor,
+     así que un fallo nuestro no la deja muda (Albert, 09/12/2026: «mira los
+     errores»). Las que van sin candado pasan por el paso del servidor. */
+  const ficha = radFichas[uuid] || {};
+  const src = (ficha.url_directa || ('/api/radio/audio?u=' + encodeURIComponent(uuid)));
   try {
-    radAudio.src = '/api/radio/audio?u=' + encodeURIComponent(uuid);
+    radAudio.src = src;
     const p = radAudio.play();
     if (p && p.catch) p.catch(() => aviso(t('rad.noSuena'), true));
   } catch (e) {
@@ -2373,7 +2384,11 @@ function radEscuchar(uuid, boton) {
   /* Cada 30 s se pregunta QUÉ suena en la emisora. El navegador no puede
      leer los metadatos que van dentro del audio entre dominios: los lee el
      servidor y nos los da con su portada. Si no los da, no se inventa. */
-  radPublicarSesion(nombre, etq);
+  /* El logo de la emisora, para la pantalla de bloqueo y el coche: sin esto
+     el sistema enseña el icono de la app (Albert, 09/12/2026: «no se ve la
+     carátula en bloqueo de pantalla»). */
+  const logoEmi = (radFichas[uuid] || {}).logo || '';
+  radPublicarSesion(nombre, etq, logoEmi);
   aviso(t('rad.sonando').replace('{nombre}', nombre));
   radAhoraUltimo = '';
   radAhoraArrancar();
@@ -2406,6 +2421,7 @@ async function radPreguntarAhora() {
 }
 
 function radPintarAhora(r) {
+  const etiquetasAhora = ((radFichas[radDialUuid] || {}).etiquetas || '');
   /* En la barra de «suena ahora»: debajo del nombre de la emisora. */
   const caja = $('rad-ahora');
   if (caja) {
@@ -2417,6 +2433,19 @@ function radPintarAhora(r) {
     caja.hidden = false;
   }
   /* Y en el dial: la portada de lo que suena, si la conocemos. */
+  /* La pantalla de bloqueo y el coche tambien se enteran: la portada de la
+     CANCIÓN es más interesante que el logo de la emisora. */
+  if (r.portada && 'mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: r.titulo || r.texto,
+        artist: r.artista || t('rad.titulo'),
+        album: etiquetasAhora || '',
+        artwork: [{ src: r.portada, sizes: '512x512', type: 'image/jpeg' }],
+      });
+      navigator.mediaSession.playbackState = 'playing';
+    } catch (e) { /* sin MediaSession no se puede: no es un fallo */ }
+  }
   if ($('rad-dial') && !$('rad-dial').hidden && r.portada) {
     const img = $('rad-dial-logo');
     if (img) { img.onerror = null; img.src = r.portada; }

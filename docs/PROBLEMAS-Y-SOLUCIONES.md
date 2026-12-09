@@ -969,6 +969,46 @@ nuevas tienen dos espacios, se han colado dentro de algo.
 
 ---
 
+## 38 · La pantalla de bloqueo enseñaba el icono de la app, no la carátula
+
+**Síntoma** (Albert, 09/12/2026): «no se ve la carátula en bloqueo de
+pantalla». En el coche y en la pantalla de bloqueo salía el cuadrado con las
+barras de colorines de SoundDS.
+
+**Causa**: `navigator.mediaSession.metadata` se montaba con
+`artwork: logo ? [{src: logo…}] : []`, pero la función se llamaba con **dos
+argumentos** (`radPublicarSesion(nombre, etq)`): el tercero, el logo, llegaba
+`undefined`. Sin artwork, iOS pone el icono de la app.
+
+**Solución**: pasar el logo, y de paso **cambiar la sesión del sistema cuando
+llega la canción**: la portada del disco es más interesante que el logo de la
+emisora. Comprobado: bloqueado, sale «Not Giving Up On Us · Martin Garrix» con
+su carátula.
+
+**Regla**: si una función acepta un parámetro opcional, prueba la llamada con
+él puesto. Un parámetro que nadie pasa es un parámetro que no existe.
+
+---
+
+## 39 · Emisoras que fallaban pudiendo sonar directas
+
+**Síntoma** (Albert, 09/12/2026): «mira los errores». Emisoras que daban
+«esta emisora no ha respondido» pese a estar vivas.
+
+**Causa**: **todo** el audio pasaba por nuestro servidor, incluso el de las
+emisoras que emiten en `https` y podrían oírse directas. Cuando nuestro paso
+fallaba (la emisora rechaza la petición, se acaba el tiempo…), la emisora se
+quedaba muda aunque el móvil podría haber ido a por ella.
+
+**Solución**: las que van en `https` —**753 de 1.000**— se oyen **directas**.
+Las 247 que van sin candado siguen pasando por el servidor (el navegador no las
+dejaría sonar en una web segura), con cuatro intentos en vez de tres.
+
+**Regla**: un paso intermedio solo para lo que lo necesita de verdad. Si no,
+convierte un fallo tuyo en un fallo del usuario.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no
