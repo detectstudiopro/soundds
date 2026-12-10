@@ -1,0 +1,440 @@
+/* ============================================================
+   SoundDS — TEMAS (skins)
+   ============================================================
+   Cinco pieles para la misma app. Se eligen en Configuración y se
+   recuerdan por cuenta.
+
+   Cada tema redefine las variables de color de la app: con cambiar
+   unas pocas, cambia TODO (fondos, tarjetas, botones, textos,
+   bordes). Nada de CSS nuevo por pantalla: si un color no cambia
+   es porque estaba escrito a pincho en alguna regla, y eso se
+   arregla en esa regla.
+
+   Este fichero va el ÚLTIMO de todos, a propósito: así pisa a
+   soundds.css y a v3.css, que son los que definen los valores por
+   defecto.
+
+   Temas:
+     · noche     — el de siempre (oscuro, acento rosa)
+     · vinilo    — cálido, como un disco antiguo (ámbar y marrón)
+     · neon       — cian eléctrico sobre negro
+     · papel      — CLARO, para leer a la luz del día
+     · contraste  — accesible: letra más grande y bordes marcados
+   ============================================================ */
+
+/* ---------- noche: el de siempre (oscuro, acento rosa) ----------
+   Se escribe A PESAR de ser el de defecto: así el tema queda fijo aunque
+   mañana cambien los valores por defecto de v3.css, y «volver al de siempre»
+   vuelve a ESTO y no a lo que toque ese día. */
+:root[data-tema="noche"] {
+  --fondo: #121212;
+  --fondo-alto: #1e1e1e;
+  --tarjeta: #282828;
+  --tarjeta-hover: #333333;
+  --texto: #ffffff;
+  --texto-suave: #b3b3b3;
+  --texto-muy-suave: #999999;
+  --borde: rgba(255, 255, 255, 0.1);
+  --borde-hover: rgba(255, 255, 255, 0.15);
+  --sombra: rgba(0, 0, 0, 0.3);
+  --sombra-suave: rgba(0, 0, 0, 0.1);
+  --tapa-oscura: rgba(0, 0, 0, 0.7);
+  --panel-solido: rgba(24, 24, 24, 0.96);
+  --novedad-de: #241a4d;
+
+  --acento: #ff2e88;
+  --acento-osc: #ff5fa3;
+  --acento-texto: #ffffff;
+  --acento-claro: rgba(255, 46, 136, 0.12);
+  --acento-oscuro: rgba(255, 46, 136, 0.26);
+
+  --v3-fondo: #08060f;
+  --v3-fondo2: #0d0a18;
+  --v3-tarjeta: rgba(255, 255, 255, 0.055);
+  --v3-tarjeta-fuerte: rgba(255, 255, 255, 0.1);
+  --v3-borde: rgba(255, 255, 255, 0.1);
+  --v3-borde-fuerte: rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- vinilo: cálido, como un disco antiguo ---------- */
+:root[data-tema="vinilo"] {
+  --fondo: #17110a;
+  --fondo-alto: #211a12;
+  --tarjeta: #2b2115;
+  --tarjeta-hover: #3a2d1c;
+  --texto: #fdf3e3;
+  --texto-suave: #d8c4a6;
+  --texto-muy-suave: #b8a382;
+  --borde: rgba(255, 214, 160, 0.16);
+  --borde-hover: rgba(255, 214, 160, 0.26);
+  --sombra: rgba(0, 0, 0, 0.42);
+  --sombra-suave: rgba(0, 0, 0, 0.18);
+  --tapa-oscura: rgba(23, 17, 10, 0.78);
+  --panel-solido: rgba(24, 18, 11, 0.96);
+  --novedad-de: #3a2a12;
+
+  --acento: #ffb35c;
+  --acento-osc: #ffc98a;
+  --acento-texto: #2a1704;
+  --acento-claro: rgba(255, 179, 92, 0.14);
+  --acento-oscuro: rgba(255, 179, 92, 0.28);
+
+  --v3-fondo: #120d07;
+  --v3-fondo2: #1b1409;
+  --v3-tarjeta: rgba(255, 214, 160, 0.07);
+  --v3-tarjeta-fuerte: rgba(255, 214, 160, 0.12);
+  --v3-borde: rgba(255, 214, 160, 0.14);
+  --v3-borde-fuerte: rgba(255, 214, 160, 0.26);
+}
+
+/* ---------- neón: cian eléctrico sobre negro ---------- */
+:root[data-tema="neon"] {
+  --fondo: #05070d;
+  --fondo-alto: #0b1220;
+  --tarjeta: #101a2b;
+  --tarjeta-hover: #16243a;
+  --texto: #eaf6ff;
+  --texto-suave: #a9c4dc;
+  --texto-muy-suave: #7f9ab4;
+  --borde: rgba(120, 220, 255, 0.18);
+  --borde-hover: rgba(120, 220, 255, 0.32);
+  --sombra: rgba(0, 8, 20, 0.5);
+  --sombra-suave: rgba(0, 8, 20, 0.2);
+  --tapa-oscura: rgba(5, 10, 20, 0.8);
+  --panel-solido: rgba(7, 14, 26, 0.96);
+  --novedad-de: #0b2233;
+
+  --acento: #2ee6d6;
+  --acento-osc: #6ff3e8;
+  --acento-texto: #022a26;
+  --acento-claro: rgba(46, 230, 214, 0.14);
+  --acento-oscuro: rgba(46, 230, 214, 0.3);
+
+  --v3-fondo: #03060c;
+  --v3-fondo2: #070d19;
+  --v3-tarjeta: rgba(120, 220, 255, 0.07);
+  --v3-tarjeta-fuerte: rgba(120, 220, 255, 0.12);
+  --v3-borde: rgba(120, 220, 255, 0.16);
+  --v3-borde-fuerte: rgba(120, 220, 255, 0.3);
+}
+
+/* ---------- papel: CLARO, para leer a la luz del día ---------- */
+:root[data-tema="papel"] {
+  --fondo: #f6f3ee;
+  --fondo-alto: #efeae1;
+  --tarjeta: #ffffff;
+  --tarjeta-hover: #fdfbf7;
+  --texto: #1b1a17;
+  --texto-suave: #55514a;
+  --texto-muy-suave: #7a756d;
+  --borde: rgba(27, 26, 23, 0.14);
+  --borde-hover: rgba(27, 26, 23, 0.24);
+  --sombra: rgba(27, 26, 23, 0.16);
+  --sombra-suave: rgba(27, 26, 23, 0.08);
+  --tapa-oscura: rgba(27, 26, 23, 0.5);
+  --panel-solido: rgba(255, 255, 255, 0.97);
+  --novedad-de: #ece4ff;
+
+  --acento: #6b3df0;
+  --acento-osc: #5526c9;
+  --acento-texto: #ffffff;
+  --acento-claro: rgba(107, 61, 240, 0.1);
+  --acento-oscuro: rgba(107, 61, 240, 0.22);
+
+  --v3-fondo: #f3efe7;
+  --v3-fondo2: #e9e3d8;
+  --v3-tarjeta: rgba(27, 26, 23, 0.05);
+  --v3-tarjeta-fuerte: rgba(27, 26, 23, 0.09);
+  --v3-borde: rgba(27, 26, 23, 0.12);
+  --v3-borde-fuerte: rgba(27, 26, 23, 0.22);
+}
+
+/* En claro, la tinta en degradado se lee al revés (un degradado sobre fondo
+   claro con letra transparente queda borroso). Donde la app pinta números o
+   títulos con `background-clip: text`, aquí se vuelven al color del texto.
+   La lista se mantiene a mano: si mañana se añade otro sitio con este truco,
+   hay que añadirlo aquí también. */
+:root[data-tema="papel"] .any30-num b,
+:root[data-tema="papel"] .v3-p-pos,
+:root[data-tema="papel"] .x-kar-puntos span,
+:root[data-tema="papel"] .resumen-num,
+:root[data-tema="papel"] .v3-stats-num,
+:root[data-tema="papel"] .caja-cab h2 {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--texto);
+}
+
+/* ---------- contraste: accesible (para quien ve poco) ---------- */
+:root[data-tema="contraste"] {
+  --fondo: #000000;
+  --fondo-alto: #0a0a0a;
+  --tarjeta: #131313;
+  --tarjeta-hover: #1e1e1e;
+  --texto: #ffffff;
+  --texto-suave: #e4e4e4;
+  --texto-muy-suave: #c9c9c9;
+  --borde: rgba(255, 255, 255, 0.45);
+  --borde-hover: rgba(255, 255, 255, 0.7);
+  --sombra: rgba(0, 0, 0, 0.7);
+  --sombra-suave: rgba(0, 0, 0, 0.4);
+  --tapa-oscura: rgba(0, 0, 0, 0.85);
+  --panel-solido: rgba(0, 0, 0, 0.97);
+  --novedad-de: #2b2b00;
+
+  --acento: #ffe14d;
+  --acento-osc: #fff188;
+  --acento-texto: #1a1500;
+  --acento-claro: rgba(255, 225, 77, 0.18);
+  --acento-oscuro: rgba(255, 225, 77, 0.36);
+
+  --v3-fondo: #000000;
+  --v3-fondo2: #0a0a0a;
+  --v3-tarjeta: rgba(255, 255, 255, 0.09);
+  --v3-tarjeta-fuerte: rgba(255, 255, 255, 0.16);
+  --v3-borde: rgba(255, 255, 255, 0.4);
+  --v3-borde-fuerte: rgba(255, 255, 255, 0.65);
+}
+
+/* Y con el contraste, todo un poco más grande: se lee de lejos. */
+:root[data-tema="contraste"] body {
+  font-size: 17.5px;
+}
+:root[data-tema="contraste"] .ayuda,
+:root[data-tema="contraste"] .suave {
+  color: var(--texto-suave);
+  opacity: 1;
+}
+:root[data-tema="contraste"] .mini,
+:root[data-tema="contraste"] button {
+  border-width: 2px;
+}
+/* ============================================================
+   Los temas con PERSONALIDAD (Albert, 10/12/2026)
+   ============================================================ */
+
+/* ---------- nadal: verde abeto, rojo vivo, oro y NIEVE ---------- */
+:root[data-tema="nadal"] {
+  --fondo: #0a1a12;
+  --fondo-alto: #10281b;
+  --tarjeta: #163423;
+  --tarjeta-hover: #1d452d;
+  --texto: #f2f7ee;
+  --texto-suave: #b9d3bd;
+  --texto-muy-suave: #93b598;
+  /* semitransparente a propósito: la nieve se ve por detrás de todo */
+  --borde: rgba(214, 168, 84, 0.28);
+  --borde-hover: rgba(214, 168, 84, 0.45);
+  --sombra: rgba(0, 12, 6, 0.45);
+  --sombra-suave: rgba(0, 12, 6, 0.2);
+  --tapa-oscura: rgba(10, 26, 18, 0.7);
+  --panel-solido: rgba(12, 30, 20, 0.9);
+  --novedad-de: #2a1a10;
+
+  --acento: #d6a854;                 /* oro de adorno del árbol */
+  --acento-osc: #eec478;
+  --acento-texto: #24160a;
+  --acento-claro: rgba(214, 168, 84, 0.16);
+  --acento-oscuro: rgba(214, 168, 84, 0.32);
+
+  --v3-fondo: #07160e;
+  --v3-fondo2: #0c2015;
+  --v3-tarjeta: rgba(214, 168, 84, 0.08);
+  --v3-tarjeta-fuerte: rgba(214, 168, 84, 0.14);
+  --v3-borde: rgba(214, 168, 84, 0.22);
+  --v3-borde-fuerte: rgba(214, 168, 84, 0.4);
+}
+
+/* La nieve: un lienzo fijo detrás de todo, que no se lleva clics. */
+#nieve-lona {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- llatí: naranja, rosa y turquesa, como una tarde de agosto ---------- */
+:root[data-tema="llati"] {
+  --fondo: #1c0f16;
+  --fondo-alto: #2a1520;
+  --tarjeta: #341a26;
+  --tarjeta-hover: #43212f;
+  --texto: #fff3ec;
+  --texto-suave: #f0c3b4;
+  --texto-muy-suave: #d29d8c;
+  --borde: rgba(255, 138, 61, 0.26);
+  --borde-hover: rgba(255, 138, 61, 0.42);
+  --sombra: rgba(18, 6, 12, 0.45);
+  --sombra-suave: rgba(18, 6, 12, 0.2);
+  --tapa-oscura: rgba(28, 15, 22, 0.74);
+  --panel-solido: rgba(30, 16, 23, 0.94);
+  --novedad-de: #3a1a26;
+
+  --acento: #ff7a2f;
+  --acento-osc: #ffa266;
+  --acento-texto: #2a0f04;
+  --acento-claro: rgba(255, 122, 47, 0.16);
+  --acento-oscuro: rgba(255, 122, 47, 0.32);
+
+  --v3-fondo: #170b11;
+  --v3-fondo2: #22111a;
+  --v3-tarjeta: rgba(255, 138, 61, 0.09);
+  --v3-tarjeta-fuerte: rgba(255, 138, 61, 0.15);
+  --v3-borde: rgba(255, 138, 61, 0.22);
+  --v3-borde-fuerte: rgba(255, 138, 61, 0.4);
+}
+
+/* ---------- clàssic: crema, oro y letra con gracia, como un teatro ---------- */
+:root[data-tema="classic"] {
+  --fondo: #1a1710;
+  --fondo-alto: #241f16;
+  --tarjeta: #2c2519;
+  --tarjeta-hover: #3a3123;
+  --texto: #f6efdc;
+  --texto-suave: #d6c8a6;
+  --texto-muy-suave: #b3a382;
+  --borde: rgba(206, 173, 106, 0.3);
+  --borde-hover: rgba(206, 173, 106, 0.48);
+  --sombra: rgba(12, 10, 6, 0.5);
+  --sombra-suave: rgba(12, 10, 6, 0.22);
+  --tapa-oscura: rgba(26, 23, 16, 0.78);
+  --panel-solido: rgba(28, 24, 17, 0.95);
+  --novedad-de: #2e2412;
+
+  --acento: #cead6a;
+  --acento-osc: #e6c98d;
+  --acento-texto: #1e1808;
+  --acento-claro: rgba(206, 173, 106, 0.16);
+  --acento-oscuro: rgba(206, 173, 106, 0.34);
+
+  --v3-fondo: #14110a;
+  --v3-fondo2: #1c1810;
+  --v3-tarjeta: rgba(206, 173, 106, 0.09);
+  --v3-tarjeta-fuerte: rgba(206, 173, 106, 0.16);
+  --v3-borde: rgba(206, 173, 106, 0.24);
+  --v3-borde-fuerte: rgba(206, 173, 106, 0.44);
+}
+/* En clásico, los títulos se visten de teatro: letra con serifa. */
+:root[data-tema="classic"] h1,
+:root[data-tema="classic"] h2,
+:root[data-tema="classic"] h3,
+:root[data-tema="classic"] .vista-tit {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  letter-spacing: .2px;
+}
+
+/* ---------- rock: negro, rojo sangre y púas ---------- */
+:root[data-tema="rock"] {
+  --fondo: #0b0b0b;
+  --fondo-alto: #141414;
+  --tarjeta: #1c1c1c;
+  --tarjeta-hover: #282828;
+  --texto: #f5f5f5;
+  --texto-suave: #bdbdbd;
+  --texto-muy-suave: #9a9a9a;
+  --borde: rgba(226, 27, 27, 0.32);
+  --borde-hover: rgba(226, 27, 27, 0.55);
+  --sombra: rgba(0, 0, 0, 0.6);
+  --sombra-suave: rgba(0, 0, 0, 0.28);
+  --tapa-oscura: rgba(11, 11, 11, 0.82);
+  --panel-solido: rgba(13, 13, 13, 0.96);
+  --novedad-de: #2a0808;
+
+  --acento: #e21b1b;
+  --acento-osc: #ff5555;
+  --acento-texto: #ffffff;
+  --acento-claro: rgba(226, 27, 27, 0.16);
+  --acento-oscuro: rgba(226, 27, 27, 0.34);
+
+  --v3-fondo: #070707;
+  --v3-fondo2: #111111;
+  --v3-tarjeta: rgba(226, 27, 27, 0.08);
+  --v3-tarjeta-fuerte: rgba(226, 27, 27, 0.14);
+  --v3-borde: rgba(226, 27, 27, 0.26);
+  --v3-borde-fuerte: rgba(226, 27, 27, 0.48);
+}
+/* En rock, los títulos van en mayúsculas y algo inclinados: póster de gira. */
+:root[data-tema="rock"] h1,
+:root[data-tema="rock"] h2,
+:root[data-tema="rock"] .vista-tit {
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  font-weight: 900;
+}
+
+/* ---------- cinema: butaca roja y pantalla, como en el cine ---------- */
+:root[data-tema="cinema"] {
+  --fondo: #12060a;
+  --fondo-alto: #1c0a11;
+  --tarjeta: #26101a;
+  --tarjeta-hover: #331524;
+  --texto: #fbeef2;
+  --texto-suave: #ddb3bf;
+  --texto-muy-suave: #b98d9b;
+  --borde: rgba(242, 197, 92, 0.26);
+  --borde-hover: rgba(242, 197, 92, 0.44);
+  --sombra: rgba(6, 2, 4, 0.55);
+  --sombra-suave: rgba(6, 2, 4, 0.24);
+  --tapa-oscura: rgba(18, 6, 10, 0.8);
+  --panel-solido: rgba(20, 8, 12, 0.95);
+  --novedad-de: #2c0f1a;
+
+  --acento: #f2c55c;                 /* la luz del proyector */
+  --acento-osc: #ffdb8a;
+  --acento-texto: #2a1c02;
+  --acento-claro: rgba(242, 197, 92, 0.15);
+  --acento-oscuro: rgba(242, 197, 92, 0.32);
+
+  --v3-fondo: #0d0407;
+  --v3-fondo2: #150810;
+  --v3-tarjeta: rgba(242, 197, 92, 0.08);
+  --v3-tarjeta-fuerte: rgba(242, 197, 92, 0.14);
+  --v3-borde: rgba(242, 197, 92, 0.2);
+  --v3-borde-fuerte: rgba(242, 197, 92, 0.38);
+}
+/* En cine, las tarjetas tienen un punto de butaca: esquinas marcadas. */
+:root[data-tema="cinema"] .tarjeta,
+:root[data-tema="cinema"] .caja {
+  border-left: 3px solid var(--acento-claro);
+}
+
+/* ---------- modernista: trencadís, como el pop rock de casa ---------- */
+:root[data-tema="modernista"] {
+  --fondo: #0d1a18;
+  --fondo-alto: #122521;
+  --tarjeta: #17302c;
+  --tarjeta-hover: #1e3d38;
+  --texto: #eef7f3;
+  --texto-suave: #a9ccc2;
+  --texto-muy-suave: #86ada4;
+  --borde: rgba(46, 230, 214, 0.24);
+  --borde-hover: rgba(46, 230, 214, 0.42);
+  --sombra: rgba(4, 14, 12, 0.45);
+  --sombra-suave: rgba(4, 14, 12, 0.2);
+  --tapa-oscura: rgba(13, 26, 24, 0.74);
+  --panel-solido: rgba(15, 29, 27, 0.94);
+  --novedad-de: #14312a;
+
+  --acento: #2ee6d6;
+  --acento-osc: #6ff3e8;
+  --acento-texto: #04231f;
+  --acento-claro: rgba(46, 230, 214, 0.14);
+  --acento-oscuro: rgba(46, 230, 214, 0.3);
+
+  --v3-fondo: #0a1715;
+  --v3-fondo2: #0f211e;
+  --v3-tarjeta: rgba(46, 230, 214, 0.08);
+  --v3-tarjeta-fuerte: rgba(46, 230, 214, 0.14);
+  --v3-borde: rgba(46, 230, 214, 0.2);
+  --v3-borde-fuerte: rgba(46, 230, 214, 0.4);
+}
+/* El toque trencadís: un filete de colores arriba de los títulos. */
+:root[data-tema="modernista"] h2,
+:root[data-tema="modernista"] .vista-tit {
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, #2ee6d6, #c8f24a, #ff2e88, #ff8a3d) 1;
+  padding-bottom: 3px;
+}

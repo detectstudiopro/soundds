@@ -86,6 +86,10 @@
          cara de la app sin tocar el resto, y si algo no convence se quita de
          aquí y vuelve lo anterior (Albert, 06/12/2026). -->
     <link rel="stylesheet" href="css/v3.css?v=__VERSION__">
+    <!-- Los TEMAS van los últimos, a propósito: por encima de los demás
+         ficheros, para poder cambiar los colores de la app entera sin
+         tocar pantalla por pantalla (Albert, 10/12/2026). -->
+    <link rel="stylesheet" href="css/temas.css?v=__VERSION__">
 </head>
 <body>
 
@@ -357,6 +361,11 @@
       <p class="ayuda" id="rad-ambito-nota"></p>
       <div class="rad-filtros" id="rad-filtros" role="group" data-i18n-title="ayuda.radFiltros"></div>
 
+      <!-- Filtrar por país: solo se ve con «Món» puesto. Con mil emisoras de
+           cien países, sin esto encontrar las de Francia era misión
+           imposible (Albert, 10/12/2026). -->
+      <div class="rad-paises" id="rad-paises" hidden></div>
+
       <!-- Filtrar por nombre: con MIL emisoras en el directorio, buscar una
            por la vista era misión imposible (Albert, 09/12/2026; la idea la
            da ytm-rs, que deja estrechar cualquier lista con una caja). -->
@@ -426,6 +435,7 @@
       <p class="vista-sub" data-i18n="salto.sub">Elige una década y salta a su música</p>
       <p class="ayuda" data-i18n="ayuda.salto">Elige una década y suena su música: primero lo que tienes en casa y después lo de tus artistas de entonces. Si no hay nada, se dice.</p>
       <div class="bs-caja" id="salto-decadas"></div>
+      <p><button class="mini" id="salto-sorpresa" data-i18n="salto.sorpresaBtn">✨ Sorpréndeme con una década</button></p>
       <div id="salto-canciones" class="lista-filas"></div>
     </section>
 
@@ -1526,6 +1536,16 @@
           <button class="ancho" id="perfil-pro" data-i18n-title="pro.nota" data-i18n="pro.pedir">Hacerme Pro (15 €/año)</button>
           <p class="ayuda" id="perfil-pro-estado" hidden></p>
           <button class="ancho" id="perfil-idioma" data-i18n-title="ayuda.idiomaPanel" data-i18n="perfil.idioma">Idioma: Español</button>
+          <!-- Los TEMAS: se prueban al momento y se guardan con el botón de
+               guardar de esta misma pantalla (Albert, 10/12/2026). -->
+          <label class="ancho config-etiqueta" for="perfil-temas" data-i18n="perfil.tema">Tema de la app</label>
+          <div class="temas" id="perfil-temas" role="group"
+               data-i18n-title="ayuda.tema"></div>
+          <div class="temas-guardar" id="temas-guardar" hidden>
+            <button class="mini primario" id="perfil-tema-guardar" data-i18n="temas.guardar">Guardar el tema</button>
+            <button class="mini" id="perfil-tema-volver" data-i18n="temas.volver">Volver al de siempre</button>
+          </div>
+          <p class="ayuda" data-i18n="ayuda.tema">Toca un tema para verlo al momento. Cuando te guste, dale a «Guardar el tema» y se queda así en todos tus aparatos.</p>
           <label class="ancho config-etiqueta" for="perfil-bloqueo" data-i18n="perfil.bloqueo">Botones con la pantalla bloqueada</label>
           <!-- «Saltar 10 segundos» se ha quitado (incidencia del 29/11/2026):
                iOS se quedaba con ese juego de botones y no había forma de

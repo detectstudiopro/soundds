@@ -18,6 +18,7 @@ import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { MedidorTempo } from './medir-tempo.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
 import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
+import { nieveArrancar, nieveAlCambiarTema } from './nieve.js?v=__VERSION__';
 import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
 import { buscarV3 } from './buscar-v3.js?v=__VERSION__';
 import { bibliotecaV3 } from './biblioteca-v3.js?v=__VERSION__';
@@ -292,6 +293,9 @@ function entrar() {
   } else {
     aplicarTextos();
   }
+  /* El tema, antes de pintar: si no, la app parpadea en el tema de siempre
+     antes de ponerse el suyo. */
+  temaAlEntrar();
   /* La preferencia guardada solo puede ser «iconos» o «lista»: «Descargas»
    * es una vista temporal, y si se colara como preferencia la biblioteca se
    * abriría siempre en el apartado de descargas. */
@@ -1842,6 +1846,9 @@ let radCategoria = 'todas';
 /* España o Mundo (Albert, 08/12/2026: «radios nacionales e internacionales»).
    Se recuerda: quien vive fuera de España no tiene por qué elegirlo cada vez. */
 let radAmbito = 'es';
+/* País elegido cuando se está en el MUNDO (Albert, 10/12/2026: con mil
+   emisoras de cien países, encontrar las de Francia era misión imposible). */
+let radPais = '';
 let radAudio = null;
 let radExpandidas = {};
 /* Cuántas emisoras se ven de cada categoría antes de pedir «ver más». */
@@ -1928,7 +1935,8 @@ function radPintar() {
     const q = radFiltrarTexto();
     const base = radCategoria === 'favoritas'
       ? radFavDatos
-      : todasLasEmisoras(radCategoria);
+      : todasLasEmisoras(radCategoria)
+          .filter(e => !radPais || radPaisNombre(e) === radPais);
     const encontradas = base
       .filter(e => _radCoincide(e, q))
       .sort((a, b) => (b.votos || 0) - (a.votos || 0));
@@ -1958,9 +1966,19 @@ function radPintar() {
     return;
   }
 
+  radPintarPaises();
   let grupos = radDatos.categorias;
   if (radCategoria !== 'todas') {
     grupos = grupos.filter(c => c.clave === radCategoria);
+  }
+  if (radPais) {
+    grupos = grupos
+      .map(c => ({
+        clave: c.clave,
+        nombre: c.nombre,
+        emisoras: c.emisoras.filter(e => radPaisNombre(e) === radPais),
+      }))
+      .filter(c => c.emisoras.length);
   }
   caja.innerHTML = grupos.map(c => {
     const abierta = radAbiertas.has(c.clave);
@@ -2113,6 +2131,54 @@ if (_radFiltrar) _radFiltrar.addEventListener('input', () => {
 });
 
 /* España o Mundo. Al cambiar se pide la otra lista y se vuelve a pintar. */
+/* Los países que hay en la lista del MUNDO. Se cuentan y se ordenan por
+   cuántas emisoras tienen: los que no traen ninguna no aparecen. */
+function radPintarPaises() {
+  const caja = $('rad-paises');
+  if (!caja) return;
+  if (radAmbito !== 'mundo' || !radDatos) {
+    caja.hidden = true;
+    return;
+  }
+  const cuenta = {};
+  for (const c of radDatos.categorias) {
+    for (const e of c.emisoras) {
+      const nombre = radPaisNombre(e);
+      if (!nombre) continue;
+      cuenta[nombre] = (cuenta[nombre] || 0) + 1;
+    }
+  }
+  const nombres = Object.keys(cuenta).sort((a, b) =>
+    cuenta[b] - cuenta[a] || a.localeCompare(b, 'es', {sensitivity: 'base'}));
+  caja.hidden = false;
+  caja.innerHTML = `<label class="rad-pais-etq" for="rad-pais-sel" data-i18n="rad.pais">País</label>
+    <select class="ancho" id="rad-pais-sel">
+      <option value="">${esc(t('rad.todosPaises'))}</option>
+      ${nombres.map(n => `<option value="${esc(n)}"${radPais === n ? ' selected' : ''}>${esc(n)} · ${cuenta[n]}</option>`).join('')}
+    </select>`;
+  const sel = $('rad-pais-sel');
+  if (sel) sel.onchange = () => { radPais = sel.value; radPintar(); };
+}
+
+/* El nombre del país, con los largos de la base de datos acortados. */
+function radPaisNombre(e) {
+  const nombre = (e.pais_nombre || '').trim();
+  const cortos = {
+    'The United States Of America': 'Estados Unidos',
+    'The United Kingdom Of Great Britain And Northern Ireland': 'Reino Unido',
+    'The Russian Federation': 'Rusia',
+    'Islamic Republic Of Iran': 'Irán',
+    'The Netherlands': 'Países Bajos',
+    'Czech Republic': 'República Checa',
+    'Korea, Republic Of': 'Corea del Sur',
+    'Bolivia, Plurinational State Of': 'Bolivia',
+    'Venezuela, Bolivarian Republic Of': 'Venezuela',
+  };
+  if (nombre in cortos) return cortos[nombre];
+  return nombre || (e.pais || '').toUpperCase();
+}
+
+
 function radAmbitoPintar() {
   document.querySelectorAll('[data-rad-ambito]').forEach(b => {
     b.classList.toggle('primario', b.dataset.radAmbito === radAmbito);
@@ -2131,6 +2197,7 @@ document.querySelectorAll('[data-rad-ambito]').forEach(b => {
     /* Al cambiar de ámbito las categorías abiertas ya no tienen sentido. */
     radAbiertas = new Set();
     radExpandidas = {};
+    if (nuevo !== 'mundo') radPais = '';
     radAmbitoPintar();
     radCargar();
   };
@@ -2573,6 +2640,20 @@ if (_saltoTarjeta) _saltoTarjeta.onclick = () => {
   const caja = $('salto-canciones');
   if (caja) caja.innerHTML = `<p class="ayuda">${t('salto.elige')}</p>`;
 };
+
+/* «Sorpréndeme con una década»: elige una al azar y salta a ella.
+   Es el mismo espíritu que el «Sorpréndeme» de las canciones, pero para
+   épocas (Albert, 10/12/2026). */
+function saltoSorprendeme() {
+  const decada = DECADAS[Math.floor(Math.random() * DECADAS.length)];
+  saltoDecadaElegida = decada;
+  saltoDecadasPintar();
+  aviso(t('salto.sorpresa').replace('{decada}', decada + 's'));
+  saltoDecada();
+}
+
+const _saltoSorp = $('salto-sorpresa');
+if (_saltoSorp) _saltoSorp.onclick = () => saltoSorprendeme();
 
 const _casaRadioTarjeta = $('exp-casa-radio');
 if (_casaRadioTarjeta) _casaRadioTarjeta.onclick = () => { irA('casa-radio'); };
@@ -8757,6 +8838,107 @@ $('perfil-idioma').onclick = () => {
   $('sel-idioma').onchange({ target: $('sel-idioma') });
 };
 
+/* ============ TEMAS (las pieles de la app) ============
+ * Cinco temas: noche, vinilo, neón, papel (CLARO) y contraste.
+ * Se eligen en Configuración, se ven AL MOMENTO (vista previa sin guardar)
+ * y se recuerdan por cuenta. Los colores están en css/temas.css: cada tema
+ * solo redefine variables, así que un color nuevo en un tema se pone en un
+ * sitio y en ningún otro más. */
+const TEMAS = [
+  { clave: 'noche', nombre: 'Noche', pista: 'El de siempre' },
+  { clave: 'vinilo', nombre: 'Vinilo', pista: 'Cálido, como un disco antiguo' },
+  { clave: 'neon', nombre: 'Neón', pista: 'Cian eléctrico' },
+  { clave: 'papel', nombre: 'Papel', pista: 'Claro, para el día' },
+  { clave: 'contraste', nombre: 'Contraste', pista: 'Grande y marcado' },
+  { clave: 'nadal', nombre: 'Nadal', pista: 'Verde y oro, con nieve' },
+  { clave: 'llati', nombre: 'Llatí', pista: 'Naranja de agosto' },
+  { clave: 'classic', nombre: 'Clàssic', pista: 'Teatro y letra con gracia' },
+  { clave: 'rock', nombre: 'Rock', pista: 'Negro y rojo, como un póster' },
+  { clave: 'cinema', nombre: 'Cinema', pista: 'Butaca y proyector' },
+  { clave: 'modernista', nombre: 'Modernista', pista: 'Trencadís, como el pop rock de casa' },
+];
+
+let temaPrevia = null;      // el que se está probando, sin haber guardado
+
+function temaAplicar(clave) {
+  if (clave && clave !== 'noche') {
+    document.documentElement.dataset.tema = clave;
+  } else {
+    delete document.documentElement.dataset.tema;
+  }
+  /* La nieve del tema navideño se enciende y se apaga con el tema. */
+  nieveAlCambiarTema();
+}
+
+function temaActual() {
+  return (usuario && usuario.pref && usuario.pref.tema) || 'noche';
+}
+
+function temasPintar() {
+  const caja = $('perfil-temas');
+  if (!caja) return;
+  const actual = temaPrevia || temaActual();
+  caja.innerHTML = TEMAS.map(t => `
+    <button class="tema-boton${actual === t.clave ? ' puesto' : ''}"
+            data-tema="${t.clave}">
+      <span class="tema-muestra tema-muestra-${t.clave}" aria-hidden="true"></span>
+      <b>${esc(t.nombre)}</b>
+      <em>${esc(t.pista)}</em>
+    </button>`).join('');
+  caja.querySelectorAll('[data-tema]').forEach(b => {
+    b.onclick = async () => {
+      const clave = b.dataset.tema;
+      /* Se ve al momento: si no gusta, con salir sin guardar se queda el de
+         siempre. */
+      temaPrevia = clave;
+      temaAplicar(clave);
+      temasPintar();
+      temasBotonesPintar();
+      aviso(t('temas.previa').replace('{nombre}',
+        (TEMAS.find(x => x.clave === clave) || {}).nombre));
+    };
+  });
+}
+
+/* Los botones de «guardar» solo aparecen cuando se está probando uno. */
+function temasBotonesPintar() {
+  const caja = $('temas-guardar');
+  if (!caja) return;
+  caja.hidden = !temaPrevia;
+}
+
+async function temaGuardar() {
+  if (!usuario) return;
+  const clave = temaPrevia || temaActual();
+  temaPrevia = null;
+  usuario.pref = Object.assign({}, usuario.pref, { tema: clave });
+  temaAplicar(clave);
+  await api('/api/preferencias', { pref: { tema: clave } }).catch(() => {});
+  temasPintar();
+  temasBotonesPintar();
+  aviso(t('temas.guardado'));
+}
+
+/* Probar sin guardar: si se cierra la configuración, se vuelve al guardado. */
+function temaVolver() {
+  temaPrevia = null;
+  temaAplicar(temaActual());
+  temasPintar();
+  temasBotonesPintar();
+}
+
+const _temaGuardar = $('perfil-tema-guardar');
+if (_temaGuardar) _temaGuardar.onclick = temaGuardar;
+const _temaVolver = $('perfil-tema-volver');
+if (_temaVolver) _temaVolver.onclick = temaVolver;
+
+/* Al entrar, el tema guardado se aplica antes de pintar nada: si no, la
+   pantalla parpadea en el tema viejo. */
+function temaAlEntrar() {
+  temaAplicar(temaActual());
+  nieveArrancar();
+}
+
 /* Botones de la pantalla de bloqueo: se guarda en la cuenta y se aplica la
    próxima vez que suene una canción. */
 $('perfil-bloqueo').onchange = async (ev) => {
@@ -10482,6 +10664,10 @@ $('btn-perfil').onclick = async () => {
   }
   await pintarConfigListas();
   pintarConsentimientos();
+  /* Los temas se pintan al abrir: si no, la caja se queda vacía hasta que
+     se toque algo. */
+  temasPintar();
+  temasBotonesPintar();
 };
 
 /* ============ IMPORTAR UNA LISTA ENTERA A UNA LISTA ============
@@ -11731,6 +11917,7 @@ $('config-cerrar').onclick = () => {
   /* Cerrar y ya. Lo que se ha guardado está guardado; lo que no, no se
      había guardado. (Antes se consultaba una lista de cambios pendientes
      que ya no existe y el botón no hacía nada: no cerraba.) */
+  if (temaPrevia) temaVolver();      // un tema a medias se descarta
   $('config').hidden = true;
 };
 

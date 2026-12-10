@@ -2268,3 +2268,74 @@ nav {
 #rad-ambito-nota {
   margin: 0 0 10px;
 }
+
+/* ============ LOS TEMAS (skins) ============ */
+.temas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.tema-boton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2px solid var(--borde, rgba(255,255,255,.1));
+  background: var(--tarjeta, rgba(255,255,255,.05));
+  color: var(--texto, #fff);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.tema-boton:active { transform: scale(.97); }
+.tema-boton.puesto { border-color: var(--acento); }
+.tema-boton b { font-size: 15px; font-weight: 800; }
+.tema-boton em { font-size: 11.5px; opacity: .75; font-style: normal; line-height: 1.25; }
+/* la muestras: tres franjas con los colores de cada tema */
+.tema-muestra {
+  display: block;
+  width: 100%;
+  height: 26px;
+  border-radius: 9px;
+  margin-bottom: 2px;
+  border: 1px solid rgba(255,255,255,.14);
+}
+.tema-muestra-noche { background: linear-gradient(120deg, #08060f 40%, #ff2e88); }
+.tema-muestra-nadal { background: linear-gradient(120deg, #0a1a12 40%, #d6a854); }
+.tema-muestra-llati { background: linear-gradient(120deg, #1c0f16 40%, #ff7a2f); }
+.tema-muestra-classic { background: linear-gradient(120deg, #1a1710 40%, #cead6a); }
+.tema-muestra-rock { background: linear-gradient(120deg, #0b0b0b 40%, #e21b1b); }
+.tema-muestra-cinema { background: linear-gradient(120deg, #12060a 40%, #f2c55c); }
+.tema-muestra-modernista { background: linear-gradient(120deg, #0d1a18 40%, #2ee6d6); }
+.tema-muestra-vinilo { background: linear-gradient(120deg, #17110a 40%, #ffb35c); }
+.tema-muestra-neon { background: linear-gradient(120deg, #05070d 40%, #2ee6d6); }
+.tema-muestra-papel { background: linear-gradient(120deg, #f6f3ee 40%, #6b3df0); }
+.tema-muestra-contraste { background: linear-gradient(120deg, #000 40%, #ffe14d); }
+.temas-guardar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 2px 0 6px;
+}
+
+/* Filtrar las emisoras del mundo por país. */
+.rad-paises {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+.rad-pais-etq {
+  font-size: 12.5px;
+  opacity: .8;
+}
+.rad-paises select {
+  min-height: 40px;
+  border-radius: 14px;
+  padding: 8px 14px;
+  max-width: 320px;
+}

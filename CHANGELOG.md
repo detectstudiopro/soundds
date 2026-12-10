@@ -1,4 +1,57 @@
 # SoundDS — registro de cambios
+## 2.2.23 - 11 temas, radios del mundo por país y «Sorpréndeme con una década»
+
+Te dije que te sorprendería. Tres cosas:
+
+### 1 · Los TEMAS (11, y uno con nieve)
+
+En Configuración, debajo del idioma. Toca uno y lo ves **al momento**; cuando
+te guste, «Guardar el tema» y se queda en todos tus aparatos.
+
+| Tema | Qué es |
+|---|---|
+| Noche | el de siempre |
+| Vinilo | cálido, como un disco antiguo |
+| Neón | cian eléctrico sobre negro |
+| Papel | **claro**, para leer a la luz del día |
+| Contraste | grande y con bordes marcados, para quien ve poco |
+| **Nadal** | verde abeto, oro… **y copos de nieve que caen de verdad** |
+| Llatí | naranja de agosto |
+| Clàssic | teatro, con los títulos en letra con gracia |
+| Rock | negro y rojo, como un póster de gira |
+| Cinema | butaca y proyector |
+| Modernista | trencadís, como el pop rock de casa |
+
+La nieve es de verdad: unos copos cayendo en un lienzo detrás de todo. **Solo
+cae con el tema Nadal puesto** — con los demás se apaga y no gasta batería —,
+respeta lo de «reducir movimiento» del sistema, y va a 20 fotogramas por
+segundo.
+
+### 2 · Las radios del mundo, por país
+
+Con «Món» puesto aparece un selector de país, y te dice cuántas emisoras hay de
+cada uno: *Estados Unidos 87 · Alemania 84 · Francia 50 · Rusia 45 · Italia 41 ·
+Reino Unido 37 · Polonia 35…* Elige uno y te quedas con las suyas. Los nombres
+largos de la base de datos van acortados («The United States Of America» →
+«Estados Unidos»), que si no no caben en el móvil.
+
+### 3 · «Sorpréndeme con una década»
+
+Un botón en el Salto de década: elige una al azar y salta. Como el
+«Sorpréndeme» de las canciones, pero para épocas.
+
+```novedades-es
+Funciones: 11 temas para la app (Noche, Vinilo, Neón, Papel, Contraste, Nadal, Llatí, Clàssic, Rock, Cinema y Modernista), con vista previa al momento y el tema de Nadal con copos de nieve de verdad; las radios del mundo se pueden filtrar por país; «Sorpréndeme con una década», que elige una época al azar y salta a ella
+Mejoras: La nieve solo cae con el tema Nadal (con los demás se apaga), respeta «reducir movimiento» del sistema y va a 20 fotogramas por segundo para no gastar batería; los nombres largos de país se acortan para que quepen en el móvil
+Correcciones: El selector de temas no se pintaba al abrir Configuración, así que la caja se veía vacía
+```
+
+```novedades-ca
+Funcions: 11 temes per a l’app (Nit, Vinilo, Neó, Paper, Contraste, Nadal, Llatí, Clàssic, Rock, Cinema i Modernista), amb vista prèvia al moment i el tema Nadal amb flocs de neu de debò; les ràdios del món es poden filtrar per país; «Sorprèn-me amb una dècada», que tries una època a l’atzar i hi salta
+Millores: La neu només cau amb el tema Nadal (amb els altres s’apaga), respecta «reduir moviment» del sistema i va a 20 fotogrames per segon per no gastar bateria; els noms llargs de país s’escurcen perquè capegin al mòbil
+Correccions: El selector de temes no es pintava en obrir Configuració, així que la caixa es veia buida
+```
+
 ## 2.2.22 - Un texto que decía «año» donde debía decir «década»
 
 Albert (10/12/2026): «debería ser *cercant d'aquesta dècada*, no *d'aquest
