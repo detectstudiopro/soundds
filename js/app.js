@@ -2536,7 +2536,7 @@ async function saltoDecada() {
   }
   const deCasa = r.canciones.filter(c => !c.de_fuera).length;
   caja.innerHTML = (deCasa === 0
-      ? `<p class="ayuda bs-de">${esc(t('bs.deFuera', { n: r.canciones.length }))}</p>`
+      ? `<p class="ayuda bs-de">${esc(t('salto.deFuera', { decada: decada, n: r.canciones.length }))}</p>`
       : `<p class="ayuda bs-de">${esc(t('salto.mezcla', { casa: deCasa, fuera: r.canciones.length - deCasa }))}</p>`)
     + r.canciones.map(c => `
     <div class="fila">

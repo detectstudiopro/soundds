@@ -3931,10 +3931,23 @@ def _mb_canciones_de_rango(artista, desde, hasta, limite=4):
     pet = urllib.request.Request(
         url, headers={"User-Agent": "SoundDS/2.2 (radio familiar privada)"}
     )
-    try:
-        with urllib.request.urlopen(pet, timeout=15) as f:
-            d = json.loads(f.read().decode("utf-8", "replace"))
-    except Exception:
+    d = None
+    # MusicBrainz es gratis pero estricto: una petición por segundo. Si en un
+    # momento de mucho uso devuelve 503, se espera y se reintenta UNA vez: si
+    # no, la banda sonora o el salto de década se quedaban vacíos sin haber
+    # nada vacío (09/12/2026, incidencia 49). Un vacío DE VERDAD no se
+    # reintenta: no cuesta una petición más.
+    for intento in range(2):
+        try:
+            with urllib.request.urlopen(pet, timeout=15) as f:
+                d = json.loads(f.read().decode("utf-8", "replace"))
+            break
+        except Exception:
+            if intento == 0:
+                time.sleep(3.0)
+                continue
+            return []
+    if not isinstance(d, dict):
         return []
     salida = []
     for rec in d.get("recordings") or []:

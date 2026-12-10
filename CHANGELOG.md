@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 2.2.20 - Más estable cuando MusicBrainz está estricto
+
+MusicBrainz (el sitio de donde sale la música de fuera por año y por década)
+es gratis, pero solo deja **una petición por segundo**. Si en un momento de
+mucho uso contesta 503, la banda sonora y el salto de década se quedaban
+vacíos sin que hubiera nada vacío.
+
+Ahora, si la petición falla, se espera 3 segundos y se reintenta una vez. Un
+vacío de verdad (no hay canciones de ese año) no se reintenta: no cuesta una
+petición más.
+
+Comprobado esta misma noche: los 2000, los 90 y los 2010 responden todos.
+
+```novedades-es
+Funciones: Ninguna función nueva: este paquete es de estabilidad
+Mejoras: Si MusicBrainz contesta 503 por ir rápido, se espera y se reintenta una vez: la banda sonora y el salto de década ya no se quedan vacíos sin motivo
+Correcciones: Ninguna
+```
+
+```novedades-ca
+Funcions: Cap funció nova: aquest paquet és d’estabilitat
+Millores: Si MusicBrainz contesta 503 per anar ràpid, s’espera i es reintenta una vegada: la banda sonora i el salt de dècada ja no es queden buits sense motiu
+Correccions: Cap
+```
+
 ## 2.2.19 - «Salto de década»: la música de una época que no tienes
 
 En Experience, al lado de la banda sonora. Eliges una década y suena su
