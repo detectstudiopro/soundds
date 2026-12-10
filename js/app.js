@@ -2533,7 +2533,7 @@ async function saltoDecada() {
     return;
   }
   saltoDecadasPintar();
-  caja.innerHTML = `<p class="ayuda">${t('bs.buscando')}</p>`;
+  caja.innerHTML = `<p class="ayuda">${t('salto.buscando')}</p>`;
   let r;
   try { r = await api('/api/salto-decada?decada=' + decada); }
   catch (e) { r = null; }

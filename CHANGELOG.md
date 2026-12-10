@@ -1,4 +1,22 @@
 # SoundDS — registro de cambios
+## 2.2.22 - Un texto que decía «año» donde debía decir «década»
+
+Albert (10/12/2026): «debería ser *cercant d'aquesta dècada*, no *d'aquest
+any*». Tenía razón: el «Salt de dècada» había heredado el mensaje de la banda
+sonora de un año, así que mientras buscaba decía que buscaba «lo de ese año».
+
+```novedades-es
+Funciones: Ninguna función nueva
+Mejoras: El «Salto de década» dice que busca música de esa década, no de ese año (texto que había heredado de la banda sonora)
+Correcciones: Ninguna
+```
+
+```novedades-ca
+Funcions: Cap funció nova
+Millores: El «Salt de dècada» diu que cerca música d’aquesta dècada, no d’aquell any (text que havia heretat de la banda sonora)
+Correccions: Cap
+```
+
 ## 2.2.21 - «Busca fuera» de verdad: los éxitos del año y de la década
 
 Dos cosas que dijiste y tenías razón:
