@@ -10014,20 +10014,45 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
         # ---- RADIOS: emisoras españolas y el paso de su audio ----
         if ruta == "/api/radios/emisoras":
-            """Las emisoras de España, agrupadas por categoría.
+            """Las emisoras (España o el MUNDO), agrupadas por categoría.
 
             Sin sesión no se deja mirar: el directorio es público, pero la
             radio de casa no es un servicio abierto a internet.
 
             Las emisoras vienen de Radio Browser (comunitario y gratis). No
-            se inventa ninguna: si el directorio no la da, no sale."""
+            se inventa ninguna: si el directorio no la da, no sale.
+
+            El ámbito se pide con `{"ambito": "mundo"}` (o `?ambito=mundo`):
+            sin él, o con "es", son las de España (Albert, 08/12/2026:
+            «radios nacionales e internacionales»)."""
             if not u:
                 self._json({"ok": False, "error": "sesión no válida"}, 401)
                 return
+            ambito = (cuerpo.get("ambito") or "").strip().lower()
+            if not ambito:
+                ambito = (
+                    (parse_qs(urlparse(self.path).query).get("ambito") or [""])[0]
+                    .strip()
+                    .lower()
+                )
+            mundo = ambito == "mundo"
             try:
-                from motor.radio_browser import emisoras_espanolas, _arrancar_refresco
+                if mundo:
+                    from motor.radio_browser import (
+                        emisoras_del_mundo as _lista,
+                        _arrancar_refresco,
+                    )
 
-                grupos = emisoras_espanolas()
+                    nombre_ambito = "Mundo"
+                else:
+                    from motor.radio_browser import (
+                        emisoras_espanolas as _lista,
+                        _arrancar_refresco,
+                    )
+
+                    nombre_ambito = "España"
+
+                grupos = _lista()
                 # La lista nueva se pide por detrás: si el directorio va mal,
                 # la pantalla responde al instante con lo que haya y se
                 # actualiza sola en cuanto se pueda (09/12/2026).
@@ -10052,7 +10077,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json(
                     {
                         "ok": True,
-                        "pais": "España",
+                        "pais": nombre_ambito,
+                        "ambito": "mundo" if mundo else "es",
                         "categorias": limpios,
                         "total": sum(len(g["emisoras"]) for g in limpios),
                     }

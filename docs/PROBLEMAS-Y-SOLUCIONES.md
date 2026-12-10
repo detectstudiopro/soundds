@@ -1182,6 +1182,28 @@ tiene el resultado: las que tienen muchas son comodines, no señas.
 
 ---
 
+## 48 · Una prueba falsa dejó la lista de emisoras en disco y otra se puso roja
+
+**Síntoma** (09/12/2026, de madrugada): `test_sin_red_y_sin_memoria_sale_la_semilla`
+se puso en rojo («1 not greater than 50») **sin haber tocado esa prueba**.
+
+**Causa**: una prueba nueva simulaba el directorio con una lista de dos
+emisoras y, al ejercicio, el motor guardó esa lista en
+`datos/radios-cache.json`. La prueba de la semilla fue después, encontró esa
+caché en disco (válida, reciente) y la usó en vez de la semilla: dos emisoras
+en lugar de las ciento y pico del paquete.
+
+**Solución**: las pruebas que simulan el directorio **no escriben ni leen la
+caché de disco** (`_guardar_cache_en` y `_leer_cache_en` se anulan en el
+`setUp`), y limpian la memoria en el `tearDown`.
+
+**Regla para el futuro**: una prueba que falsee una fuente de datos tiene que
+falsear también **dónde se guarda**. Si no, deja basura que otra prueba se
+cree. Y si una prueba se pone roja sin que hayas tocado nada, mira si la que
+corre justo antes ha escrito en disco.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

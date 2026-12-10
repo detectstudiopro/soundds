@@ -1839,6 +1839,9 @@ if (_expRad) _expRad.onclick = () => { irA('radios'); };
  * en directo no tiene «siguiente canción» y no debe tocar la cola. */
 let radDatos = null;
 let radCategoria = 'todas';
+/* España o Mundo (Albert, 08/12/2026: «radios nacionales e internacionales»).
+   Se recuerda: quien vive fuera de España no tiene por qué elegirlo cada vez. */
+let radAmbito = 'es';
 let radAudio = null;
 let radExpandidas = {};
 /* Cuántas emisoras se ven de cada categoría antes de pedir «ver más». */
@@ -2052,7 +2055,8 @@ async function radCargar() {
   const caja = $('rad-lista');
   if (caja) caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
   let r;
-  try { r = await api('/api/radios/emisoras'); } catch (e) { r = null; }
+  try { r = await api('/api/radios/emisoras', { ambito: radAmbito }); }
+  catch (e) { r = null; }
   if (!r || !r.ok) {
     if (caja) caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
     return;
@@ -2099,6 +2103,31 @@ if (_radFiltrar) _radFiltrar.addEventListener('input', () => {
   /* Al escribir se repinta la lista; al borrar, vuelve la de siempre. */
   radPintar();
 });
+
+/* España o Mundo. Al cambiar se pide la otra lista y se vuelve a pintar. */
+function radAmbitoPintar() {
+  document.querySelectorAll('[data-rad-ambito]').forEach(b => {
+    b.classList.toggle('primario', b.dataset.radAmbito === radAmbito);
+  });
+  const sub = $('rad-ambito-nota');
+  if (sub) {
+    sub.textContent = radAmbito === 'mundo'
+      ? t('rad.ambitoMundoNota') : t('rad.ambitoEsNota');
+  }
+}
+document.querySelectorAll('[data-rad-ambito]').forEach(b => {
+  b.onclick = () => {
+    const nuevo = b.dataset.radAmbito;
+    if (nuevo === radAmbito) return;
+    radAmbito = nuevo;
+    /* Al cambiar de ámbito las categorías abiertas ya no tienen sentido. */
+    radAbiertas = new Set();
+    radExpandidas = {};
+    radAmbitoPintar();
+    radCargar();
+  };
+});
+radAmbitoPintar();
 
 /* ============ EMISORAS POR ARTISTA ============
  * Albert (08/12/2026): «emissores per artista». Se llega desde la ficha de

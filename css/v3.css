@@ -2254,3 +2254,17 @@ nav {
   opacity: .85;
   font-variant-numeric: tabular-nums;
 }
+
+/* España / Mundo: dos botones, y se ve cuál está puesto. */
+.rad-ambito {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 4px;
+}
+.rad-ambito .mini {
+  min-height: 40px;
+}
+#rad-ambito-nota {
+  margin: 0 0 10px;
+}

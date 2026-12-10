@@ -103,8 +103,7 @@ class PruebasCategorias(unittest.TestCase):
         # música clásica: es una emisora MUSICAL, no de comunidad.
         self.assertEqual(
             rb.categoria_de(
-                self.ficha("Catalunya Música (CatMúsica)",
-                           "classical,classical music")
+                self.ficha("Catalunya Música (CatMúsica)", "classical,classical music")
             ),
             "musicales",
         )
@@ -112,10 +111,11 @@ class PruebasCategorias(unittest.TestCase):
     def test_los_acentos_no_estropean_la_busqueda(self):
         # «Ràdio Olot» y «Ona Mediterrània» llevan acentos: se normalizan.
         self.assertEqual(
-            rb.categoria_de(self.ficha("Ràdio Olot", "olot")), "comunidades")
+            rb.categoria_de(self.ficha("Ràdio Olot", "olot")), "comunidades"
+        )
         self.assertEqual(
-            rb.categoria_de(self.ficha("Ona Mediterrània", "palma")),
-            "comunidades")
+            rb.categoria_de(self.ficha("Ona Mediterrània", "palma")), "comunidades"
+        )
 
 
 class PruebasAgrupar(unittest.TestCase):
@@ -184,18 +184,19 @@ class PruebasAgrupar(unittest.TestCase):
         for g in rb.agrupar(self.emisoras):
             nombres = [e["nombre"] for e in g["emisoras"]]
             self.assertEqual(
-                nombres,
-                sorted(nombres, key=lambda s: s.lower()), g["clave"])
+                nombres, sorted(nombres, key=lambda s: s.lower()), g["clave"]
+            )
 
     def test_los_acentos_no_estorpean_el_orden(self):
         # La clave de orden compara sin acentos: «Ona Mediterrània» cae donde
         # toca y no al final de todo (y no depende de en qué categoría caiga
         # cada emisora).
         nombres = ["Ona Mediterrània", "Ibiza Global", "Cadena 100"]
-        self.assertEqual(sorted(nombres, key=rb._clave_orden),
-                         ["Cadena 100", "Ibiza Global", "Ona Mediterrània"])
-        self.assertLess(rb._clave_orden("Ona Mediterrània"),
-                        rb._clave_orden("Zoo FM"))
+        self.assertEqual(
+            sorted(nombres, key=rb._clave_orden),
+            ["Cadena 100", "Ibiza Global", "Ona Mediterrània"],
+        )
+        self.assertLess(rb._clave_orden("Ona Mediterrània"), rb._clave_orden("Zoo FM"))
 
     def test_una_categoria_vacia_no_se_enseña(self):
         grupos = rb.agrupar([self.emisoras[0]])
@@ -261,8 +262,6 @@ class PruebasMapaUuid(unittest.TestCase):
         self.assertIsNone(rb.url_de(None))
 
 
-
-
 class PruebasVolcadoReal(unittest.TestCase):
     """El agrupamiento sobre un volcado REAL del directorio (08/12/2026).
 
@@ -301,37 +300,58 @@ class PruebasVolcadoReal(unittest.TestCase):
     ]
 
     def test_el_reparto_tiene_sentido(self):
-        fichas = [rb._ficha({"stationuuid": str(i), "name": n,
-                             "url_resolved": "https://a/%d.mp3" % i,
-                             "votes": v, "tags": t})
-                  for i, (n, t, v) in enumerate(self.VOLCADO)]
+        fichas = [
+            rb._ficha(
+                {
+                    "stationuuid": str(i),
+                    "name": n,
+                    "url_resolved": "https://a/%d.mp3" % i,
+                    "votes": v,
+                    "tags": t,
+                }
+            )
+            for i, (n, t, v) in enumerate(self.VOLCADO)
+        ]
         grupos = {g["clave"]: g["emisoras"] for g in rb.agrupar(fichas)}
 
         # las generalistas de siempre, todas reconocidas
         gen = {e["nombre"] for e in grupos["generalistas"]}
-        for nombre in ("esRadio Madrid", "Onda Cero Bilbao", "COPE Santander",
-                       "Cadena SER Málaga",
-                       "Radio Nacional de España - Radio 5 Todo noticias"):
+        for nombre in (
+            "esRadio Madrid",
+            "Onda Cero Bilbao",
+            "COPE Santander",
+            "Cadena SER Málaga",
+            "Radio Nacional de España - Radio 5 Todo noticias",
+        ):
             self.assertIn(nombre, gen)
 
         # las de comunidad, por su etiqueta «local»
         com = {e["nombre"] for e in grupos["comunidades"]}
-        for nombre in ("Catalunya Informació (Catinfo)",
-                       "Canal Sur Radio Andalucía", "Onda Vasca Gipuzkoa",
-                       "Cadena SER Radio MADRID"):
+        for nombre in (
+            "Catalunya Informació (Catinfo)",
+            "Canal Sur Radio Andalucía",
+            "Onda Vasca Gipuzkoa",
+            "Cadena SER Radio MADRID",
+        ):
             self.assertIn(nombre, com)
 
         # las musicales, aunque el nombre engañe
         mus = {e["nombre"] for e in grupos["musicales"]}
-        for nombre in ("LOS40", "Cadena 100", "Cadena Dial", "Flaix FM",
-                       "Kiss FM España", "Radio Sevillanas", "RNE Radio 3",
-                       "Catalunya Música (CatMúsica)"):
+        for nombre in (
+            "LOS40",
+            "Cadena 100",
+            "Cadena Dial",
+            "Flaix FM",
+            "Kiss FM España",
+            "Radio Sevillanas",
+            "RNE Radio 3",
+            "Catalunya Música (CatMúsica)",
+        ):
             self.assertIn(nombre, mus)
 
         # las deportivas: también por el nombre, que «Marca» no engaña
         dep = {e["nombre"] for e in grupos["deportivas"]}
-        for nombre in ("Radio Marca Madrid", "Cadena Ser + Madrid",
-                       "Radio Marca"):
+        for nombre in ("Radio Marca Madrid", "Cadena Ser + Madrid", "Radio Marca"):
             self.assertIn(nombre, dep)
 
         # ROCK FM no lleva etiquetas, pero su nombre dice música
@@ -343,13 +363,20 @@ class PruebasVolcadoReal(unittest.TestCase):
             self.assertIn(nombre, otr)
 
     def test_no_se_pierde_ninguna_emisora(self):
-        fichas = [rb._ficha({"stationuuid": str(i), "name": n,
-                             "url_resolved": "https://a/%d.mp3" % i,
-                             "votes": v, "tags": t})
-                  for i, (n, t, v) in enumerate(self.VOLCADO)]
+        fichas = [
+            rb._ficha(
+                {
+                    "stationuuid": str(i),
+                    "name": n,
+                    "url_resolved": "https://a/%d.mp3" % i,
+                    "votes": v,
+                    "tags": t,
+                }
+            )
+            for i, (n, t, v) in enumerate(self.VOLCADO)
+        ]
         total = sum(len(g["emisoras"]) for g in rb.agrupar(fichas))
         self.assertEqual(total, len(self.VOLCADO))
-
 
 
 class PruebasSinRed(unittest.TestCase):
@@ -377,11 +404,13 @@ class PruebasSinRed(unittest.TestCase):
         # Aunque el directorio tarde, la respuesta sale de lo que hay dentro
         # y la lista nueva se pide por detrás.
         import time
+
         rb.NODOS = ("https://no-existe.ejemplo.invalido/json",)
         t0 = time.time()
         datos = rb.emisoras_espanolas()
-        self.assertLess(time.time() - t0, 1.0,
-                        "la lista no puede tardar: no debe tocar la red")
+        self.assertLess(
+            time.time() - t0, 1.0, "la lista no puede tardar: no debe tocar la red"
+        )
         self.assertTrue(datos)
 
     def test_la_semilla_no_se_guarda_como_cache(self):
@@ -389,7 +418,6 @@ class PruebasSinRed(unittest.TestCase):
         rb.NODOS = ("https://no-existe.ejemplo.invalido/json",)
         rb.emisoras_espanolas(refrescar=True)
         self.assertIsNone(rb._cache["datos"])
-
 
 
 class PruebasSinTextoRoto(unittest.TestCase):
@@ -411,9 +439,11 @@ class PruebasSinTextoRoto(unittest.TestCase):
         with io.open(os.path.join(BASE, "js", "i18n.js"), encoding="utf-8") as f:
             for linea in f:
                 if "amb\\u00edgu" in linea:
-                    self.assertIn("amb\\u00edg\\u00fces", linea,
-                                  "tiene que decir «ambígües»: " + linea.strip())
-
+                    self.assertIn(
+                        "amb\\u00edg\\u00fces",
+                        linea,
+                        "tiene que decir «ambígües»: " + linea.strip(),
+                    )
 
 
 class PruebasLogo(unittest.TestCase):
@@ -429,12 +459,12 @@ class PruebasLogo(unittest.TestCase):
     def test_un_logo_de_verdad_se_queda(self):
         self.assertEqual(
             rb._logo({"favicon": "https://emisora.es/logo.png"}),
-            "https://emisora.es/logo.png")
+            "https://emisora.es/logo.png",
+        )
 
     def test_algo_que_no_es_url_no_se_queda(self):
         # si no es http/https, el navegador lo interpreta contra nuestra ruta
         self.assertEqual(rb._logo({"favicon": "logo.png"}), "")
-
 
 
 class PruebasStreamTitle(unittest.TestCase):
@@ -466,7 +496,6 @@ class PruebasAhora(unittest.TestCase):
         self.assertEqual(rb.AHORA_CACHE, 25)
 
 
-
 class PruebasEscuchaDirecta(unittest.TestCase):
     """Las emisoras en https se oyen DIRECTAS: no pasan por nuestro servidor.
 
@@ -474,14 +503,24 @@ class PruebasEscuchaDirecta(unittest.TestCase):
     el paso de audio del servidor fallaba, pudiendo sonar directas."""
 
     def test_una_emisora_https_se_puede_oir_directa(self):
-        f = rb._ficha({"stationuuid": "x", "name": "Cadena SER",
-                       "url_resolved": "https://servidor/stream.mp3"})
+        f = rb._ficha(
+            {
+                "stationuuid": "x",
+                "name": "Cadena SER",
+                "url_resolved": "https://servidor/stream.mp3",
+            }
+        )
         self.assertTrue(f["url_directa"])
         self.assertFalse(f["por_servidor"])
 
     def test_una_emisora_http_no_se_oir_directa(self):
-        f = rb._ficha({"stationuuid": "x", "name": "Cadena 100",
-                       "url_resolved": "http://servidor/stream.mp3"})
+        f = rb._ficha(
+            {
+                "stationuuid": "x",
+                "name": "Cadena 100",
+                "url_resolved": "http://servidor/stream.mp3",
+            }
+        )
         self.assertEqual(f["url_directa"], "")
         self.assertTrue(f["por_servidor"])
 
@@ -491,6 +530,7 @@ class PruebasEscuchaDirecta(unittest.TestCase):
         todas = [e for c in grupos for e in c["emisoras"]]
         directas = [e for e in todas if e.get("url_directa")]
         self.assertGreater(len(directas), len(todas) // 2)
+
 
 class PruebasEmisorasDeArtista(unittest.TestCase):
     """«Emisoras por artista» (Albert, 08/12/2026).
@@ -502,62 +542,107 @@ class PruebasEmisorasDeArtista(unittest.TestCase):
 
     DIRECTORY = [
         # de verdad, dedicada al artista
-        {"stationuuid": "a1", "name": "Exclusively Coldplay",
-         "tags": "rock,pop", "votes": 900, "url": "https://a.example/s",
-         "favicon": "https://a.example/l.png", "codec": "MP3", "bitrate": 128},
+        {
+            "stationuuid": "a1",
+            "name": "Exclusively Coldplay",
+            "tags": "rock,pop",
+            "votes": 900,
+            "url": "https://a.example/s",
+            "favicon": "https://a.example/l.png",
+            "codec": "MP3",
+            "bitrate": 128,
+        },
         # el artista SOLO en las etiquetas, y con pocas etiquetas: vale
-        {"stationuuid": "a2", "name": "RMC Music Star Coldplay",
-         "tags": "coldplay,pop", "votes": 300, "url": "https://b.example/s"},
+        {
+            "stationuuid": "a2",
+            "name": "RMC Music Star Coldplay",
+            "tags": "coldplay,pop",
+            "votes": 300,
+            "url": "https://b.example/s",
+        },
         # emisora de época con decenas de etiquetas: NO es de Coldplay
-        {"stationuuid": "a3", "name": "DrGnu - Metal 2",
-         "tags": ",".join(str(i) for i in range(30)) + ",coldplay",
-         "votes": 5000, "url": "https://c.example/s"},
+        {
+            "stationuuid": "a3",
+            "name": "DrGnu - Metal 2",
+            "tags": ",".join(str(i) for i in range(30)) + ",coldplay",
+            "votes": 5000,
+            "url": "https://c.example/s",
+        },
         # el artista como TROZO del nombre: tampoco
-        {"stationuuid": "a4", "name": "Fyrozzzz",
-         "tags": "arabic", "votes": 54, "url": "https://d.example/s"},
+        {
+            "stationuuid": "a4",
+            "name": "Fyrozzzz",
+            "tags": "arabic",
+            "votes": 54,
+            "url": "https://d.example/s",
+        },
         # sin dirección de sonido no se puede oír: fuera
-        {"stationuuid": "a5", "name": "Coldplay Radio Fantasma",
-         "tags": "coldplay", "votes": 400},
+        {
+            "stationuuid": "a5",
+            "name": "Coldplay Radio Fantasma",
+            "tags": "coldplay",
+            "votes": 400,
+        },
         # repetida por las dos búsquedas (nombre y etiqueta)
-        {"stationuuid": "a1", "name": "Exclusively Coldplay",
-         "tags": "rock,pop", "votes": 900, "url": "https://a.example/s"},
+        {
+            "stationuuid": "a1",
+            "name": "Exclusively Coldplay",
+            "tags": "rock,pop",
+            "votes": 900,
+            "url": "https://a.example/s",
+        },
     ]
 
     def _simular_directorio(self, crudas):
         def falso(ruta, tiempo=12):
             return list(crudas)
+
         self.viejo = rb._get
         rb._get = falso
 
     def setUp(self):
         self.viejo = None
+        # Sin tocar la caché de disco: si no, esta prueba le deja la lista
+        # falsa a la que necesita la semilla (pasó el 09/12/2026).
+        self.viejo_guardar = rb._guardar_cache_en
+        rb._guardar_cache_en = lambda datos, ruta: None
 
     def tearDown(self):
         if self.viejo is not None:
             rb._get = self.viejo
+        rb._guardar_cache_en = self.viejo_guardar
 
     def test_solo_quedan_las_emisoras_del_artista(self):
         self._simular_directorio(self.DIRECTORY)
         r = rb.emisoras_de_artista("Coldplay", limite=20)
         nombres = sorted(x["nombre"] for x in r)
-        self.assertEqual(nombres, ["Exclusively Coldplay",
-                                   "RMC Music Star Coldplay"])
+        self.assertEqual(nombres, ["Exclusively Coldplay", "RMC Music Star Coldplay"])
 
     def test_las_que_mas_votos_van_primero(self):
         self._simular_directorio(self.DIRECTORY)
         r = rb.emisoras_de_artista("Coldplay", limite=20)
-        self.assertEqual([x["nombre"] for x in r],
-                         ["Exclusively Coldplay", "RMC Music Star Coldplay"])
+        self.assertEqual(
+            [x["nombre"] for x in r],
+            ["Exclusively Coldplay", "RMC Music Star Coldplay"],
+        )
 
     def test_la_ficha_lleva_lo_de_siempre(self):
         self._simular_directorio(self.DIRECTORY)
         r = rb.emisoras_de_artista("Coldplay", limite=20)
         e = r[0]
-        for clave in ("uuid", "nombre", "logo", "etiquetas", "codec",
-                      "por_servidor", "url_directa", "votos"):
+        for clave in (
+            "uuid",
+            "nombre",
+            "logo",
+            "etiquetas",
+            "codec",
+            "por_servidor",
+            "url_directa",
+            "votos",
+        ):
             self.assertIn(clave, e)
         self.assertTrue(e["de_artista"])
-        self.assertTrue(e["url_directa"])       # va en https: se oye directa
+        self.assertTrue(e["url_directa"])  # va en https: se oye directa
         self.assertFalse(e["por_servidor"])
 
     def test_sin_artista_no_hay_nada(self):
@@ -569,6 +654,7 @@ class PruebasEmisorasDeArtista(unittest.TestCase):
     def test_el_directorio_caido_no_inventa_emisoras(self):
         def roto(ruta, tiempo=12):
             raise OSError("el directorio no contesta")
+
         rb._get = roto
         self.assertEqual(rb.emisoras_de_artista("Coldplay"), [])
 
@@ -577,6 +663,137 @@ class PruebasEmisorasDeArtista(unittest.TestCase):
         r = rb.emisoras_de_artista("Coldplay", limite=20)
         for e in r:
             self.assertEqual(rb.url_de(e["uuid"]), e["url"])
+
+
+class PruebasEmisorasDelMundo(unittest.TestCase):
+    """Las radios INTERNACIONALES (Albert, 08/12/2026).
+
+    La lista del mundo se pide sin filtro de país y se agrupa igual que las
+    de España. Se comprueba con el directorio simulado, no con la red, para
+    que una prueba no se ponga roja porque Radio Browser esté de mal humor.
+    """
+
+    DIRECTORY = [
+        {
+            "stationuuid": "w1",
+            "name": "BBC Radio 1",
+            "countrycode": "GB",
+            "country": "United Kingdom",
+            "tags": "pop",
+            "votes": 9000,
+            "url": "https://a.example/s",
+            "favicon": "https://a.example/l.png",
+        },
+        {
+            "stationuuid": "w2",
+            "name": "FIP Paris",
+            "countrycode": "FR",
+            "tags": "jazz",
+            "votes": 800,
+            "url": "http://b.example/s",
+        },
+        # sin dirección de sonido no se puede oír: fuera
+        {"stationuuid": "w3", "name": "Radio Fantasma", "votes": 10},
+        # el mismo uuid repetido: solo una vez
+        {
+            "stationuuid": "w1",
+            "name": "BBC Radio 1",
+            "countrycode": "GB",
+            "votes": 9000,
+            "url": "https://a.example/s",
+        },
+    ]
+
+    def setUp(self):
+        self.viejo = rb._get
+        rb._get = lambda ruta, tiempo=12: list(self.DIRECTORY)
+        # Sin memoria ni disco: así cada prueba empieza de cero y ninguna
+        # ensucia la lista que necesita la prueba de la semilla.
+        rb._cache_mundo["datos"] = None
+        rb._cache_mundo["cuando"] = 0.0
+        self.viejo_guardar = rb._guardar_cache_en
+        rb._guardar_cache_en = lambda datos, ruta: None
+        self.viejo_leer = rb._leer_cache_en
+        rb._leer_cache_en = lambda ruta: None
+
+    def tearDown(self):
+        rb._get = self.viejo
+        rb._guardar_cache_en = self.viejo_guardar
+        rb._leer_cache_en = self.viejo_leer
+        rb._cache_mundo["datos"] = None
+        rb._cache_mundo["cuando"] = 0.0
+
+    def test_salen_las_del_mundo_y_se_agrupan(self):
+        d = rb.emisoras_del_mundo(limite=50)
+        total = sum(len(g["emisoras"]) for g in d)
+        self.assertEqual(total, 2, [g["emisoras"] for g in d])
+        claves = [g["clave"] for g in d]
+        self.assertIn("musicales", claves)
+        fichas = {}
+        for g in d:
+            for e in g["emisoras"]:
+                fichas[e["nombre"]] = e
+        self.assertIn("BBC Radio 1", fichas)
+        self.assertIn("FIP Paris", fichas)
+        self.assertEqual(fichas["BBC Radio 1"]["pais"], "GB")
+        # la que va sin candado se oye POR EL SERVIDOR: se dice
+        self.assertTrue(fichas["FIP Paris"]["por_servidor"])
+        self.assertFalse(fichas["FIP Paris"]["url_directa"])
+
+    def test_el_directorio_caido_no_inventa_emisoras(self):
+        def roto(ruta, tiempo=12):
+            raise OSError("el directorio no contesta")
+
+        rb._get = roto
+        self.assertEqual(rb.emisoras_del_mundo(), [])
+
+    def test_la_url_se_recuerda_para_oirla(self):
+        rb.emisoras_del_mundo(limite=50)
+        self.assertEqual(rb.url_de("w1"), "https://a.example/s")
+
+
+class PruebasCacheSeparada(unittest.TestCase):
+    """España y Mundo no comparten memoria ni fichero."""
+
+    def test_son_dos_listas_independientes(self):
+        viejo = rb._get
+        viejo_guardar = rb._guardar_cache_en
+        rb._guardar_cache_en = lambda datos, ruta: None
+        try:
+            rb._get = lambda ruta, tiempo=12: (
+                [
+                    {
+                        "stationuuid": "solo-es",
+                        "name": "Solo España",
+                        "tags": "pop",
+                        "votes": 1,
+                        "url": "https://es.example/s",
+                    },
+                ]
+                if "bycountrycodeexact" in ruta
+                else [
+                    {
+                        "stationuuid": "solo-mundo",
+                        "name": "Solo Mundo",
+                        "tags": "pop",
+                        "votes": 1,
+                        "url": "https://mundo.example/s",
+                    },
+                ]
+            )
+            rb._cache["datos"] = None
+            rb._cache_mundo["datos"] = None
+            es = rb.emisoras_espanolas(limite=10)
+            mundo = rb.emisoras_del_mundo(limite=10)
+            nombres_es = {e["nombre"] for g in es for e in g["emisoras"]}
+            nombres_mundo = {e["nombre"] for g in mundo for e in g["emisoras"]}
+            self.assertEqual(nombres_es, {"Solo España"})
+            self.assertEqual(nombres_mundo, {"Solo Mundo"})
+        finally:
+            rb._get = viejo
+            rb._guardar_cache_en = viejo_guardar
+            rb._cache["datos"] = None
+            rb._cache_mundo["datos"] = None
 
 
 if __name__ == "__main__":

@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 2.2.18 - Las radios de TODO EL MUNDO (no solo de España)
+
+Albert (08/12/2026): «radios nacionales e internacionales». Las nacionales
+ya estaban; estas son las de fuera.
+
+| | |
+|---|---|
+| Dónde | Pantalla de Radios, dos botones arriba: **España** / **Mundo** |
+| Qué trae «Mundo» | Las 1.000 mejores emisoras del directorio comunitario, por votos: BBC World Service, Radio 2, FIP, Radio Canada… de 100 países |
+| Funciona igual | Se agrupan por tipo, se filtran con la caja, se guardan en favoritas, se abren en el dial y tienen «suena ahora» con su carátula |
+| No inventa nada | Si el directorio no contesta, se dice. Las que emiten sin candado suenan por el servidor y se marcan con el puntito |
+| Se recuerda | Quien elige «Mundo» no tiene que volver a elegirlo cada vez que abre la pantalla |
+
+Comprobado en el navegador: con «Mundo» puesto, escribir **bbc** da BBC World
+Service, BBC Afique Radio, BBC Arabic Radio, BBC News y BBC Radio 2.
+
+```novedades-es
+Funciones: Radios de todo el mundo: un selector España/Mundo en la pantalla de Radios trae las mil mejores emisoras del directorio comunitario, con las mismas categorías, favoritas, filtro y «suena ahora» que las de España
+Mejoras: El ámbito elegido se recuerda, y al cambiar de España a Mundo las categorías se cierran para no dejar abiertas las de la otra lista
+Correcciones: La lista mundial repetía emisoras cuando el directorio mandaba el mismo uuid dos veces
+```
+
+```novedades-ca
+Funcions: Ràdios de tot el món: un selector Espanya/Món a la pantalla de Ràdios porta les mil millors emissores del directori comunitari, amb les mateixes categories, preferides, filtre i «sona ara» que les d’Espanya
+Millores: L’àmbit triat es recorda, i en canviar d’Espanya a Món les categories es tanquen per no deixar obertes les de l’altra llista
+Correccions: La llista mundial repetia emissores quan el directori manava el mateix uuid dues vegades
+```
+
 ## 2.2.17 - Cuatro ideas de ytm-rs que nos vale la pena
 
 Miré **ytm-rs** (4.064 ⭐, app nativa de YouTube Music en Rust) para ver qué se

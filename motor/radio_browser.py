@@ -200,7 +200,10 @@ DEPORTE = ("sport", "deporte", "deportes", "marca", "fútbol", "futbol", "racing
 
 # uuid → url resuelta. Solo memoria: se pierde al reiniciar y ya está.
 _urls_por_uuid = {}
+# Una memoria por lista: España y Mundo. Se guardan separadas para que cambiar
+# de ámbito no tenga que volver a pedir la misma lista al directorio.
 _cache = {"cuando": 0.0, "datos": None}
+_cache_mundo = {"cuando": 0.0, "datos": None}
 
 
 def _normalizar(texto):
@@ -363,18 +366,22 @@ def agrupar(emisoras):
     return salida
 
 
-def _leer_cache():
+def _leer_cache_en(ruta):
     """La última lista buena guardada, o None si no hay o es muy vieja."""
     try:
-        if not os.path.exists(RUTA_CACHE):
+        if not os.path.exists(ruta):
             return None
-        if time.time() - os.path.getmtime(RUTA_CACHE) > CACHE_CADUCIDAD:
+        if time.time() - os.path.getmtime(ruta) > CACHE_CADUCIDAD:
             return None
-        with io.open(RUTA_CACHE, encoding="utf-8") as f:
+        with io.open(ruta, encoding="utf-8") as f:
             datos = json.load(f)
         return datos if isinstance(datos, list) and datos else None
     except Exception:
         return None
+
+
+def _leer_cache():
+    return _leer_cache_en(RUTA_CACHE)
 
 
 def _leer_semilla():
@@ -389,18 +396,22 @@ def _leer_semilla():
         return None
 
 
-def _guardar_cache(datos):
+def _guardar_cache_en(datos, ruta):
     """Guarda la lista buena. Un solo fichero, que se sustituye cada vez."""
     try:
-        carpeta = os.path.dirname(RUTA_CACHE)
+        carpeta = os.path.dirname(ruta)
         if not os.path.isdir(carpeta):
             return
-        tmp = RUTA_CACHE + ".tmp"
+        tmp = ruta + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(datos, f, ensure_ascii=False)
-        os.replace(tmp, RUTA_CACHE)  # sustituir de golpe, sin medias
+        os.replace(tmp, ruta)  # sustituir de golpe, sin medias
     except Exception:
         pass  # sin disco no hay radio: no es un fallo
+
+
+def _guardar_cache(datos):
+    _guardar_cache_en(datos, RUTA_CACHE)
 
 
 # ------------------------------------------------------------------ refresco
@@ -421,6 +432,10 @@ def _refrescar_en_segundo_plano():
         emisoras_espanolas(refrescar=True)
     except Exception:
         pass  # en segundo plano un fallo no le estropea la noche a nadie
+    try:
+        emisoras_del_mundo(refrescar=True)
+    except Exception:
+        pass
 
 
 def _arrancar_refresco():
@@ -431,6 +446,60 @@ def _arrancar_refresco():
         target=_refrescar_en_segundo_plano, name="radios-refresco", daemon=True
     )
     _hilo_refresco.start()
+
+
+# Dónde se guarda la lista del mundo (otra distinta de la de España: así
+# cambiar de ámbito no vuelve a buscar lo mismo).
+RUTA_CACHE_MUNDO = os.path.join(os.path.dirname(RUTA_CACHE), "emisoras-mundo.json")
+
+
+def emisoras_del_mundo(limite=1000, refrescar=False):
+    """Las emisoras del MUNDO, agrupadas por categoría.
+
+    Albert (08/12/2026): «radis nacionals/internacionals». La lista
+    internacional se pide sin filtro de país, ordenada por votos: salen las
+    mejores del directorio entero (Radio Browser es comunitario y gratuito).
+
+    Mismas reglas que las de España: nunca espera a la red, nunca inventa
+    ninguna, y si el directorio no contesta devuelve lo último bueno que
+    tenga."""
+    global _cache_mundo
+    ahora = time.time()
+    if (
+        not refrescar
+        and _cache_mundo["datos"] is not None
+        and ahora - _cache_mundo["cuando"] < CACHE_SEGUNDOS
+    ):
+        return _cache_mundo["datos"]
+
+    try:
+        crudas = _get(
+            "/stations/search?hidebroken=true&order=votes&reverse=true"
+            "&limit=%d" % max(1, min(int(limite), 1000))
+        )
+    except Exception:
+        if _cache_mundo["datos"] is not None:
+            return _cache_mundo["datos"]
+        disco = _leer_cache_en(RUTA_CACHE_MUNDO)
+        if disco is not None:
+            return disco
+        return []
+
+    fichas = []
+    vistos = set()
+    for e in crudas:
+        uuid = e.get("stationuuid") or ""
+        if not uuid or uuid in vistos:
+            continue
+        if not (e.get("url_resolved") or e.get("url")):
+            continue
+        vistos.add(uuid)
+        fichas.append(_ficha(e))
+    recordar_urls(fichas)
+    datos = agrupar(fichas)
+    _cache_mundo = {"cuando": ahora, "datos": datos}
+    _guardar_cache_en(datos, RUTA_CACHE_MUNDO)
+    return datos
 
 
 def emisoras_espanolas(limite=1000, refrescar=False):
