@@ -438,3 +438,69 @@
   border-image: linear-gradient(90deg, #2ee6d6, #c8f24a, #ff2e88, #ff8a3d) 1;
   padding-bottom: 3px;
 }
+
+/* ============================================================
+   LA SEGUNDA FAMILIA DE COLORES (--x-*)
+   ============================================================
+   Las pantallas del centro —Inicio, Buscar, La teva música, Biblioteca,
+   Més— no usan --fondo/--texto: usan otra familia que definió
+   soundds-1x.css (--x-fondo, --x-texto, --x-neon…). Por eso un tema solo
+   cambiaba la barra de arriba y la de abajo, y el centro se quedaba oscuro
+   (Albert, 10/12/2026: «no se ve apenas cambios en las skins porque no
+   cambia la parte central»).
+
+   En lugar de repetir la familia entera en cada tema, se DERIVA de la
+   primera: así un color nuevo en un tema se pone en un sitio y vale para las
+   dos familias. Esta regla vale para cualquier tema que se elija. */
+:root[data-tema] {
+  --x-fondo: var(--fondo);
+  --x-fondo-2: var(--fondo-alto);
+  --x-texto: var(--texto);
+  --x-texto-suave: var(--texto-suave);
+  --x-texto-sordo: var(--texto-muy-suave);
+  --x-superficie: var(--v3-tarjeta);
+  --x-superficie-2: var(--v3-tarjeta-fuerte);
+  --x-borde: var(--v3-borde);
+  --x-borde-fuego: var(--v3-borde-fuerte);
+  --x-neon: var(--acento);
+  --x-neon-2: var(--acento-osc);
+  --x-ambar: var(--acento-osc);
+  /* El brillo y la sombra se quedan negros: en claro queda mejor una sombra
+     suave que ninguna. */
+  --x-sombra: 0 18px 40px rgba(0, 0, 0, .34);
+  --x-brillo: 0 10px 30px rgba(0, 0, 0, .22);
+}
+
+/* El texto en blanco escrito a pincho. En la app hay 65 sitios con
+   `color: #fff`; 46 van sobre un fondo de color (botones, etiquetas) y se
+   quedan, porque van bien en los dos temas. Estos van sobre el fondo, y en un
+   tema claro quedaban invisibles (Albert, 10/12/2026: «no se ve apenas
+   cambios, no cambia la parte central»). Si se añade un `color: #fff` nuevo
+   sobre el fondo, hay que añadirlo aquí. */
+:root[data-tema="papel"] #bib-enriquecer-estado .enr-tit,
+:root[data-tema="papel"] .admin-tab.activo,
+:root[data-tema="papel"] .v3-artista,
+:root[data-tema="papel"] .v3-btn.v3-btn-suave,
+:root[data-tema="papel"] .v3-cuadro,
+:root[data-tema="papel"] .v3-epi-play,
+:root[data-tema="papel"] .v3-hero .v3-h-tit,
+:root[data-tema="papel"] .v3-pantalla .act-boton,
+:root[data-tema="papel"] .v3-pantalla .vista-sub,
+:root[data-tema="papel"] .v3-pildora,
+:root[data-tema="papel"] .v3-rect,
+:root[data-tema="papel"] .v3-s-nombre,
+:root[data-tema="papel"] .v3-sep,
+:root[data-tema="papel"] .v3-stat,
+:root[data-tema="papel"] .v3-vertical .v3-v-texto b,
+:root[data-tema="papel"] .v3-vib,
+:root[data-tema="papel"] .admin-pestanas .sol-globo,
+:root[data-tema="papel"] .v3-buscador {
+  color: var(--texto);
+}
+
+/* En el tema CLARO, las superficies translúcidas blancas se vuelven a poner
+   oscuras: si no, una tarjeta blra sobre fondo blanco no se distingue. */
+:root[data-tema="papel"] {
+  --x-superficie: rgba(27, 26, 23, .05);
+  --x-superficie-2: rgba(27, 26, 23, .09);
+}

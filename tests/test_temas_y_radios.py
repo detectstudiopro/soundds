@@ -93,6 +93,44 @@ class PruebasTemas(unittest.TestCase):
         # y la app la engancha al cambiar de tema
         self.assertIn("nieveAlCambiarTema()", self.app)
 
+    def test_la_segunda_familia_de_colores_sigue_al_tema(self):
+        """Las pantallas del centro usan --x-*, no --fondo.
+
+        Incidencia del 10/12/2026: los temas solo cambiaban la barra de arriba
+        y la de abajo, y el centro se quedaba oscuro."""
+        css = self.css
+        i = css.index(":root[data-tema] {")
+        bloque = css[i: css.index("}", i)]
+        for variable in ("--x-fondo", "--x-texto", "--x-texto-suave",
+                         "--x-superficie", "--x-borde", "--x-neon"):
+            self.assertIn(variable, bloque, variable)
+        # y se derivan de la primera familia, no de valores nuevos a pincho
+        self.assertIn("--x-fondo: var(--fondo)", bloque)
+        self.assertIn("--x-texto: var(--texto)", bloque)
+
+    def test_el_texto_blanco_sobre_el_fondo_se_cambia_en_claro(self):
+        """En un tema claro, el texto blanco a pincho queda invisible."""
+        css = self.css
+        for selector in (".v3-s-nombre", ".v3-sep", ".v3-rect", ".v3-cuadro",
+                         ".v3-artista"):
+            self.assertIn(':root[data-tema="papel"] %s' % selector, css,
+                         selector)
+
+    def test_la_lista_de_texto_blanco_no_arrastra_basura(self):
+        """El bloque se genera con un script: si vuelve a meter comentarios
+        dentro de los selectores, la regla entera se invalida y no pinta."""
+        inicio = self.css.index(":root[data-tema=\"papel\"] .v3-s-nombre")
+        # recoger la lista completa de selectores hasta la llave
+        lista = self.css[inicio: self.css.index("}", inicio)]
+        for linea in lista.split(","):
+            sel = linea.strip()
+            if not sel or sel.startswith("/*"):
+                continue
+            self.assertNotIn("/*", sel, "selector con comentario: " + sel[:60])
+            self.assertNotIn("/", sel.split(" ")[0].replace(":root", "", 1)
+                             if False else sel.replace(":root", ""),
+                             "selector raro: " + sel[:60])
+
     def test_el_tema_se_aplica_antes_de_pintar(self):
         """Si no, la app parpadea en el tema de siempre al entrar."""
         i = self.app.index("function entrar() {")
@@ -156,6 +194,28 @@ class PruebasSorprendemeDecada(unittest.TestCase):
     def test_los_textos_estan_en_los_dos_idiomas(self):
         for clave in ("salto.sorpresaBtn", "salto.sorpresa"):
             self.assertGreaterEqual(self.i18n.count("'%s'" % clave), 2, clave)
+
+
+class PruebasNieveRedonda(unittest.TestCase):
+    """La incidencia del 10/12/2026: «son cosas alargadas que no se parecen a
+    nieve». El lienzo se estiraba porque no tenía sus píxeles puestos."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(BASE, "js", "nieve.js"), encoding="utf-8") as f:
+            cls.nieve = f.read()
+
+    def test_el_lienzo_coge_sus_pixeles(self):
+        self.assertIn("lonaNieve.width", self.nieve)
+        self.assertIn("lonaNieve.height", self.nieve)
+
+    def test_usa_la_densidad_de_la_pantalla(self):
+        """Si no, en un móvil el borde del copo se ve dentado."""
+        self.assertIn("devicePixelRatio", self.nieve)
+        self.assertIn("setTransform", self.nieve)
+
+    def test_se_vuelve_a_medir_al_girar(self):
+        self.assertIn("addEventListener('resize'", self.nieve)
 
 
 if __name__ == "__main__":

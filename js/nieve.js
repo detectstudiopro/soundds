@@ -39,6 +39,15 @@ function nieveMedir() {
   if (!lonaNieve) return;
   const ancho = window.innerWidth;
   const alto = window.innerHeight;
+  /* El lienzo tiene que tener SUS píxeles: si se deja el tamaño por defecto
+     (300×150) y el CSS lo estira, cada copo sale como una gota alargada en
+     vez de un círculo (Albert, 10/12/2026: «son cosas alargadas que no se
+     parecen a nieve»). Se usa la densidad de la pantalla para que el borde
+     del copo no se vea dentado. */
+  const dpi = Math.min(2, window.devicePixelRatio || 1);
+  lonaNieve.width = Math.floor(ancho * dpi);
+  lonaNieve.height = Math.floor(alto * dpi);
+  pincelNieve.setTransform(dpi, 0, 0, dpi, 0, 0);
   /* En pantallas pequeñas, menos copos: se notan igual y cuestan menos. */
   const quiero = ancho < 520 ? Math.floor(MAX_COPOS / 2) : MAX_COPOS;
   while (COPOS.length > quiero) COPOS.pop();

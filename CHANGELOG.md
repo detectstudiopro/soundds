@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.2.24 - Los temasllegan al centro, y la nieve son copos de verdad
+
+Dos cosas que viste y tenías razón:
+
+| Lo que pasaba | Qué pasa ahora |
+|---|---|
+| Los temas solo cambiaban **arriba y abajo**; el centro se quedaba oscuro | Se ha conectado la **segunda familia de colores** (`--x-*`, la que usan Inicio, Buscar, La teva música, Biblioteca y Més), así que el centro se tiñe como el resto. Los 19 sitios con texto blanco sobre el fondo quedaban invisibles en claro: ahora siguen al tema |
+| Los copos de nieve eran **cosas alargadas** | El lienzo tenía el tamaño por defecto (300×150) y el CSS lo estiraba, así que cada círculo salía como una gota. Ahora coge sus píxeles de verdad (con la densidad de la pantalla) y **son copos redondos** |
+
+Verde y oro, con nieve cayendo por toda la pantalla ❄️
+
+```novedades-es
+Funciones: Ninguna función nueva
+Mejoras: Los temas cambian también las pantallas del centro (Inicio, Buscar, La teva música, Biblioteca y Més), que usaban otra familia de colores; el texto blanco sobre el fondo sigue al tema en los temas claros; los copos de nieve del tema Nadal son círculos de verdad (el lienzo coge sus píxeles y la densidad de la pantalla)
+Correcciones: Con el tema Papel, la parte central de la app se quedaba oscura y el texto se leía en blanco sobre claro; la nieve salía alargada
+```
+
+```novedades-ca
+Funcions: Cap funció nova
+Millores: Els temes canvien també les pantalles del centre (Inici, Cercar, La teva música, Biblioteca i Més), que feien servir una altra família de colors; el text blanc sobre el fondo segueix al tema en els temes clars; els flocs de neu del tema Nadal són cercles de debò (el llenç agafa els seus píxels i la densitat de la pantalla)
+Correccions: Amb el tema Paper, la part central de l’app es quedava fosca i el text es llegia en blanc sobre clar; la neu sortia allargada
+```
+
 ## 2.2.23 - 11 temas, radios del mundo por país y «Sorpréndeme con una década»
 
 Te dije que te sorprendería. Tres cosas:
