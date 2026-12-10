@@ -187,7 +187,7 @@ class PruebasRecomendadorIA(unittest.TestCase):
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 usuario TEXT UNIQUE NOT NULL,
                 clave TEXT NOT NULL,
-                rol TEXT DEFAULT 'familiar'
+                rol TEXT DEFAULT 'pro'
             );
             CREATE TABLE canciones (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -215,7 +215,7 @@ class PruebasRecomendadorIA(unittest.TestCase):
         )
         cur.execute(
             "INSERT INTO usuarios (usuario, clave, rol) VALUES (?, ?, ?)",
-            ("expuser", "x", "familiar"),
+            ("expuser", "x", "pro"),
         )
         for i in range(1, 11):
             cur.execute(
@@ -292,7 +292,10 @@ class ServidorDePrueba:
         os.makedirs(self.datos, exist_ok=True)
         self.puerto = puerto_libre()
         env = dict(os.environ, SOUNDDS_DATOS=self.datos, PYTHONUNBUFFERED="1",
-                   SOUNDDS_MOTOR_SIMULADO=os.path.join(BASE, "tests", "simulado"))
+                   SOUNDDS_MOTOR_SIMULADO=os.path.join(BASE, "tests", "simulado"),
+                   # registro con autoaprobación en la suite (estas pruebas
+                   # prueban OTRAS cosas; la aprobación tiene su fichero)
+                   SOUNDDS_PRUEBAS_AUTOAPROBAR="1")
         if env_extra:
             for k, v in env_extra.items():
                 if v is None:
@@ -362,7 +365,7 @@ class Cliente:
     def entrar(self, usuario, clave):
         return self.post("/api/entrar", {"usuario": usuario, "clave": clave})
 
-    def registrar(self, usuario, clave, email="", rol="familiar"):
+    def registrar(self, usuario, clave, email="", rol="pro"):
         return self.post("/api/registrar",
                          {"usuario": usuario, "clave": clave,
                           "email": email, "rol": rol})
@@ -442,7 +445,10 @@ class PruebasServidorIA(unittest.TestCase):
         env_extra = {"SOUNDDS_IA_ENDPOINT": self.ia_falsa.endpoint()}
         self.srv = ServidorDePrueba(env_extra=env_extra)
         self.cli = Cliente(self.srv.puerto)
-        self.cli.registrar("expuser", "clave-larga-1", "")
+        # Con el registro por aprobación, la cuenta hay que ACEPTARLA desde
+        # el panel (como haría el administrador). En la suite el servidor de
+        # pruebas autoaprueba, así que basta con registrarse.
+        self.cli.registrar("expuser", "clave-larga-1", "expuser@ejemplo.com")
         self.assertTrue(self.cli.login("expuser", "clave-larga-1"))
 
     def tearDown(self):

@@ -293,7 +293,7 @@ class PruebasGoogle(unittest.TestCase):
         """Si el correo coincide con una cuenta existente, no se vincula automáticamente."""
         # Crear usuario SoundDS con ese correo
         u, err = servidor.crear_usuario("existente", "clave12345",
-                                         "existente@gmail.com", "familiar")
+                                         "existente@gmail.com", "pro")
         self.assertIsNotNone(u)
         self.assertIsNone(err)
 
@@ -480,7 +480,7 @@ class PruebasNucleoAuthExterno(unittest.TestCase):
 
     def test_vincular_identidad_nueva(self):
         u, err = servidor.crear_usuario("usuariovinc", "clave12345",
-                                         "vinc@prueba.com", "familiar")
+                                         "vinc@prueba.com", "pro")
         self.assertIsNotNone(u)
         self.assertIsNone(err)
         ok, err2 = self.nucleo.vincular_identidad("google", "google-sub-1",
@@ -531,9 +531,23 @@ class PruebasNucleoAuthExterno(unittest.TestCase):
         # No tiene clave: no puede entrar por formulario tradicional
         self.assertEqual(usuario.get("hash"), "")
 
+    def test_la_cuenta_sin_clave_no_se_abre_con_clave_vacia(self):
+        # Regresión de seguridad: si se guardara el hash de la cadena vacía,
+        # `verificar_clave("", ...)` daría True y cualquier cuenta creada por
+        # Google/Microsoft se abriría escribiendo una contraseña en blanco.
+        usuario, err = self.nucleo.crear_usuario_sin_clave("sinclave1",
+                                                            "sinclave1@prueba.com")
+        self.assertIsNone(err)
+        self.assertFalse(
+            servidor.verificar_clave("", usuario["sal"], usuario["hash"]),
+            "una cuenta sin clave no debe admitir la clave vacía")
+        self.assertFalse(
+            servidor.verificar_clave("cualquier-cosa", usuario["sal"],
+                                     usuario["hash"]))
+
     def test_no_vinculacion_automatica_por_correo_coincidente(self):
         u1, _ = servidor.crear_usuario("yaexiste", "clave12345",
-                                        "coincide@prueba.com", "familiar")
+                                        "coincide@prueba.com", "pro")
         ok, err = self.nucleo.vincular_identidad("google", "google-sub-nuevo",
                                                   "coincide@prueba.com", u1["id"])
         # Vincular al mismo usuario con un correo que ya es suyo: debería funcionar
@@ -554,7 +568,7 @@ class PruebasIntegracionServidor(unittest.TestCase):
 
     def test_login_tradicional_funciona(self):
         u, err = servidor.crear_usuario("usuariotrad", "clave12345",
-                                         "trad@prueba.com", "familiar")
+                                         "trad@prueba.com", "pro")
         self.assertIsNotNone(u)
         self.assertIsNone(err)
         status, r = self.srv.post("/api/entrar", {
@@ -565,7 +579,7 @@ class PruebasIntegracionServidor(unittest.TestCase):
 
     def test_login_tradicional_clave_incorrecta(self):
         servidor.crear_usuario("usuariotrad2", "clave12345",
-                                "trad2@prueba.com", "familiar")
+                                "trad2@prueba.com", "pro")
         status, r = self.srv.post("/api/entrar", {
             "usuario": "usuariotrad2", "clave": "clave-mal"})
         self.assertEqual(status, 401)
@@ -583,8 +597,12 @@ class PruebasIntegracionServidor(unittest.TestCase):
         status, r = self.srv.post("/api/registrar", {
             "usuario": "usuariodup", "correo": "dup2@prueba.com",
             "clave": "clave12345"})
-        self.assertEqual(status, 400)
-        self.assertFalse(r["ok"])
+        # Con el registro por aprobación, un nombre que YA existe se contesta
+        # IGUAL que una petición aceptada: así nadie puede saber si un usuario
+        # existe o no (02/12/2026).
+        self.assertEqual(status, 200)
+        self.assertTrue(r.get("ok"))
+        self.assertTrue(r.get("solicitud"))
 
     def test_recordar_y_restablecer(self):
         servidor.crear_usuario("usuariorec", "clave12345", "rec@prueba.com")

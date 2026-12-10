@@ -1,0 +1,109 @@
+"""Prueba del MOTOR DE GUSTOS: que las recomendaciones tengan sentido.
+
+No se prueba el HTML: se prueba el criterio, que es lo que de verdad hace que
+una recomendación valga la pena o sea un adorno. El modelo se reconstruye aquí
+con los mismos pesos que en el servidor y se comprueba:
+
+  · escuchar mucho a un artista hace que SUS canciones salgan arriba;
+  · un favorito pesa más que una escucha suelta;
+  · lo que ya te sabes de memoria no te lo recomiendan;
+  · la recencia importa: esta semana pesa el doble que el año pasado.
+
+Uso: python3 tests/test_motor_gustos.py
+"""
+
+import time
+import unittest
+
+
+def peso_edad(fecha, hoy):
+    """El mismo criterio que en servidor.py: 3 esta semana, 2 este mes, 1
+    lo demás."""
+    d = (fecha or "")[:10]
+    if d >= hoy["semana"]:
+        return 3.0
+    if d >= hoy["mes"]:
+        return 2.0
+    return 1.0
+
+
+def recomendar(historial, canciones, favoritos, hoy):
+    """El modelo, en pequeño, igual que el del servidor."""
+    por_artista, por_cancion = {}, {}
+    for f in historial:
+        c = canciones.get(f["cid"])
+        if not c:
+            continue
+        peso = peso_edad(f["cuando"], hoy)
+        por_artista[c["artista"]] = por_artista.get(c["artista"], 0.0) + peso
+        por_cancion[f["cid"]] = por_cancion.get(f["cid"], 0.0) + peso * (
+            1 + (f.get("seg") or 0) / 60.0)
+    fuera = []
+    for cid, c in canciones.items():
+        artista = c["artista"]
+        ya = por_cancion.get(cid, 0.0)
+        pts = por_artista.get(artista, 0.0) * 2.0
+        if cid in favoritos:
+            pts += 12.0
+        if ya:
+            pts -= min(ya * 0.9, 8.0)
+        if pts > 0.2:
+            fuera.append((pts, cid, "favorito" if cid in favoritos
+                          else "artista" if artista in por_artista else "otro"))
+    fuera.sort(key=lambda x: -x[0])
+    return fuera, por_artista, por_cancion
+
+
+class PruebasMotor(unittest.TestCase):
+    def setUp(self):
+        self.hoy = time.localtime()
+        self.fechas = {
+            "semana": time.strftime("%Y-%m-%d", time.localtime(
+                time.time() - 2 * 86400)),
+            "mes": time.strftime("%Y-%m-%d", time.localtime(
+                time.time() - 20 * 86400))
+        }
+
+    def test_el_artista_que_mas_escuchas_sale_arriba(self):
+        canciones = {
+            "a1": {"titulo": "A1", "artista": "Favorito"},
+            "a2": {"titulo": "A2", "artista": "Favorito"},
+            "b1": {"titulo": "B1", "artista": "Otro"}
+        }
+        historial = [{"cid": "a1", "cuando": self.fechas["semana"], "seg": 100},
+                     {"cid": "a1", "cuando": self.fechas["semana"], "seg": 100},
+                     {"cid": "b1", "cuando": self.fechas["semana"], "seg": 100}]
+        fuera, _, _ = recomendar(historial, canciones, set(), self.fechas)
+        self.assertEqual(fuera[0][1], "a1", "la más escuchada debe ir primera")
+
+    def test_un_favorito_gana_a_una_escucha_suelta(self):
+        canciones = {"x": {"titulo": "X", "artista": "A"},
+                     "y": {"titulo": "Y", "artista": "B"}}
+        historial = [{"cid": "x", "cuando": self.fechas["semana"], "seg": 10}]
+        fuera, _, _ = recomendar(historial, canciones, {"y"}, self.fechas)
+        self.assertEqual(fuera[0][1], "y", "un favorito debe pesar más")
+
+    def test_lo_ya_sabido_no_se_recomienda_tanto(self):
+        """La canción más escuchada de la historia no debería ser la primera
+        recomendación: para eso ya está «las más escuchadas»."""
+        canciones = {"vista": {"titulo": "Vista", "artista": "A"},
+                     "nueva": {"titulo": "Nueva", "artista": "A"}}
+        historial = [{"cid": "vista", "cuando": self.fechas["semana"],
+                      "seg": 300}] * 12
+        fuera, _, _ = recomendar(historial, canciones, set(), self.fechas)
+        self.assertEqual(fuera[0][1], "nueva",
+                         "lo nuevo del mismo artista debe ir por delante")
+
+    def test_la_recencia_manda(self):
+        canciones = {"a": {"titulo": "A", "artista": "A"},
+                     "b": {"titulo": "B", "artista": "B"}}
+        # misma canción, dos artistas: uno escuchado hoy y otro hace un año
+        viejo = time.strftime("%Y-%m-%d", time.localtime(time.time() - 300 * 86400))
+        historial = [{"cid": "a", "cuando": self.fechas["semana"], "seg": 50},
+                     {"cid": "b", "cuando": viejo, "seg": 50}]
+        fuera, _, _ = recomendar(historial, canciones, set(), self.fechas)
+        self.assertEqual(fuera[0][1], "a", "lo reciente pesa más que lo viejo")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
