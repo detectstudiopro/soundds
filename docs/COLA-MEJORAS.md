@@ -141,6 +141,17 @@ Las cinco funciones para que la app sea «top», y cuatro ideas de ytm-rs:
 
 Nada se copió de su código (GPL-3.0): solo las ideas.
 
+### Cerrado también (09/12/2026, de madrugada)
+
+| Idea | Dónde quedó |
+|---|---|
+| **Salto de década** | **HECHO (2.2.19)**: en Experience, décadas de los 70 a los 2020, con lo de casa y lo de tus artistas de entonces |
+| Banda sonora de un año | Ya venía; se le puso el filtro de «canción de verdad» (nada de remixes) |
+| Capturas de pantalla | `docs/capturas/` (3 capturas reales + cómo actualizarlas) |
+| Página pública de presentación | `presentacion.html` y `presentacion.ca.html`, puestas al día |
+| Guía de instalación en un VPS | `docs/INSTALACION-VPS.md` |
+| El correo con todo lo que hace la app | `docs/correo-todo-lo-que-hace.md` (TAREA FINAL cerrada) |
+
 ### Queda para más adelante (los dos tocan el motor de audio)
 
 - **Saltar el silencio del final** de una canción: si los últimos segundos van

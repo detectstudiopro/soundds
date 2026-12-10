@@ -1,4 +1,33 @@
 # SoundDS — registro de cambios
+## 2.2.19 - «Salto de década»: la música de una época que no tienes
+
+En Experience, al lado de la banda sonora. Eliges una década y suena su
+música: primero lo que ya tienes en casa que encaja en esos años, y después lo
+que TUS artistas publicaron entonces, sonando enteros.
+
+| | |
+|---|---|
+| Décadas | 70s, 80s, 90s, 2000s, 2010s y 2020s, con botones |
+| De casa | Las canciones de tu biblioteca cuyo año cae en esa década |
+| De fuera | Lo publicaron entonces los artistas que ya escuchas (MusicBrainz filtra por fecha), resuelto a la versión entera por el camino de siempre |
+| Canción de verdad | Fuera remixes, instrumentales, directos y versiones: si MusicBrainz da «Paradise (Fedde le Grand remix)», esa no entra |
+| Si no hay nada | Se dice: «no encuentro música de esa década». Nunca se rellena con otra época |
+
+Y el mismo filtro de «canción de verdad» se aplica también a la **banda
+sonora de un año**, que antes podía traer un remix.
+
+```novedades-es
+Funciones: «Salto de década» en Experience: eliges una década (70s a 2020s) y suena su música, primero lo de tu biblioteca de esos años y después lo que publicaron entonces los artistas que escuchas
+Mejoras: Ni la banda sonora de un año ni el salto de década traen remixes, instrumentales, directos ni versiones: se queda la canción de verdad
+Correcciones: Ninguna
+```
+
+```novedades-ca
+Funcions: «Salt de dècada» a Experience: tries una dècada (70s a 2020s) i sona la seva música, primer el de la teva biblioteca d’aquells anys i després el que van publicar aleshores els artistes que escoltes
+Millores: Ni la banda sonora d’un any ni el salt de dècada porten remixes, instrumentals, en directe ni versions: es queda la cançó de debò
+Correccions: Cap
+```
+
 ## 2.2.18 - Las radios de TODO EL MUNDO (no solo de España)
 
 Albert (08/12/2026): «radios nacionales e internacionales». Las nacionales

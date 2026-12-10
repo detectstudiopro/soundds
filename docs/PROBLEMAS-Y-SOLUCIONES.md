@@ -1204,6 +1204,28 @@ corre justo antes ha escrito en disco.
 
 ---
 
+## 49 · MusicBrainz empieza a devolver 503 si le hablas de seguido
+
+**Síntoma** (09/12/2026, de madrugada): la banda sonora de un año y el salto
+de década devolvían «no encuentro nada», y un rato después, **sin tocar
+nada**, volvían a funcionar.
+
+**Causa**: MusicBrainz es gratis pero tiene límite de **una petición por
+segundo**, y al probar una función cinco veces seguidas desde el mismo Mac la
+IP se quedaba fuera un rato. El código se lo traga (`except: return []`), así
+que el síntoma es «no hay canciones», que parece un fallo de la app y no es.
+
+**Solución**: la separación entre consultas es de **1,1 s** (antes 0,8 s, que
+ya daba 503). Y quien pruebe a mano, que espere un par de minutos entre
+prueba y prueba: si no, verá fallos que no existen.
+
+**Regla**: cuando una función que usa MusicBrainz devuelva vacío, comprueba
+primero si es el límite: espera dos minutos y vuelve a probar. Y en las
+pruebas automáticas, MusicBrainz va **simulado**: nadie depende de que un
+servicio ajeno esté de buenas.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no

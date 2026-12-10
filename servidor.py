@@ -3859,20 +3859,70 @@ def _casa_radio_rellenar(cola, cuantas=30):
     return cola
 
 
-def _mb_canciones_de_anio(artista, anio, limite=4):
-    """Canciones de un artista PUBLICADAS en un año, según MusicBrainz.
+def _mb_parece_original(ficha):
+    """¿Es la canción de verdad y no un remix, un instrumental o un directo?
 
-    MusicBrainz es la única fuente abierta que deja filtrar por fecha, así que
-    es la única manera de responder «canciones de 1967» sin inventárselas.
-    Devuelve fichas {titulo, artista, duracion, anio}; si no hay, devuelve []
-    y ya está: mejor nada que canciones de otro año (Albert, 09/12/2026: «las
-    primeras, nada que ver con el año, no habían ni nacido los artistas»)."""
-    if not artista or not str(anio).isdigit():
+    MusicBrainz guarda TODAS las versiones: la misma canción sale como
+    «Paradise», «Paradise (instrumental)» y «Paradise (Fedde le Grand
+    remix)». Para una lista para escuchar, la que se quiere es la primera
+    (Albert, 09/12/2026: salían remixes e instrumentales).
+
+    Las marcas se buscan como PALABRAS ENTERAS: si no, «Remixed» (que es un
+    título legítimo) se quedaría fuera por llevar «remix» dentro."""
+    titulo = str(ficha.get("titulo") or "").lower()
+    if not titulo:
+        return False
+    marcas = (
+        "remix",
+        "remixes",
+        "instrumental",
+        "karaoke",
+        "acoustic",
+        "cover",
+        "version",
+        "versions",
+        "edit",
+        "extended",
+        "nightcore",
+        "demo",
+        "snippet",
+        "preview",
+        "rehearsal",
+        "live",
+        "directo",
+        "vivo",
+        "ao",
+        "sped",
+        "slowed",
+        "8d",
+        "tour edition",
+        "deluxe edition",
+        "anniversary edition",
+        "live at",
+        "live from",
+        "live in",
+        "en directo",
+        "en vivo",
+    )
+    for marca in marcas:
+        if re.search(r"(?<!\w)" + re.escape(marca) + r"(?!\w)", titulo):
+            return False
+    return True
+
+
+def _mb_canciones_de_rango(artista, desde, hasta, limite=4):
+    """Canciones de un artista PUBLICADAS entre dos fechas.
+
+    Es la misma idea que `_mb_canciones_de_anio`, pero con un rango: así
+    sirve para «salto de década» (los 80 enteros) además de para un año.
+    MusicBrainz es la única fuente abierta que deja filtrar por fecha, y sin
+    ese filtro salen canciones de cualquier época."""
+    if not artista or not str(desde).isdigit() or not str(hasta).isdigit():
         return []
     consulta = 'artist:"%s" AND date:[%s-01-01 TO %s-12-31]' % (
         artista.replace('"', ""),
-        anio,
-        anio,
+        desde,
+        hasta,
     )
     q = urllib.parse.urlencode(
         {"query": consulta, "fmt": "json", "limit": max(5, min(limite, 15))}
@@ -3901,223 +3951,23 @@ def _mb_canciones_de_anio(artista, anio, limite=4):
                     else ""
                 ),
                 "duracion": (rec.get("length") or 0) / 1000.0,
-                "anio": (rec.get("first-release-date") or anio)[:4],
+                "anio": (rec.get("first-release-date") or str(desde))[:4],
             }
         )
     return salida
 
 
-# Palabras que delatan que NO es una canción: recopilatorios, documentales,
-# programas de radio… Se quedan fuera de la banda sonora de un año.
-_BS_NO_CANCION = (
-    "recopilacion",
-    "recopilación",
-    "compilation",
-    "mix",
-    "megamix",
-    "medley",
-    "top ",
-    "top10",
-    "top 10",
-    "top40",
-    "top 40",
-    "mejores canciones",
-    "grandes exitos",
-    "grandes éxitos",
-    "las 40",
-    "los 40",
-    "playlist",
-    "lista de",
-    "documentary",
-    "documental",
-    "entrevista",
-    "behind the",
-    "detras de",
-    "detrás de",
-    "before they were",
-    "concierto",
-    "en directo",
-    "en vivo",
-    "live at",
-    "live from",
-    "gira",
-    "tour",
-    "podcast",
-    "programa",
-    "noticiero",
-    "noticias",
-    "resumen",
-    "especial",
-    "karaoke",
-    "tutorial",
-    "reaction",
-    "react",
-    "review",
-    "análisis",
-    "analisis",
-    "historia de",
-    "1 hora",
-    "2 horas",
-    "una hora",
-    "dos horas",
-    "hour",
-    "hours",
-    "exitos",
-    "éxitos",
-    "canciones del año",
-    "canciones del ano",
-    "del año 19",
-    "del año 20",
-    "año completo",
-    "ano completo",
-    "megahits",
-    "hitmix",
-    "hit parade",
-    "charts",
-    "chart",
-    "mundiales",
-    "parte 1",
-    "parte 2",
-    "parte 3",
-    "vol. 1",
-    "vol. 2",
-    "dj set",
-    "sesion",
-    "sesión",
-    "radio en directo",
-    "corneta",
-    "promocional",
-    "recopilatorio",
-)
+def _mb_canciones_de_anio(artista, anio, limite=4):
+    """Canciones de un artista PUBLICADAS en un año, según MusicBrainz.
 
-
-def _bs_parece_cancion(c):
-    """¿Es esto una canción y no un programa de radio o un recopilatorio?"""
-    titulo = str(c.get("titulo") or "").lower()
-    if not titulo:
-        return False
-    if any(m in titulo for m in _BS_NO_CANCION):
-        return False
-    # Una canción dura entre minuto y cuarto y siete minutos. Fuera de eso,
-    # es un vídeo largo disfrazado de canción.
-    dur = float(c.get("duracion") or 0)
-    if dur and not (75 <= dur <= 430):
-        return False
-    return True
-
-
-def _bs_titulo_limpio(titulo):
-    """El título sin ruido, para poder comparar si dos son la misma canción.
-
-    «The Box Tops - The Letter (Upbeat 1967)» y «The Box Tops - The Letter»
-    son la misma canción: se les quita lo que va entre paréntesis y el año."""
-    import re as _re
-
-    s = str(titulo or "").lower()
-    s = _re.sub(r"\\([^)]*\\)", " ", s)  # lo de entre paréntesis
-    s = _re.sub(r"\\[[^\\]]*\\]", " ", s)  # lo de entre corchetes
-    s = _re.sub(r"\\b(19|20)\\d{2}\\b", " ", s)  # el año
-    s = _re.sub(r"[\\-_\\.,;:/\\\\]+", " ", s)
-    return " ".join(s.split())
-
-
-def _bs_artista_titulo(c):
-    """Para lo que viene de YouTube: el canal no es el artista.
-
-    En YouTube el «artista» suele ser el canal que subió el vídeo
-    («vinylsolut»), y el artista de verdad viene en el título
-    («The Box Tops - The Letter»). Si el título trae «artista - canción», se
-    separa; si no, se deja como está."""
-    fuente = (c.get("fuente") or "").lower()
-    titulo = str(c.get("titulo") or "").strip()
-    artista = str(c.get("artista") or "").strip()
-    if not titulo:
-        return artista, titulo
-    if " - " in titulo or " — " in titulo:
-        izq, der = titulo.replace(" — ", " - ").split(" - ", 1)
-        izq, der = izq.strip(), der.strip()
-        # solo si la parte de la izquierda es corta: parece un nombre
-        if izq and der and len(izq) <= 40 and not izq.isdigit():
-            return izq, der
-    if fuente == "youtube" and not artista:
-        return "", titulo
-    return artista, titulo
-
-
-def _bs_de_fuentes(anio, ya_estan, cuantas=12):
-    """Canciones de ese año, buscadas en TODAS las fuentes de SoundDS.
-
-    Es lo que pedía Albert (09/12/2026): «en YouTube y en todas las
-    plataformas que buscamos en buscar canciones». Se busca igual que en la
-    pantalla de Buscar, y lo que solo se puede oír de 30 segundos (Deezer,
-    iTunes) se resuelve a la versión ENTERA por el camino de siempre, el
-    mismo que usa Descubrir: así todo lo que sale suena entero."""
-    salida = []
-    vistos = {str(x.get("id_externo") or "") for x in ya_estan}
-    # Se compara por el título LIMPIO: la misma canción puede llegar con
-    # «(Upbeat 1967)», con el año suelto o desde otra fuente, y no queremos
-    # tenerla cuatro veces en la lista.
-    vistos_titulos = {_bs_titulo_limpio(x.get("titulo")) for x in ya_estan}
-    for texto in (
-        "canciones de %s" % anio,
-        "música de %s" % anio,
-        "éxitos de %s" % anio,
-        "canciones famosas de %s" % anio,
-    ):
-        if len(salida) >= cuantas:
-            break
-        try:
-            cands = (
-                fuentes.buscar(
-                    texto,
-                    limite=8,
-                    incluir=(
-                        "youtube",
-                        "deezer",
-                        "itunes",
-                        "musicbrainz",
-                        "archive.org",
-                    ),
-                )
-                or []
-            )
-        except Exception:
-            cands = []
-        for c in cands:
-            if len(salida) >= cuantas:
-                break
-            if not _bs_parece_cancion(c):
-                continue
-            clave = _bs_titulo_limpio(c.get("titulo"))
-            if clave and clave in vistos_titulos:
-                continue
-            vistos_titulos.add(clave)
-            if str(c.get("id_externo") or "") and str(c["id_externo"]) in vistos:
-                continue
-            ficha = dict(c)
-            if (c.get("fuente") or "") and c.get("fuente") != "youtube":
-                # Solo se oye un adelanto: se busca la misma canción entera
-                try:
-                    from motor.descubrir import resolver_entera
-
-                    entera = resolver_entera(c, fuentes)
-                    if entera:
-                        ficha = dict(entera)
-                except Exception:
-                    ficha = dict(c)
-            ficha["de_fuera"] = True
-            ficha["origen_bs"] = "fuera"
-            ficha["de_anio"] = True
-            # El artista y el título, bien puestos: en YouTube el «artista»
-            # suele ser el canal que subió el vídeo («vinylsolut») y el de
-            # verdad viene en el título («The Box Tops - The Letter»).
-            artista, titulo = _bs_artista_titulo(ficha)
-            if titulo:
-                ficha["titulo"] = titulo
-            if artista:
-                ficha["artista"] = artista
-            salida.append(ficha)
-    return salida
+    MusicBrainz es la única fuente abierta que deja filtrar por fecha, así que
+    es la única manera de responder «canciones de 1967» sin inventárselas.
+    Devuelve fichas {titulo, artista, duracion, anio}; si no hay, devuelve []
+    y ya está: mejor nada que canciones de otro año (Albert, 09/12/2026: «las
+    primeras, nada que ver con el año, no habían ni nacido los artistas»)."""
+    if not artista or not str(anio).isdigit():
+        return []
+    return _mb_canciones_de_rango(artista, anio, anio, limite)
 
 
 def _permiso_lista(u, lid):
@@ -9947,6 +9797,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         for f in _mb_canciones_de_anio(artista, anio, 4):
                             if len(canciones) >= 20:
                                 break
+                            if not _mb_parece_original(f):
+                                continue
                             if any(
                                 str(f.get("titulo") or "").lower()
                                 == str(x.get("titulo") or "").lower()
@@ -10422,6 +10274,115 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     "descubrimientos": memoria["descubrimientos_recientes"],
                 }
                 self._json({"ok": True, "resumen": resumen})
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta == "/api/salto-decada":
+            """«SALTO DE DÉCADA» (idea de la cola de mejoras, 09/12/2026).
+
+            Una lista con la música de una década que NO tienes: primero lo
+            de casa (la biblioteca que encaja en esos años) y después lo de
+            TUS artistas publicado entonces, resuelto a la versión entera.
+
+            La década se pide como «1980» (el año en que empieza) y cubre diez
+            años enteros. Si no hay nada de esa década, se dice: nunca se
+            rellena con música de otra."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            q = parse_qs(urlparse(self.path).query)
+            desde = (q.get("decada") or [""])[0].strip()
+            if not (desde.isdigit() and 1900 <= int(desde) <= 2100):
+                self._json({"ok": False, "error": "década no válida"}, 400)
+                return
+            anio0 = int(desde) - (int(desde) % 10)  # 1987 -> 1980
+            anio1 = anio0 + 9
+            canciones = []
+            try:
+                # ---- lo de casa que encaja en esa década ----
+                filas = _db(
+                    "SELECT * FROM canciones WHERE anio>=? AND anio<=? "
+                    "ORDER BY RANDOM() LIMIT 20",
+                    (str(anio0), str(anio1)),
+                )
+                for f in filas:
+                    c = dict(f)
+                    c["de_decada"] = True
+                    c["de_fuera"] = False
+                    c["origen_decada"] = "casa"
+                    canciones.append(c)
+
+                # ---- y lo de TUS artistas publicado entonces ----
+                if len(canciones) < 12:
+                    from motor.descubrir import resolver_entera
+
+                    artistas = [
+                        f["artista"]
+                        for f in _db(
+                            "SELECT c.artista AS artista, COUNT(*) AS n "
+                            "FROM escucha_eventos e JOIN canciones c "
+                            "ON e.cancion_id = c.id "
+                            "WHERE e.usuario_id=? AND c.artista IS NOT NULL "
+                            "AND c.artista<>'' GROUP BY c.artista "
+                            "ORDER BY n DESC LIMIT 5",
+                            (u["id"],),
+                        )
+                    ]
+                    for artista in artistas:
+                        if len(canciones) >= 20:
+                            break
+                        for f in _mb_canciones_de_rango(artista, anio0, anio1, 4):
+                            if len(canciones) >= 20:
+                                break
+                            if not _mb_parece_original(f):
+                                continue
+                            if any(
+                                str(f.get("titulo") or "").lower()
+                                == str(x.get("titulo") or "").lower()
+                                and str(f.get("artista") or "").lower()
+                                == str(x.get("artista") or "").lower()
+                                for x in canciones
+                            ):
+                                continue
+                            entera = None
+                            try:
+                                entera = resolver_entera(f, fuentes)
+                            except Exception:
+                                entera = None
+                            if not entera:
+                                continue
+                            cc = dict(f)
+                            cc.update(
+                                {
+                                    k: entera.get(k)
+                                    for k in (
+                                        "fuente",
+                                        "id_externo",
+                                        "portada",
+                                        "duracion",
+                                        "referencia",
+                                        "album",
+                                    )
+                                    if entera.get(k)
+                                }
+                            )
+                            cc["de_fuera"] = True
+                            cc["origen_decada"] = "fuera"
+                            cc["de_decada"] = True
+                            canciones.append(cc)
+                        # MusicBrainz pide un segundo entre consultas
+                        time.sleep(1.1)
+                self._json(
+                    {
+                        "ok": True,
+                        "decada": anio0,
+                        "desde": anio0,
+                        "hasta": anio1,
+                        "canciones": canciones,
+                        "total": len(canciones),
+                    }
+                )
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:200]})
             return

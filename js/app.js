@@ -2499,6 +2499,73 @@ async function muroCargar() {
 const _bsTarjeta = $('exp-banda-sonora');
 if (_bsTarjeta) _bsTarjeta.onclick = () => { irA('banda-sonora'); };
 
+/* ---- SALTO DE DÉCADA: la música de una década que no tienes ----
+   Idea de la cola de mejoras (09/12/2026). Se elige la década con botones
+   y se busca lo de casa que encaja y lo de tus artistas de entonces. */
+const DECADAS = [1970, 1980, 1990, 2000, 2010, 2020];
+let saltoDecadaElegida = 0;      // 0 = ninguna todavía
+
+function saltoDecadasPintar() {
+  const caja = $('salto-decadas');
+  if (!caja) return;
+  caja.innerHTML = DECADAS.map(d => `
+    <button class="mini${saltoDecadaElegida === d ? ' primario' : ''}"
+            data-salto="${d}">${d}s</button>`).join('');
+  caja.querySelectorAll('[data-salto]').forEach(b => {
+    b.onclick = () => { saltoDecadaElegida = Number(b.dataset.salto); saltoDecada(); };
+  });
+}
+
+async function saltoDecada() {
+  const caja = $('salto-canciones');
+  if (!caja) return;
+  const decada = saltoDecadaElegida;
+  if (!decada) {
+    caja.innerHTML = `<p class="ayuda">${t('salto.elige')}</p>`;
+    return;
+  }
+  saltoDecadasPintar();
+  caja.innerHTML = `<p class="ayuda">${t('bs.buscando')}</p>`;
+  let r;
+  try { r = await api('/api/salto-decada?decada=' + decada); }
+  catch (e) { r = null; }
+  if (!r || !r.ok) { aviso(t('err.red'), true); return; }
+  if (!r.canciones.length) {
+    caja.innerHTML = `<p class="ayuda">${t('salto.nada', { decada: decada })}</p>`;
+    return;
+  }
+  const deCasa = r.canciones.filter(c => !c.de_fuera).length;
+  caja.innerHTML = (deCasa === 0
+      ? `<p class="ayuda bs-de">${esc(t('bs.deFuera', { n: r.canciones.length }))}</p>`
+      : `<p class="ayuda bs-de">${esc(t('salto.mezcla', { casa: deCasa, fuera: r.canciones.length - deCasa }))}</p>`)
+    + r.canciones.map(c => `
+    <div class="fila">
+      <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+      <div class="fila-info">
+        <div class="fila-tit">${esc(c.titulo)}</div>
+        <div class="fila-sub">${esc([c.artista, c.album, c.anio && Number(c.anio) ? c.anio : ''].filter(Boolean).join(' · '))}</div>
+        ${c.de_fuera ? `<div class="bs-fuera">${esc(t('bs.fuera'))}</div>` : ''}
+      </div>
+      <span class="fila-play">›</span>
+    </div>`).join('');
+  caja.querySelectorAll('.fila').forEach((el, i) => {
+    el.onclick = () => {
+      estado.cola = r.canciones;
+      estado.indice = i;
+      notifListaActual = t('salto.de').replace('{decada}', decada + 's');
+      sonarFicha(r.canciones[i]);
+    };
+  });
+}
+
+const _saltoTarjeta = $('exp-salto-decada');
+if (_saltoTarjeta) _saltoTarjeta.onclick = () => {
+  irA('salto-decada');
+  saltoDecadasPintar();
+  const caja = $('salto-canciones');
+  if (caja) caja.innerHTML = `<p class="ayuda">${t('salto.elige')}</p>`;
+};
+
 const _casaRadioTarjeta = $('exp-casa-radio');
 if (_casaRadioTarjeta) _casaRadioTarjeta.onclick = () => { irA('casa-radio'); };
 

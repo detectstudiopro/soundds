@@ -414,6 +414,21 @@
       <div id="bs-canciones" class="lista-filas"></div>
     </section>
 
+    <!-- ============ SALTO DE DÉCADA ============
+         La música de una década que no tienes: lo de casa que encaja y lo de
+         tus artistas publicado entonces (idea de la cola de mejoras). -->
+    <section class="vista" data-vista="salto-decada">
+      <header class="vista-cab">
+        <button class="nav-btn secundario" data-ir="experience"
+                data-i18n="nav.volver">← Volver a Experience</button>
+        <h1 data-i18n="salto.titulo">Salto de década</h1>
+      </header>
+      <p class="vista-sub" data-i18n="salto.sub">Elige una década y salta a su música</p>
+      <p class="ayuda" data-i18n="ayuda.salto">Elige una década y suena su música: primero lo que tienes en casa y después lo de tus artistas de entonces. Si no hay nada, se dice.</p>
+      <div class="bs-caja" id="salto-decadas"></div>
+      <div id="salto-canciones" class="lista-filas"></div>
+    </section>
+
     <!-- ============ EL TEU ANY EN 30 SEGONS ============
          El año contado en una pantalla y en 30 segundos (Albert, 09/12/2026).
          No es el «año musical»: ese es la historia larga con sus tarjetas.
@@ -747,6 +762,13 @@
           <span class="exp-tarjeta-txt">
             <strong data-i18n="bs.titulo">Banda sonora de un año</strong>
             <em data-i18n="ayuda.bs">Pon un año y suena lo que había en casa entonces. Útil para cumpleaños y aniversarios.</em>
+          </span>
+        </button>
+        <button class="exp-tarjeta" id="exp-salto-decada">
+          <span class="exp-tarjeta-ico" aria-hidden="true">🕹️</span>
+          <span class="exp-tarjeta-txt">
+            <strong data-i18n="salto.titulo">Salto de década</strong>
+            <em data-i18n="ayuda.salto">Elige una década y suena su música: primero lo que tienes en casa y después lo de tus artistas de entonces. Si no hay nada, se dice.</em>
           </span>
         </button>
         <button class="exp-tarjeta" id="exp-casa-radio">
