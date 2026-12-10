@@ -495,6 +495,14 @@ def emisoras_del_mundo(limite=1000, refrescar=False):
             continue
         vistos.add(uuid)
         fichas.append(_ficha(e))
+    # Igual que las de España: una respuesta vacía NO es una lista buena.
+    if not fichas:
+        if _cache_mundo["datos"]:
+            return _cache_mundo["datos"]
+        disco = _leer_cache_en(RUTA_CACHE_MUNDO)
+        if disco:
+            return disco
+        return _leer_semilla() or []
     recordar_urls(fichas)
     datos = agrupar(fichas)
     _cache_mundo = {"cuando": ahora, "datos": datos}
@@ -536,6 +544,17 @@ def emisoras_espanolas(limite=1000, refrescar=False):
         return _leer_semilla() or []
 
     fichas = [_ficha(e) for e in crudas if e.get("url_resolved") or e.get("url")]
+    # Una respuesta VACÍA no es una lista buena: a veces el directorio
+    # contesta 200 con un array vacío (límite de peticiones, consulta rara).
+    # Si se guardara como buena, la app se quedaría sin emisoras teniendo mil
+    # en memoria (09/12/2026: le pasó a Albert en producción).
+    if not fichas:
+        if _cache["datos"]:
+            return _cache["datos"]
+        disco = _leer_cache()
+        if disco:
+            return disco
+        return _leer_semilla() or []
     recordar_urls(fichas)
     datos = agrupar(fichas)
     _cache = {"cuando": ahora, "datos": datos}

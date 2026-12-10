@@ -18,6 +18,8 @@ gratuito, que tiene límite de una petición por segundo).
     python3 tests/test_salto_decada.py -v
 """
 
+import http.client
+import json
 import os
 import sys
 import unittest
@@ -28,6 +30,38 @@ sys.path.insert(0, BASE)
 import servidor  # noqa: E402  (solo para las funciones puras)
 
 import test_resumen_musical as base  # noqa: E402  (comparte la infraestructura)
+
+
+import test_resumen_musical as base  # noqa: E402  (comparte la infraestructura)
+
+
+class ClientePaciente(base.Cliente):
+    """El mismo cliente, pero con más paciencia.
+
+    Estas rutas buscan FUERA de casa (Wikipedia, MusicBrainz, YouTube), así
+    que pueden tardar medio minuto: el timeout de 15 s del cliente de pruebas
+    les viene corto."""
+
+    def pedir(self, metodo, ruta, cuerpo=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=180)
+        cab = {}
+        if self.galleta:
+            cab["Cookie"] = self.galleta
+        datos = None
+        if cuerpo is not None:
+            datos = json.dumps(cuerpo)
+            cab["Content-Type"] = "application/json"
+        conn.request(metodo, ruta, body=datos, headers=cab)
+        r = conn.getresponse()
+        crudo = r.read().decode("utf-8")
+        sc = r.getheader("Set-Cookie")
+        if sc:
+            self.galleta = sc.split(";")[0]
+        try:
+            js = json.loads(crudo)
+        except Exception:
+            js = {"_crudo": crudo[:200]}
+        return r.status, js
 
 
 class PruebasFiltroOriginales(unittest.TestCase):
@@ -68,7 +102,7 @@ class PruebasRutaDecada(unittest.TestCase):
     def setUpClass(cls):
         cls.srv = base.ServidorDePrueba()
         cls.puerto = cls.srv.puerto
-        cls.admin = base.Cliente(cls.puerto)
+        cls.admin = ClientePaciente(cls.puerto)
         estado, _ = cls.admin.entrar("admin", cls.srv.clave_admin)
         assert estado == 200, "no se pudo entrar como admin"
         cls.n = 0
@@ -81,18 +115,23 @@ class PruebasRutaDecada(unittest.TestCase):
         PruebasRutaDecada.n += 1
         nom = "decada_%d" % PruebasRutaDecada.n
         _, c = base.crear_usuario(
-            self.admin, base.Cliente(self.puerto), nom, captura=True
+            self.admin, ClientePaciente(self.puerto), nom, captura=True
         )
         return c
 
     def test_sin_datos_no_revienta(self):
+        """Con la cuenta vacía contesta bien: sale vacía o lo que encuentre
+        fuera (desde 2.2.21 busca fuera, así que «vacía» ya no es lo fijo)."""
         c = self.usuario()
         estado, js = c.get("/api/salto-decada?decada=1980")
         self.assertEqual(estado, 200, js)
         self.assertTrue(js["ok"], js)
         self.assertEqual(js["decada"], 1980, js)
         self.assertEqual(js["hasta"], 1989, js)
-        self.assertEqual(js["total"], 0, js)
+        # lo que salga, si sale, es de fuera y de esa década
+        for cancion in js.get("canciones", []):
+            self.assertTrue(cancion.get("de_fuera"), cancion.get("titulo"))
+            self.assertTrue(cancion.get("de_decada"), cancion.get("titulo"))
 
     def test_la_decada_se_redondea(self):
         """1987 cuenta como los años 80 (1980-1989)."""

@@ -2061,6 +2061,14 @@ async function radCargar() {
     if (caja) caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
     return;
   }
+  /* Si el servidor contesta «no hay ninguna» pero ya teníamos una lista
+     buena en pantalla, NO se tira: puede ser un fallo de pasada del
+     directorio (09/12/2026: a Albert le dejó la pantalla de Radios vacía
+     teniendo mil emisoras). */
+  if (!r.total && radDatos && radDatos.total) {
+    aviso(t('rad.sinNuevas'), true);
+    return;
+  }
   radDatos = r;
   await radCargarFavoritas();
   radPintar();
@@ -2544,7 +2552,7 @@ async function saltoDecada() {
       <div class="fila-info">
         <div class="fila-tit">${esc(c.titulo)}</div>
         <div class="fila-sub">${esc([c.artista, c.album, c.anio && Number(c.anio) ? c.anio : ''].filter(Boolean).join(' · '))}</div>
-        ${c.de_fuera ? `<div class="bs-fuera">${esc(t('bs.fuera'))}</div>` : ''}
+        ${c.de_fuera ? `<div class="bs-fuera">${esc(c.de_exitos ? t('bs.exitos') : t('bs.fuera'))}</div>` : ''}
       </div>
       <span class="fila-play">›</span>
     </div>`).join('');
@@ -9773,7 +9781,7 @@ async function bandaSonora() {
         <div class="fila-info">
           <div class="fila-tit">${esc(c.titulo)}</div>
           <div class="fila-sub">${esc([c.artista, c.album].filter(Boolean).join(' · '))}</div>
-          ${c.de_fuera ? `<div class="bs-fuera">${esc(t('bs.fuera'))}</div>` : ''}
+          ${c.de_fuera ? `<div class="bs-fuera">${esc(c.de_exitos ? t('bs.exitos') : t('bs.fuera'))}</div>` : ''}
         </div>
         <span class="fila-play">›</span>
       </div>`).join('');

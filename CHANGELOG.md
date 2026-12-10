@@ -1,4 +1,41 @@
 # SoundDS — registro de cambios
+## 2.2.21 - «Busca fuera» de verdad: los éxitos del año y de la década
+
+Dos cosas que dijiste y tenías razón:
+
+| Lo que pasaba | Qué hace ahora |
+|---|---|
+| La banda sonora y el salto de década **solo encontraban dentro de casa** | Buscan fuera, y en este orden: **los éxitos del año** (la lista que publica Billboard), la web de siempre (YouTube y todas las fuentes de Buscar) y lo publicado entonces según MusicBrainz |
+| Un año o una década sin nada en tu biblioteca se quedaba vacío | 1967 da *To Sir with Love*, *The Letter*, *Respect*, *Happy Together*; los 70 dan *Let It Be* y *Bridge Over Troubled Water*; los 80 dan *Call Me* y *Off the Wall* |
+
+Y tres mentiras que ya no cuenta:
+
+- **La banda «The 1975» no es música de 1975**: si el artista lleva el año en el nombre, se descarta.
+- Buscando los 70 **no cuelan vídeos de los 80**: la canción tiene que decir su año y caer dentro.
+- Lo que no se puede comprobar **no se promete**: si una época no da nada, se dice.
+
+Cada canción de fuera lleva su etiqueta: de la lista de éxitos, o encontrada
+fuera sonando entera.
+
+### Y las radios, que se quedaron vacías
+
+Si el directorio contesta **vacío** (que a veces pasa cuando va límite de
+peticiones), la app se quedaba sin emisoras teniendo mil en memoria. Ahora una
+respuesta vacía no cuenta como lista buena: se queda con la última buena y lo
+dice.
+
+```novedades-es
+Funciones: La banda sonora de un año y el salto de década buscan FUERA de SoundDS: primero los éxitos de ese año o década, después la web de siempre y por último lo publicado entonces; si el directorio de emisoras contesta vacío, la radio se queda con la última lista buena en vez de quedarse sin emisoras
+Mejoras: Cada canción de fuera dice de dónde sale (lista de éxitos o encontrada fuera sonando entera); fuera la banda del año (The 1975 no es de 1975) y los vídeos de décadas que no son la pedida
+Correcciones: La banda sonora y el salto de década se quedaban vacíos cuando no había nada en la biblioteca: la búsqueda fuera no estaba llamando a sus funciones
+```
+
+```novedades-ca
+Funcions: La banda sonora d’un any i el salt de dècada cerquen FORA de SoundDS: primer els èxits d’aquell any o dècada, després la web de sempre i per últim el publicat aleshores; si el directori d’emissores contesta buit, la ràdio es queda amb l’última llista bona en lloc de quedar-se sense emissores
+Millores: Cada cançó de fora diu d’on surt (llista d’èxits o trobada fora sonant sencera); fora la banda de l’any (The 1975 no és del 1975) i els vídeos de dècades que no són la demanada
+Correccions: La banda sonora i el salt de dècada es quedaven buits quan no hi havia res a la biblioteca: la cerca fora no cridava les seves funcions
+```
+
 ## 2.2.20 - Más estable cuando MusicBrainz está estricto
 
 MusicBrainz (el sitio de donde sale la música de fuera por año y por década)
