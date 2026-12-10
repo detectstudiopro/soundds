@@ -10061,6 +10061,49 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)[:200]})
             return
 
+        if ruta == "/api/radios/artista":
+            """Emisoras de un artista, del directorio comunitario.
+
+            Albert (08/12/2026): «emissores per artista». Hay emisoras de
+            verdad dedicadas a un artista —«Exclusively Coldplay», «Radio
+            Maximum - Nirvana»— y se llegan a ellas desde la ficha del artista
+            o desde la pestaña Artistas de la Biblioteca.
+
+            Como en el resto de la radio: si el directorio no da ninguna, se
+            devuelve la lista vacía y la app lo dice; no se inventa nada."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            artista = str(cuerpo.get("artista") or "").strip()
+            # También por GET, para poder enlazarlo desde cualquier sitio.
+            if not artista:
+                artista = (parse_qs(urlparse(self.path).query).get("artista") or [""])[
+                    0
+                ].strip()
+            if not artista or len(artista) > 120:
+                self._json({"ok": False, "error": "artista no válido"}, 400)
+                return
+            try:
+                from motor.radio_browser import emisoras_de_artista
+
+                fichas = emisoras_de_artista(artista, limite=30)
+                # Igual que con las demás emisoras: el cliente NO conoce la
+                # dirección del stream, solo el uuid (el audio se pide por
+                # /api/radio/audio). «url_directa» se queda a propósito.
+                self._json(
+                    {
+                        "ok": True,
+                        "artista": artista,
+                        "emisoras": [
+                            {k: v for k, v in e.items() if k != "url"} for e in fichas
+                        ],
+                        "total": len(fichas),
+                    }
+                )
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
+
         if ruta.startswith("/api/radio/audio"):
             """El audio de una emisora, pasado por el servidor.
 
@@ -10355,6 +10398,200 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": True, "resumen": resumen})
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:200]})
+            return
+
+        if ruta == "/api/mi-any-30s":
+            """«EL TEU ANY EN 30 SEGONS» (Albert, 09/12/2026).
+
+            El año de esta cuenta contado EN UNA PANTALLA y en 30 segundos:
+            cuántas canciones has estrenado, qué artista manda, qué canción
+            has repetido más, cuántas emisoras has oído y cuántos días ha
+            sonado música. No es el «año musical» (ese es la historia larga,
+            con sus tarjetas y su confeti): este es el resumen rápido, el que
+            se puede mirar un martes cualquiera.
+
+            REGLA DE HONESTIDAD, la misma que el Wrapped: el historial guarda
+            la POSICIÓN de cada canción, no una marca de «canción terminada».
+            Así que los «minutos» solo se cuentan de las canciones que se
+            ACABARON (eventos de tipo «fin»); nunca se inventa un tiempo de
+            escucha que no se puede saber."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            anio = str(cuerpo.get("anio") or "")[:4]
+            if not anio.isdigit():
+                anio = time.strftime("%Y")
+            desde = "%s-01-01 00:00:00" % anio
+            try:
+                # ---- lo escuchado este año ----
+                filas = _db(
+                    "SELECT e.cancion_id AS cid, e.tipo AS tipo, "
+                    "e.segundos AS segundos, e.cuando AS cuando, "
+                    "e.origen AS origen, "
+                    "COALESCE(c.titulo, '') AS titulo, "
+                    "COALESCE(c.artista, '') AS artista, "
+                    "COALESCE(c.portada, '') AS portada "
+                    "FROM escucha_eventos e "
+                    "LEFT JOIN canciones c ON c.id = e.cancion_id "
+                    "WHERE e.usuario_id=? AND e.cuando>=?",
+                    (u["id"], desde),
+                )
+                canciones = set()
+                por_artista = {}
+                por_cancion = {}
+                por_origen = {}
+                minutos = 0.0
+                completas = 0
+                empezadas = 0
+                dias = set()
+                for f in filas:
+                    canciones.add(f["cid"])
+                    dia = (f["cuando"] or "")[:10]
+                    if dia:
+                        dias.add(dia)
+                    if f["tipo"] == "fin":
+                        completas += 1
+                        try:
+                            minutos += float(f["segundos"] or 0)
+                        except Exception:
+                            pass
+                    elif f["tipo"] == "inicio":
+                        empezadas += 1
+                    artista = (f["artista"] or "").strip()
+                    if artista:
+                        por_artista[artista] = por_artista.get(artista, 0) + 1
+                    titulo = (f["titulo"] or "").strip()
+                    if titulo:
+                        clave = (f["cid"], titulo, artista, f["portada"] or "")
+                        por_cancion[clave] = por_cancion.get(clave, 0) + 1
+                    origen = (f["origen"] or "").strip()
+                    if origen:
+                        por_origen[origen] = por_origen.get(origen, 0) + 1
+
+                def _top(diccionario):
+                    if not diccionario:
+                        return None
+                    # empate: gana el primero en orden alfabético, para que el
+                    # resumen no cambie de artista entre dos recargas
+                    mejor = sorted(
+                        diccionario.items(), key=lambda kv: (-kv[1], str(kv[0]))
+                    )
+                    return {"clave": mejor[0][0], "n": mejor[0][1]}
+
+                artista_top = _top(por_artista)
+                origen_top = _top(por_origen)
+                cancion_top = _top(por_cancion)
+
+                # ---- lo estrenado este año (lo que se añadió a la casa) ----
+                nuevas = _db(
+                    "SELECT COUNT(*) AS n FROM canciones "
+                    "WHERE anadido>=? AND (usuario_id IS NULL OR usuario_id=?)",
+                    (desde, u["id"]),
+                )
+                nuevas_fuera = _db(
+                    "SELECT COUNT(*) AS n FROM canciones "
+                    "WHERE anadido>=? AND (usuario_id IS NULL OR usuario_id=?) "
+                    "AND fuente IS NOT NULL AND fuente<>'local'",
+                    (desde, u["id"]),
+                )
+
+                # ---- emisoras distintas oídas este año ----
+                emisoras = _db(
+                    "SELECT COUNT(DISTINCT uuid) AS n FROM radio_escuchadas "
+                    "WHERE usuario_id=? AND cuando>=?",
+                    (u["id"], desde),
+                )
+
+                # ---- favoritos y listas de este año ----
+                favoritos = _db(
+                    "SELECT COUNT(*) AS n FROM favoritos "
+                    "WHERE usuario_id=? AND cuando>=?",
+                    (u["id"], desde),
+                )
+                listas = _db(
+                    "SELECT COUNT(*) AS n FROM listas WHERE usuario_id=? AND cuando>=?",
+                    (u["id"], desde),
+                )
+
+                # ---- la racha más larga de días con música ----
+                racha = 0
+                mejor_racha = 0
+                anterior = None
+                for d in sorted(dias):
+                    if anterior is not None:
+                        try:
+                            delta = (
+                                time.mktime(time.strptime(d, "%Y-%m-%d"))
+                                - time.mktime(time.strptime(anterior, "%Y-%m-%d"))
+                            ) / 86400.0
+                        except Exception:
+                            delta = 0
+                        racha = racha + 1 if delta == 1 else 1
+                    else:
+                        racha = 1
+                    mejor_racha = max(mejor_racha, racha)
+                    anterior = d
+
+                # ---- la mejor nota de karaoke, si has cantado ----
+                karaoke = _db(
+                    "SELECT MAX(puntos) AS puntos, MAX(nota) AS nota "
+                    "FROM karaoke_notas WHERE usuario_id=? AND cuando>=?",
+                    (u["id"], desde),
+                )
+
+                cancion = None
+                if cancion_top:
+                    cid, titulo, artista, portada = cancion_top["clave"]
+                    cancion = {
+                        "id": cid,
+                        "titulo": titulo,
+                        "artista": artista,
+                        "portada": portada,
+                        "veces": cancion_top["n"],
+                    }
+                self._json(
+                    {
+                        "ok": True,
+                        "anio": int(anio),
+                        "vacio": not canciones,
+                        "datos": {
+                            "canciones": len(canciones),
+                            "empezadas": empezadas,
+                            "completas": completas,
+                            # minutos de las que se ACABARON: honesto
+                            "minutos": int(round(minutos / 60.0)),
+                            "dias": len(dias),
+                            "racha": mejor_racha,
+                            "artista_top": (
+                                {"nombre": artista_top["clave"], "n": artista_top["n"]}
+                                if artista_top
+                                else None
+                            ),
+                            "cancion_top": cancion,
+                            "origen_top": (
+                                {"origen": origen_top["clave"], "n": origen_top["n"]}
+                                if origen_top
+                                else None
+                            ),
+                            "nuevas": nuevas[0]["n"] if nuevas else 0,
+                            "nuevas_fuera": nuevas_fuera[0]["n"] if nuevas_fuera else 0,
+                            "emisoras": emisoras[0]["n"] if emisoras else 0,
+                            "favoritos": favoritos[0]["n"] if favoritos else 0,
+                            "listas": listas[0]["n"] if listas else 0,
+                            "karaoke": (
+                                {
+                                    "puntos": karaoke[0]["puntos"],
+                                    "nota": karaoke[0]["nota"],
+                                }
+                                if karaoke and karaoke[0]["puntos"]
+                                else None
+                            ),
+                        },
+                    }
+                )
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:200]})
+            return
             return
 
         # ---- Resumen anual ----

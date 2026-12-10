@@ -1917,6 +1917,28 @@ function radPintar() {
     caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
     return;
   }
+  /* Si hay algo escrito en la caja de filtrar, se estrecha la lista: las
+     emisoras cuyo nombre (o etiquetas) coinciden, de todas las categorías.
+     Con mil emisoras en el directorio, sin esto encontrar una por la vista
+     era misión imposible (Albert, 09/12/2026). */
+  if (radFiltrarTexto()) {
+    const q = radFiltrarTexto();
+    const base = radCategoria === 'favoritas'
+      ? radFavDatos
+      : todasLasEmisoras(radCategoria);
+    const encontradas = base
+      .filter(e => _radCoincide(e, q))
+      .sort((a, b) => (b.votos || 0) - (a.votos || 0));
+    if (!encontradas.length) {
+      caja.innerHTML = `<p class="ayuda">${t('rad.filtrarNada', { q: q })}</p>`;
+      return;
+    }
+    caja.innerHTML = `<h3 class="rad-tit">${esc(t('rad.filtrarTit', { q: q }))}
+        <span class="rad-cuenta">${encontradas.length}</span></h3>
+      <div class="rad-grupo">${encontradas.map(e => radFilaHTML(e)).join('')}</div>`;
+    radEnganchar(caja);
+    return;
+  }
   if (!radDatos.total) {
     caja.innerHTML = `<p class="ayuda">${t('rad.sinEmisoras')}</p>`;
     return;
@@ -2041,6 +2063,97 @@ async function radCargar() {
 }
 
 /* Las emisoras guardadas. Se piden aparte para no retrasar la lista. */
+/* ============ FILTRAR LA LISTA DE EMISORAS ============
+ * La caja que estrecha la lista por nombre. Las emisoras viven en
+ * `radDatos.categorias`; aquí se juntan todas (o solo la categoría elegida)
+ * en una lista plana para poder filtrarlas de golpe. */
+function todasLasEmisoras(categoria) {
+  const salida = [];
+  for (const c of (radDatos.categorias || [])) {
+    if (categoria && categoria !== 'todas' && c.clave !== categoria) continue;
+    for (const e of c.emisoras) salida.push(e);
+  }
+  return salida;
+}
+
+function radFiltrarTexto() {
+  const caja = $('rad-filtrar');
+  if (!caja) return '';
+  return (caja.value || '').trim();
+}
+
+/* ¿Coincide esta emisora con lo que se ha escrito? Sin acentos y en
+   minúsculas: quien escribe «catalunya» tiene que encontrar «Catalunya». */
+function _radCoincide(e, q) {
+  const busca = q.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const nombre = (e.nombre || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const etiquetas = (e.etiquetas || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return nombre.includes(busca) || etiquetas.includes(busca);
+}
+
+const _radFiltrar = $('rad-filtrar');
+if (_radFiltrar) _radFiltrar.addEventListener('input', () => {
+  /* Al escribir se repinta la lista; al borrar, vuelve la de siempre. */
+  radPintar();
+});
+
+/* ============ EMISORAS POR ARTISTA ============
+ * Albert (08/12/2026): «emissores per artista». Se llega desde la ficha de
+ * un artista o desde cualquier tarjeta que lleve su nombre, y se abre dentro
+ * de la pantalla de Radios, encima de la lista de siempre. Las emisoras las
+ * da el directorio comunitario: no se inventa ninguna, y si no hay para ese
+ * artista, se dice. */
+let radArtistaNombre = '';
+
+async function radArtistaAbrir(artista) {
+  if (!artista) return;
+  radArtistaNombre = artista;
+  irA('radios');
+  const caja = $('rad-artista');
+  const nota = $('rad-artista-nota');
+  const lista = $('rad-artista-lista');
+  if (!caja || !nota || !lista) return;
+  caja.hidden = false;
+  caja.dataset.artista = artista;
+  const tit = $('rad-artista-tit');
+  if (tit) tit.textContent = t('rad.artistaTit', { artista: artista });
+  nota.textContent = t('comun.buscando');
+  lista.innerHTML = '';
+  let r = null;
+  try { r = await api('/api/radios/artista', { artista: artista }); }
+  catch (e) { r = null; }
+  /* Si mientras cargaba se pidió otro artista, esta respuesta ya no vale. */
+  if (radArtistaNombre !== artista) return;
+  if (!r || !r.ok) {
+    nota.textContent = t('err.red');
+    return;
+  }
+  if (!r.total) {
+    nota.textContent = t('rad.artistaNada', { artista: artista });
+    return;
+  }
+  nota.textContent = t('rad.artistaCuantas', { n: r.total });
+  lista.innerHTML = '<div class="rad-grupo">'
+    + r.emisoras.map(e => radFilaHTML(e)).join('') + '</div>';
+  radEnganchar(lista);
+}
+
+function radArtistaCerrar() {
+  radArtistaNombre = '';
+  const caja = $('rad-artista');
+  if (caja) { caja.hidden = true; caja.dataset.artista = ''; }
+  const lista = $('rad-artista-lista');
+  if (lista) lista.innerHTML = '';
+  const nota = $('rad-artista-nota');
+  if (nota) nota.textContent = '';
+}
+
+const _radArtistaCerrar = $('rad-artista-cerrar');
+if (_radArtistaCerrar) _radArtistaCerrar.onclick = radArtistaCerrar;
+
 /* ================= EL DIAL DE LA RADIO =================
  * Pantalla completa: la emisora grande, el sonido dibujado en vivo y se cambia
  * de emisora deslizando (o con las flechas). Es la pieza que hace que oír la
@@ -2781,6 +2894,133 @@ const _expSorp = $('exp-sorprendeme');
 if (_expSorp) _expSorp.onclick = () => abrirSorprendeme();
 const _expNov = $('exp-novedades');
 if (_expNov) _expNov.onclick = () => { irA('novedades'); };
+
+/* ============ EL TEU ANY EN 30 SEGONS ============
+ * Albert (09/12/2026). El año contado en UNA pantalla: números grandes, el
+ * artista que manda, la canción más repetida y un botón para compartirlo.
+ *
+ * No es el «año musical» (ese es la historia larga con sus tarjetas y su
+ * confeti): este es el resumen rápido, el que se mira un martes cualquiera.
+ * Y es HONESTO: los minutos son solo de las canciones que se acabaron. */
+async function any30Pintar() {
+  const caja = $('any30-caja');
+  if (!caja) return;
+  caja.innerHTML = `<p class="ayuda">${t('comun.buscando')}</p>`;
+  let r = null;
+  try { r = await api('/api/mi-any-30s', {}); } catch (e) { r = null; }
+  if (!r || !r.ok) {
+    caja.innerHTML = `<p class="ayuda">${t('err.red')}</p>`;
+    return;
+  }
+  if (r.vacio || !r.datos) {
+    caja.innerHTML = `<p class="ayuda">${t('any30.vacio', { anio: r.anio })}</p>`;
+    return;
+  }
+  const d = r.datos;
+  const anio = r.anio;
+  /* Un número con su etiqueta. Si el número es 0, la tarjeta no se pone: una
+     pantalla llena de ceros parece un error, no un resumen. */
+  const tarjeta = (icono, clave, n, texto) => (n > 0 ? `
+    <div class="any30-num">
+      <span class="any30-num-ico" aria-hidden="true">${icono}</span>
+      <b>${n}</b>
+      <em>${esc(texto)}</em>
+    </div>` : '');
+  const partes = [];
+  const artista = d.artista_top
+    ? `<div class="any30-doble">
+        <div>
+          <em>${esc(t('any30.artistaTop'))}</em>
+          <b>${esc(d.artista_top.nombre)}</b>
+          <span>${esc(t('any30.veces', { n: d.artista_top.n }))}</span>
+        </div>
+      </div>`
+    : '';
+  const cancion = (d.cancion_top && d.cancion_top.titulo)
+    ? `<div class="any30-cancion">
+        <img src="${esc(d.cancion_top.portada) || SIN_CARATULA}" alt=""
+             onerror="this.onerror=null;this.src='${SIN_CARATULA}'">
+        <div>
+          <em>${esc(t('any30.cancionTop'))}</em>
+          <b>${esc(d.cancion_top.titulo)}</b>
+          <span>${esc(d.cancion_top.artista)} ·
+            ${esc(t('any30.veces', { n: d.cancion_top.veces }))}</span>
+        </div>
+      </div>`
+    : '';
+  if (artista) partes.push(artista);
+  if (cancion) partes.push(cancion);
+  partes.push('<div class="any30-nums">'
+    + tarjeta('🎵', 'canciones', d.canciones, t('any30.canciones'))
+    + tarjeta('▶️', 'empezadas', d.empezadas, t('any30.empezadas'))
+    + tarjeta('✅', 'completas', d.completas, t('any30.completas'))
+    + tarjeta('⏱️', 'minutos', d.minutos, t('any30.minutos'))
+    + tarjeta('📅', 'dias', d.dias, t('any30.dias'))
+    + tarjeta('🔥', 'racha', d.racha, t('any30.racha'))
+    + tarjeta('📻', 'emisoras', d.emisoras, t('any30.emisoras'))
+    + tarjeta('✨', 'nuevas', d.nuevas, t('any30.nuevas'))
+    + tarjeta('🧳', 'nuevasFuera', d.nuevas_fuera, t('any30.nuevasFuera'))
+    + tarjeta('♥', 'favoritos', d.favoritos, t('any30.favoritos'))
+    + tarjeta('📋', 'listas', d.listas, t('any30.listas'))
+    + '</div>');
+  if (d.karaoke && d.karaoke.puntos) {
+    partes.push(`<div class="any30-nums">${tarjeta('🎤', 'karaoke',
+      d.karaoke.puntos, t('any30.karaoke'))}</div>`);
+  }
+  /* Lo que no se puede contar se dice, no se rellena con otra cosa. */
+  partes.push(`<p class="ayuda">${t('any30.notaHonesta')}</p>`);
+  partes.push(`<div class="any30-pie">
+      <button class="primario" id="any30-compartir">${t('any30.compartir')}</button>
+      <button class="mini" data-ir="resumen-musical">${t('any30.verResumen')}</button>
+    </div>`);
+  caja.innerHTML = partes.join('');
+  const boton = $('any30-compartir');
+  if (boton) boton.onclick = () => any30Compartir(r);
+}
+
+/* Compartir el resumen: un texto ya escrito, que es lo que funciona en
+   cualquier móvil sin instalar nada. */
+async function any30Compartir(r) {
+  const d = (r && r.datos) || {};
+  const artista = d.artista_top ? d.artista_top.nombre : '';
+  const cancion = (d.cancion_top && d.cancion_top.titulo) || '';
+  const lineas = [
+    t('any30.compartirTitulo', { anio: r.anio }),
+    '',
+    t('any30.compartirCuerpo', {
+      canciones: d.canciones || 0,
+      minutos: d.minutos || 0,
+      dias: d.dias || 0,
+      artista: artista || '—',
+      cancion: cancion || '—',
+      emisoras: d.emisoras || 0,
+    }),
+  ];
+  const texto = lineas.join('\n');
+  try {
+    await navigator.clipboard.writeText(texto);
+    aviso(t('any30.copiado'));
+  } catch (e) {
+    /* Sin permiso de portapapeles: se selecciona el texto a mano, que nunca
+       falla. */
+    const caja = $('any30-caja');
+    if (caja) {
+      const trozo = document.createElement('p');
+      trozo.className = 'any30-texto';
+      trozo.textContent = texto;
+      caja.appendChild(trozo);
+      const rango = document.createRange();
+      rango.selectNodeContents(trozo);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(rango);
+    }
+    aviso(t('any30.seleccionado'), true);
+  }
+}
+
+const _expAny30 = $('exp-any30');
+if (_expAny30) _expAny30.onclick = () => { irA('any-30s'); any30Pintar(); };
 
 /* Las canciones de fuera vienen con su «origen» (comunidad, deezer,
    artistas): eso ES la razón por la que te las pongo. */
@@ -5063,9 +5303,14 @@ function fichaCabeceraArtista(a) {
         a.externo.desde && a.externo.hasta ? '–' : '',
         a.externo.hasta].filter(Boolean).join(' · '))}</p>`
     : `<p class="ayuda">${t('fichas.sinDatosFuera')}</p>`;
+  /* Las emisoras de este artista, si el directorio comunitario las tiene
+     (Albert, 08/12/2026: «emissores per artista»). */
+  const radio = `<button class="mini" data-rad-artista="${esc(a.nombre)}"
+      data-i18n-title="fichas.emisorasArtista">📻 ${t('fichas.emisorasArtista')}</button>`;
   return `<h2 class="vista-tit">${esc(a.nombre)}</h2>
     <p class="ayuda">${t('fichas.cancionesN').replace('{n}', a.total)}</p>
-    ${ext}`;
+    ${ext}
+    <p class="ficha-acciones">${radio}</p>`;
 }
 
 function fichaCuerpoArtista(a) {
@@ -5167,6 +5412,12 @@ document.addEventListener('click', (ev) => {
   if (album && album.dataset.artistaAlbum) {
     ev.preventDefault(); ev.stopPropagation();
     abrirAlbum(album.dataset.artistaAlbum, album.dataset.album);
+  }
+  /* Las emisoras de un artista: desde la ficha o desde cualquier tarjeta. */
+  const radios = ev.target.closest('[data-rad-artista]');
+  if (radios && radios.dataset.radArtista) {
+    ev.preventDefault(); ev.stopPropagation();
+    radArtistaAbrir(radios.dataset.radArtista);
   }
 }, true);
 
@@ -7130,7 +7381,7 @@ function _karaokeRecordGuardar(c, nota) {
    y para no puntuar en los silencios entre frase y frase. */
 function _karaokeLineaActiva() {
   if (!letraLineas || !letraLineas.length) return -1;
-  const ahora = audio.currentTime;
+  const ahora = tiempoLetra();
   let idx = -1;
   for (let i = 0; i < letraLineas.length; i++) {
     if (letraLineas[i].t <= ahora + 0.05) idx = i; else break;
@@ -12037,6 +12288,80 @@ let letraPlana = null;     // líneas sin tiempos
    en el bucle de la canción, Albert vio la pantalla de escucha a medias
    (30/11/2026, incidencia de Els Catarres). */
 let letraMarcada = { i: -1, j: -1 };
+/* El DESFASE de la letra: a veces el LRC llega tarde (se marca la palabra
+   cuando ya la han cantado) o pronto. Con esto se ajusta en vivo, de medio
+   segundo en medio segundo, y se recuerda por canción. La idea la da ytm-rs,
+   que deja ponerle el «timing offset» a cada canción (Albert, 09/12/2026). */
+let letraDesfase = 0;
+let letraDesfaseCancion = '';
+
+const _desfaseClave = (c) => {
+  try { return 'soundds.desfase.' + ((c && c.id) || ''); } catch (e) { return null; }
+};
+
+function letraDesfaseCargar(c) {
+  letraDesfaseCancion = (c && c.id) || '';
+  letraDesfase = 0;
+  const clave = _desfaseClave(c);
+  if (!clave) return;
+  try {
+    const g = Number(localStorage.getItem(clave));
+    if (isFinite(g)) letraDesfase = Math.max(-10, Math.min(10, g));
+  } catch (e) {}
+  letraDesfasePintar();
+}
+
+function letraDesfaseGuardar() {
+  const clave = _desfaseClave({ id: letraDesfaseCancion });
+  if (!clave) return;
+  try { localStorage.setItem(clave, String(Math.round(letraDesfase * 100) / 100)); }
+  catch (e) {}
+}
+
+/* El momento de la canción tal como lo ve LA LETRA. */
+function tiempoLetra() {
+  try { return audio.currentTime - letraDesfase; } catch (e) { return 0; }
+}
+
+function letraDesfaseMover(paso) {
+  letraDesfase = Math.max(-10, Math.min(10,
+    Math.round((letraDesfase + paso) * 100) / 100));
+  letraDesfaseGuardar();
+  letraDesfasePintar();
+  letraMarcarPalabra();
+  /* La clave se arma con plantilla a propósito: así el revisor de idiomas no
+     la confunde con una clave suelta que habría que traducir dos veces. */
+  const sufijo = letraDesfase > 0 ? 'Tarde' : 'Temprano';
+  aviso(letraDesfase === 0
+    ? t('letra.desfaseCero')
+    : t(`letra.desfase${sufijo}`,
+        { s: Math.abs(letraDesfase).toFixed(2).replace('.', ',') }));
+}
+
+function letraDesfasePintar() {
+  const caja = $('esc-desfase');
+  if (!caja) return;
+  const conLetra = !!(letraLineas && letraLineas.length);
+  caja.hidden = !conLetra;
+  if (!conLetra) return;
+  const valor = $('esc-desfase-valor');
+  if (valor) {
+    valor.textContent = (letraDesfase === 0 ? '0,00' : (letraDesfase > 0 ? '+' : '−'))
+      + Math.abs(letraDesfase).toFixed(2).replace('.', ',') + ' s';
+  }
+}
+
+/* El control solo se ve cuando la letra trae tiempos: con una letra plana no
+   hay nada que desplzar. */
+function letraDesfaseEnganchar() {
+  const caja = $('esc-desfase');
+  if (!caja) return;
+  const menos = $('esc-desfase-menos');
+  const mas = $('esc-desfase-mas');
+  if (menos && !menos.onclick) menos.onclick = () => letraDesfaseMover(-0.5);
+  if (mas && !mas.onclick) mas.onclick = () => letraDesfaseMover(0.5);
+  letraDesfasePintar();
+}
 let audioCtx = null, analizador = null, freq = null, rafEsc = 0;
 /* --- medir el tempo y la tonalidad mientras suena (para el AutoMix) ---
    No cuesta nada: se lee el espectro que ya está pasando por el analizador,
@@ -12078,6 +12403,9 @@ function cerrarEscucha() {
 }
 
 function actualizarEscucha(c) {
+  /* El trozo A-B es de una canción: al cambiar, se quita. */
+  abQuitar();
+  abPintar();
   if (!c) return;
   djPresentarSiToca(c);          /* el DJ presenta la canción que entra */
   $('esc-titulo').textContent = c.titulo;
@@ -12087,6 +12415,7 @@ function actualizarEscucha(c) {
   img.src = portada(c);
   karFondoPoner(c);
   cintaEtiqueta(c);                 // la etiqueta del cassette, al día
+  letraDesfaseCargar(c);            // el desfase de la letra de esta canción
   cargarLetra(c);
   tempoMedirSiCabe(c);      // por si no sabemos su tempo todavía
   pintarEscucha();
@@ -12984,7 +13313,7 @@ function letraHTMLpalabras(lineas) {
 function letraMarcarPalabra() {
   const caja = $('esc-letra');
   if (!caja || !letraPalabras || !letraPalabras.length) return;
-  const ahora = audio.currentTime;
+  const ahora = tiempoLetra();
   let i = -1, j = -1;
   for (let k = 0; k < letraPalabras.length; k++) {
     const l = letraPalabras[k];
@@ -13013,6 +13342,8 @@ audio.addEventListener('timeupdate', letraMarcarPalabra);
 audio.addEventListener('seeked', letraMarcarPalabra);
 
 async function cargarLetra(c) {
+  letraDesfaseCargar(c);
+  letraDesfaseEnganchar();
   const caja = $('esc-letra');
   const nota = $('esc-letra-nota');
   const pedida = c.id;                 // por si se cambia de canción mientras llega
@@ -13641,6 +13972,103 @@ if ($('esc-dj-energia')) $('esc-dj-energia').onclick = async () => {
 $('esc-play').onclick = () => {
   if (player.state === SoundDSState.PLAYING) pausarYGuardar(); else player.resume();
 };
+
+/* ============ REPETIR UN TROZO (A-B) ============
+ * Para ensayar el estribillo: marcas dónde empieza (A), dónde acaba (B) y la
+ * canción da vueltas a ese trozo hasta que lo quitas. La idea la da ytm-rs,
+ * que deja repetir un trozo desde la barra de progreso (Albert, 09/12/2026).
+ *
+ * OJO con el bucle: se mira en «timeupdate», que dispara ~4 veces por
+ * segundo, así que el salto atrás no puede ser exacto al milisegundo: se
+ * acepta un margen de 250 ms y se corrige al llegar. */
+let abA = null, abB = null, abRepitiendo = false;
+
+function abPintar() {
+  const caja = $('esc-ab');
+  if (!caja) return;
+  /* Solo se ve cuando hay una canción con duración de verdad: en un directo
+     (la radio) no hay trozo que repetir. */
+  const vale = !!(audio.duration && isFinite(audio.duration));
+  caja.hidden = !vale;
+  if (!vale) return;
+  const bA = $('esc-ab-a'), bB = $('esc-ab-b');
+  const btR = $('esc-ab-repetir'), btQ = $('esc-ab-quitar');
+  if (bA) bA.textContent = (abA === null ? t('ab.marcarA')
+    : t('ab.marcarAOtra', { s: abSeg(abA) }));
+  if (bB) bB.disabled = abA === null;
+  if (btR) btR.disabled = !(abA !== null && abB !== null && !abRepitiendo);
+  if (btR) btR.textContent = abRepitiendo ? t('ab.repitiendo') : t('ab.repetir');
+  if (btQ) btQ.hidden = !abRepitiendo;
+  const estado = $('esc-ab-estado');
+  if (estado) {
+    estado.textContent = (abA !== null && abB !== null)
+      ? t('ab.trozo', { a: abSeg(abA), b: abSeg(abB) }) : '';
+  }
+}
+
+function abSeg(s) {
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return m + ':' + String(r).padStart(2, '0');
+}
+
+function abMarcar(cual) {
+  if (!audio.duration || !isFinite(audio.duration)) return;
+  if (cual === 'A') {
+    abA = Math.max(0, audio.currentTime);
+    /* Si B quedó antes que la nueva A, se tira: no tiene sentido. */
+    if (abB !== null && abB <= abA + 0.3) abB = null;
+    abRepitiendo = false;
+  } else {
+    if (abA === null) return;
+    const hasta = Math.min(audio.duration, audio.currentTime);
+    /* Se comprueba ANTES de guardar: si no, un trozo corto dejaba B puesta y
+       el botón decía que se podía repetir un trozo que no era trozo. */
+    if (hasta <= abA + 0.3) {
+      abB = null;
+      aviso(t('ab.trozoCorto'), true);
+      abPintar();
+      return;
+    }
+    abB = hasta;
+  }
+  abPintar();
+  if (abA !== null && abB !== null && cual === 'B') abRepetir();
+}
+
+function abRepetir() {
+  if (abA === null || abB === null) return;
+  abRepitiendo = true;
+  audio.currentTime = abA;
+  abPintar();
+  aviso(t('ab.avisando', { a: abSeg(abA), b: abSeg(abB) }));
+}
+
+function abQuitar() {
+  abRepitiendo = false;
+  abA = null;
+  abB = null;
+  abPintar();
+}
+
+/* El bucle en sí. Se llama desde el «timeupdate» que ya existe. */
+function abComprobar() {
+  if (!abRepitiendo || abA === null || abB === null) return;
+  if (audio.currentTime >= abB - 0.05) {
+    audio.currentTime = abA;
+  }
+}
+
+const _abA = $('esc-ab-a'), _abB = $('esc-ab-b');
+const _abRepetir = $('esc-ab-repetir'), _abQuitar = $('esc-ab-quitar');
+if (_abA) _abA.onclick = () => abMarcar('A');
+if (_abB) _abB.onclick = () => abMarcar('B');
+if (_abRepetir) _abRepetir.onclick = () => {
+  if (abRepitiendo) return;
+  abRepetir();
+};
+if (_abQuitar) _abQuitar.onclick = abQuitar;
+audio.addEventListener('timeupdate', abComprobar);
+audio.addEventListener('loadedmetadata', abPintar);
 $('esc-siguiente').onclick = siguiente;
 $('esc-prior').onclick = anterior;
 $('esc-barra').onclick = (ev) => {

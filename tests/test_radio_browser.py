@@ -492,5 +492,92 @@ class PruebasEscuchaDirecta(unittest.TestCase):
         directas = [e for e in todas if e.get("url_directa")]
         self.assertGreater(len(directas), len(todas) // 2)
 
+class PruebasEmisorasDeArtista(unittest.TestCase):
+    """«Emisoras por artista» (Albert, 08/12/2026).
+
+    Se comprueba el FILTRO, no la red: el directorio se simula, porque una
+    prueba que depende de que Radio Browser esté de buenas se volvería roja
+    sin que hubiese nada roto en la app.
+    """
+
+    DIRECTORY = [
+        # de verdad, dedicada al artista
+        {"stationuuid": "a1", "name": "Exclusively Coldplay",
+         "tags": "rock,pop", "votes": 900, "url": "https://a.example/s",
+         "favicon": "https://a.example/l.png", "codec": "MP3", "bitrate": 128},
+        # el artista SOLO en las etiquetas, y con pocas etiquetas: vale
+        {"stationuuid": "a2", "name": "RMC Music Star Coldplay",
+         "tags": "coldplay,pop", "votes": 300, "url": "https://b.example/s"},
+        # emisora de época con decenas de etiquetas: NO es de Coldplay
+        {"stationuuid": "a3", "name": "DrGnu - Metal 2",
+         "tags": ",".join(str(i) for i in range(30)) + ",coldplay",
+         "votes": 5000, "url": "https://c.example/s"},
+        # el artista como TROZO del nombre: tampoco
+        {"stationuuid": "a4", "name": "Fyrozzzz",
+         "tags": "arabic", "votes": 54, "url": "https://d.example/s"},
+        # sin dirección de sonido no se puede oír: fuera
+        {"stationuuid": "a5", "name": "Coldplay Radio Fantasma",
+         "tags": "coldplay", "votes": 400},
+        # repetida por las dos búsquedas (nombre y etiqueta)
+        {"stationuuid": "a1", "name": "Exclusively Coldplay",
+         "tags": "rock,pop", "votes": 900, "url": "https://a.example/s"},
+    ]
+
+    def _simular_directorio(self, crudas):
+        def falso(ruta, tiempo=12):
+            return list(crudas)
+        self.viejo = rb._get
+        rb._get = falso
+
+    def setUp(self):
+        self.viejo = None
+
+    def tearDown(self):
+        if self.viejo is not None:
+            rb._get = self.viejo
+
+    def test_solo_quedan_las_emisoras_del_artista(self):
+        self._simular_directorio(self.DIRECTORY)
+        r = rb.emisoras_de_artista("Coldplay", limite=20)
+        nombres = sorted(x["nombre"] for x in r)
+        self.assertEqual(nombres, ["Exclusively Coldplay",
+                                   "RMC Music Star Coldplay"])
+
+    def test_las_que_mas_votos_van_primero(self):
+        self._simular_directorio(self.DIRECTORY)
+        r = rb.emisoras_de_artista("Coldplay", limite=20)
+        self.assertEqual([x["nombre"] for x in r],
+                         ["Exclusively Coldplay", "RMC Music Star Coldplay"])
+
+    def test_la_ficha_lleva_lo_de_siempre(self):
+        self._simular_directorio(self.DIRECTORY)
+        r = rb.emisoras_de_artista("Coldplay", limite=20)
+        e = r[0]
+        for clave in ("uuid", "nombre", "logo", "etiquetas", "codec",
+                      "por_servidor", "url_directa", "votos"):
+            self.assertIn(clave, e)
+        self.assertTrue(e["de_artista"])
+        self.assertTrue(e["url_directa"])       # va en https: se oye directa
+        self.assertFalse(e["por_servidor"])
+
+    def test_sin_artista_no_hay_nada(self):
+        self._simular_directorio(self.DIRECTORY)
+        self.assertEqual(rb.emisoras_de_artista(""), [])
+        self.assertEqual(rb.emisoras_de_artista("   "), [])
+        self.assertEqual(rb.emisoras_de_artista(None), [])
+
+    def test_el_directorio_caido_no_inventa_emisoras(self):
+        def roto(ruta, tiempo=12):
+            raise OSError("el directorio no contesta")
+        rb._get = roto
+        self.assertEqual(rb.emisoras_de_artista("Coldplay"), [])
+
+    def test_la_url_se_recuerda_para_poder_oirla(self):
+        self._simular_directorio(self.DIRECTORY)
+        r = rb.emisoras_de_artista("Coldplay", limite=20)
+        for e in r:
+            self.assertEqual(rb.url_de(e["uuid"]), e["url"])
+
+
 if __name__ == "__main__":
     unittest.main()

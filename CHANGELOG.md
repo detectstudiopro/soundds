@@ -1,4 +1,88 @@
 # SoundDS — registro de cambios
+## 2.2.17 - Cuatro ideas de ytm-rs que nos vale la pena
+
+Miré **ytm-rs** (4.064 ⭐, app nativa de YouTube Music en Rust) para ver qué se
+podía aprovechar AQUÍ, a coste 0 y sin rehacer nada. De su lista de funciones,
+unas ya las teníamos (velocidad conservando el tono, letra palabra por
+palabra) y otras no tienen sentido en una web (app nativa, cuenta de YouTube
+Music, 30 temas). Las que sí valían, escritas desde cero:
+
+| | |
+|---|---|
+| **Caja de filtrar** en la lista de emisoras | Con mil emisoras en el directorio, encontrar una por la vista era misión imposible. Ahora se escribe y la lista se estrecha: busca por nombre y por estilo (rock, jazz, noticias…), sin acentos |
+| **Desfase de la letra** | Algunas letras llegan tarde o pronto. Dos botones (− / +) la ajustan de medio segundo en medio segundo, y se recuerda para esa canción |
+| **Repetir un trozo (A-B)** | Para ensayar el estribillo: marcas dónde empieza (A) y dónde acaba (B), y la canción da vueltas a ese trozo hasta que lo quitas |
+| Ver el año en 30 segundos | Eso es 2.2.16, la de arriba |
+
+Nada de copiar su código (es GPL-3.0): solo las ideas.
+
+Lo del **silencio del final** y el **crossfade que empieza donde acaba la
+música** quedan apuntados en `docs/COLA-MEJORAS.md` para más adelante: los dos
+tocan el motor de audio y prefiero hacerlos con calma y no a las tres de la
+mañana.
+
+```novedades-es
+Funciones: Repetir un trozo de una canción (marcas A y B y da vueltas hasta que lo quitas), para ensayar el estribillo
+Mejoras: La lista de emisoras se puede filtrar por nombre o por estilo sin acentos; la letra se puede desplazar medio segundo a medio segundo cuando llega tarde o pronto, y el ajuste se recuerda para cada canción
+Correcciones: Al rechazar un trozo demasiado corto para repetir, se quedaba marcado el punto B y el botón decía que sí se podía repetir
+```
+
+```novedades-ca
+Funcions: Repetir un tros d’una cançó (marques A i B i hi dóna voltes fins que el treus), per assajar l’estribillo
+Millores: La llista d’emissores es pot filtrar per nom o per estil sense accents; la lletra es pot desplaçar mig segon a mig segon quan arriba tard o d’hora, i l’ajust es recorda per a cada cançó
+Correccions: En rebutjar un tros massa curt per repetir, quedava marcat el punt B i el botó deia que sí que es podia repetir
+```
+
+## 2.2.16 - «Emisoras por artista» y «El teu any en 30 segons»
+
+Las dos funciones que quedaban de la ronda, las dos que pediste.
+
+### 1 · 📻 Emisoras por artista
+
+Desde la ficha de un artista (o de cualquier tarjeta con su nombre) sale un
+botón: **«Emisoras de este artista»**. Abre, dentro de la pantalla de Radios,
+las emisoras que el directorio comunitario tiene dedicadas a ese artista, y se
+escuchan igual que las demás.
+
+| Qué | Cómo |
+|---|---|
+| De dónde salen | Del directorio comunitario (Radio Browser), el mismo de las radios de España |
+| Qué sale | Emisoras que llevan el artista **en el nombre** («Exclusively Coldplay», «Radio Maximum - Nirvana») o en unas pocas etiquetas |
+| Qué NO sale | Emisoras de época que llevan 30 etiquetas con cada artista que suena alguna vez (esas no son de nadie), ni nombres que solo se parecen |
+| Si no hay | Se dice: «no hay emisoras dedicadas a este artista». No se inventa ninguna |
+
+Coldplay → 5, Nirvana → 4, The Beatles → 6. Serrat o Els Catarres → ninguna
+(honesto: todavía no las hay).
+
+### 2 · ⚡ El teu any en 30 segons
+
+En Experience, al lado de «Tu año musical». Una pantalla, números grandes, y
+se lee en 30 segundos. No es la historia larga con sus tarjetas: es el resumen
+rápido, el de un martes cualquiera.
+
+| Lo que cuenta | De dónde sale |
+|---|---|
+| Canciones distintas, empezadas y acabadas | Los eventos de escucha de verdad |
+| **Minutos** | **Solo de las canciones que se acabaron**: no se inventa un tiempo que no se puede saber |
+| Días con música y tu mejor racha | Los días con escucha, ordenados |
+| El artista de tu año y la canción más repetida | Los que más han sonado |
+| Emisoras oídas, canciones estrenadas (y cuántas de fuera), favoritos, listas | Cada uno de su tabla |
+| Tu mejor nota de karaoke | Solo si has cantado |
+
+Y un botón para **compartirlo**: copia un texto ya escrito con tu año.
+
+```novedades-es
+Funciones: «Emisoras por artista» desde la ficha del artista, con las emisoras del directorio comunitario (y se dice claro cuando no hay ninguna); «El teu any en 30 segons», el resumen del año en una pantalla con números grandes, artista de arriba, canción más repetida, días con música, mejor racha y botón para compartirlo
+Mejoras: Los minutos del resumen del año se cuentan solo de las canciones que se acabaron (nunca se inventa un tiempo de escucha); las emisoras de un artista se filtran para que no entren emisoras de época con decenas de etiquetas ni nombres que solo se parecen
+Correcciones: Ninguna
+```
+
+```novedades-ca
+Funcions: «Emissores per artista» des de la fitxa de l’artista, amb les emissores del directori comunitari (i es diu clar quan no n’hi ha cap); «El teu any en 30 segons», el resum de l’any en una pantalla amb números grans, artista de dalt, cançó més repetida, dies amb música, millor ratxa i botó per compartir-lo
+Millores: Els minuts del resum de l’any es compten només de les cançons que es van acabar (mai no s’inventa un temps d’escolta); les emissores d’un artista es filtren perquè no hi entren emissores d’època amb desenes d’etiquetes ni noms que només s’hi assemblen
+Correccions: Cap
+```
+
 ## 2.2.15 - «Banda sonora de un año» busca en TODAS las fuentes
 
 Pediste que buscara «en YouTube y en todas las plataformas que buscamos en

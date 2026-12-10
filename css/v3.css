@@ -2063,3 +2063,194 @@ nav {
   font-weight: 800;
   border-radius: 16px;
 }
+
+/* ============ EMISORAS POR ARTISTA ============
+   Se abre encima de la lista de siempre, con su cabecera y su botón de
+   cerrar: es un resultado de búsqueda, no una pantalla nueva. */
+.rad-artista {
+  margin: 0 0 18px;
+  padding: 14px 14px 6px;
+  border-radius: 20px;
+  background: var(--v3-luna, rgba(255,255,255,.05));
+  border: 1px solid var(--v3-borde, rgba(255,255,255,.12));
+}
+.rad-artista-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rad-artista-cab .rad-tit {
+  margin: 0;
+}
+.rad-artista #rad-artista-nota {
+  margin: 2px 0 10px;
+}
+.ficha-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 2px;
+}
+
+/* ============ EL TEU ANY EN 30 SEGONS ============
+   Una pantalla, números grandes, y se lee en 30 segundos (Albert, 09/12/2026).
+   No es el «año musical»: este es el resumen rápido del martes cualquiera. */
+.any30-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.any30-nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.any30-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px 12px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+  border: 1px solid var(--v3-borde, rgba(255,255,255,.12));
+  text-align: center;
+}
+.any30-num-ico {
+  font-size: 22px;
+  line-height: 1;
+}
+.any30-num b {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  background: linear-gradient(120deg, #fff, var(--v3-acento, #c9a6ff));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.any30-num em {
+  font-size: 12.5px;
+  opacity: .82;
+  font-style: normal;
+  line-height: 1.25;
+}
+.any30-doble,
+.any30-cancion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, rgba(201,166,255,.22), rgba(255,255,255,.04));
+  border: 1px solid var(--v3-borde, rgba(255,255,255,.14));
+}
+.any30-doble div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.any30-doble em,
+.any30-cancion em {
+  font-size: 12.5px;
+  opacity: .78;
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.any30-doble b,
+.any30-cancion b {
+  font-size: 21px;
+  line-height: 1.15;
+}
+.any30-doble span,
+.any30-cancion span {
+  font-size: 13px;
+  opacity: .8;
+}
+.any30-cancion img {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex: none;
+  background: rgba(0,0,0,.25);
+}
+.any30-cancion div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.any30-pie {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 4px;
+}
+.any30-texto {
+  white-space: pre-line;
+  font-size: 13px;
+  opacity: .9;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0,0,0,.25);
+  user-select: all;
+}
+
+/* La caja de filtrar la lista de emisoras: estrecha mil emisoras a tres. */
+.rad-filtrar {
+  margin: 0 0 12px;
+}
+.rad-filtrar input {
+  min-height: 46px;
+  border-radius: 16px;
+  padding: 12px 18px;
+}
+
+/* El desfase de la letra: pequeño, al lado de los botones del karaoke. */
+.esc-desfase {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px 4px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.07);
+}
+.esc-desfase .mini {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 4px 10px;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: 11px;
+}
+.esc-desfase #esc-desfase-valor {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  min-width: 58px;
+  text-align: center;
+  opacity: .9;
+}
+
+/* Repetir un trozo (A-B): una fila discreta bajo el tiempo de la canción. */
+.esc-ab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0 4px;
+}
+.esc-ab .mini[disabled] {
+  opacity: .45;
+}
+.esc-ab-estado {
+  font-size: 12.5px;
+  opacity: .85;
+  font-variant-numeric: tabular-nums;
+}

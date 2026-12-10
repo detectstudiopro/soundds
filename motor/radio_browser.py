@@ -53,8 +53,9 @@ CACHE_CADUCIDAD = 7 * 24 * 3600
 # contenedor recién arrancado enseña emisoras desde el primer segundo, aunque
 # el directorio esté caído o la red vaya lenta. En cuanto llega la lista de
 # verdad, se olvida de ella.
-RUTA_SEMILLA = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "semilla-radios.json")
+RUTA_SEMILLA = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "semilla-radios.json"
+)
 # El hilo que refresca la lista por detrás, sin molestar a nadie.
 _hilo_refresco = None
 
@@ -118,12 +119,36 @@ COMUNIDADES = (
     # fuera de «De comunidades» (Albert, 09/12/2026: «falta Catalunya Ràdio y
     # otras»). Catalunya Ràdio como tal no está en el directorio, pero sus
     # segundas cadenas y el resto de autonómicas sí.
-    "catradio", "catràdio", "catalunya", "ccma", "rtvc", "rtvv",
-    "radio nacional catalunya", "rab ràdio", "rab radio",
-    "illes balears", "pais vasco", "país vasco", "euskadi", "euskal",
-    "galicia", "galega", "crtvg", "tv de galicia", "aragones", "arago",
-    "castilla", "extremadura", "asturias", "cantabria", "navarra", "rioja",
-    "region de murcia", "rtv cyl", "cyl tv", "junta de andalucia",
+    "catradio",
+    "catràdio",
+    "catalunya",
+    "ccma",
+    "rtvc",
+    "rtvv",
+    "radio nacional catalunya",
+    "rab ràdio",
+    "rab radio",
+    "illes balears",
+    "pais vasco",
+    "país vasco",
+    "euskadi",
+    "euskal",
+    "galicia",
+    "galega",
+    "crtvg",
+    "tv de galicia",
+    "aragones",
+    "arago",
+    "castilla",
+    "extremadura",
+    "asturias",
+    "cantabria",
+    "navarra",
+    "rioja",
+    "region de murcia",
+    "rtv cyl",
+    "cyl tv",
+    "junta de andalucia",
     # OJO: "ràdio" a solas NUNCA va en esta lista: se lleva por delante
     # a "Radio Nacional", "esRadio" y media guía de generalistas (08/12/2026).
     "radio olot",
@@ -332,9 +357,7 @@ def agrupar(emisoras):
             {
                 "clave": clave,
                 "nombre": nombre,
-                "emisoras": sorted(
-                    lista, key=lambda x: _clave_orden(x.get("nombre"))
-                ),
+                "emisoras": sorted(lista, key=lambda x: _clave_orden(x.get("nombre"))),
             }
         )
     return salida
@@ -375,12 +398,13 @@ def _guardar_cache(datos):
         tmp = RUTA_CACHE + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(datos, f, ensure_ascii=False)
-        os.replace(tmp, RUTA_CACHE)       # sustituir de golpe, sin medias
+        os.replace(tmp, RUTA_CACHE)  # sustituir de golpe, sin medias
     except Exception:
-        pass                              # sin disco no hay radio: no es un fallo
+        pass  # sin disco no hay radio: no es un fallo
 
 
 # ------------------------------------------------------------------ refresco
+
 
 def _refrescar_en_segundo_plano():
     """Pide la lista al directorio sin bloquear a quien pregunta.
@@ -404,7 +428,8 @@ def _arrancar_refresco():
     if _hilo_refresco is not None and _hilo_refresco.is_alive():
         return
     _hilo_refresco = threading.Thread(
-        target=_refrescar_en_segundo_plano, name="radios-refresco", daemon=True)
+        target=_refrescar_en_segundo_plano, name="radios-refresco", daemon=True
+    )
     _hilo_refresco.start()
 
 
@@ -447,6 +472,90 @@ def emisoras_espanolas(limite=1000, refrescar=False):
     _cache = {"cuando": ahora, "datos": datos}
     _guardar_cache(datos)
     return datos
+
+
+def emisoras_de_artista(artista, limite=30):
+    """Emisoras de un artista, sacadas del directorio comunitario.
+
+    Albert (08/12/2026): «emissores per artista». Hay emisoras de verdad
+    dedicadas a un artista —«Beatles Radio», «Queen Collection»— y otras que
+    lo llevan en las etiquetas («the beatles, 60s, rock»): se buscan por los
+    dos lados y se quedan solo las que de verdad mencionan al artista.
+
+    Nunca se inventa ninguna: si el directorio no da ninguna para ese artista,
+    se devuelve la lista vacía y la app lo dice (como con las categorías).
+    """
+    nombre = (artista or "").strip()
+    if not nombre:
+        return []
+    try:
+        crudas = (
+            _get(
+                "/stations/search?name=%s&hidebroken=true&order=votes"
+                "&reverse=true&limit=%d"
+                % (urllib.parse.quote(nombre), max(5, min(int(limite) * 3, 100)))
+            )
+            or []
+        )
+        crudas += (
+            _get(
+                "/stations/search?tag=%s&hidebroken=true&order=votes"
+                "&reverse=true&limit=%d"
+                % (
+                    urllib.parse.quote(_normalizar(nombre)),
+                    max(5, min(int(limite) * 2, 60)),
+                )
+            )
+            or []
+        )
+    except Exception:
+        # El directorio no contesta: se devuelve vacío, no se inventa nada.
+        return []
+
+    # Se comprueba que el artista esté de verdad en el nombre o en las
+    # etiquetas: la búsqueda del directorio es permisiva y si no, poniendo
+    # «Queen» salen emisoras que no tienen nada que ver con Queen.
+    clave = _normalizar(nombre)
+    if not clave:
+        return []
+    # El artista tiene que salir como PALABRA ENTERA, no como un trozo de
+    # otra: si no, buscando «zzzz» aparecían «Fyrozzzz» y «Radio Mandra
+    # Zzzzzz», que no son emisoras de nadie (09/12/2026).
+    patron = re.compile(r"(?<!\w)" + re.escape(clave) + r"(?!\w)")
+    salida = []
+    vistos = set()
+    for e in crudas:
+        if not isinstance(e, dict):
+            continue
+        uuid = e.get("stationuuid") or ""
+        if not uuid or uuid in vistos:
+            continue
+        if not (e.get("url_resolved") or e.get("url")):
+            continue
+        nombre_e = _normalizar(e.get("name") or "")
+        etiquetas_e = _normalizar(e.get("tags") or "")
+        en_nombre = patron.search(nombre_e)
+        # Etiquetas SÍ, pero pocas: las emisoras de época (DrGnu y familia)
+        # llevan decenas de etiquetas con cada artista que suena alguna vez.
+        # Una emisora de un artista de verdad tiene dos o tres.
+        etiquetas = [x for x in etiquetas_e.split(",") if x.strip()]
+        en_etiquetas = len(etiquetas) <= 6 and patron.search(etiquetas_e) is not None
+        if not (en_nombre or en_etiquetas):
+            continue
+        vistos.add(uuid)
+        ficha = _ficha(e)
+        ficha["de_artista"] = True
+        # El nombre de la emisora tal cual viene, sin limpiar: aquí no se
+        # está buscando una canción, se está buscando una emisora.
+        ficha["etiquetas"] = (e.get("tags") or "").strip()
+        salida.append(ficha)
+    # Las que más votos tiene primero: las que la comunidad considera buenas.
+    salida.sort(
+        key=lambda f: (-(f.get("votos") or 0), _clave_orden(f.get("nombre") or ""))
+    )
+    recordar_urls(salida)
+    return salida[: max(1, int(limite))]
+
 
 def recordar_urls(fichas):
     """Guarda uuid → url para que el paso de audio no reciba direcciones."""
@@ -502,8 +611,10 @@ def metadatos_ahora(uuid):
     url = url_de(uuid)
     if not url:
         return None
-    cab = {"User-Agent": "Mozilla/5.0 (SoundDS; radio familiar privada)",
-           "Icy-MetaData": "1"}
+    cab = {
+        "User-Agent": "Mozilla/5.0 (SoundDS; radio familiar privada)",
+        "Icy-MetaData": "1",
+    }
     f = None
     try:
         req = urllib.request.Request(url, headers=cab)
@@ -567,19 +678,26 @@ def portada_para(texto):
         return None
     for item in (d or {}).get("data", []):
         album = item.get("album") or {}
-        portada = (album.get("cover_xl") or album.get("cover_big")
-                   or album.get("cover_medium") or "")
+        portada = (
+            album.get("cover_xl")
+            or album.get("cover_big")
+            or album.get("cover_medium")
+            or ""
+        )
         if portada:
             artista = (item.get("artist") or {}).get("name") or ""
-            return {"portada": portada,
-                    "titulo": item.get("title") or "",
-                    "artista": artista}
+            return {
+                "portada": portada,
+                "titulo": item.get("title") or "",
+                "artista": artista,
+            }
     return None
 
 
 def _get_json_deezer(url):
     req = urllib.request.Request(
-        url, headers={"User-Agent": "SoundDS/2.2 (radio familiar privada)"})
+        url, headers={"User-Agent": "SoundDS/2.2 (radio familiar privada)"}
+    )
     with urllib.request.urlopen(req, timeout=10) as f:
         return json.loads(f.read().decode("utf-8", "replace"))
 

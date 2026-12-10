@@ -1088,6 +1088,100 @@ antes de seguir escribiendo encima.
 
 ---
 
+## 43 · La banda sonora de un año traía canciones de OTRO año
+
+**Síntoma** (Albert, 09/12/2026): poniendo 1967 salían artistas españoles
+actuales y cosas «que no tenían nada que ver con el año; no habían ni nacido
+los artistas».
+
+**Causa**: se buscaba «artista + año» en YouTube. YouTube no filtra por fecha:
+devuelve recopilatorios, conciertos benéficos y vídeos que mencionan el año en
+el título. La canción podía ser de 1998 y salir igual.
+
+**Solución**: MusicBrainz **sí** deja filtrar por fecha
+(`artist:"X" AND date:[1967-01-01 TO 1967-12-31]`), así que primero se piden
+las canciones de TUS artistas publicadas EN ESE AÑO, y se resuelven a la
+versión entera por el camino de siempre. Si con eso no hay bastante, se busca
+el año en todas las fuentes de Buscar y se **descartan** los recopilatorios
+(documentales, «Las 40 mejores…», «mix», vídeos de más de 7 minutos o de menos
+de 75 segundos). Si no hay nada de ese año, se dice: «no encuentro canciones
+del 1967».
+
+**Cómo se ve la próxima vez**: si una función promete un año, una fecha o un
+periodo, la fuente TIENE que poder filtrar por fecha. Si no puede, mejor no
+prometerlo.
+
+## 44 · «no such column: creada» (las columnas se inventan de memoria)
+
+**Síntoma** (09/12/2026): una ruta nueva contestaba
+`{"ok": false, "error": "no such column: creada"}`.
+
+**Causa**: escribí la consulta de `listas` con `WHERE creada>=?` de memoria.
+En esta base de datos esa columna se llama **`cuando`**. Lo peor no es el
+error: es que el error solo salía con DATOS (con la tabla vacía, la consulta
+pasa).
+
+**Solución**: `PRAGMA table_info(...)` antes de escribir cualquier SQL nuevo, y
+probar la ruta con datos de verdad.
+
+**Regla**: ninguna columna se escribe de memoria. Se mira. Siempre.
+
+## 45 · Una ruta se comió el `return` de la de arriba
+
+**Síntoma** (09/12/2026): `tests/test_rutas_return.py` se puso en rojo:
+«/api/musica/resumen-mensual → self._json(…)» (sigue ejecutando tras
+responder).
+
+**Causa**: al insertar una ruta nueva entre dos `except`, el `return` de la
+ruta anterior se quedó FUERA del sitio: la respuesta se mandaba y el código
+seguía corriendo hasta la siguiente ruta.
+
+**Solución**: devolver el `return` a su ruta. La prueba ya existía y la pilló
+al momento: **no hay que escribir pruebas nuevas para esto si ya están**.
+
+**Lección**: cuando se inserta una rutadelimited entre otras dos, comprobar
+que la de arriba sigue teniendo su `return` al final. `py_compile` NO pilla
+esto: compila igual.
+
+## 46 · Un mensaje en catalán salía en castellano («sin cartel» de idioma)
+
+**Síntoma** (09/12/2026, dos veces): en la pantalla de Radios, «De
+comunidades» en vez de «De comunitats»; y el botón de la banda sonora decía
+«Preparar», que no se entiende.
+
+**Causa 1**: el nombre de la categoría se traducía solo a medias: el servidor
+manda la clave y el cliente la traduce con `t('rad.cat.' + clave)`, pero había
+sitios que se comían la traducción y sacaban el nombre del servidor.
+
+**Causa 2**: «Preparar» era una palabra mía, no la de Albert. Puso
+**Buscar / Cercar**.
+
+**Solución**: traducir SIEMPRE con la clave (`t('rad.cat.' + c.clave,
+c.nombre)`) y usar las palabras de la casa: **Buscar**, no «Preparar».
+
+**Regla**: si una palabra la he inventado yo, es sospechosa. Mejor la palabra
+que todo el mundo usa.
+
+## 47 · Etiquetas de artista: la emisora de época no es de nadie
+
+**Síntoma** (09/12/2026): buscando emisoras de Nirvana salían «DrGnu -
+Metallica» y «DrGnu - Gothic», que no tienen nada que ver con Nirvana.
+
+**Causa**: el directorio permite buscar por etiqueta, pero las emisoras de
+época (la familia DrGnu y parecidas) llevan **decenas** de etiquetas con cada
+artista que suena alguna vez. La etiqueta «nirvana» estaba, pero la emisora no
+es de Nirvana.
+
+**Solución**: el artista tiene que aparecer como **palabra entera** (no como
+trozo de otra: «zzzz» no encaja con «Fyrozzzz»), y si viene de las etiquetas,
+la emisora debe tener **pocas** (seis o menos). Una emisora de un artista de
+verdad tiene dos o tres.
+
+**Regla**: cuando se busca por etiquetas, mirar siempre cuántas etiquetas
+tiene el resultado: las que tienen muchas son comodines, no señas.
+
+---
+
 ## Cómo seguir aportando
 
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no
