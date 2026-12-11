@@ -1556,6 +1556,12 @@ async function enviarPeticionIA() {
       pintarAjustes();
       await sonarFicha(estado.cola[0]);
       let fuenteIA = t('experience.iaNoDisponible');
+      /* Cuando la IA no contesta, el motivo (timeout, 401…) se enseña en el
+         panel y en el aviso: sin esto, «no disponible» no dice nada y
+         arreglarlo es a ciegas. */
+      if (r.ia_motivo) {
+        fuenteIA += ' (' + String(r.ia_motivo).slice(0, 70) + ')';
+      }
       if (r.ia_usada) {
         // El proveedor que ha contestado, si viene dicho: con varios en
         // cadena es la única forma de saber cuál está vivo.
@@ -4627,7 +4633,7 @@ function reproducir(i, opciones) {
      directas al reproductor), así que el tempo se mide aquí también: si no,
      solo se medía al abrir la vista de escucha y el modo mix no tenía datos
      de las canciones que se escuchan de verdad. */
-  if (modoMix) tempoMedirSiCabe(c);
+  if (modoMix) tempoMedirSiCabe(c, true);    // suave: sin encender el grafo
   /* Se va a la biblioteca a propósito: la lista recordada ya no manda. */
   colaOrigen = null;
   if (_enFundido) { _enFundido = false; volPoner(_volUsuario); }
@@ -4712,7 +4718,7 @@ async function sonarFicha(ficha, opciones) {
      se medía al abrir la vista de escucha, así que el modo mix (elegir la
      siguiente por tempo parecido) se quedaba sin datos: casi ninguna canción
      los tenía. Con el modo mix apagado no se mide nada. */
-  if (modoMix) tempoMedirSiCabe(ficha);
+  if (modoMix) tempoMedirSiCabe(ficha, true);  // suave: sin encender el grafo
   /* Si la canción no es de la radio de la casa, ya no se está en la radio:
      alguien ha puesto algo a mano y el seguimiento se apaga. */
   if (casaOyendo && !casaCola.some(c => c && c.id === ficha.id)) casaOyendo = false;
@@ -6398,6 +6404,107 @@ async function smtpProbar() {
 
 $('smtp-guardar') && ($('smtp-guardar').onclick = smtpGuardarDatos);
 $('smtp-probar') && ($('smtp-probar').onclick = smtpProbar);
+
+/* ================= PROVEEDORES DE IA =================
+ * Mismo patrón que el correo: las claves se guardan en el servidor
+ * (datos/ia.json), fuera del repositorio y fuera del paquete de despliegue.
+ * El navegador NUNCA recibe una clave: solo sabe si está puesta.
+ *
+ * En cuanto se guarda, el orquestador se recarga en caliente: no hay que
+ * reiniciar el contenedor para que un proveedor entre o salga.
+ */
+const IA_NOMBRES = ['groq', 'nvidia', 'freeinference',
+                    'freellmapi', 'runcomputer', 'vireonix'];
+const IA_CONOCIDOS = ['groq', 'nvidia', 'freeinference'];
+
+function iaDatos() {
+  const filas = {};
+  IA_NOMBRES.forEach(n => {
+    const fila = $('ia-' + n);
+    if (!fila) return;
+    filas[n] = {
+      url: (fila.querySelector('.ia-url').value || '').trim(),
+      modelo: (fila.querySelector('.ia-modelo').value || '').trim(),
+      clave: fila.querySelector('.ia-clave').value || ''
+    };
+  });
+  return filas;
+}
+
+async function iaCargar() {
+  let r;
+  try { r = await api('/api/admin/ia-claves'); } catch (e) { return; }
+  const d = r.ia || {};
+  const provs = d.proveedores || {};
+  const caja = $('ia-proveedores');
+  if (!caja) return;
+  /* El orden guardado manda: los que falten se añaden al final. */
+  const orden = (d.orden && d.orden.length ? d.orden.slice() : IA_NOMBRES.slice())
+      .concat(IA_NOMBRES.filter(n => (d.orden || []).indexOf(n) < 0));
+  const vistos = [];
+  caja.innerHTML = orden.map(n => {
+    if (vistos.indexOf(n) >= 0) return '';
+    vistos.push(n);
+    const p = provs[n] || {};
+    const conocido = IA_CONOCIDOS.indexOf(n) >= 0;
+    const puesto = p.clave_puesta;
+    return `
+      <div class="ia-fila" id="ia-${n}">
+        <div class="ia-cab">
+          <b>${n}</b>
+          ${conocido ? '<span class="suave" data-i18n="ia.lista">' + t('ia.lista') + '</span>' : ''}
+          <span class="${puesto ? 'ok' : 'suave'}" id="ia-${n}-estado">
+            ${puesto ? t('ia.clavePuesta') : t('ia.sinClave')}
+          </span>
+        </div>
+        ${conocido ? '' : `<input class="ia-url ancho" type="text" maxlength="200"
+            placeholder="${t('ia.phUrl')}" value="${esc(p.url || '')}">`}
+        <input class="ia-modelo ancho" type="text" maxlength="80"
+            placeholder="${t('ia.phModelo')}" value="${esc(p.modelo || '')}">
+        <input class="ia-clave ancho" type="password" maxlength="300" autocomplete="new-password"
+            placeholder="${puesto ? t('ia.phClaveHay') : t('ia.phClave')}">
+      </div>`;
+  }).join('');
+}
+
+async function iaGuardarDatos() {
+  const cuerpo = { proveedores: iaDatos(),
+                   orden: IA_NOMBRES.slice() };
+  let r;
+  try { r = await api('/api/admin/ia-claves', cuerpo); }
+  catch (e) { aviso(t('err.red'), true); return; }
+  if (r.ok) {
+    aviso(t('ia.guardado'));
+    iaCargar();
+  } else {
+    aviso(r.error || t('err.red'), true);
+  }
+}
+
+/* Prueba cada proveedor con una pregunta de tres palabras. */
+async function iaProbar() {
+  const estado = $('ia-estado');
+  estado.hidden = false;
+  estado.textContent = t('ia.probando');
+  let r;
+  try { r = await api('/api/admin/ia-probar', {}); }
+  catch (e) { estado.textContent = t('err.red'); return; }
+  if (r.ok) {
+    const bien = (r.resultados || []).filter(x => x.ok);
+    estado.textContent = bien.length
+      ? t('ia.ok').replace('{n}', String(bien.length))
+        .replace('{total}', String((r.resultados || []).length))
+        + ' · ' + bien.map(x => x.nombre + ' (' + x.ms + ' ms)').join(', ')
+      : t('ia.mal');
+    estado.className = 'ayuda ' + (bien.length ? 'ok' : 'mal');
+  } else {
+    estado.textContent = r.error || t('ia.mal');
+    estado.className = 'ayuda mal';
+  }
+}
+
+$('ia-guardar') && ($('ia-guardar').onclick = iaGuardarDatos);
+$('ia-probar') && ($('ia-probar').onclick = iaProbar);
 $('smtp-cargar') && ($('smtp-cargar').onclick = smtpCargar);
 
 /* De dónde se vuelve al pulsar «‹ Volver» en una ficha. Si la ficha se abrió
@@ -12522,6 +12629,7 @@ $('config-cerrar').onclick = () => {
 $('btn-admin').onclick = async () => {
   $('admin').hidden = false;
   await cargarAdmin();
+  iaCargar().catch(() => {});        // los proveedores de IA, como el correo
 };
 
 $('admin-cerrar').onclick = () => { $('admin').hidden = true; };
@@ -13609,15 +13717,23 @@ function tempoParar() {
   tempoMidiendo = null;
 }
 
-/* Se llama cada vez que empieza una canción. Si ya sabemos su tempo, nanai. */
-function tempoMedirSiCabe(c) {
+/* Se llama cada vez que empieza una canción. Si ya sabemos su tempo, nanai.
+
+   `suave` = no fuerces el grafo de audio. En el iPhone el sonido sale POR el
+   grafo de Web Audio y si iOS lo suspende la canción corre y no suena
+   (Albert, 11/12/2026): medir el tempo al darle al play NO puede ser el
+   motivo de encender el grafo en un móvil que no puede copiar el sonido.
+   En escritorio y Android (captureStream) el grafo es inocuo y se enciende
+   igual. El modo mix pierde medidas en el iPhone hasta que se abre la vista
+   de escucha o el karaoke: es el precio de que suene. */
+function tempoMedirSiCabe(c, suave) {
   if (!c || !c.id || bpmDe(c)) { tempoParar(); return; }
   const id = String(c.id);
   if (tempoMidiendo === id) return;
   tempoParar();
   /* El analizador lo crea el karaoke si hace falta; si no hay forma de medir,
      se queda sin medir y no pasa nada. */
-  asegurarAnalizador(true);
+  asegurarAnalizador(!suave);
   if (!analizador) return;
   try {
     tempoMedidor = new MedidorTempo(analizador, audioCtx);

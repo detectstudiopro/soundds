@@ -1632,3 +1632,26 @@ registros, ni en el navegador. SkateDS no se toca.
 
 Y las claves de proveedores que Albert quiera añadir, se meten en FreeLLMAPI
 (no en SoundDS).
+
+## 68 · «IA central no disponible»: SoundDS cancelaba respuestas buenas (11/12/2026)
+
+**Síntoma:** Albert prueba «Pide lo que quieras» → «IA central no disponible,
+usando motor propio». Pero el log del router decía otra cosa:
+
+```
+[Proxy] 20:22:48 start e36d62 a0 google - gemini-3.8-flash req=auto
+[FallbackLoop] client disconnected mid-attempt on google/gemini-3.8-flash
+```
+
+**Causa:** el TIMEOUT de SoundDS eran 8 segundos. FreeLLMAPI hace *fallback*
+entre modelos de Google y una respuesta buena tardó 26 s (`lat=26479ms` en el
+log): SoundDS la cancelaba a mitad («client disconnected mid-attempt»).
+
+**Arreglo:** TIMEOUT 30 s (configurable con `SOUNDDS_IA_TIMEOUT`). Y el aviso
+de la app ahora enseña el motivo exacto cuando la IA no contesta, para no
+arreglar a ciegas.
+
+**Hallazgo de regalo:** en el log del router, las claves de GROQ que hay
+guardadas en FreeLLMAPI fallan la validación (`HTTP 401: Invalid API Key`, 6
+veces). FreeLLMAPI las ignora y usa Google. Cuando se renueven, se cambian
+desde el panel de SkateDS, como el resto.

@@ -56,9 +56,13 @@ ok('el salto se avisa (no parece un fallo del orden)',
 ok('el tempo se busca en la ficha o en la biblioteca (bpmDe)',
    APP.includes('function bpmDe(c)'));
 ok('se mide al reproducir de la biblioteca (camino sin sonarFicha)',
-   /if \(modoMix\) tempoMedirSiCabe\(c\);/.test(APP));
-ok('se mide al sonar una ficha resuelta',
-   /if \(modoMix\) tempoMedirSiCabe\(ficha\);/.test(APP));
+   /if \(modoMix\) tempoMedirSiCabe\(c, true\);/.test(APP));
+ok('EN SUAVE: al reproducir NO se enciende el grafo (el iPhone correría el tiempo sin sonido)',
+   /asegurarAnalizador\(!suave\);/.test(APP));
+ok('en la vista de escucha se mantiene medir (el usuario la abre a propósito)',
+   /if \(modoMix\) tempoMedirSiCabe\(c\);   \/\/ por si no sabemos su tempo todavía/.test(APP));
+ok('se mide al sonar una ficha resuelta (suave: sin encender el grafo)',
+   /if \(modoMix\) tempoMedirSiCabe\(ficha, true\);/.test(APP));
 ok('se mide al abrir la vista de escucha',
    APP.includes('if (modoMix) tempoMedirSiCabe(c);   // por si no sabemos su tempo todavía'));
 ok('con el mix apagado no se mide nada',

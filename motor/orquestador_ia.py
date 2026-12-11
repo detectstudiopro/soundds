@@ -36,8 +36,12 @@ import urllib.request
 
 from motor.ia_central import RespuestaIA, validar_resultado
 
-# Tiempo de espera por proveedor: si la IA tarda, mejor decidir sin ella.
-TIMEOUT = 8
+# Tiempo de espera por proveedor. Era 8 s y era POCO: FreeLLMAPI hace
+# «fallback» entre modelos de Google y una respuesta buena tardó 26 s —
+# SoundDS la cancelaba a mitad y el aviso decía «IA no disponible»
+# (log del router: «client disconnected mid-attempt», 11/12/2026).
+# Ahora 30 s, configurable por variable de entorno.
+TIMEOUT = int(os.environ.get("SOUNDDS_IA_TIMEOUT") or 30)
 # Como mínimo este intervalo entre llamadas, se ponga como se ponga.
 MINIMO_ENTRE_LLAMADAS = 0.8
 # Un proveedor que ha fallado se deja descansando este rato antes de volver
