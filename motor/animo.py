@@ -284,6 +284,44 @@ def memoria_suficiente(db, usuario_id, dias=30):
     return eventos_recientes(db, usuario_id, dias) >= MIN_EVENTOS_MEMORIA
 
 
+def lo_que_se(db, usuario_id, dias=30, limite_artistas=3):
+    """LO QUE SÉ DE TI: solo números reales de los últimos `dias` días.
+
+    Sirve para que la app pueda decir *«te conozco: X minutos, N canciones,
+    y estos artistas son los tuyos»* — con datos de verdad. Si no hay datos,
+    devuelve ceros y el frontal no dice nada (no se inventa ningún artista).
+    """
+    desde = "-%d day" % int(dias)
+    respuesta = {"artistas": [], "minutos": 0, "canciones": 0,
+                 "eventos": 0}
+    try:
+        filas = db(
+            "SELECT c.artista AS artista, COUNT(*) AS veces"
+            " FROM escucha_detalle e JOIN canciones c ON c.id = e.cancion_id"
+            " WHERE e.usuario_id=? AND e.cuando >= strftime('%s','now', ?)"
+            "   AND e.tipo IN ('fin','repeticion') AND c.artista <> ''"
+            " GROUP BY c.artista ORDER BY veces DESC LIMIT ?",
+            (usuario_id, desde, int(limite_artistas)))
+        respuesta["artistas"] = [{"artista": f["artista"],
+                                  "veces": int(f["veces"])} for f in filas]
+    except Exception:
+        pass
+    try:
+        f = db(
+            "SELECT ROUND(SUM(segundos)/60.0) AS minutos,"
+            " COUNT(DISTINCT cancion_id) AS canciones"
+            " FROM escucha_detalle WHERE usuario_id=?"
+            "   AND cuando >= strftime('%s','now', ?)",
+            (usuario_id, desde))
+        if f:
+            respuesta["minutos"] = int(f[0]["minutos"] or 0)
+            respuesta["canciones"] = int(f[0]["canciones"] or 0)
+    except Exception:
+        pass
+    respuesta["eventos"] = eventos_recientes(db, usuario_id, dias)
+    return respuesta
+
+
 # ----------------------------------------------------------------- selección
 
 def ordenar(curva, canciones):
@@ -435,4 +473,5 @@ def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
         "fuera": len(fuera),
         "eventos_ventana": eventos_recientes(db, usuario_id, dias_ventana),
         "memoria": memoria_suficiente(db, usuario_id, dias_ventana),
+        "se_de_ti": lo_que_se(db, usuario_id, dias_ventana),
     }

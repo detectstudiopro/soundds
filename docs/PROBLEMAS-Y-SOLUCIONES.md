@@ -1786,3 +1786,33 @@ subeme el animo» → animar, curva subir, 5 canciones de la más suave a la má
 alegre, una razón «la has escuchado 6 veces»; «estic nerviosa, tinc una cita
 important» → calmar; cuenta nueva → memoria=false, eventos_ventana=0 y ninguna
 razón inventa escuchas.
+
+## 76 · La lista FIJA del paquete se dejaba fuera los ficheros nuevos (12/12/2026)
+
+**Lo visto:** el paquete se genera con una lista fija de ficheros
+(`lista-paquete.txt`, 2556 líneas, heredada). Al crear `motor/animo.py` para la
+4.0.0, el fichero NO entraba en el paquete: el servidor habría dado un error
+justo al tocar los botones nuevos («ImportError: motor.animo»). Se detectó
+comprobando el tar con `tar -tzf` ANTES de subir (la subida ya estaba hecha con
+el tar anterior).
+
+**Arreglo:** 1) el paquete se regeneró con `motor/animo.py` y
+`tests/test_animo.py` dentro, verificado con `tar -tzf`; 2) el script
+`despliegue/subir-por-sftp.sh` ahora tiene RED DE SEGURIDAD: compara los
+ficheros cambiados en git (modificados + nuevos) con el contenido del tar y, si
+falta alguno, NO sube y lo dice por su nombre. Nada se vuelve a quedar en el
+Mac sin que salte el aviso.
+
+**Lección:** toda subida se comprueba dos veces, no una: tamaño/md5 Y
+contenido. Un paquete «coincide con el local» puede coincidir estando
+incompleto.
+
+## 77 · El test del voto para saltar exigía el código en UNA línea (12/12/2026)
+
+**Lo visto:** `tests/test_voto_salto.js` se puso en rojo sin que el código
+cambiara: la comprobación era `SRV.includes('"saltar": True, "indice": indice')`
+y esas dos claves están en línicas separadas. El test miraba el TEXTO del
+código, no su comportamiento.
+
+**Arreglo:** la comprobación pasa a expresión regular tolerante a espacios y
+saltos de línea (`/"saltar":\s*True,\s*\n?\s*"indice":\s*indice/`).

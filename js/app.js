@@ -1586,6 +1586,17 @@ function animoMensaje(r) {
   const canciones = r.recomendaciones || [];
   const partes = [];
   if (r.memoria === false) partes.push(t('animo.sinDatos'));
+  /* «Te conozco un poco»: lo que el motor sabe de TI, con números reales.
+     Solo con memoria suficiente y si de verdad hay algo que contar. */
+  const se = r.se_de_ti;
+  if (se && (se.minutos || se.canciones)) {
+    partes.push(t('animo.seDeTi', { minutos: se.minutos || 0,
+                                    canciones: se.canciones || 0 }));
+    const arts = (se.artistas || []).map(a => a.artista).filter(Boolean);
+    if (arts.length) {
+      partes.push(t('animo.seDeTiArtistas', { artistas: arts.join(', ') }));
+    }
+  }
   if (canciones.length) {
     partes.push(t('animo.cabecera', { n: canciones.length }));
     canciones.slice(0, 3).forEach(c => {

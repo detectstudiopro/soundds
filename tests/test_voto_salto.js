@@ -59,7 +59,7 @@ ok('los votos de canciones viejas se limpian',
 ok('el umbral es MAYORÍA estricta (nadie es saltado por una minoría)',
    SRV.includes('umbral = max(1, max(1, _oyentes()) // 2 + 1)'));
 ok('al saltar se avanza el índice y se limpian los votos',
-   SRV.includes('"saltar": True, "indice": indice') &&
+   /"saltar":\s*True,\s*\n?\s*"indice":\s*indice/.test(SRV) &&
    SRV.includes('_db("DELETE FROM casa_radio_votos", ())'));
 ok('quien vota manda su latido de oyente',
    /votar-saltar[\s\S]{0,1500}INSERT OR REPLACE INTO casa_radio_oyentes/.test(SRV));

@@ -295,6 +295,29 @@ def pruebas_integracion():
         )
         if r4.get("animo") != "calmar":
             mal += 1
+
+        # 6) «te conozco un poco»: números REALES, comprobados con SQL
+        se = r.get("se_de_ti") or {}
+        _pintar("trae «lo que sé de ti»", bool(se), str(se)[:120])
+        _pintar(
+            "minutos > 0 (la música insertada suena)",
+            int(se.get("minutos") or 0) > 0,
+            str(se.get("minutos")),
+        )
+        arts = se.get("artistas") or []
+        _pintar(
+            "artistas reales (los que tienen escuchas)",
+            any(int(a.get("veces") or 0) >= 2 for a in arts),
+            json.dumps(arts)[:120],
+        )
+        # el artista más veces debe ser el más escuchado de verdad
+        # (Fuego Falso: 6+4+2 escuchas)
+        if arts:
+            _pintar(
+                "el primero es el más escuchado de verdad",
+                arts[0]["artista"] == "Fuego Falso",
+                arts[0]["artista"],
+            )
     finally:
         srv.parar()
     return mal

@@ -5,8 +5,12 @@
 # DOS cosas y nada más, y el arranque lo hace el contenedor (soundds-lanzar.sh,
 # que el panel ejecuta al reiniciar):
 #
-#   1) /home/container/soundds-paquete.tar.gz   el paquete completo
-#   2) /home/container/soundds-lanzar.sh        lo abre y arranca SoundDS
+#   1) …/soundds-paquete.tar.gz   el paquete completo
+#   2) …/lanzar.sh                lo abre y arranca SoundDS
+#
+# …es /soundds/despliegue: SoundDS vive en /soundds/. El destino se puede
+# cambiar con SOUNDDS_SFTP_DIR (por omisión /home/container, que en este
+# servidor es solo donde aterriza el SFTP, no donde está la aplicación).
 #
 # No toca SkateDS: ni lo lee, ni lo mueve, ni lo para.
 #
@@ -37,7 +41,10 @@ HOST="${SOUNDDS_SFTP_HOST:-gm08-dc04.ouiheberg.com}"
 PUERTO="${SOUNDDS_SFTP_PORT:-2022}"
 USUARIO="${SOUNDDS_SFTP_USER:-f5suqrs7.a721612f}"
 CLAVE="${SOUNDDS_SFTP_CLAVE:-}"
-REMOTO="${SOUNDDS_SFTP_DIR:-/home/container}"
+# Destino real de SoundDS en este servidor (comprobado por SFTP el 23/11/2026).
+# El valor antiguo era /home/container: ahí solo aterriza el SFTP, y SoundDS no
+# está ahí. Subir el paquete a ese sitio «funcionaba» y no cambiaba nada.
+REMOTO="${SOUNDDS_SFTP_DIR:-/soundds/despliegue}"
 
 # Clave dedicada a SoundDS: privada, solo en este equipo. Si existe se usa
 # siempre, y solo ella (IdentitiesOnly), para no ofrecer otras claves al
@@ -122,17 +129,48 @@ fi
 TAM_LOCAL=$(stat -f%z "$PAQUETE_LOCAL" 2>/dev/null || stat -c%s "$PAQUETE_LOCAL")
 ok "paquete local: $(echo "scale=1; $TAM_LOCAL/1048576" | bc) MB"
 
+# --- RED DE SEGURIDAD: nada importante se queda fuera del paquete ---
+# La lista de ficheros del paquete es FIJA (lista-paquete.txt): si se crea un
+# fichero nuevo (un motor, un test) y no se añade a la lista, se queda en el
+# Mac y el servidor corre sin él — la app daría error justo al usarlo (pasó
+# con motor/animo.py en 4.0.0, 12/12/2026). Aquí se compara lo que ha cambiado
+# en git con lo que DENTRO del tar, y si falta algo, NO se sube.
+if command -v git >/dev/null 2>&1 && [ -d "$AQUI/.git" ]; then
+  FALTAN=""
+  for f in $(cd "$AQUI" && { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u); do
+    # solo código real: lo de datos, audios viejos y registros no viaja
+    case "$f" in
+      datos/*|audio/*|lab/*|*.log|*.db|__pycache__/*) continue ;;
+    esac
+    tar -tzf "$PAQUETE_LOCAL" 2>/dev/null | grep -qx "$f" && continue
+    tar -tzf "$PAQUETE_LOCAL" 2>/dev/null | grep -qx "./$f" && continue
+    FALTAN="$FALTAN $f"
+  done
+  if [ -n "$FALTAN" ]; then
+    no "ESTOS ficheros no están en el paquete y NO se sube:"
+    for f in $FALTAN; do echo "     falta: $f"; done
+    echo "     Añádelos a la lista del paquete y vuelve a generar el tar."
+    exit 1
+  fi
+  ok "todo lo cambiado de git está dentro del paquete"
+fi
+
 # --- lote de órdenes SFTP ---
 # Antes de sobrescribir, si en el servidor ya hay algo, se deja UNA copia (y se
 # borra la anterior) para no acumular. El rename solo falla la primera vez, y
 # en este modo sftp continúa: lo que había queda a salvo en backups_soundds/.
 LOTE="$(mktemp -t soundds-sftp)"
+# El lanzador se sube con los DOS nombres: `soundds-lanzar.sh` y el clásico
+# `lanzar.sh`, que es el que estaba puesto en el servidor. Así da igual cuál
+# llame el panel: si solo se subiera uno, el otro seguiría siendo la versión
+# vieja del lanzador y el paquete nunca se descomprimiría.
 cat > "$LOTE" <<EOF
 mkdir $REMOTO/backups_soundds
 rename $REMOTO/soundds-paquete.tar.gz $REMOTO/backups_soundds/paquete-anterior.tar.gz
 rename $REMOTO/soundds-lanzar.sh $REMOTO/backups_soundds/lanzar-anterior.sh
 put -P "$PAQUETE_LOCAL" "$REMOTO/soundds-paquete.tar.gz"
 put "$LANZAR_LOCAL" "$REMOTO/soundds-lanzar.sh"
+put "$LANZAR_LOCAL" "$REMOTO/lanzar.sh"
 ls -l $REMOTO/soundds-paquete.tar.gz
 ls -l $REMOTO/soundds-lanzar.sh
 bye
@@ -233,6 +271,38 @@ EOF
   return $?
 }
 
+# --- modo inspección: SOLO lee. No sube ni cambia nada. ---
+# Sirve para ver qué hay de verdad en el servidor: de qué carpeta cuelga el
+# arranque, qué versión está instalada y dónde vive `soundds/`. Hace falta
+# cuando la subida «va bien» pero producción no cambia, que es justo lo que
+# pasaba: el paquete estaba en el servidor y nadie lo descomprimía.
+if [ "${1:-}" = "--inspeccionar" ]; then
+  b "Inspeccionando el servidor (solo lectura)…"
+  LOTE_INSPECCION="$(mktemp -t soundds-sftp-inspeccion)"
+  {
+    echo "pwd"
+    echo "get /soundds/puerto.txt /tmp/puerto-soundds.txt"
+    echo "get /soundds/version.txt /tmp/version-instalada.txt"
+    echo "get /soundds/.paquete-instalado /tmp/marca.txt"
+    echo "get /soundds/despliegue/inicio.sh /tmp/inicio-remoto.sh"
+    echo "get /soundds/logs/soundds.log /tmp/log-soundds.txt"
+    echo "get /logs/soundds.log /tmp/log-soundds2.txt"
+    echo "bye"
+    echo "get /home/container/version.txt /tmp/version-remota-inspec.txt"
+    echo "bye"
+  } > "$LOTE_INSPECCION"
+  sftp_sesion "$LOTE_INSPECCION"
+  echo
+  grep -iv "password" "$SALIDA" | sed 's/^/  /'
+  echo
+  b "Lo que se ha bajado a /tmp:"
+  for f in /tmp/arrancar-remoto.sh /tmp/version-remota-inspec.txt; do
+    if [ -s "$f" ]; then ok "$f ($(wc -c < "$f" | tr -d ' ') bytes)"; else no "$f no se ha bajado"; fi
+  done
+  rm -f "$LOTE_INSPECCION" "$SALIDA"
+  exit 0
+fi
+
 # 1) PRIMERO se lee qué hay dentro: si no se puede entrar, no se toca nada.
 b "Conectando y comprobando qué hay instalado…"
 sftp_sesion "$LOTE_LECTURA"
@@ -291,17 +361,23 @@ grep -iv "password" "$SALIDA" | sed 's/^/  /'
 b "Verificación de tamaños:"
 TAM_LANZ=$(stat -f%z "$LANZAR_LOCAL" 2>/dev/null || stat -c%s "$LANZAR_LOCAL")
 falla=0
-for f in "soundds-paquete.tar.gz:$TAM_LOCAL" "soundds-lanzar.sh:$TAM_LANZ"; do
+for f in "soundds-paquete.tar.gz:$TAM_LOCAL" "soundds-lanzar.sh:$TAM_LANZ" "lanzar.sh:$TAM_LANZ"; do
   NOM="${f%%:*}"; ESP="${f##*:}"
-  # El tamaño es el número que va justo antes de la fecha (Jan..Dec). Si el
-  # servidor no imprime fecha, se cae al campo 5, que es donde lo pone ls -l.
-  REM=$(awk -v n="$NOM" '$0 ~ n"$" {
-        for (i = 2; i < NF; i++)
-          if ($i ~ /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/) {
-            print $(i-1); exit
-          }
-        print $5
-      }' "$SALIDA" | head -1)
+  # El tamaño es el número que va justo antes de la fecha (Jan..Dec).
+  # OJO con dos detalles que hacían fallar la verificación incluso cuando la
+  # subida era correcta:
+  #   1. la línea del COMANDO (`sftp> ls -l .../soundds-paquete.tar.gz`)
+  #      también acaba en el nombre, y su campo 5 está vacío: hay que exigir
+  #      que la línea empiece por los permisos (`-rw…`), que es ls -l;
+  #   2. el servidor manda las líneas con `\r` final, así que el patrón `$`
+  #      no encuentra el final si no se lo quita antes.
+  REM=$(awk -v n="$NOM" '{ sub(/\r$/, "") }
+        /^-/ && $0 ~ n"$" {
+          for (i = 2; i < NF; i++)
+            if ($i ~ /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/) {
+              print $(i-1); exit
+            }
+        }' "$SALIDA" | head -1)
   if [ -n "$REM" ] && [ "$REM" = "$ESP" ]; then
     ok "$NOM → $REM bytes, coincide con el local"
   elif [ -z "$REM" ]; then
@@ -332,12 +408,15 @@ cat <<'NOTA'
   2. Variables de entorno:
         SOUNDDS_HOST=0.0.0.0
         SOUNDDS_PUERTO=          (vacío: usa 8210)
-  3. Startup Command, cambio de:
-        /usr/local/bin/python /home/container/app.py
-     a:
-        bash /home/container/soundds-lanzar.sh
+  3. Startup Command:
+        bash /soundds/despliegue/lanzar.sh
   4. Reiniciar el contenedor.
   5. En la consola saldrá la clave de administrador UNA sola vez: guárdala.
+
+  Comprobado por SFTP el 23/11/2026: SoundDS vive en /soundds/, NO en
+  /home/container/soundds (esa carpeta no existe). El lanzador se sube a
+  /soundds/despliegue/lanzar.sh y el paquete junto a él. Con la ruta vieja el
+  paquete se subía correctamente y SoundDS no se enteraba nunca.
 
   SkateDS lo arranca el mismo lanzador, igual que ahora, y si ya estaba
   respondiendo en el 8206 no lo arranca por duplicado.

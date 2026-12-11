@@ -273,7 +273,7 @@ NUNCA_SERVIR = {
     "usuarios.json",
     "recuperaciones.json",
     "smtp.json",
-    "ia.json",        # claves de la IA: fuera del repo y del paquete
+    "ia.json",  # claves de la IA: fuera del repo y del paquete
     "soundds.db",
     "soundds.db-wal",
     "soundds.db-shm",
@@ -9989,12 +9989,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
                     # OJO: a la IA solo se le manda la actividad, NUNCA el
                     # nombre de la cuenta ni nada personal.
-                    resp_ia = interpretar(
-                        peticion, {"actividad": actividad}
-                    )
+                    resp_ia = interpretar(peticion, {"actividad": actividad})
                     ia_proveedor = resp_ia.fuente if resp_ia.valida else ""
-                    ia_motivo = "" if resp_ia.valida else (
-                        resp_ia.error or "sin intención válida")
+                    ia_motivo = (
+                        ""
+                        if resp_ia.valida
+                        else (resp_ia.error or "sin intención válida")
+                    )
                     if resp_ia.valida:
                         intencion_ia = resp_ia.intencion
                         ia_usada = True
@@ -10029,18 +10030,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 razones = {}
                 memoria_ok = None
                 eventos_memoria = None
+                se_de_ti = None
                 if animo["animo"] != "neutro":
                     # Con estado reconocido: misa selección (recomendador de
                     # siempre, perfil REAL), pero ordenada por energía.
                     from motor.animo import seleccion as seleccion_animo
 
-                    sel = seleccion_animo(_db, u["id"], animo["animo"],
-                                          limite=limite)
+                    sel = seleccion_animo(_db, u["id"], animo["animo"], limite=limite)
                     lista = sel["canciones"]
                     curva = sel["curva"]
                     razones = sel["razones"]
                     memoria_ok = sel["memoria"]
                     eventos_memoria = sel["eventos_ventana"]
+                    se_de_ti = sel.get("se_de_ti")
                 else:
                     lista = rec.recomendar(
                         u["id"],
@@ -10086,6 +10088,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "curva": curva,
                         "razones": razones,
                         "memoria": memoria_ok,
+                        "se_de_ti": se_de_ti,
                         "ventana_dias": ventana_dias,
                         "eventos_ventana": eventos_ventana,
                         "datos_suficientes": eventos_ventana is None
@@ -14008,8 +14011,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if not cid:
                     return 0, 1
                 filas = _db(
-                    "SELECT COUNT(*) AS n FROM casa_radio_votos "
-                    "WHERE cancion = ?",
+                    "SELECT COUNT(*) AS n FROM casa_radio_votos WHERE cancion = ?",
                     (str(cid),),
                 )
                 votos = filas[0]["n"] if filas else 0
@@ -14118,8 +14120,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     (u["id"], ahora),
                 )
                 # los votos de canciones anteriores ya no sirven para nada
-                _db("DELETE FROM casa_radio_votos WHERE cancion != ?",
-                    (str(actual),))
+                _db("DELETE FROM casa_radio_votos WHERE cancion != ?", (str(actual),))
                 votos, umbral = _votos(actual)
                 if votos >= umbral:
                     if cola:
@@ -14130,11 +14131,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         (json.dumps(cola), indice, u["id"], ahora),
                     )
                     _db("DELETE FROM casa_radio_votos", ())
-                    self._json({"ok": True, "votos": votos, "umbral": umbral,
-                                "saltar": True, "indice": indice})
+                    self._json(
+                        {
+                            "ok": True,
+                            "votos": votos,
+                            "umbral": umbral,
+                            "saltar": True,
+                            "indice": indice,
+                        }
+                    )
                     return
-                self._json({"ok": True, "votos": votos, "umbral": umbral,
-                            "saltar": False})
+                self._json(
+                    {"ok": True, "votos": votos, "umbral": umbral, "saltar": False}
+                )
                 return
 
             if accion == "siguiente":
@@ -15332,6 +15341,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             try:
                 from motor.orquestador_ia import orquestador
+
                 estado = orquestador.estado()
             except Exception as e:
                 self._json({"ok": False, "error": str(e)[:150]}, 500)
@@ -15361,7 +15371,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             ia_guardar(provs, cuerpo.get("orden"))
             try:
                 from motor.orquestador_ia import orquestador
-                orquestador.recargar()      # en caliente: sin reiniciar
+
+                orquestador.recargar()  # en caliente: sin reiniciar
             except Exception:
                 pass
             self._json({"ok": True, "ia": ia_publico()})
@@ -15383,23 +15394,39 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 t0 = time.time()
                 try:
                     texto = orquestador._llamar(
-                        p, "responde solo: ok", {"actividad": "ninguna"})
+                        p, "responde solo: ok", {"actividad": "ninguna"}
+                    )
                     datos = orquestador._json_del_texto(texto)
                     ms = int((time.time() - t0) * 1000)
                     if datos is not None:
-                        resultados.append({"nombre": p.nombre, "ok": True,
-                                           "ms": ms,
-                                           "dijo": str(texto)[:120]})
+                        resultados.append(
+                            {
+                                "nombre": p.nombre,
+                                "ok": True,
+                                "ms": ms,
+                                "dijo": str(texto)[:120],
+                            }
+                        )
                         p.marcar_acierto()
                     else:
-                        resultados.append({"nombre": p.nombre, "ok": False,
-                                           "ms": ms,
-                                           "error": "no venía JSON"})
+                        resultados.append(
+                            {
+                                "nombre": p.nombre,
+                                "ok": False,
+                                "ms": ms,
+                                "error": "no venía JSON",
+                            }
+                        )
                         p.marcar_fallo()
                 except Exception as e:
-                    resultados.append({"nombre": p.nombre, "ok": False,
-                                       "ms": int((time.time() - t0) * 1000),
-                                       "error": str(e)[:120]})
+                    resultados.append(
+                        {
+                            "nombre": p.nombre,
+                            "ok": False,
+                            "ms": int((time.time() - t0) * 1000),
+                            "error": str(e)[:120],
+                        }
+                    )
                     p.marcar_fallo()
             self._json({"ok": True, "resultados": resultados})
             return
@@ -16751,7 +16778,7 @@ def main():
     sembrar_biblioteca()
     sembrar_letras()
     _limpiar_titulos_guardados()  # adornos de publicación fuera de los títulos
-    rellenar_calidad()            # bits y frecuencia reales de los ficheros
+    rellenar_calidad()  # bits y frecuencia reales de los ficheros
 
     # Usuario administrador de primer arranque.
     #
