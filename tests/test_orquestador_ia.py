@@ -16,6 +16,7 @@ import json
 import os
 import sys
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -26,7 +27,8 @@ from motor import orquestador_ia as O  # noqa: E402
 from motor.ia_central import validar_resultado  # noqa: E402
 
 
-def _servidor(respuesta=None, estado=200):
+def _servidor(respuesta=None, estado=200, dormir=0, contenido=None,
+             grabar_cabeceras=None):
     """Un proveedor falso de verdad: HTTP en un puerto libre.
 
     `estado` permite fingir un fallo (429 = sin cuota, 500 = caído), que es
@@ -48,16 +50,18 @@ def _servidor(respuesta=None, estado=200):
                 vistos.append(json.loads(cuerpo))
             except Exception:
                 vistos.append({})
+            if grabar_cabeceras is not None:
+                grabar_cabeceras.append(self.headers.get("authorization"))
+            if dormir:
+                time.sleep(dormir)
             if estado != 200:
                 self.send_response(estado)
                 self.end_headers()
                 self.wfile.write(b'{"error": "sin cuota"}')
                 return
-            salida = {
-                "choices": [
-                    {"message": {"content": json.dumps(respuesta, ensure_ascii=False)}}
-                ]
-            }
+            texto = contenido if contenido is not None else json.dumps(
+                respuesta, ensure_ascii=False)
+            salida = {"choices": [{"message": {"content": texto}}]}
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -209,6 +213,64 @@ class PruebasOrquestador(unittest.TestCase):
     def test_confianza_fuera_de_rango_se_acota(self):
         r = validar_resultado({"energia": "mas", "confianza": 9})
         self.assertLessEqual(r.confianza, 1.0)
+
+    # ----------------------------------------------- FreeLLMAPI (producción)
+    def test_freellmapi_esta_configurado_como_debe(self):
+        """La URL y el modelo salen de la instalación REAL de SkateDS
+        (/skateds/datos/config.json: ia.freellmapi_url), no de una suposición."""
+        p = O.CONOCIDOS["freellmapi"]
+        self.assertEqual(p["url"], "http://127.0.0.1:31415/v1")
+        self.assertEqual(p["modelo"], "auto")
+
+    def test_la_clave_va_como_bearer(self):
+        """FreeLLMAPI acepta Authorization: Bearer (también x-api-key)."""
+        cabeceras = []
+        srv, url, _ = _servidor({"energia": "menos"},
+                                grabar_cabeceras=cabeceras)
+        self.srvs.append(srv)
+        o = O.Orquestador([O.Proveedor("freellmapi", url, "clave-secreta", "auto")])
+        r = o.interpretar("algo tranquilo", {"actividad": "ninguna"})
+        self.assertTrue(r.valida)
+        self.assertEqual(cabeceras, ["Bearer clave-secreta"])
+
+    def test_timeout_no_revienta(self):
+        """Si FreeLLMAPI tarda, no hay intención y la app sigue."""
+        viejo = O.TIMEOUT
+        O.TIMEOUT = 0.4
+        try:
+            srv, url, _ = _servidor({"energia": "menos"}, dormir=2)
+            self.srvs.append(srv)
+            o = O.Orquestador([O.Proveedor("freellmapi", url, "k", "auto")])
+            r = o.interpretar("algo", {"actividad": "ninguna"})
+        finally:
+            O.TIMEOUT = viejo
+        self.assertFalse(r.valida)
+        self.assertIn("todos fallaron", r.error)
+
+    def test_respuesta_vacia_no_es_intencion(self):
+        """Un 200 con content vacío: no hay intención, y no pasa nada."""
+        srv, url, _ = _servidor(contenido="")
+        self.srvs.append(srv)
+        o = O.Orquestador([O.Proveedor("freellmapi", url, "k", "auto")])
+        self.assertFalse(o.interpretar("algo", {"actividad": "ninguna"}).valida)
+
+    def test_sin_clave_valida_401(self):
+        srv, url, _ = _servidor(estado=401)
+        self.srvs.append(srv)
+        p = O.Proveedor("freellmapi", url, "clave-mal", "auto")
+        o = O.Orquestador([p])
+        self.assertFalse(o.interpretar("algo", {"actividad": "ninguna"}).valida)
+        self.assertFalse(p.listo())          # descansa: no insiste
+
+    def test_si_freellmapi_cae_el_motor_convencional_manda(self):
+        """Y si FreeLLMAPI no está, la cola se elige como siempre: la app
+        nunca se queda sin música."""
+        srv, url, _ = _servidor(estado=500)
+        self.srvs.append(srv)
+        o = O.Orquestador([O.Proveedor("freellmapi", url, "k", "auto")])
+        r = o.interpretar("algo cañero", {"actividad": "ninguna"})
+        self.assertFalse(r.valida)
+        self.assertEqual(r.fuente, "orquestador")
 
     # ------------------------------------------------------ configuración
     def test_del_entorno_solo_con_url_y_clave(self):

@@ -1561,3 +1561,74 @@ menos` y «algo cañero para el gimnasio» → `energia: mas`. Pruebas:
 **Falta para encenderlo en producción**: las URLs de RunComputer y Vireonix
 (no responden como servicio: vireonix.com es un dominio en venta) y la
 dirección del FreeLLMAPI del servidor.
+
+## 66 · Las claves de la IA NO van en el panel del hosting (11/12/2026)
+
+**Decisión de Albert:** «No lo voy a hacer así. PARA NADA. Yo no quiero poner
+nada en el panel. Es muy limitado, difícil y no voy a exponer claves en el
+panel.»
+
+**Arreglo:** se sigue el patrón que ya teníamos para el correo (SMTP). Las
+claves de la IA se guardan desde el **panel de administración de la app**:
+
+  - Panel → «Proveedores de IA»: un bloque por proveedor (URL, modelo y
+    clave). Con la clave vacía no se cambia la que ya está.
+  - Se guardan en `datos/ia.json`, que está en `.gitignore` (comprobado con
+    `git check-ignore`): fuera del repositorio y fuera del paquete de
+    despliegue. Nunca se suben por SFTP.
+  - El GET **nunca** devuelve una clave: solo dice si está puesta.
+  - Al guardar, el orquestador se recarga **en caliente**: el proveedor entra
+    en marcha sin reiniciar el contenedor.
+  - Botón «Probar todos»: hace una llamada de verdad a cada proveedor y dice
+    cuáles contestan y cuánto tardan (con una clave falsa da 403, que es la
+    respuesta honesta).
+
+Las variables de entorno siguen funcionando para quien las tenga, pero el
+fichero manda: por omisión nadie tiene que tocar el panel del hosting.
+
+Verificado: guardar groq con una clave de mentira → el proveedor aparece en
+`/api/admin/ia` sin reiniciar, y «Probar todos» devuelve «HTTP Error 403».
+
+## 67 · SoundDS habla con el FreeLLMAPI que YA existe en el contenedor (11/12/2026)
+
+**Decisión de Albert:** FreeLLMAPI (en `/skateds/freellmapi/`, lo arranca
+SkateDS) es el ÚNICO sitio con claves de proveedores. SoundDS se limita a
+consumir su `/v1` por red interna. Ni una clave de Groq/NVIDIA/FreeInference en
+SoundDS: ni en variables de entorno, ni en ficheros, ni en código, ni en
+registros, ni en el navegador. SkateDS no se toca.
+
+**Lo verificado en la instalación REAL** (por SFTP, solo lectura):
+
+| Dato | Valor |
+|---|---|
+| Servidor | `/skateds/freellmapi/server/server.mjs` (4,9 MB, OpenAPI 0.4.1) |
+| Entrada Node | `/skateds/freellmapi/server/arrancar.mjs` → `startServer({dbPath, clientDist, host, preferredPort})` |
+| Quién lo lanza y lo vigila | `/skateds/flm_arranque.py`, un hilo DENTRO del proceso de SkateDS (revisa cada 60 s y lo relanza si el PID muere; cerrojo de fichero para no lanzar dos) |
+| Node | `/skateds/bin/node` (va en el paquete: coste 0) |
+| URL que usa SkateDS | `datos/config.json` → `ia.freellmapi_url` = **`http://127.0.0.1:31415/v1/chat/completions`** |
+| Endpoints | `/v1/chat/completions`, `/v1/models`, `/v1/completions`, `/v1/embeddings`, `/v1/images/generations`, `/v1/responses`, `/v1/messages`, `/v1/rerank`, `/v1/search`, `/v1/decisions`, `/v1/t/:token` |
+| Router | `model: auto` (por omisión) elige proveedor libre; también `auto:*` |
+| Estado | **vivo**: `freeapi.db` (13 MB), `freeapi.db-wal` escrito hoy, `datos/freellmapi.log` (680 KB, escrito hoy) |
+| Auth | `Authorization: Bearer <clave>` (también `x-api-key` y `x-goog-api-key`). Dos tipos: **clave unificada** (`settings.unified_api_key`, 60 bytes, sincronizada a `datos/freellmapi.token`, permisos 0600) o **perfil de cliente** revocable (`/api/client-profiles`, con token de panel). Límite: 120 peticiones/minuto por IP |
+| Puerto | 31415 por omisión; el real sale de `config.json`/`FL_PORT`. Si estuviera ocupado caería al 31416 (el propio router tiene fallback) |
+
+**Cómo queda SoundDS:**
+
+- Proveedor `freellmapi` con URL por omisión `http://127.0.0.1:31415/v1` y
+  `model: auto` (ya estaba en el orquestador: se corrió la URL, que estaba
+  supuesta en el 8000).
+- La clave (UNA, la de FreeLLMAPI) se pega en el panel de administración →
+  `datos/ia.json` → recarga en caliente. No hace falta reiniciar nada.
+- Si FreeLLMAPI cae, tarda o da 401: no hay intención y el motor convencional
+  elige la música como siempre. Comprobado con pruebas (401, timeout,
+  respuesta vacía, 500).
+- SkateDS: **ni una línea tocada**. Solo se leyeron ficheros por SFTP.
+
+**Pendiente:** la clave para SoundDS. Dos caminos, ambos sin exponer nada:
+1. (recomendado) crear un **perfil de cliente** llamado `soundds` en el panel
+   de FreeLLMAPI: es revocable por separado y se le puede poner un prompt de
+   sistema propio.
+2. usar la clave unificada de `datos/freellmapi.token`.
+
+Y las claves de proveedores que Albert quiera añadir, se meten en FreeLLMAPI
+(no en SoundDS).

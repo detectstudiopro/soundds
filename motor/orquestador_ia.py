@@ -48,7 +48,10 @@ DESCANSO_FALLO = 45
 # que escribir nada más que la clave. Cualquier otro proveedor funciona
 # igual: se le pone su URL (y su modelo, si no es el que se usa por defecto).
 CONOCIDOS = {
-    "freellmapi": {"url": "http://127.0.0.1:8000/v1", "modelo": "auto"},
+    # FreeLLMAPI: el proxy que ya corre en el contenedor (lo arranca SkateDS),
+    # en 127.0.0.1:31415 y con la API compatible con OpenAI. Es el ÚNICO sitio
+    # con claves de proveedores: SoundDS solo le habla a él.
+    "freellmapi": {"url": "http://127.0.0.1:31415/v1", "modelo": "auto"},
     "groq": {
         "url": "https://api.groq.com/openai/v1",
         "modelo": "llama-3.3-70b-versatile",
@@ -119,13 +122,72 @@ class Orquestador:
 
     def __init__(self, proveedores=None):
         self.proveedores = (
-            proveedores if proveedores is not None else self._del_entorno()
+            proveedores if proveedores is not None else self._de_todo()
         )
         self._ultima_llamada = 0.0
         self._cerrojo = threading.Lock()
         self._orden_pegado = []  # el último que funcionó, el primero
 
     # ---------- configuración ----------
+    def recargar(self):
+        """Vuelve a leer los proveedores SIN reiniciar el contenedor.
+
+        Las claves se guardan desde el panel de administración de la propia
+        app (como las del correo), en `datos/ia.json`, fuera del repositorio
+        y fuera del paquete de despliegue. Así se pueden cambiar, probar y
+        desactivar en caliente, sin tocar el panel del hosting ni exponer
+        ninguna clave."""
+        self.proveedores = self._de_todo()
+        self._orden_pegado = []
+        return self.proveedores
+
+    @staticmethod
+    def _del_fichero():
+        """Los proveedores guardados en datos/ia.json (si está).
+
+        Formato:
+            {"orden": ["groq", "nvidia", ...],
+             "proveedores": {"groq": {"url": "...", "modelo": "...",
+                                      "clave": "..."}}}
+        El fichero no existe de fábrica: si no está, no hay nada que leer.
+        """
+        ruta = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "datos", "ia.json")
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                datos = json.load(f)
+        except Exception:
+            return []
+        provs = datos.get("proveedores") or {}
+        orden = datos.get("orden") or list(provs.keys())
+        fuera = []
+        for nombre in orden:
+            p = provs.get(nombre)
+            if not isinstance(p, dict):
+                continue
+            n = str(nombre).lower()
+            conocido = CONOCIDOS.get(n, {})
+            url = (p.get("url") or conocido.get("url") or "").strip()
+            clave = (p.get("clave") or "").strip()
+            modelo = (p.get("modelo") or conocido.get("modelo")
+                      or "auto").strip()
+            if url and clave:
+                fuera.append(Proveedor(n, url, clave, modelo))
+        return fuera
+
+    @classmethod
+    def _de_todo(cls):
+        """Fichero primero, entorno después: las claves se gestionan en la
+        app; las variables del panel siguen valiendo para quien las tenga."""
+        try:
+            fichero = cls._del_fichero()
+        except Exception:
+            fichero = []
+        if fichero:
+            return fichero
+        return cls._del_entorno()
+
     @staticmethod
     def _del_entorno():
         """Lee los proveedores del entorno. Los que falten, se ignoran."""
