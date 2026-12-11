@@ -1454,3 +1454,54 @@ la madrugada (05:48), así que subió ESE y no el nuevo.
 y se comprueba el tamaño EN EL SERVIDOR tras subir (no vale con que el script
 diga que sí). Detectado comparando el `ls -l` remoto con el local; la segunda
 subida ya coincidió byte a byte (30 364 426).
+
+## 63 · El sello «Hi-Res», y por qué no se pone en casi ninguna canción (11/12/2026)
+
+**Petición:** etiquetar las canciones de 24 bits con su sello «Hi-Res»
+(ideas de TamPlay/Prisma).
+
+**Lo que hay que saber antes de prometerlo:** en la biblioteca de SoundDS
+**no hay ni una canción de 24 bits**. Las de casa son mp3 de prueba (16 bits)
+y el resto se resuelven por internet (YouTube, SoundCloud…), que es audio CON
+PÉRDIDA: ni guarda bits ni puede llevar el sello. Las pruebas automáticas
+comprueban justo eso: un mp3 no da ningún número y no se etiqueta.
+
+**Cómo se ha hecho para que no sea una etiqueta de adorno:**
+
+1. `motor/audio_specs.py` lee la CABECERA del fichero (WAV, AIFF y FLAC; 4 KB,
+   sin ffmpeg ni descargas). Si el formato no guarda bits (mp3, m4a, opus,
+   webm…), devuelve None: **no se inventa nada**.
+2. Regla del sello, la de la JEITA/JAS: más de 16 bits **o** más de
+   44 100 Hz. Un 48 kHz/16 bits sí lo lleva; un CD (44,1 kHz/16 bits) no.
+3. El servidor guarda `bits` y `hertz` en `canciones` al arrancar
+   (`rellenar_calidad()`), solo de las que tienen fichero en casa. Las de
+   internet se quedan a NULL.
+4. El cliente pinta el sello en la cabecera de la escucha, con la calidad real
+   al lado («24 bits · 96 kHz»).
+
+**Verificado de verdad:** con un WAV real de 24 bits/96 kHz (hecho con
+afconvert, que mezcla a 44,1 kHz si no se insiste: la cabecera se reescribió
+con Python y afinfo leyó «96000 Hz … 24-bit»), el sello salió con su nota; el
+mp3 de Tema 1, el WAV de 16 bits/22 kHz y las de internet no lo llevaron.
+
+Guardado en `tests/test_audio_specs.py` (9 pruebas). Para el futuro: el sello
+empezará a verse solo cuando entren a la biblioteca ficheros sin pérdida de
+más de CD — hoy no hay ninguno, y está bien que así sea.
+
+## 64 · El panel publicaba las novedades en catalán sin la línea de funciones (11/12/2026)
+
+**Síntoma:** al darle a «Traer del CHANGELOG», la versión en catalán se
+quedaba sin el bloque de funciones: el parseo solo reconocía «Noves
+funcions:», pero en muchas entradas del CHANGELOG la línea empezaba por
+«Funcions:», y esa viñeta se perdía **en silencio**.
+
+**Causa:** el parseo de `_novedades_del_changelog()` acepta una lista fija de
+prefijos; «Funcions:» no estaba.
+
+**Arreglo:** se acepta también «Funcions:» (y se ha corregido la entrada en
+curso). Con eso las 193 entradas antiguas vuelven a salir completas sin
+reescribir la historia. Añadida prueba: `test_el_catalan_lleva_los_tres_bloques`.
+
+**Relacionado:** el bloque cercado debe llevar el nombre EN LA MISMA LÍNEA que
+las comillas (```` ```novedades-ca ````), no en la siguiente: si no, no se
+encuentra y el catalano se cae al castellano sin avisar.

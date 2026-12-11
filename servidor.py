@@ -52,6 +52,7 @@ if _SIM:
 from motor import fuentes  # motor musical de SoundDS (independiente)
 from motor import enlaces  # leer enlaces y buscar alternativas
 from motor import plataformas  # importador universal de listas (adaptadores)
+from motor import audio_specs  # bits y frecuencia reales de un fichero
 from motor.auth_externo import NucleoAuthExterno, ResultadoAuth
 from motor.auth_google import AdaptadorGoogle
 from motor.auth_microsoft import AdaptadorMicrosoft
@@ -2925,6 +2926,10 @@ def _novedades_del_changelog(version):
                     "nuevas funciones:",
                     "millores:",
                     "noves funcions:",
+                    # «Funcions:» estaba en muchas entradas viejas y NO se
+                    # reconocía: esa línea se perdía en silencio al publicar
+                    # las novedades en catalán (11/12/2026). Se acepta.
+                    "funcions:",
                     "correccions:",
                 )
             ):
@@ -2935,6 +2940,7 @@ def _novedades_del_changelog(version):
                     "correcciones:": "correcciones",
                     "millores:": "mejoras",
                     "noves funcions:": "funciones",
+                    "funcions:": "funciones",
                     "correccions:": "correcciones",
                 }[baja.split(":")[0] + ":"]
                 resto = l.split(":", 1)[1].strip() if ":" in l else ""
@@ -5847,6 +5853,11 @@ def _db_init():
     # Género de la canción, proporcionado por las fuentes cuando lo hay.
     for _ddl in (
         "ALTER TABLE canciones ADD COLUMN genero TEXT",
+        # Calidad real del fichero de casa: SOLO se rellena cuando la cabecera
+        # lo dice (WAV/AIFF/FLAC sin pérdida). Las de internet se quedan a
+        # NULL: no se inventa un número para poner una etiqueta.
+        "ALTER TABLE canciones ADD COLUMN bits INTEGER",
+        "ALTER TABLE canciones ADD COLUMN hertz INTEGER",
         "ALTER TABLE podcasts ADD COLUMN descripcion TEXT",
         "ALTER TABLE podcasts ADD COLUMN refresco TEXT",
         "ALTER TABLE podcast_episodios ADD COLUMN posicion INTEGER DEFAULT 0",
@@ -6133,6 +6144,70 @@ def _limpiar_titulos_guardados():
             cambiadas += 1
     if cambiadas:
         print("[titulos] %d título(s) limpios de adornos" % cambiadas)
+
+
+def ruta_audio_local(archivo):
+    """La ruta en el disco del fichero de una canción de casa.
+
+    El mismo reparto que usa `urlAudio()` en el cliente: lo subido por la
+    familia vive en datos/musica (se sirve por /musica/) y los temas de prueba
+    que vienen con la app están en audio/.
+    """
+    if not archivo:
+        return ""
+    archivo = str(archivo).strip()
+    if not archivo:
+        return ""
+    # OJO: el valor YA trae «musica/» delante (lo de casa) o no (los temas de
+    # prueba, que están en audio/ junto al servidor). No se recorta nada.
+    if archivo.startswith("musica/"):
+        return os.path.join(DATOS, archivo)
+    return os.path.join(BASE, archivo)
+
+
+def calidad_de_archivo(archivo):
+    """Bits y frecuencia REALES del fichero, o (None, None) si no se saben.
+
+    No se estima ni se completa nunca: si la cabecera no lo dice (mp3, m4a,
+    opus, webm… todo con pérdida), se devuelve nada. Así una canción sin datos
+    no lleva etiqueta, que es lo honesto.
+    """
+    try:
+        s = audio_specs.specs(ruta_audio_local(archivo))
+    except Exception:
+        s = None
+    if not s:
+        return None, None
+    return s.get("bits"), s.get("hertz")
+
+
+def rellenar_calidad():
+    """Completar bits/hertz de las canciones que tienen fichero en casa.
+
+    Idempotente y barato: solo mira las que están a NULL y con fichero, y leer
+    una cabecera son 4 KB. Las de internet no tienen fichero, así que se
+    quedan como están: NULL, sin etiqueta inventada.
+    """
+    try:
+        filas = _db(
+            "SELECT id, archivo FROM canciones "
+            "WHERE (bits IS NULL OR hertz IS NULL) "
+            "AND archivo IS NOT NULL AND archivo<>''"
+        )
+    except Exception:
+        return 0
+    cambiadas = 0
+    for f in filas:
+        bits, hertz = calidad_de_archivo(f["archivo"])
+        if bits or hertz:
+            _db(
+                "UPDATE canciones SET bits=?, hertz=? WHERE id=?",
+                (bits, hertz, f["id"]),
+            )
+            cambiadas += 1
+    if cambiadas:
+        print("[calidad] %d canción(es) de casa con su calidad real" % cambiadas)
+    return cambiadas
 
 
 def sembrar_biblioteca():
@@ -16470,6 +16545,7 @@ def main():
     sembrar_biblioteca()
     sembrar_letras()
     _limpiar_titulos_guardados()  # adornos de publicación fuera de los títulos
+    rellenar_calidad()            # bits y frecuencia reales de los ficheros
 
     # Usuario administrador de primer arranque.
     #

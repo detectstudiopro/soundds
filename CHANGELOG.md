@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 2.2.31 - El sello Hi-Res, que solo se pone cuando la canción lo es de verdad
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Sello «Hi-Res»** | Las canciones de casa que son de MÁS calidad que un CD (más de 16 bits o más de 44 100 Hz) llevan su sello al lado del título, con la calidad real al lado: «24 bits · 96 kHz». |
+
+**Y lo importante:** el sello solo sale cuando el fichero LO DICE. Se lee la cabecera del fichero (WAV, AIFF, FLAC), sin ffmpeg ni descargas: si el formato no guarda bits —mp3, m4a, opus, webm…— **no se pone nada**. Un mp3 de 320 kbps suena muy bien pero no es Hi-Res, y las canciones que vienen de internet tampoco lo son.
+
+Hoy en la biblioteca no hay ninguna canción de 24 bits (todas son mp3 o se resuelven por internet), así que el sello no se verá todavía: aparecerá solo, y sin mentir, el día que entre un fichero sin pérdida de más de CD.
+
+Probado con un WAV real de 24 bits/96 kHz: el sello salió con «24 bits · 96 kHz»; el mp3, el WAV de 16 bits/22 kHz y las de internet no lo llevaron.
+
+```novedades-es
+Funciones: Sello «Hi-Res» en las canciones de más calidad que un CD (más de 16 bits o más de 44 100 Hz), con la calidad real al lado: «24 bits · 96 kHz»
+Mejoras: La calidad de las canciones de casa (bits y frecuencia) se lee de la cabecera del fichero y queda guardada, sin inventar ningún dato
+Correcciones: —
+```
+
+```novedades-ca
+Noves funcions: Segell «Hi-Res» a les cançons de més qualitat que un CD (més de 16 bits o més de 44 100 Hz), amb la qualitat real al costat: «24 bits · 96 kHz»
+Millores: La qualitat de les cançons de casa (bits i freqüència) es llegeix de la capçalera del fitxer i queda guardada, sense inventar cap dada
+Correccions: —
+```
 ## 2.2.30 - Que todas suenen igual de fuerte y votar para saltar en la radio
 
 Dos de la cola de TamPlay y Prisma, las dos probadas con canciones de verdad:
@@ -18,7 +41,7 @@ Correcciones: El GET de la radio de la casa devolvía un error 500 al contar los
 ```
 
 ```novedades-ca
-Funcions: Volumen equilibrat: SoundDS mesura cada cançó i l’ajusta per a que totes sonin igual de fort (s’apaga en Configuració); Mode mix: la següent cançó es tria per tempo pròxim i entra a la mateixa velocitat, sense canviar de to (s’apaga en Configuració); Votar per saltar en la ràdio de la casa: amb la majoria dels oients la cançó salta per a tots
+Noves funcions: Volumen equilibrat: SoundDS mesura cada cançó i l’ajusta per a que totes sonin igual de fort (s’apaga en Configuració); Mode mix: la següent cançó es tria per tempo pròxim i entra a la mateixa velocitat, sense canviar de to (s’apaga en Configuració); Votar per saltar en la ràdio de la casa: amb la majoria dels oients la cançó salta per a tots
 Millores: La ràdio de la casa es refresca sola cada 15 segons mentre l’estiguis escoltant (recompte de vots, pols d’oient i salts de tots alhora); el tempo de cada cançó es mesura tot sol en donar-li al play (abans només en obrir la vista d’escolta, així que gairebé cap cançó no tenia)
 Correccions: El GET de la ràdio de la casa tornava un error 500 en comptar els vots (la cua guarda IDs, no fitxes); les cançons d’una llista no portaven el tempo mesurat, i el mode mix es quedava cec en reproduir-les
 ```

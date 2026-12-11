@@ -125,6 +125,41 @@ function precargarSiguiente() {
    biblioteca lo trae) o buscándola en la biblioteca de memoria. Las fichas
    que llegaban de una lista no lo traían, y así el modo mix se quedaba ciego
    justo donde más se usa. Si no se sabe, se devuelve 0 y no se inventa nada. */
+/* El sello «Hi-Res», con lo que lo sostiene al lado.
+
+   Solo sale cuando hay DATOS de verdad: más de 16 bits o más de 44 100 Hz, y
+   el servidor los ha leído de la cabecera del fichero. Las canciones de
+   internet no traen bits (nunca se inventa un número para poner una etiqueta),
+   así que no llevan sello Y ESTÁ BIEN: un mp3 de 320 kbps suena muy bien pero
+   no es Hi-Res.
+
+   Devuelve null cuando no toca, para que quien no lo tenga no vea nada. */
+function calidadSello(c) {
+  if (!c) return null;
+  const bits = Number(c.bits) || 0, hertz = Number(c.hertz) || 0;
+  if (bits > 16 || hertz > 44100) {
+    const partes = [];
+    if (bits) partes.push(bits + ' ' + t('calidad.bits'));
+    if (hertz) partes.push((hertz % 1000 ? (hertz / 1000).toFixed(1) : hertz / 1000) + ' kHz');
+    return { nota: partes.join(' · ') };
+  }
+  return null;
+}
+
+/* Pintarlo (o quitarlo) en la cabecera de la escucha. */
+function calidadPintar(c) {
+  const mar = $('esc-hires');
+  if (!mar) return;
+  const sello = calidadSello(c);
+  if (sello) {
+    mar.textContent = t('calidad.hires');
+    mar.title = t('calidad.sello').replace('{n}', sello.nota);
+    mar.hidden = false;
+  } else {
+    mar.hidden = true;
+  }
+}
+
 function bpmDe(c) {
   if (!c) return 0;
   const b = Number(c.bpm);
@@ -13304,6 +13339,7 @@ function actualizarEscucha(c) {
   djPresentarSiToca(c);          /* el DJ presenta la canción que entra */
   $('esc-titulo').textContent = c.titulo;
   $('esc-artista').textContent = [c.artista, c.album].filter(Boolean).join(' · ');
+  calidadPintar(c);      // el sello Hi-Res, si esta canción lo es de verdad
   const img = $('esc-caratula');
   img.onerror = () => { img.onerror = null; img.src = SIN_CARATULA; };
   img.src = portada(c);

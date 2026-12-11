@@ -49,6 +49,15 @@ class PruebasParseo(unittest.TestCase):
         self.assertNotEqual(es_txt, ca_txt,
                             "el catalán es una copia del castellano")
 
+    def test_el_catalan_lleva_los_tres_bloques(self):
+        """El catalán no puede quedarse sin «funciones»: en muchas entradas
+        viejas la línea empezaba por «Funcions:», que no se reconocía, y esa
+        viñeta se perdía en silencio al publicar (11/12/2026)."""
+        p = self._de(servidor.VERSION_ACTUAL)
+        for clave in ("funciones", "mejoras", "correcciones"):
+            self.assertTrue(p["ca"].get(clave),
+                            "falta el bloque «%s» en catalán" % clave)
+
     def test_los_titulos_no_se_meten_como_viñetas(self):
         """«## 0.26.38 — La pantalla que se apagaba» es un título, no una
         novedad: no debe aparecer en ninguna lista."""
