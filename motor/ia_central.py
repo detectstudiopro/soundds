@@ -88,11 +88,14 @@ class IACentral:
             with urllib.request.urlopen(req, timeout=TIMEOUT_SEGUNDOS) as r:
                 cuerpo = r.read().decode("utf-8")
             resultado = json.loads(cuerpo)
-            return self._validar_resultado(resultado)
+            return validar_resultado(resultado)
         except Exception as e:
             self._ultimo_error = str(e)
             return RespuestaIA(False, 0.0, {},
                                f"IA central no disponible: {e}", "error")
+
+    def validar_resultado(self, resultado):
+        return validar_resultado(resultado)
 
     def _validar_resultado(self, resultado):
         """Valida que la respuesta de la IA tenga la estructura esperada.
@@ -158,6 +161,62 @@ class IACentral:
         return RespuestaIA(valida, confianza, intencion,
                            None if valida else "IA no interpretó nada útil",
                            "ia_central")
+
+
+def validar_resultado(resultado):
+    """Valida que la respuesta tenga la estructura esperada.
+
+    Nunca acepta datos inventados: solo claves conocidas y valores dentro del
+    conjunto permitido. La comparten IA central y el ORQUESTADOR: si un
+    modelo devuelve algo fuera de la lista, se descifica entero.
+    """
+    if not isinstance(resultado, dict):
+        return RespuestaIA(False, 0.0, {}, "Respuesta no es un objeto",
+                           "invalido")
+
+    intencion = {}
+    valida = False
+
+    # La actividad por omisión es «ninguna», pero eso NO cuenta como que la
+    # IA haya dicho algo: si viene sin esa clave, se rellena y ya está. Antes
+    # cualquier objeto (incluso vacío) salía como intención válida con
+    # confianza 0,5, y la app anunciaba «IA usada» cuando la IA no había
+    # servido para nada (11/12/2026).
+    actividad = resultado.get("actividad")
+    if actividad is None:
+        actividad = "ninguna"
+    if actividad in ("ninguna", "estudio", "deporte", "viaje", "relax",
+                     "fiesta", "concentracion"):
+        intencion["actividad"] = actividad
+        if resultado.get("actividad"):
+            valida = True
+
+    for clave, valores in (("energia", ("mas", "menos", "misma")),
+                           ("novedad", ("mas", "menos", "misma")),
+                           ("repeticion", ("mas", "menos", "misma"))):
+        v = resultado.get(clave)
+        if v in valores:
+            intencion[clave] = v
+            valida = True
+
+    estilo = resultado.get("estilo")
+    if estilo in ("mas_de_mi_estilo", "cambiar_un_poco"):
+        intencion["estilo"] = estilo
+        valida = True
+
+    exclusiones = resultado.get("exclusiones")
+    if isinstance(exclusiones, list):
+        intencion["exclusiones"] = [str(e)[:40] for e in exclusiones[:10]]
+
+    confianza = resultado.get("confianza")
+    if isinstance(confianza, (int, float)) and not isinstance(confianza, bool):
+        confianza = max(0.0, min(1.0, float(confianza)))
+    else:
+        confianza = 0.5 if valida else 0.0
+
+    return RespuestaIA(valida, confianza, intencion,
+                       None if valida else "no interpretó nada útil",
+                       "ia_central")
 
 
 # Instancia compartida (singleton ligero).

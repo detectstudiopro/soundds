@@ -1555,7 +1555,13 @@ async function enviarPeticionIA() {
       ajusteActual = null;
       pintarAjustes();
       await sonarFicha(estado.cola[0]);
-      const fuenteIA = r.ia_usada ? t('experience.iaUsada') : t('experience.iaNoDisponible');
+      let fuenteIA = t('experience.iaNoDisponible');
+      if (r.ia_usada) {
+        // El proveedor que ha contestado, si viene dicho: con varios en
+        // cadena es la única forma de saber cuál está vivo.
+        fuenteIA = t('experience.iaUsada')
+          + (r.ia_proveedor ? ' · ' + r.ia_proveedor : '');
+      }
       aviso(t('experience.elegida') + ' · ' + fuenteIA);
     } else {
       aviso(t('buscar.sinResultados'), true);

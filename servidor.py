@@ -9910,13 +9910,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             peticion = str(cuerpo.get("peticion") or "")
             intencion_ia = None
             ia_usada = False
+            ia_proveedor = ""
+            ia_motivo = "" if peticion else "sin petición de texto"
             if peticion:
                 try:
-                    from motor.ia_central import interpretar_peticion
+                    from motor.orquestador_ia import interpretar
 
-                    resp_ia = interpretar_peticion(
-                        peticion, {"actividad": actividad, "usuario": u["usuario"]}
+                    # OJO: a la IA solo se le manda la actividad, NUNCA el
+                    # nombre de la cuenta ni nada personal.
+                    resp_ia = interpretar(
+                        peticion, {"actividad": actividad}
                     )
+                    ia_proveedor = resp_ia.fuente if resp_ia.valida else ""
+                    ia_motivo = "" if resp_ia.valida else (
+                        resp_ia.error or "sin intención válida")
                     if resp_ia.valida:
                         intencion_ia = resp_ia.intencion
                         ia_usada = True
@@ -9926,9 +9933,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                             and intencion_ia["actividad"] != "ninguna"
                         ):
                             actividad = intencion_ia["actividad"]
-                except Exception:
+                except Exception as _e_ia:
                     # Si la IA falla en cualquier momento, motor convencional.
-                    pass
+                    ia_motivo = "error: " + str(_e_ia)[:80]
             # Si vino un ajuste rápido (sin petición de texto), usarlo.
             if intencion_ajuste and not intencion_ia:
                 intencion_ia = intencion_ajuste
@@ -9965,6 +9972,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "recomendaciones": lista,
                         "actividad": actividad,
                         "ia_usada": ia_usada,
+                        "ia_proveedor": ia_proveedor,
+                        "ia_motivo": ia_motivo,
                         "intencion": intencion_ia or {},
                         "ventana_dias": ventana_dias,
                         "eventos_ventana": eventos_ventana,
@@ -15198,6 +15207,21 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         # -------- administración (solo rol admin) --------
+        if ruta == "/api/admin/ia":
+            """Estado del orquestador de IA: qué proveedores hay, cuáles
+            responden y cuánto llevan. Sin claves, que es lo que se mira desde
+            el panel."""
+            if self._solo_admin(u, ruta):
+                return
+            try:
+                from motor.orquestador_ia import orquestador
+                estado = orquestador.estado()
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:150]}, 500)
+                return
+            self._json({"ok": True, "ia": estado})
+            return
+
         if ruta == "/api/admin/usuarios":
             if self._solo_admin(u, ruta):
                 return

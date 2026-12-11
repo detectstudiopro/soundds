@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 3.0.0 - La IA que entiende lo que pides, con orquestador para no quedarse sin cuota
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Orquestador de IA** | Varios proveedores, uno detrás de otro: si uno se queda sin cuota o se cae, salta al siguiente. Si fallan todos, la música se elige como siempre y no se nota |
+| **Buscar hablando** | Escribes «algo tranquilo para estudiar, de después de 2015» y SoundDS arma la cola. El campo y el botón ya estaban: les faltaba una IA que respondiera |
+| **Panel: `/api/admin/ia`** | Ves de un vistazo qué proveedores hay, cuáles responden, aciertos, fallos y cuánto descansa cada uno |
+| **El aviso dice con qué** | Al elegir con IA, el aviso dice qué proveedor contestó |
+
+Lo importante, y es lo que hace que no sea un adorno: la IA **solo devuelve una intención** (energía, novedad, qué evitar) que se valida contra una lista cerrada. Las canciones salen siempre de lo que SoundDS ha MEDIDO. Si la IA se inventa algo, se descarta.
+
+Las claves van en las variables de entorno del panel, nunca en el código ni en el paquete. A la IA solo se le manda la frase y la actividad: ni el nombre de la cuenta ni nada personal.
+
+Groq, NVIDIA y FreeInference vienen con URL y modelo por omisión (solo hace falta la clave). FreeLLMAPI, RunComputer y Vireonix se añaden poniendo su URL.
+
+```novedades-es
+Funciones: Buscar hablando: escribe lo que te apetece y SoundDS arma la cola con eso (usa varios proveedores de IA, uno detrás de otro, para no quedarse sin cuota)
+Mejoras: El panel de administración dice qué proveedores de IA hay, cuáles responden y cuánto descansa cada uno; el aviso de la app dice con qué proveedor se eligió
+Correcciones: La IA daba por válida cualquier respuesta (hasta un objeto vacío) y la app anunciaba «IA usada» cuando no había servido de nada: ahora hace falta que la IA diga algo reconocible
+```
+
+```novedades-ca
+Funcions: Cercar parlant: escriu el que t'apeteix i SoundDS arma la cua amb això (usa diversos proveïdors d'IA, un darrere l'altre, per no quedar-se sense quota)
+Millores: El panell d'administració diu quins proveïdors d'IA hi ha, quins responen i quant descansa cadascun; l'avís de l'app diu amb quin proveïdor es va triar
+Correccions: La IA donava per vàlida qualsevol resposta (fins i tot un objecte buit) i l'app anunciava «IA usada» quan no havia servit de res: ara cal que la IA digui alguna cosa reconeixible
+```
 ## 2.2.31 - El sello Hi-Res, que solo se pone cuando la canción lo es de verdad
 
 | Qué cambia | Qué hace |

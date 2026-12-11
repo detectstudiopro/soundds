@@ -1505,3 +1505,59 @@ reescribir la historia. Añadida prueba: `test_el_catalan_lleva_los_tres_bloques
 **Relacionado:** el bloque cercado debe llevar el nombre EN LA MISMA LÍNEA que
 las comillas (```` ```novedades-ca ````), no en la siguiente: si no, no se
 encuentra y el catalano se cae al castellano sin avisar.
+
+## 65 · El orquestador de IA: varios proveedores, uno detrás de otro (11/12/2026)
+
+**Petición:** usar las cuotas de IA que Albert ya tiene (Groq, NVIDIA,
+FreeInference, RunComputer, Vireonix) más el FreeLLMAPI del servidor, montado
+en orquestador, para no quedarse sin IA nunca. Cambio de categoría: 3.0.0.
+
+**Cómo queda montado** (`motor/orquestador_ia.py`, nuevo):
+
+- Proveedores por variables de entorno, TODOS en formato OpenAI (compatible
+  `/chat/completions`), así que añadir uno es añadir una línea en el panel:
+
+      SOUNDDS_IA_PROVEEDORES=freellmapi,groq,nvidia,freeinference,runcomputer,vireonix
+      SOUNDDS_IA_CLAVE_groq=gsk_...
+
+  Groq, NVIDIA y FreeInference traen URL y modelo por omisión: de esos solo
+  hace falta la clave. `SOUNDDS_IA_URL_<nombre>` / `SOUNDDS_IA_MODELO_<nombre>`
+  cubren a los demás.
+
+- **Orden y descanso**: se prueba en orden; el último que funcionó se pone el
+  primero. El que falla (sin cuota, caído, timeout) descansa 45 s y se va
+  doblando hasta 10 min, para no gastar el tiempo en uno muerto.
+
+- **Dos reglas de oro**: (1) la IA solo devuelve una INTENCIÓN validada contra
+  una lista cerrada — nunca canciones ni datos—; lo que suena sale siempre de
+  lo medido por SoundDS. (2) Las claves no se escriben en ficheros, paquetes
+  ni registros: solo se leen del entorno, y en los registros y en el panel
+  aparece el nombre del proveedor, nunca la clave.
+
+- **Privacidad**: a la IA solo se manda la frase y la actividad elegida. NO se
+  manda el nombre de la cuenta ni nada personal. (FreeInference, de Harvard
+  SEAS, guarda los prompts para investigación: se ha tenido en cuenta.)
+
+- **Nuevo en el panel**: `/api/admin/ia` (solo administración) dice qué
+  proveedores hay, cuáles responden, aciertos/fallos y cuánto descansa cada
+  uno. La respuesta de recomendar ahora trae `ia_proveedor` e `ia_motivo`, y
+  el aviso de la app dice con qué proveedor se eligió.
+
+**Fallos encontrados y arreglados por el camino:**
+
+1. El validador daba por VÁLIDA cualquier respuesta, incluso `{}`: salía con
+   confianza 0,5 y la app anunciaba «IA usada» cuando la IA no había servido
+   de nada. Ahora hace falta que la IA diga algo reconocible.
+2. El cliente ya tenía el campo de texto y el botón: la funcionalidad llevaba
+   meses montada y apagada por no tener proveedor.
+
+**Verificado de verdad**: con dos proveedores falsos que hablan HTTP, uno
+devuelve 429 (sin cuota) y el otro contesta: la intención sale del segundo y
+el primero queda descansando. Contra el servidor local con un proveedor
+encendido, «algo tranquilo para estudiar» → `actividad: estudio, energia:
+menos` y «algo cañero para el gimnasio» → `energia: mas`. Pruebas:
+`tests/test_orquestador_ia.py` (18).
+
+**Falta para encenderlo en producción**: las URLs de RunComputer y Vireonix
+(no responden como servicio: vireonix.com es un dominio en venta) y la
+dirección del FreeLLMAPI del servidor.
