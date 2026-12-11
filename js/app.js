@@ -1538,9 +1538,16 @@ async function enviarPeticionIA() {
   const texto = (input.value || '').trim();
   if (!texto) return;
 
-  // Desactivar el botón mientras se procesa
+  // Desactivar el botón mientras se procesa, y decirlo BONITO: la IA puede
+  // tardar (el router prueba modelos) y un «cargando» pelado asusta.
   const btn = $('experience-peticion-enviar');
   if (btn) { btn.disabled = true; btn.textContent = t('esc.cargando'); }
+  const estadoEspera = $('experience-ia-estado');
+  if (estadoEspera) {
+    estadoEspera.textContent = t('ia.esperando');
+    estadoEspera.className = 'ayuda';
+    estadoEspera.hidden = false;
+  }
 
   try {
     const r = await api('/api/musica/recomendar', {

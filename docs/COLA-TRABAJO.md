@@ -685,3 +685,17 @@ entorno, ni en ficheros, ni en código, ni en registros, ni en el navegador.
   `http://127.0.0.1:31415/v1` y `model: auto`, que ya está en `CONOCIDOS`.
 - Pendiente: la clave de SoundDS para FreeLLMAPI (la genera Albert en su panel)
   y verificar el endpoint real en producción.
+
+---
+
+# 11/12/2026 (noche) — Estado de la integración IA
+
+| Pieza | Estado |
+|---|---|
+| FreeLLMAPI como proveedor (127.0.0.1:31415, model auto) | funcionó una vez (22:15) |
+| TIMEOUT del freellmapi | 75 s (el router hace fallback interno de hasta 60 s) |
+| Plan B si el JSON viene roto | hecho (se recupera clave a clave; texto plano → nada) |
+| Registro de lo que contesta un modelo raro | hecho (200 chars al log del servidor) |
+| Mensaje de espera de Albert («Buscando las mejores canciones…») | hecho (es+ca) |
+| Notificación «ahora suena» | 1 vez por canción; por omisión solo Android |
+| Pendiente | reiniciar contenedor en producción y volver a probar |
