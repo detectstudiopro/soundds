@@ -1670,3 +1670,16 @@ cargar el historial se publica la última canción para que la pantalla del
 sistema no salga vacía (incidencia del 29/11) — pero la NOTIFICACIÓN saltaba
 también, como si algo estuviera sonando. Ahora la notificación solo sale si
 el estado es «playing»; en pausa se quita.
+
+## 70 · El globo de «ahora suena» saltaba constantemente (11/12/2026)
+
+**Síntoma:** con la música puesta, la notificación «ahora» del sistema
+saltaba una y otra vez mientras sonaba la canción.
+
+**Causa:** `publicarMediaSession()` se llama muchas veces mientras suena (al
+cambiar de cola, al aplicar un ajuste, al resolver una descarga…) y cada
+llamada relanzaba `notifMostrar()`.
+
+**Arreglo:** la notificación solo si la canción es DISTINTA de la última
+avisada (`_notifUltimaId`). Y al pausar se quita y se resetea, para que la
+siguiente canción sí avise.

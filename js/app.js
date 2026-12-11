@@ -5395,8 +5395,18 @@ function publicarMediaSession(c, estado) {
        canción para que la pantalla del sistema no salga vacía, pero EN PAUSA:
        enseñar además la notificación «ahora» parecía que algo estaba sonando
        cuando no (Albert, 11/12/2026). */
-    if (estadoFinal === 'playing') notifMostrar(c);
-    else notifQuitar();
+    /* La notificación solo si es una canción DISTINTA de la última avisada:
+       publicarMediaSession se llama muchas veces mientras suena (cada cambio
+       de cola, cada ajuste) y repetirla cada vez hacía que el globo saltara
+       constantemente (Albert, 11/12/2026). */
+    const misma = _notifUltimaId && _notifUltimaId === (c && c.id);
+    if (estadoFinal === 'playing' && !misma) {
+      notifMostrar(c);
+      _notifUltimaId = (c && c.id) || null;
+    } else if (estadoFinal !== 'playing') {
+      notifQuitar();
+      _notifUltimaId = null;
+    }
     navigator.mediaSession.setActionHandler('play', () => player.resume());
     /* Al pausar desde la pantalla de bloqueo también se guarda el punto. */
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
@@ -9482,6 +9492,8 @@ async function notifPedirPermiso() {
 
 /* La notificación la crea el service worker (es el único que puede recibir
    los clics en los botones), así que se le manda lo que suena. */
+let _notifUltimaId = null;   // la última canción que se ha notificado
+
 function notifMostrar(c) {
   if (!notifActivada() || !c) return;
   if (Notification.permission !== 'granted') return;
