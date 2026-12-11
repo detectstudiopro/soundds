@@ -1733,3 +1733,22 @@ dataset.tema`): los dos casos se confundían.
 tema es «original», y el cielo lo respeta. El resto de temas limpian la marca.
 `temaAlEntrar()` ya no necesita lógica propia: la marca la pone
 `temaAplicar()` y ella solo llama al cielo.
+
+## 74 · La IA funciona pero es irregular: timeout propio para FreeLLMAPI (11/12/2026)
+
+**Lo visto:** una petición de Albert fue atendida («Elegido con IA ·
+freellmapi», 22:15, 7,6 s) pero otras se perdían. El log del router muestra
+por qué: con `model: auto` el router hace fallback ENTRE proveedores
+(google → llmtr → kilo → aion) y algunos tardan o fallan (visto: 60 s
+abortado, 503 de Google por demanda).
+
+**Arreglo:** el proveedor `freellmapi` trae TIMEOUT propio de 75 s (el
+global sigue en 30 s para los demás). Su trabajo interno de fallback ya lo
+hace él; SoundDS solo le tiene que dar tiempo. Configurable:
+`SOUNDDS_IA_TIMEOUT_freellmapi`.
+
+Y en el paquete de esta ronda, de regalo: la notificación «ahora suena»
+queda por omisión SOLO en Android (en el iPhone duplica el reproductor del
+sistema y molesta — Albert). En Configuración hay tres opciones: Automático
+/ No / Sí; «Automático» borra la preferencia y vuelve al comportamiento por
+omisión (el servidor acepta null y la borra).

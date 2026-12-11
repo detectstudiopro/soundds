@@ -273,6 +273,7 @@ NUNCA_SERVIR = {
     "usuarios.json",
     "recuperaciones.json",
     "smtp.json",
+    "ia.json",        # claves de la IA: fuera del repo y del paquete
     "soundds.db",
     "soundds.db-wal",
     "soundds.db-shm",
@@ -1143,6 +1144,76 @@ def _nombre_lista_numerado(usuario_id, base):
 
 
 _LOCK_LISTAS = threading.Lock()
+
+
+RUTA_IA = os.path.join(DATOS, "ia.json")
+
+
+# Los nombres que ya traen URL y modelo por omisión (el resto se ponen a
+# mano). Sirve para que el panel avise de cuáles solo necesitan la clave.
+CONOCIDOS_IA = ("freellmapi", "groq", "nvidia", "freeinference")
+
+
+def ia_leer():
+    """La configuración de la IA, si está guardada.
+
+    Vive en `datos/ia.json`, fuera del repositorio y fuera del paquete de
+    despliegue: las claves NUNCA se suben por SFTP ni entran en git."""
+    return _leer_json(RUTA_IA, {}) or {}
+
+
+def ia_publico():
+    """Lo que se le puede enseñar al navegador: nunca una clave.
+
+    De cada proveedor se dice si la clave está puesta (y si tiene URL), que
+    es lo único que hace falta para saber si va a funcionar."""
+    d = ia_leer()
+    provs = {}
+    for nombre, p in (d.get("proveedores") or {}).items():
+        if not isinstance(p, dict):
+            continue
+        provs[nombre] = {
+            "url": (p.get("url") or "")[:120],
+            "modelo": (p.get("modelo") or "")[:60],
+            "clave_puesta": bool((p.get("clave") or "").strip()),
+            "conocido": nombre.lower() in CONOCIDOS_IA,
+        }
+    return {"orden": d.get("orden") or [], "proveedores": provs}
+
+
+def ia_guardar(proveedores, orden=None):
+    """Guarda los proveedores sin borrar lo que no venga.
+
+    Con la clave vacía se conserva la que había: se puede cambiar la URL o
+    el modelo sin tener que volver a escribirla."""
+    actual = ia_leer()
+    provs_actuales = actual.get("proveedores") or {}
+    nuevos = {}
+    if isinstance(orden, list) and orden:
+        nuevos_orden = [str(x)[:40] for x in orden[:20] if str(x).strip()]
+    else:
+        nuevos_orden = list(provs_actuales.keys()) if not proveedores else []
+    for nombre, p in proveedores.items():
+        nombre = str(nombre)[:40].strip()
+        if not nombre or not isinstance(p, dict):
+            continue
+        clave = str(p.get("clave") or "").strip()[:300]
+        viejo = provs_actuales.get(nombre) or {}
+        if not clave:
+            clave = str(viejo.get("clave") or "").strip()
+        nuevos[nombre] = {
+            "url": str(p.get("url") or viejo.get("url") or "")[:200],
+            "modelo": str(p.get("modelo") or viejo.get("modelo") or "")[:80],
+            "clave": clave,
+        }
+    # los que no venían en el envío se mantienen como estaban
+    for nombre, viejo in provs_actuales.items():
+        if nombre not in nuevos:
+            nuevos[nombre] = viejo
+    if not nuevos_orden:
+        nuevos_orden = list(nuevos.keys())
+    _escribir_json(RUTA_IA, {"orden": nuevos_orden, "proveedores": nuevos})
+    return ia_leer()
 
 
 def smtp_leer():
@@ -15151,6 +15222,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             d = usuarios()
             for x in d["usuarios"]:
                 if x["id"] == u["id"]:
+                    # Un valor None BORRA la preferencia: vuelve a su valor
+                    # por omisión («auto» en la notificación, por ejemplo).
+                    for k, v in list(pref_nuevas.items()):
+                        if v is None:
+                            x.get("pref", {}).pop(k, None)
+                            pref_nuevas.pop(k)
                     x.setdefault("pref", {}).update(pref_nuevas)
             _escribir_json(RUTA_USUARIOS, d)
             u2 = usuario_por_id(u["id"]) or u
@@ -15220,6 +15297,71 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": str(e)[:150]}, 500)
                 return
             self._json({"ok": True, "ia": estado})
+            return
+
+        if ruta == "/api/admin/ia-claves":
+            """Las claves de la IA, guardadas desde la propia app (como las
+            del correo): en `datos/ia.json`, fuera del repositorio y fuera
+            del paquete de despliegue.
+
+            El GET NUNCA devuelve ninguna clave: solo dice si está puesta.
+            Guardar con la clave vacía deja la que había, igual que el SMTP.
+            """
+            if self.command == "GET":
+                if self._solo_admin(u, ruta):
+                    return
+                self._json({"ok": True, "ia": ia_publico()})
+                return
+            if self._solo_admin(u, ruta):
+                return
+            provs = cuerpo.get("proveedores")
+            if not isinstance(provs, dict):
+                self._json({"ok": False, "error": "falta la lista"}, 400)
+                return
+            ia_guardar(provs, cuerpo.get("orden"))
+            try:
+                from motor.orquestador_ia import orquestador
+                orquestador.recargar()      # en caliente: sin reiniciar
+            except Exception:
+                pass
+            self._json({"ok": True, "ia": ia_publico()})
+            return
+
+        if ruta == "/api/admin/ia-probar":
+            """Prueba cada proveedor con una pregunta de mentira y dice cuál
+            contesta y cuánto tarda. No gasta nada de la cuota de verdad:
+            es una pregunta de tres palabras."""
+            if self._solo_admin(u, ruta):
+                return
+            try:
+                from motor.orquestador_ia import orquestador
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:150]}, 500)
+                return
+            resultados = []
+            for p in orquestador.proveedores:
+                t0 = time.time()
+                try:
+                    texto = orquestador._llamar(
+                        p, "responde solo: ok", {"actividad": "ninguna"})
+                    datos = orquestador._json_del_texto(texto)
+                    ms = int((time.time() - t0) * 1000)
+                    if datos is not None:
+                        resultados.append({"nombre": p.nombre, "ok": True,
+                                           "ms": ms,
+                                           "dijo": str(texto)[:120]})
+                        p.marcar_acierto()
+                    else:
+                        resultados.append({"nombre": p.nombre, "ok": False,
+                                           "ms": ms,
+                                           "error": "no venía JSON"})
+                        p.marcar_fallo()
+                except Exception as e:
+                    resultados.append({"nombre": p.nombre, "ok": False,
+                                       "ms": int((time.time() - t0) * 1000),
+                                       "error": str(e)[:120]})
+                    p.marcar_fallo()
+            self._json({"ok": True, "resultados": resultados})
             return
 
         if ruta == "/api/admin/usuarios":

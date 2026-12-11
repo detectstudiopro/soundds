@@ -1246,6 +1246,20 @@
             <p class="ayuda" id="smtp-estado" hidden></p>
         </form>
 
+        <!-- Los proveedores de IA. Mismo patrón que el correo: las claves se
+             guardan en el servidor (datos/ia.json), nunca viajan al navegador
+             y no salen en ningún listado. -->
+        <form id="form-ia" class="admin-form">
+          <h3 data-i18n="ia.titulo">Proveedores de IA</h3>
+          <p class="ayuda" data-i18n="ayuda.ia">Varios proveedores, uno detrás de otro: si uno se queda sin cuota o se cae, salta al siguiente. Las claves se guardan en el servidor y no se muestran nunca. Con la clave vacía no se cambia la que ya está. Los tres primeros solo necesitan la clave.</p>
+          <div id="ia-proveedores"></div>
+          <div class="admin-form-fila">
+            <button type="submit" class="ancho" id="ia-guardar" data-i18n="ia.guardarBoton">Guardar los proveedores</button>
+            <button type="button" class="ancho" id="ia-probar" data-i18n="ia.probarBoton">Probar todos (sin gastar cuota)</button>
+          </div>
+          <p class="ayuda" id="ia-estado" hidden></p>
+        </form>
+
         <div class="oauth-proveedor" id="oauth-google">
           <h3>Google <span class="oauth-estado sin" id="oauth-google-estado"></span></h3>
           <!-- Los cuatro estados, en lenguaje de personas. No es lo mismo no
@@ -1560,6 +1574,7 @@
           <p class="ayuda" data-i18n="ayuda.bloqueoAyuda">El móvil solo puede mostrar un juego de botones. Si eliges la canción, por dentro de la app siguen estando los de ±10 s.</p>
           <label class="ancho config-etiqueta" for="perfil-notif" data-i18n="perfil.notif">Botones extra en la notificación</label>
           <select class="ancho" id="perfil-notif" data-i18n-title="ayuda.notifAyuda">
+            <option value="auto" data-i18n="perfil.notifAuto">Automático (Android sí, iPhone no)</option>
             <option value="0" data-i18n="comun.no">No</option>
             <option value="1" data-i18n="comun.si">Sí</option>
           </select>

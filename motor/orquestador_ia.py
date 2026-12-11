@@ -56,7 +56,8 @@ CONOCIDOS = {
     # FreeLLMAPI: el proxy que ya corre en el contenedor (lo arranca SkateDS),
     # en 127.0.0.1:31415 y con la API compatible con OpenAI. Es el ÚNICO sitio
     # con claves de proveedores: SoundDS solo le habla a él.
-    "freellmapi": {"url": "http://127.0.0.1:31415/v1", "modelo": "auto"},
+    "freellmapi": {"url": "http://127.0.0.1:31415/v1", "modelo": "auto",
+                   "timeout": 75},
     "groq": {
         "url": "https://api.groq.com/openai/v1",
         "modelo": "llama-3.3-70b-versatile",
@@ -90,11 +91,12 @@ Contexto: actividad elegida {actividad}. Petición: {peticion}"""
 class Proveedor:
     """Un proveedor de IA, con su URL, su clave y su modelo."""
 
-    def __init__(self, nombre, url, clave, modelo):
+    def __init__(self, nombre, url, clave, modelo, timeout=None):
         self.nombre = nombre
         self.url = url
         self.clave = clave
         self.modelo = modelo
+        self.timeout = timeout   # segundos; None = el global (TIMEOUT)
         self.fallo_en = 0.0  # cuándo falló por última vez
         self.fallos = 0  # caídas seguidas
         self.aciertos = 0
@@ -178,7 +180,10 @@ class Orquestador:
             modelo = (p.get("modelo") or conocido.get("modelo")
                       or "auto").strip()
             if url and clave:
-                fuera.append(Proveedor(n, url, clave, modelo))
+                tpo = (p.get("timeout") or conocido.get("timeout"))
+                fuera.append(Proveedor(
+                    n, url, clave, modelo,
+                    int(tpo) if tpo and str(tpo).isdigit() else None))
         return fuera
 
     @classmethod
@@ -340,7 +345,7 @@ class Orquestador:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with urllib.request.urlopen(req, timeout=p.timeout or TIMEOUT) as r:
             datos = json.loads(r.read().decode("utf-8"))
         # Formato OpenAI: choices[0].message.content
         opciones = datos.get("choices") or []

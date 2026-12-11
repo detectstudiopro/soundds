@@ -9489,8 +9489,16 @@ $('perfil-bloqueo').onchange = async (ev) => {
 let notifListaActual = '';    /* «de la lista X»: lo que suena ahora */
 
 function notifActivada() {
-  return !!(usuario && usuario.pref && usuario.pref.notif === '1'
-           && 'Notification' in window);
+  if (!('Notification' in window)) return false;
+  if (!usuario) return false;
+  const pref = (usuario.pref && usuario.pref.notif) || '';
+  if (pref === '1') return true;      // la encendida a mano, siempre
+  if (pref === '0') return false;     // la apagada a mano, nunca
+  /* Sin preferencia: SOLO Android. En el iPhone la notificación duplica el
+     reproductor del sistema (el globo saltaba y molesta — Albert, 11/12),
+     mientras que en Android los botones de la notificación sí valen (carátula
+     y controles de verdad). */
+  return /android/i.test(navigator.userAgent || '');
 }
 
 async function notifPedirPermiso() {
@@ -9552,7 +9560,17 @@ if ('serviceWorker' in navigator) {
 
 $('perfil-notif').onchange = async (ev) => {
   if (!usuario) return;
-  const quiere = ev.target.value === '1';
+  /* «auto» vuelve al comportamiento por omisión (Android sí, iPhone no): la
+     preferencia se BORRA, que es lo mismo que no haberla tocado nunca. */
+  const valor = ev.target.value;
+  if (valor === 'auto') {
+    delete usuario.pref.notif;
+    await api('/api/preferencias', { pref: { notif: null } }).catch(() => {});
+    notifQuitar();
+    aviso(t('est.guardado'));
+    return;
+  }
+  const quiere = valor === '1';
   /* Incidencia del 29/11/2026: si iOS no daba el permiso, el ajuste se
      volvía a «No» él solo y no se guardaba nada. Ahora se guarda SIEMPRE lo
      que se elige; si falta el permiso del sistema, se avisa qué hacer. */
@@ -11400,8 +11418,8 @@ $('btn-perfil').onclick = async () => {
     bloqueo.value = usuario.pref.bloqueo;
   }
   const notif = $('perfil-notif');
-  if (notif && usuario && usuario.pref && usuario.pref.notif) {
-    notif.value = usuario.pref.notif === '1' ? '1' : '0';
+  if (notif) {
+    notif.value = (usuario.pref && usuario.pref.notif) || 'auto';
   }
   await pintarConfigListas();
   pintarConsentimientos();
