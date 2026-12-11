@@ -1434,3 +1434,23 @@ unir `cancion_analisis` (la biblioteca sí lo hace).
 y `modo` como la biblioteca. Además, `bpmDe()` en el cliente busca el tempo
 en la ficha y, si no viene, en la biblioteca de memoria: así ningún camino se
 queda ciego.
+
+## 62 · Casi despliego el paquete viejo: el script busca en `despliegue/` primero (11/12/2026)
+
+**Síntoma:** al subir 2.2.30, el fichero que aterrizó en el servidor medía
+30 399 490 bytes y el paquete que acababa de generar medía 30 364 426. No
+coincidía, y el script sin embargo decía «transferencia verificada».
+
+**Causa:** `subir-por-sftp.sh` busca el paquete por este orden si no se le
+pasa `SOUNDDS_PAQUETE`: primero `…/soundds/despliegue/soundds-paquete.tar.gz`,
+después el de `$TMPDIR/opencode`. En `despliegue/` había quedado el paquete de
+la madrugada (05:48), así que subió ESE y no el nuevo.
+
+**Arreglo:** al desplegar se pasa siempre el paquete a mano:
+
+    SOUNDDS_PAQUETE="$TMPDIR/opencode/soundds-paquete.tar.gz" \
+      SOUNDDS_SFTP_CLAVE='...' bash despliegue/subir-por-sftp.sh
+
+y se comprueba el tamaño EN EL SERVIDOR tras subir (no vale con que el script
+diga que sí). Detectado comparando el `ls -l` remoto con el local; la segunda
+subida ya coincidió byte a byte (30 364 426).
