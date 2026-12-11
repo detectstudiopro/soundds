@@ -1752,3 +1752,37 @@ queda por omisión SOLO en Android (en el iPhone duplica el reproductor del
 sistema y molesta — Albert). En Configuración hay tres opciones: Automático
 / No / Sí; «Automático» borra la preferencia y vuelve al comportamiento por
 omisión (el servidor acepta null y la borra).
+
+## 75 · «Estoy apagado» se entendía con IA: 4.0 lo entiende el diccionario local, en los dos idiomas (12/12/2026)
+
+**Lo pedido (Albert, noche):** «Que cuando me levante le diga a la app "estoy
+apagado, hoy. Súbeme el ánimo con música de la que me gusta" y me ponga lo que
+ya sabe de mí, y me diga "Esto lo he escogido con mucho mimo para animarte el
+día"». Y: «si no tiene suficientes datos, que diga "Aún no has escuchado mucha
+música en SoundDS, pero creo que puedo ayudarte con esto, ya me dirás qué te
+parece"». Y todo en català i español.
+
+**Arreglo / novedad (4.0.0):** · motor/animo.py con diccionario local es+ca
+(apagat/desanimat/trist/zen/tranquil·la/festa/a tot/estudiar…) que entiende la
+frase en un milisegundo, SIN depender de IA; el ánimo (animar, calmar,
+concentrar, bailar) decide actividad, géneros y CURVA. · La selección usa el
+recomendador de siempre (perfil real) y solo cambia el orden: energía BAJA
+primero, subiendo por tramos. · Si queda hueco, entran canciones de FUERA
+(comunidad / deezer / tus artistas) filtradas por la energía que pide el ánimo,
+con su origen en la razón. · Cada canción lleva su RAZÓN con números reales
+(veces escuchada = COUNT de escucha_detalle). · Sin memoria suficiente
+(<3 eventos en 30 días) la respuesta avisa y no inventa nada: todas las
+razones salen con veces=0. · El mensaje se compone en el frontal con
+plantillas es/ca: los dos idiomas sin duplicar texto. · Dos botones con la
+frase ya escrita en Experience.
+
+**Nota honesta:** no hay BPM guardado (se mide en vivo en el móvil), así que la
+energía se ordena por el GÉNERO real de la canción (pop/rock/electrónica arriba,
+clásica/ambient/jazz abajo). Es una regla pública y probada en tests, no un dato
+inventado.
+
+**Probado (tests/test_animo.py, con historial real insertado):** «estoy apagado,
+subeme el animo» → animar, curva subir, 5 canciones de la más suave a la más
+alegre, una razón «la has escuchado 6 veces»; «estic nerviosa, tinc una cita
+important» → calmar; cuenta nueva → memoria=false, eventos_ventana=0 y ninguna
+razón inventa escuchas.

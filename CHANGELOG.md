@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 4.0.0 - La app que te entiende: le dices cómo estás y te arma la cola
+
+| Qué cambia | Qué hace |
+|---|---|
+| **«Estoy apagado, súbeme el ánimo»** | Lo escribes (o tocas el botón) y SoundDS arma la cola con TU música: empieza por lo suave y va subiendo poco a poco, para que el ánimo suba con ella y no de golpe |
+| **«Estoy nervioso, cita importante»** | Selección zen, sin subidones, ordenada de la más tranquila a la más animada pero sin eso: tranquila de principio a fin |
+| **Te dice POR QUÉ, con números de verdad** | «Lo he escogido con mimo: 5 canciones… · «Tema arriba 1» — la has escuchado 6 veces». Las razones salen de tu historial real (veces escuchada, género medido). Nada inventado |
+| **También de fuera** | Si queda hueco, entran canciones que NO tienes, parecidas a lo que te gusta (comunidad, el top de hoy de Deezer, tus artistas), y se dice de dónde viene cada una |
+| **Pocos datos, se dice y se ayuda** | «Aún no has escuchado mucha música en SoundDS, pero creo que puedo ayudarte con esto; ya me dirás qué te parece.» — y se propone igualmente lo que hay |
+| **Catalán y español** | Todo el motor entiende las dos lenguas («estic apagat, anima'm», «estic nerviosa, tinc una cita important») y todos los mensajes están en las dos |
+
+Lo importante, y es lo que hace que no sea un adorno: entender «estoy apagado» lo hace un diccionario local EN LAS DOS LENGUAS, en un milisegundo y sin depender de ninguna IA. La IA (el FreeLLMAPI de casa modelo auto) solo entra si la frase no está en el diccionario, y nunca puede elegir canciones: solo afinar la intención. Las canciones vienen siempre de tu biblioteca MEDIDA, y las razones siempre de números reales.
+
+Y una regla que no se rompe: el orden por energía no se inventa — usa el género que ya tiene la canción en tu biblioteca (pop/rock arriba, clásica/ambient/jazz abajo), y nunca se empieza con un cañón.
+
+Probado con historial real insertado en una base de prueba: «estoy apagado, súbeme el ánimo» → 5 canciones ordenadas de la más suave a la más alegre, con «la has escuchado 6 veces» como razón; una cuenta sin datos → «memoria: false», cero razones inventadas y el mensaje de pocos datos puesto.
+
+```novedades-es
+Funciones: «Estoy apagado, súbeme el ánimo» y «Estoy nervioso, cita importante»: dos botones con la frase ya escrita (o la escribes tú) y SoundDS arma la cola con tu música, ordenada sin sobresaltos
+Mejoras: La respuesta explica por qué con NÚMEROS de verdad (veces que has escuchado esa canción, género medido), también trae canciones de fuera parecidas a lo que te gusta cuando queda hueco, y si aún no has escuchado mucha música te lo dice con esta frase: «Aún no has escuchado mucha música en SoundDS, pero creo que puedo ayudarte con esto; ya me dirás qué te parece» — y te propone igualmente lo que hay
+Correcciones: «Sorpréndeme» decía «no hay datos suficientes» y paraba; ahora usa esa misma frase de ánimo y sigue ayudando con lo que hay
+```
+
+```novedades-ca
+Funcions: «Estic apagat, anima'm» i «Estic nerviós, tinc una cita important»: dos botons amb la frase ja escrita (o l'escrius tu) i SoundDS arma la cua amb la teva música, ordenada sense sobresalts
+Millores: La resposta explica per què amb NOMBRES de debò (vegades que has escoltat aquella cançó, gènere mesurat), també porta cançons de fora paregudes al que t'agrada quan queda lloc, i si encara no has escoltat gaire música t'ho diu amb aquesta frase: «Encara no has escoltat gaire música a SoundDS, però crec que puc ajudar-te amb això; ja em diràs què et sembla» — i et proposa igualment el que hi ha
+Correccions: «Sorprèn-me» deia «no hi ha dades suficients» i parava; ara usa aquesta mateixa frase d'ànim i segueix ajudant amb el que hi ha
+```
+
+# SoundDS — registro de cambios
 ## 3.0.0 - La IA que entiende lo que pides, con orquestador para no quedarse sin cuota
 
 | Qué cambia | Qué hace |

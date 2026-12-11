@@ -1577,10 +1577,60 @@ async function enviarPeticionIA() {
   }
 }
 
+/* El mensaje del ánimo (4.0): lo que el motor supo de ti, en frases con
+   NÚMEROS REALES (veces escuchada, género medido). Nada inventado. */
+function animoMensaje(r) {
+  /* Solo cuando hay un estado reconocido de verdad («animar», «calmar»…):
+     una petición normal («más energía») se queda con el estado de la IA. */
+  if (!r || !r.animo || r.animo === 'neutro') return '';
+  const canciones = r.recomendaciones || [];
+  const partes = [];
+  if (r.memoria === false) partes.push(t('animo.sinDatos'));
+  if (canciones.length) {
+    partes.push(t('animo.cabecera', { n: canciones.length }));
+    canciones.slice(0, 3).forEach(c => {
+      const razon = (r.razones || {})[String(c.id)];
+      if (!razon) return;
+      const nombre = c.titulo || '?';
+      let por = razonTexto(razon);
+      if (por) partes.push('· «' + nombre + '» — ' + por);
+    });
+    const fuera = canciones.filter(c => c.origen).length;
+    if (fuera) partes.push(t('animo.pocas', { n: fuera }));
+    if (r.curva) {
+      const k = 'animo.curva.' + r.curva;
+      if (t(k) !== k) partes.push(t(k));
+    }
+  } else {
+    partes.push(t('buscar.sinResultados'));
+  }
+  return partes.join(' ');
+}
+
+/* La razón de UNA canción, traducida, sin adornos. */
+function razonTexto(razon) {
+  const k = 'animo.razon.' + (razon.tipo || 'biblioteca');
+  const p = { n: razon.veces || 0, artista: razon.artista || '',
+              genero: razon.genero || '' };
+  const txt = t(k, p);
+  return txt === k ? t('animo.razon.biblioteca') : txt;
+}
+
 /* El estado de la IA, tras una respuesta real (o sin ella). */
 function estadoIAPintar(r) {
   const estadoIA = $('experience-ia-estado');
   if (!estadoIA) return;
+  /* Con estado reconocido, el mensaje bonito Manda y la firma del proveedor
+     (si la IA afinó) va como posdata honesta. */
+  const msg = animoMensaje(r);
+  if (msg) {
+    const firma = (r && r.ia_usada && r.ia_proveedor)
+      ? ' · ' + r.ia_proveedor : '';
+    estadoIA.textContent = msg + firma;
+    estadoIA.className = r && r.memoria === false ? 'ayuda' : 'ayuda ok';
+    estadoIA.hidden = false;
+    return;
+  }
   if (r && r.ia_usada) {
     estadoIA.textContent = t('experience.iaUsada')
       + (r.ia_proveedor ? ' · ' + r.ia_proveedor : '');
@@ -1596,6 +1646,18 @@ function estadoIAPintar(r) {
 /* Conectar controles de ajustes */
 document.querySelectorAll('.ajuste-btn').forEach(b => {
   b.onclick = () => aplicarAjuste(b.dataset.ajuste);
+});
+
+/* Botones de ÁNIMO (4.0): escriben la frase en el campo y envían, que es lo
+   mismo que si Albert la escribe a mano. */
+document.querySelectorAll('.animo-btn').forEach(b => {
+  b.onclick = () => {
+    const caja = $('experience-peticion');
+    if (!caja) return;
+    caja.value = (t(b.dataset.frase) === b.dataset.frase)
+      ? b.textContent : t(b.dataset.frase);
+    enviarPeticionIA();
+  };
 });
 $('experience-peticion-enviar').onclick = () => enviarPeticionIA();
 $('experience-peticion').addEventListener('keypress', (e) => {

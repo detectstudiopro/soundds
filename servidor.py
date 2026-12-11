@@ -10010,17 +10010,45 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # Si vino un ajuste rápido (sin petición de texto), usarlo.
             if intencion_ajuste and not intencion_ia:
                 intencion_ia = intencion_ajuste
+            # --- ÁNIMO (Experience 4.0): primero el diccionario local, que
+            # entiende «estoy apagado» o «estoy nervioso» al instante y sin
+            # depender de ningún modelo. La IA solo entra si la frase no está
+            # en el diccionario. ---
+            animo = {"animo": "neutro", "palabra": "", "por_ia": False}
+            try:
+                from motor.animo import reconocer
+
+                animo = reconocer(peticion or "", usar_ia=bool(intencion_ia))
+            except Exception:
+                pass
             try:
                 from motor.recomendador import Recomendador
 
                 rec = Recomendador(_db)
-                lista = rec.recomendar(
-                    u["id"],
-                    actividad=actividad,
-                    limite=limite,
-                    excluir_conocidas=excluir_conocidas,
-                    intencion_ia=intencion_ia,
-                )
+                curva = ""
+                razones = {}
+                memoria_ok = None
+                eventos_memoria = None
+                if animo["animo"] != "neutro":
+                    # Con estado reconocido: misa selección (recomendador de
+                    # siempre, perfil REAL), pero ordenada por energía.
+                    from motor.animo import seleccion as seleccion_animo
+
+                    sel = seleccion_animo(_db, u["id"], animo["animo"],
+                                          limite=limite)
+                    lista = sel["canciones"]
+                    curva = sel["curva"]
+                    razones = sel["razones"]
+                    memoria_ok = sel["memoria"]
+                    eventos_memoria = sel["eventos_ventana"]
+                else:
+                    lista = rec.recomendar(
+                        u["id"],
+                        actividad=actividad,
+                        limite=limite,
+                        excluir_conocidas=excluir_conocidas,
+                        intencion_ia=intencion_ia,
+                    )
                 # Validar disponibilidad antes de devolver
                 lista = rec.validar_disponible(lista)
                 # ¿Hay datos de los ÚLTIMOS 30 DÍAS? Si no, la app lo dice y
@@ -10030,10 +10058,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 perfil = getattr(rec, "perfil", None)
                 eventos_ventana = None
                 ventana_dias = 30
+                if eventos_memoria is not None:
+                    # Con estado reconocido, la ventana la mide el motor de
+                    # ánimo (tabla escucha_detalle): es la que dice si hay
+                    # memoria suficiente para explicar la elección.
+                    eventos_ventana = eventos_memoria
                 if perfil is not None:
                     try:
                         p_v = perfil.obtener(u["id"]) or {}
-                        eventos_ventana = int(p_v.get("total_eventos") or 0)
+                        if eventos_ventana is None:
+                            eventos_ventana = int(p_v.get("total_eventos") or 0)
                         ventana_dias = p_v.get("ventana_dias") or 30
                     except Exception:
                         eventos_ventana = None
@@ -10046,6 +10080,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "ia_proveedor": ia_proveedor,
                         "ia_motivo": ia_motivo,
                         "intencion": intencion_ia or {},
+                        "animo": animo.get("animo", "neutro"),
+                        "animo_palabra": animo.get("palabra", ""),
+                        "animo_por_ia": bool(animo.get("por_ia")),
+                        "curva": curva,
+                        "razones": razones,
+                        "memoria": memoria_ok,
                         "ventana_dias": ventana_dias,
                         "eventos_ventana": eventos_ventana,
                         "datos_suficientes": eventos_ventana is None

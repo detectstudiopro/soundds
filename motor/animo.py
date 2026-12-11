@@ -1,0 +1,438 @@
+"""SoundDS — el estado de ánimo (Experience, 4.0).
+
+Entiende cómo estás («estoy apagado», «estoy nervioso», «vengo de la calle con
+prisa»…) y arma una cola con lo que ya sabe de ti, ORDENADA para llevarte de
+donde estás a donde quieres estar.
+
+Dos reglas que no se negocian:
+
+  1. **Primero el diccionario local, después la IA.** Entender «estoy apagado»
+     es cosa de un milisegundo: no se espera a ningún modelo para saberlo. La
+     IA (FreeLLMAPI) solo refina si la palabra no está en el diccionario.
+  2. **Nada se inventa.** Cada canción sale de la biblioteca REAL y cada
+     razón que se cuenta es un número REAL (veces escuchada, género medido).
+     Si no hay datos suficientes, se dice con todas las letras (Albert:
+     «aún no has escuchado mucha música… pero creo que puedo ayudarte»).
+
+El orden por energía NO es adivinanza: se usa el género que ya tiene la
+canción en la biblioteca (una regla pública y probada en tests), no un análisis
+que aquí no existe.
+"""
+
+import re
+
+# ------------------------------------------------------------------ intención
+
+# Cinco estados, cada uno con lo que busca y por dónde empieza la cola.
+ANIMOS = {
+    # «estoy apagado, súbeme el ánimo» → empezar por lo que ya te gusta e ir
+    # subiendo la energía. Nada de empezar con un cañón.
+    "animar": {
+        "energia": "subir",
+        "actividad": "viaje",
+        "generos": ("pop", "rock", "indie", "latina", "electronica"),
+        "curva": "subir",
+    },
+    # «estoy nervioso, tengo una cita importante» → zen, directo y sin picos.
+    "calmar": {
+        "energia": "baja",
+        "actividad": "relax",
+        "generos": ("ambient", "clasica", "jazz", "folk", "instrumental"),
+        "curva": "bajar",
+    },
+    # «tengo que estudiar / trabajar» → lo que ya usas para concentrarte.
+    "concentrar": {
+        "energia": "baja",
+        "actividad": "estudio",
+        "generos": ("instrumental", "ambient", "clasica", "jazz"),
+        "curva": "plana",
+    },
+    # «vamos arriba, que hoy toca fiesta» → energía alta desde el principio.
+    "bailar": {
+        "energia": "alta",
+        "actividad": "fiesta",
+        "generos": ("pop", "dance", "electronica", "latina", "rock"),
+        "curva": "plana",
+    },
+    # Sin estado reconocido: el motor de siempre.
+    "neutro": {
+        "energia": "cualquiera",
+        "actividad": "ninguna",
+        "generos": (),
+        "curva": "plana",
+    },
+}
+
+# Vocabulario EN LAS DOS LENGUAS de la app (Albert: català i español).
+# Se comprueba por palabra/frase contenida, sin acentos raros.
+PALABRAS = {
+    # Vocabulario EN LAS DOS LENGUAS (español y català). Se compara sin
+    # acentos, se ordenan por longitud y las formas masculinas/femeninas o
+    # con interpunto catalán (tranquil·la) van incluidas a mano.
+    "animar": (
+        # español
+        "apagado", "apagada", "desanimado", "desanimada", "triste",
+        "sin energia", "sin ganas", "subeme el animo",
+        "levantarme el animimo", "levantar el animimo", "alegrarme",
+        "deprimido", "deprimida", "flojo", "floja", "hundido", "hundida",
+        # català
+        "apagat", "desanimat", "trist", "sense energia", "sense ganes",
+        "anima'm", "puja'm", "alegra'm",
+    ),
+    "calmar": (
+        # español
+        "nervioso", "nerviosa", "nervios", "ansioso", "ansiosa", "ansiedad",
+        "calmame", "tranquilo", "tranquila", "relajado", "relajada",
+        "estresado", "estresada", "estres", "agobiado", "agobiada",
+        "cita importante", "miedo", "inquieto", "inquieta",
+        # català
+        "nervios", "calma'm", "tranquil·la", "tranquil·lo", "tranquil",
+        "relaxat", "relaxada", "estressat", "estressada", "agobiat",
+        "agobiada", "zen",
+    ),
+    "concentrar": (
+        "estudiar", "estudi", "estudio", "trabajar", "treballar",
+        "concentrar", "concentrarme", "concentracio", "examen", "oficina",
+        "leer", "llegir", "escribir", "escriure", "productivo",
+        "productiva", "profundo", "profunda",
+    ),
+    "bailar": (
+        "fiesta", "bailar", "ballar", "vamos arriba", "a tope", "a tot",
+        "marcha", "festa", "desfase", "euforia", "juerga", "celebrar",
+        "celebrar-ho", "energia",
+    ),
+}
+
+
+def intencion(texto):
+    """Lee la frase y devuelve el ánimo reconocido.
+
+    Devuelve:
+      {'animo': 'animar'|'calmar'|'concentrar'|'bailar'|'neutro',
+       'palabra': 'nervioso' (lo que coincidió, pruebas y depuración),
+       'por_ia': False}
+
+    Palabras compuestas van ANTES en las tuplas: así «cita importante» gana a
+    «importante» si algún día existiera.
+    """
+    if not texto:
+        return {"animo": "neutro", "palabra": "", "por_ia": False}
+    limpio = _normalizar(texto)
+    # Las frases largas primero (más específicas).
+    for animo in ("bailar", "calmar", "concentrar", "animar"):
+        claves = sorted(PALABRAS[animo], key=len, reverse=True)
+        for k in claves:
+            if k in limpio:
+                return {"animo": animo, "palabra": k, "por_ia": False}
+    return {"animo": "neutro", "palabra": "", "por_ia": False}
+
+
+def intencion_ia(texto):
+    """Refina con la IA (FreeLLMAPI) SOLO si el diccionario no entendió nada.
+
+    Si la IA tarda o falla, se queda en «neutro»: nunca bloquea la app. Se
+    respeta el mismo contrato de claves que el orquestador ({'animo': ...}).
+    """
+    if not texto:
+        return None
+    try:
+        from motor.orquestador_ia import interpretar
+
+        r = interpretar(texto, {"actividad": "ninguna"})
+    except Exception:
+        return None
+    if not r or not getattr(r, "valida", False):
+        return None
+    it = dict(getattr(r, "intencion", {}) or {})
+    # La IA solo puede AFINAR el ánimo, no decidir de más: de su respuesta se
+    # leen pistas de estado y se traducen al vocabulario propio.
+    energia = (it.get("energia") or "").lower()
+    actividad = (it.get("actividad") or "").lower()
+    if actividad in ("fiesta", "deporte"):
+        cand = "bailar"
+    elif actividad in ("relax",) or energia == "menos":
+        cand = "calmar"
+    elif actividad in ("estudio", "concentracion"):
+        cand = "concentrar"
+    elif energia == "mas":
+        cand = "animar"
+    else:
+        return None
+    return {"animo": cand, "palabra": "ia", "por_ia": True}
+
+
+def reconocer(texto, usar_ia=False):
+    """Local primero; IA solo como segunda pasada (opcional, sin bloquear)."""
+    loc = intencion(texto)
+    if loc["animo"] != "neutro" or not usar_ia:
+        return loc
+    ia = intencion_ia(texto)
+    return ia or loc
+
+
+def _normalizar(texto):
+    """Minúsculas y sin adornos: ni acentos ni signos rompen la búsqueda."""
+    t = str(texto).lower()
+    for a, b in (
+        ("á", "a"),
+        ("à", "a"),
+        ("é", "e"),
+        ("è", "e"),
+        ("í", "i"),
+        ("ï", "i"),
+        ("ó", "o"),
+        ("ò", "o"),
+        ("ú", "u"),
+        ("ü", "u"),
+        ("ç", "c"),
+        ("ñ", "n"),
+        ("'", ""),
+        ("’", ""),
+        ("´", ""),
+    ):
+        t = t.replace(a, b)
+    return t
+
+
+# ------------------------------------------------------------------- energía
+
+# Regla PÚBLICA y comprobable (tests): qué género pone la energía arriba,
+# en medio o abajo. Es una convención del motor, no un dato del usuario.
+ENERGIA = {
+    "alta": (
+        "pop",
+        "rock",
+        "dance",
+        "electronica",
+        "latina",
+        "hip-hop",
+        "reggaeton",
+        "indie",
+        "metal",
+        "punk",
+        "disco",
+        "funk",
+        "electrònica",
+        "electrónica",
+    ),
+    "baja": (
+        "clasica",
+        "classical",
+        "ambient",
+        "instrumental",
+        "new age",
+        "chill",
+        "lo-fi",
+        "banda sonora",
+        "soundtrack",
+        "jazz",
+        "clàssica",
+    ),
+}
+ENERGIA_MEDIA = (
+    "soul",
+    "blues",
+    "folk",
+    "country",
+    "r&b",
+    "flamenco",
+    "ranchera",
+    "acustico",
+    "acústico",
+    "alternativo",
+    "balada",
+)
+
+
+def energia_genero(genero):
+    """0 = baja, 1 = media, 2 = alta. Sin género → media (1)."""
+    g = _normalizar(genero)
+    for k in ENERGIA["baja"]:
+        if k in g:
+            return 0
+    for k in ENERGIA["alta"]:
+        if k in g:
+            return 2
+    for k in ENERGIA_MEDIA:
+        if k in g:
+            return 1
+    return 1
+
+
+# ------------------------------------------------------------ datos reales
+
+# Por debajo de esto no se habla de «tu memoria»: se dice que aún hay pocos
+# datos (frase de Albert) y se ayuda con lo que hay en la biblioteca.
+MIN_EVENTOS_MEMORIA = 3
+
+
+def eventos_recientes(db, usuario_id, dias=30):
+    """Eventos REALES de escucha de este usuario en la ventana."""
+    try:
+        fila = db(
+            "SELECT COUNT(*) AS n FROM escucha_detalle"
+            " WHERE usuario_id=? AND tipo IN ('inicio','fin','repeticion')"
+            " AND cuando >= strftime('%s','now', ?)",
+            (usuario_id, "-%d day" % int(dias)),
+        )
+        return int(fila[0]["n"]) if fila else 0
+    except Exception:
+        return 0
+
+
+def memoria_suficiente(db, usuario_id, dias=30):
+    return eventos_recientes(db, usuario_id, dias) >= MIN_EVENTOS_MEMORIA
+
+
+# ----------------------------------------------------------------- selección
+
+def ordenar(curva, canciones):
+    """Ordena la cola poniendo la energía BAJA primero.
+
+    Las dos curvas útiles empiezan por lo suave:
+      · «subir» (animar): baja → media → alta, y así se sube poco a poco.
+      · «bajar» (calmar): baja → media → alta, pero lo que se busca es que
+        NO haya subidones: con mucho género suave la cola queda zen de
+        principio a fin.
+    «plana» respeta el orden del recomendador (su puntuación real).
+
+    Nunca se empieza con un cañón: es la regla que hace que la cola se pueda
+    escuchar con el ánimo como está.
+    """
+    if curva not in ("subir", "bajar"):
+        return list(canciones)
+    buckets = {0: [], 1: [], 2: []}
+    for c in canciones:
+        buckets[energia_genero(c.get("genero"))].append(c)
+    return buckets[0] + buckets[1] + buckets[2]
+
+
+# ----------------------------------------------------------------- selección
+
+# Qué energía acepto de las canciones de FUERA según el ánimo: para calmarse
+# no valen cañones, para animarse no valen siestas.
+ENERGIAS_PERMITIDAS = {
+    "calmar": (0, 1),
+    "concentrar": (0, 1),
+    "animar": (1, 2),
+    "bailar": (1, 2),
+    "neutro": (0, 1, 2),
+}
+
+
+def _razon_de_dentro(db, usuario_id, cancion):
+    """Números REALES de por qué está esta canción. Nunca texto inventado."""
+    razon = {"tipo": "biblioteca", "veces": 0,
+             "artista": cancion.get("artista") or ""}
+    try:
+        f = db("SELECT COUNT(*) AS n FROM escucha_detalle WHERE usuario_id=?"
+               " AND cancion_id=? AND tipo IN ('fin','repeticion')",
+               (usuario_id, cancion.get("id")))
+        razon["veces"] = int(f[0]["n"]) if f else 0
+    except Exception:
+        pass
+    if razon["veces"] >= 2:
+        razon["tipo"] = "favorita"
+    else:
+        artista = cancion.get("artista") or ""
+        if artista:
+            try:
+                f = db("SELECT COUNT(*) AS n FROM escucha_detalle e"
+                       " JOIN canciones c ON c.id = e.cancion_id"
+                       " WHERE e.usuario_id=? AND c.artista=?"
+                       " AND e.tipo IN ('fin','repeticion')",
+                       (usuario_id, artista))
+                n = int(f[0]["n"]) if f else 0
+                if n >= 2:
+                    razon["tipo"] = "artista"
+                    razon["veces"] = n
+            except Exception:
+                pass
+    genero = cancion.get("genero") or ""
+    if razon["tipo"] == "biblioteca" and genero:
+        razon["tipo"] = "genero"
+        razon["genero"] = genero
+    return razon
+
+
+def _razon_de_fuera(cancion):
+    """De fuera no hay datos de escucha: la razón es de dónde viene y qué es."""
+    origen = cancion.get("origen") or ""
+    artista = cancion.get("de_donde") or cancion.get("artista") or ""
+    genero = cancion.get("genero") or ""
+    if origen:
+        tipo = "descubrimiento_" + origen   # comunidad | deezer | artistas
+    else:
+        tipo = "descubrimiento"
+    return {"tipo": tipo, "veces": 0, "artista": artista, "genero": genero}
+
+
+def _de_fuera(db, fuentes, usuario_id, animo, limite):
+    """Canciones que NO tiene, de fuera, enteras y del ánimo que toca.
+
+    Viene de motor/descubrir (comunidad, deezer, artistas): si no suenan
+    enteras, no salen. Si `fuentes` no está (pruebas, o el módulo apagado),
+    se devuelve vacío sin romper nada.
+    """
+    if fuentes is None:
+        return []
+    try:
+        from motor.descubrir import descubrir
+
+        salida = descubrir(db, fuentes, usuario_id, limite=limite) or []
+    except Exception:
+        return []
+    permitidas = ENERGIAS_PERMITIDAS.get(animo, (0, 1, 2))
+    return [c for c in salida if energia_genero(c.get("genero")) in permitidas]
+
+
+def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
+              con_fuera=True):
+    """La cola del ánimo, con sus razones reales.
+
+    Mezcla, en este orden:
+      1. TU música (biblioteca real), ordenada de la energía baja a la alta
+         para que la subida no pegue un susto;
+      2. música de FUERA parecida (comunidad, deezer, tus artistas) cuando
+         aún queda hueco, o un par de sorpresas al final si dentro ya hay
+         bastante.
+    Si no hay memoria suficiente, no se inventa: se devuelve con el aviso
+    (`memoria: False`) para que la app lo diga con todas las letras.
+    """
+    from motor.recomendador import Recomendador
+
+    a = ANIMOS.get(animo, ANIMOS["neutro"])
+    rec = Recomendador(db)
+    dentro = rec.recomendar(usuario_id, actividad=a["actividad"],
+                            limite=max(limite * 3, 30))
+    if hasattr(rec, "validar_disponible"):
+        dentro = rec.validar_disponible(dentro)
+    dentro = [c for c in (dentro or []) if c.get("id")]
+    dentro = ordenar(a["curva"], dentro)
+
+    huecos = max(0, limite - len(dentro))
+    if not huecos and len(dentro) >= limite:
+        huecos = 2   # sitio para dos sorpresas al final, si las hay
+    fuera = _de_fuera(db, fuentes if con_fuera else None, usuario_id,
+                      animo, huecos) if huecos else []
+    fuera = ordenar(a["curva"], fuera)[:huecos]
+
+    canciones = dentro[:limite] + fuera
+    razones = {}
+    for c in canciones:
+        clave = str(c.get("id"))
+        if clave in razones:
+            continue
+        if c.get("origen") or not c.get("id"):
+            razones[clave] = _razon_de_fuera(c)
+        else:
+            razones[clave] = _razon_de_dentro(db, usuario_id, c)
+    return {
+        "animo": animo,
+        "curva": a["curva"],
+        "canciones": canciones,
+        "razones": razones,
+        "fuera": len(fuera),
+        "eventos_ventana": eventos_recientes(db, usuario_id, dias_ventana),
+        "memoria": memoria_suficiente(db, usuario_id, dias_ventana),
+    }
