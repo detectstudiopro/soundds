@@ -18,7 +18,7 @@ import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { MedidorTempo } from './medir-tempo.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
 import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
-import { cieloArrancar, cieloAlCambiarTema } from './cielo.js?v=__VERSION__';
+import { cieloArrancar, cieloParar, cieloAlCambiarTema } from './cielo.js?v=__VERSION__';
 import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
 import { buscarV3 } from './buscar-v3.js?v=__VERSION__';
 import { bibliotecaV3 } from './biblioteca-v3.js?v=__VERSION__';
@@ -2267,6 +2267,10 @@ function radArtistaCerrar() {
 /* «No es esta letra»: la quita y no vuelve a buscarla en esta canción. */
 const _letraNoEs = $('letra-no-es');
 if (_letraNoEs) _letraNoEs.onclick = () => letraNoEsEsta(cancionSonando() || {});
+
+/* Compartir versos: el botón de la barra hace la imagen con lo marcado. */
+const _versosCompartir = $('versos-compartir');
+if (_versosCompartir) _versosCompartir.onclick = () => versosImagen();
 
 const _radArtistaCerrar = $('rad-artista-cerrar');
 if (_radArtistaCerrar) _radArtistaCerrar.onclick = radArtistaCerrar;
@@ -5003,6 +5007,7 @@ function pintarPlayer(c) {
      misma direccion que va al reproductor del sistema: la nuestra si la
      caratula es de casa, la del servidor si es de fuera. Los SVG no: no se
      pueden leer en un lienzo. */
+  versosBarraPintar();
   if (window.ColorPortada) {
     const _url = portada(c);
     /* color-portada.js pide las de fuera por el proxy con CORS (11/12/2026)
@@ -8863,7 +8868,12 @@ $('perfil-idioma').onclick = () => {
    navidad se llama Navidad y en català Nadal (Albert, 10/12/2026: «has
    escrito Nadie/Nadal, debería ser Navidad/Nadal»). Aquí solo queda el orden
    y la clave. */
+/* «original» NO es un tema: es QUITAR todos. Es el aspecto que tenía la app
+   antes de que existieran las skins, tal cual (Albert, 11/12/2026: «falta algo
+   importante: la vista por defecto, la de la app de siempre»). Va el primero
+   de la lista a propósito. */
 const TEMAS = [
+  { clave: 'original' },
   { clave: 'noche' },
   { clave: 'vinilo' },
   { clave: 'neon' },
@@ -8890,9 +8900,11 @@ function temaPista(clave) {
 let temaPrevia = null;      // el que se está probando, sin haber guardado
 
 function temaAplicar(clave) {
-  if (clave && clave !== 'noche') {
+  if (clave && clave !== 'noche' && clave !== 'original') {
     document.documentElement.dataset.tema = clave;
   } else {
+    /* «noche» y «original» son los dos sin tema: oscuro de siempre, sin
+       textura ni cielo. Se distinguen solo en el nombre. */
     delete document.documentElement.dataset.tema;
   }
   /* El cielo (estrellas, luna o nieve) se enciende y apaga con el tema. */
@@ -8900,7 +8912,7 @@ function temaAplicar(clave) {
 }
 
 function temaActual() {
-  return (usuario && usuario.pref && usuario.pref.tema) || 'noche';
+  return (usuario && usuario.pref && usuario.pref.tema) || 'original';
 }
 
 function temasPintar() {
@@ -8963,7 +8975,15 @@ if (_temaVolver) _temaVolver.onclick = temaVolver;
 /* Al entrar, el tema guardado se aplica antes de pintar nada: si no, la
    pantalla parpadea en el tema viejo. */
 function temaAlEntrar() {
-  temaAplicar(temaActual());
+  /* «Original» y «Noche» van sin cielo: el cielo es textura de los temas
+     nuevos, y el aspecto de siempre no lo llevaba. */
+  const clave = temaActual();
+  if (clave === 'original') {
+    delete document.documentElement.dataset.tema;
+    try { cieloParar(); } catch (e) {}
+    return;
+  }
+  temaAplicar(clave);
   /* La nieve y el cielo los pone js/cielo.js (sustituyó a js/nieve.js, que
      se borró): llamar a la función vieja revientaba entrar() AQUÍ y la app
      quedaba a medias — tema puesto, biblioteca vacía, sin reproducir ni
@@ -9024,7 +9044,6 @@ async function notifPedirPermiso() {
 function notifMostrar(c) {
   if (!notifActivada() || !c) return;
   if (Notification.permission !== 'granted') return;
-  const lista = pintarNombreLista ? '' : '';
   navigator.serviceWorker.ready.then(reg => {
     if (!reg.active) return;
     reg.active.postMessage({
@@ -9927,6 +9946,216 @@ async function compartirCancion(c) {
     await navigator.clipboard.writeText(texto + ' ' + enlace);
     aviso(t('comp.copiar'));
   } catch (e) { aviso(t('err.red'), true); }
+}
+
+/* ================= COMPARTIR VERSOS (de TamPlay, 12/12/2026) ==============
+ * Elige hasta cinco líneas de la letra de lo que suena y se hace una imagen
+ * con la portada detrás, para mandarla por WhatsApp. Toca las líneas para
+ * marcarlas, toca «Compartir versos» y listo.
+ *
+ * Todo se hace EN EL MÓVIL, con un lienzo: no se sube nada a ningún sitio.
+ * Si el navegador puede compartir la imagen directamente (Android), se
+ * comparte; si no, se descarga como PNG y se manda como cualquier foto. */
+const VERSOS_MAX = 5;
+let versosElegidos = [];      // las líneas marcadas, en orden
+
+/* Las líneas se marcan con un toque. La lista se vuelve a pintar para que las
+   marcadas se vean (fondo y margen de color). */
+function versosPintar() {
+  const caja = $('esc-letra');
+  if (!caja) return;
+  const planas = caja.querySelectorAll('p');
+  planas.forEach((p, i) => {
+    p.classList.toggle('verso-elegido', versosElegidos.indexOf(i) >= 0);
+    p.setAttribute('role', 'button');
+    p.setAttribute('tabindex', '0');
+    p.dataset.i = String(i);
+    if (!p.dataset.enlazado) {
+      p.dataset.enlazado = '1';
+      p.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        versosMarcar(Number(p.dataset.i), p);
+      });
+    }
+  });
+  // el contador de la barra
+  const cuenta = $('versos-cuenta');
+  if (cuenta) cuenta.textContent = versosElegidos.length + '/' + VERSOS_MAX;
+  const boton = $('versos-compartir');
+  if (boton) boton.disabled = versosElegidos.length === 0;
+}
+
+function versosMarcar(i, p) {
+  const k = versosElegidos.indexOf(i);
+  if (k >= 0) versosElegidos.splice(k, 1);
+  else {
+    if (versosElegidos.length >= VERSOS_MAX) {
+      aviso(t('versos.maximo').replace('{n}', String(VERSOS_MAX)), true);
+      return;
+    }
+    versosElegidos.push(i);
+  }
+  versosElegidos.sort((a, b) => a - b);
+  versosPintar();
+}
+
+/* El texto de la canción, para la imagen: lo sabemos sin llamar a nadie. */
+function versosCancion() {
+  return cancionSonando() || sonandoAhora || {};
+}
+
+async function versosImagen() {
+  const c = versosCancion();
+  const caja = $('esc-letra');
+  if (!caja || !versosElegidos.length) return;
+  const lineas = versosElegidos.map(i => {
+    const p = caja.querySelector('p[data-i="' + i + '"]');
+    return p ? p.textContent.trim() : '';
+  }).filter(Boolean);
+  if (!lineas.length) return;
+
+  /* Lienzo vertical (como una historia): 1080 de ancho, lo que haga falta
+     de alto según las líneas. */
+  const ANCHO = 1080;
+  const ALTO = 1350;
+  const l = document.createElement('canvas');
+  l.width = ANCHO; l.height = ALTO;
+  const x = l.getContext('2d');
+
+  /* Fondo: la portada, si se puede leer; si no, un degradado del tema. */
+  let portadaPintada = false;
+  const urlPortada = portada(c);
+  if (urlPortada && !/\.svg$/i.test(urlPortada)) {
+    try {
+      const img = await new Promise((ok, ko) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => ok(im); im.onerror = ko;
+        im.src = /^https?:/.test(urlPortada)
+          ? '/api/caratula-remota?u=' + encodeURIComponent(urlPortada)
+          : urlPortada;
+      });
+      /* se dibuja «cubriendo»: recorta el centro para que no se deforme */
+      const esc = Math.max(ANCHO / img.width, ALTO / img.height);
+      const w = img.width * esc, h = img.height * esc;
+      x.drawImage(img, (ANCHO - w) / 2, (ALTO - h) / 2, w, h);
+      portadaPintada = true;
+    } catch (e) { /* sin portada: el degradado de abajo */ }
+  }
+  if (!portadaPintada) {
+    const g = x.createLinearGradient(0, 0, ANCHO, ALTO);
+    g.addColorStop(0, '#241033');
+    g.addColorStop(1, '#0c0718');
+    x.fillStyle = g;
+    x.fillRect(0, 0, ANCHO, ALTO);
+  }
+
+  /* Velo oscuro para que el texto se lea siempre, incluso sobre una portada
+     clarísima. */
+  const v = x.createLinearGradient(0, 0, 0, ALTO);
+  v.addColorStop(0, 'rgba(8,4,16,.35)');
+  v.addColorStop(0.45, 'rgba(8,4,16,.72)');
+  v.addColorStop(1, 'rgba(8,4,16,.92)');
+  x.fillStyle = v;
+  x.fillRect(0, 0, ANCHO, ALTO);
+
+  /* Los versos, centrados, con comillas arriba. */
+  x.textAlign = 'center';
+  x.fillStyle = '#ffffff';
+  const tamano = lineas.length <= 2 ? 74 : (lineas.length <= 4 ? 62 : 54);
+  x.font = '600 ' + tamano + 'px system-ui, -apple-system, sans-serif';
+  const inter = tamano * 1.45;
+  const altoBloque = inter * lineas.length;
+  let y = (ALTO - altoBloque) / 2 + tamano;
+  x.shadowColor = 'rgba(0,0,0,.8)';
+  x.shadowBlur = 18;
+  x.fillStyle = 'rgba(255,255,255,.55)';
+  x.font = '700 ' + (tamano * 1.5) + 'px Georgia, serif';
+  x.fillText('“', ANCHO / 2, y - inter * 0.9);
+  x.font = '600 ' + tamano + 'px system-ui, -apple-system, sans-serif';
+  x.fillStyle = '#ffffff';
+  lineas.forEach((texto) => {
+    /* una línea demasiado larga se parte en dos sin romper palabras */
+    const maxW = ANCHO - 160;
+    let linea = texto;
+    while (x.measureText(linea).width > maxW && linea.length > 4) {
+      const corte = linea.lastIndexOf(' ', Math.floor(linea.length * 0.62));
+      if (corte < 4) break;
+      linea = linea.slice(0, corte) + '\n' + linea.slice(corte + 1);
+    }
+    const partes = linea.split('\n');
+    partes.forEach((pp) => {
+      x.fillText(pp, ANCHO / 2, y);
+      y += inter;
+    });
+  });
+
+  /* El pie: canción, artista y la marca, en discreto. */
+  x.shadowBlur = 12;
+  x.fillStyle = 'rgba(255,255,255,.95)';
+  x.font = '700 46px system-ui, -apple-system, sans-serif';
+  const titulo = String(c.titulo || '').slice(0, 40);
+  x.fillText(titulo, ANCHO / 2, ALTO - 190);
+  x.fillStyle = 'rgba(255,255,255,.65)';
+  x.font = '400 38px system-ui, -apple-system, sans-serif';
+  x.fillText(String(c.artista || '').slice(0, 40), ANCHO / 2, ALTO - 130);
+
+  /* A compartir: imagen si el navegador puede; si NO, se descarga y se
+     manda como una foto cualquiera (así funciona igual en el iPhone). */
+  await new Promise((resolver) => {
+    l.toBlob(async (blob) => {
+      const descargar = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'versos-' + (c.id || 'soundds') + '.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        aviso(t('versos.descargada'));
+        resolver();
+      };
+      try {
+        const fichero = new File([blob], 'versos.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [fichero] })) {
+          try {
+            await navigator.share({
+              files: [fichero],
+              title: titulo,
+              text: t('versos.texto').replace('{titulo}', titulo)
+                                   .replace('{artista}', String(c.artista || '')),
+            });
+            aviso(t('versos.compartida'));
+            resolver();
+            return;
+          } catch (eShare) {
+            /* cancelado o no permitido: se descarga, que nunca falla */
+            descargar();
+            return;
+          }
+        }
+        descargar();
+      } catch (e) {
+        aviso(t('versos.error'), true);
+        resolver();
+      }
+    }, 'image/png', 0.95);
+  });
+}
+
+/* La barra de versos aparece solo si hay letra que elegir. */
+function versosBarraPintar() {
+  const barra = $('versos-barra');
+  if (!barra) return;
+  /* Vale con letra CON tiempos y también con la letra plana: los versos se
+     eligen sobre lo que hay pintado en pantalla, no sobre los tiempos. */
+  const hay = (letraLineas && letraLineas.length)
+           || (letraPlana && letraPlana.length);
+  barra.hidden = !hay;
+  if (hay) {
+    /* Los versos elegidos son de la canción que suena: al cambiar de canción
+       se empieza de cero. Y se enlazan los toques. */
+    versosElegidos = [];
+    versosPintar();
+  }
 }
 
 /* ---- PANEL FAMILIAR: quién escucha cuánto, sin espiar canciones ---- */
@@ -12788,6 +13017,7 @@ function actualizarEscucha(c) {
   letraDesfaseCargar(c);            // el desfase de la letra de esta canción
   letraNoEsPintar();                // el botón «no es esta letra»
   cargarLetra(c);
+  versosBarraPintar();       // la barra de compartir versos, si hay letra
   tempoMedirSiCabe(c);      // por si no sabemos su tempo todavía
   pintarEscucha();
   // el modo disco se entera del cambio aquí mismo (si está abierto)
@@ -13781,6 +14011,7 @@ async function cargarLetra(c) {
       api('/api/letra-sincronizada', { cancion: pedida, letra: sinc })
         .catch(() => {});
     } else {
+      versosBarraPintar();
       /* PLAN B: si no se ha podido sincronizar, los versos se reparten por
          la duración de la canción. No es perfecto (no es el tiempo real de
          cada verso), pero la letra AVANZA con la canción, que es lo que hace
@@ -13805,6 +14036,9 @@ async function cargarLetra(c) {
   else if (r.origen === 'internet') nota.textContent = t('esc.letraInternetRevisar');
   else if (r.origen === 'local' && !nota.textContent) nota.textContent = t('esc.letraLocal');
   if (escModo === 'karaoke' || escModo === 'letra') resaltarLetra();
+  /* La barra de «compartir versos» se decide AHORA, cuando la letra ya está
+     pintada: los versos se eligen sobre las líneas que se ven. */
+  versosBarraPintar();
 }
 
 function resaltarLetra() {

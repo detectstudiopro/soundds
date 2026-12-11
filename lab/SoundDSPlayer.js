@@ -362,8 +362,13 @@ export class SoundDSPlayer {
     this.transitionTo(SoundDSState.LOADING, op);
 
     this.player.pause();
-    this.player.removeAttribute('src');
-    this.player.load();
+    /* Vaciar solo si HAY algo: `load()` sin `src` es justo el error «The
+       operation is not supported.» que dejaba a Albert con la canción parada
+       en el iPhone (11/12/2026). */
+    if (this.player.src || this.player.currentSrc) {
+      this.player.removeAttribute('src');
+      this.player.load();
+    }
 
     if (this.currentOperation !== op || this.isDestroyed) {
       return op.identity;

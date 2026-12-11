@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 2.2.29 - El aspecto de siempre, los versos que se comparten y el audio que se paraba
+
+Tres cosas de Albert y las tres arregladas:
+
+| Lo que decías | Qué pasaba | Cómo está |
+|---|---|---|
+| «Falta algo importante: la vista por defecto, la de la app de siempre» | había 12 temas pero ninguna forma de volver al aspecto de antes de las skins | **Original** es el PRIMERO del selector: sin textura, sin cielo, los colores de siempre |
+| «Otro error» (en La teva música, «The operation is not supported») | el reproductor hacía `load()` sin haber puesto ningún `src`, que en el iPhone deja la canción parada | solo se vacía la pista cuando hay algo que vaciar |
+| «Error: "nombre is not defined"» (aviso rojo al entrar) | una línea fantasma llamaba a `pintarNombreLista`, que no existe | fuera: la notificación ya no falla |
+
+Y de la tanda de TamPlay y Prisma:
+
+- **Compartir versos**: toca hasta 5 líneas de la letra y se hace una imagen con la portada detrás, lista para WhatsApp. Si el móvil puede compartirla directamente, la comparte; si no, se descarga como una foto más.
+
+De propina, el generador de las texturas vive en `utilidades/rehacer-texturas.py`.
+
+```novedades-es
+Funciones: Tema Original (el aspecto de la app de siempre, primero del selector); Compartir versos: hasta 5 líneas de la letra convertidas en imagen con la portada, para WhatsApp
+Mejoras: El reproductor ya no se queda parado en el iPhone con «The operation is not supported» (se evita el load() sin src)
+Correcciones: Una línea fantasma (pintarNombreLista) rompía la notificación y salía el aviso rojo «nombre is not defined»; falta el tema Original para volver al aspecto de siempre
+```
+
+```novedades-ca
+Funcions: Tema Original (l'aspecte de l'app de sempre, primer del selector); Compartir versos: fins a 5 línies de la lletra convertides en imatge amb la portada, per a WhatsApp
+Millores: El reproductor ja no es queda parat a l'iPhone amb «The operation is not supported» (s'evita el load() sense src)
+Correccions: Una línia fantasma (pintarNombreLista) trencava la notificació i sortia l'avís vermell «nombre is not defined»; falta el tema Original per tornar a l'aspecte de sempre
+```
+
 ## 2.2.28 - El camino de baldosas de partitura, Gaudí de verdad y el reproductor que callaba
 
 Tres cosas de Albert y las tres arregladas:

@@ -1491,3 +1491,26 @@ svg .oculto { display: none; }
   font-size: .85rem;
   color: rgba(255, 255, 255, .75);
 }
+
+/* ---- COMPARTIR VERSOS: barra bajo la letra ---- */
+.versos-barra {
+  display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 2px 4px;
+}
+.versos-barra .versos-cuenta {
+  font-variant-numeric: tabular-nums;
+  font-size: .8rem;
+  opacity: .7;
+  min-width: 30px;
+}
+.versos-barra .ayuda { flex: 1 1 120px; margin: 0; }
+.letra p.verso-elegido {
+  background: var(--acento-claro, rgba(255,255,255,.1));
+  border-left: 3px solid var(--acento, #fff);
+  border-radius: 4px;
+  padding-left: 10px;
+  cursor: pointer;
+}
+.letra p { cursor: pointer; transition: background .15s ease; }
+.letra p:active { background: rgba(255,255,255,.06); }

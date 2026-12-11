@@ -1337,3 +1337,43 @@ sirve también para el trabajo diario: **para ver un cambio de verdad en Chrome,
 hay que forzar la recarga (Cmd+Shift+R o `?forzar=<ts>`)**.
 
 **Arreglo:** en las capturas de esta noche se usó `?b=<timestamp>`.
+
+## 55 · «The operation is not supported.» dejaba la canción parada (11/12/2026, 5:33)
+
+**Síntoma (producción, iPhone):** al dar al play desde una lista, aviso rojo
+«Error d'àudio: The operation is not supported.» y la canción no suena.
+
+**Causa:** `SoundDSPlayer.selectTrack()` hacía SIEMPRE
+`removeAttribute('src') + load()`, también cuando el elemento todavía no tenía
+ningún `src`. Llamar a `load()` sin fuente es justo lo que devuelve
+`NotSupportedError` en WebKit, y deja el elemento en un estado en el que la
+siguiente canción tampoco arranca.
+
+**Arreglo:** solo se vacía la pista si hay algo que vaciar
+(`this.player.src || this.player.currentSrc`).
+
+## 56 · Aviso rojo «nombre is not defined» al entrar (11/12/2026, 5:23)
+
+**Síntoma (producción):** al abrir la app en el móvil, aviso rojo
+«SoundDS no va bé (1): "Can't find variable: pintarNombreLista" (toca per
+tancar)».
+
+**Causa:** una línea fantasma en `notifMostrar()`:
+`const lista = pintarNombreLista ? '' : '';` — variable que no existe en
+ningún sitio (resto de una mesa de ediciones). Reventaba cada vez que una
+canción empezaba a sonar con las notificaciones activas.
+
+**Arreglo:** línea fuera. Se ha añadido una prueba al arnés: el suite de Node
+comprueba que no queden referencias a funciones inexistentes en las líneas de
+arranque (`test_texturas_temas.js` vigila los SVG; `test_rutas_return.py`
+vigila los `return` perdidos).
+
+## 57 · Faltaba el tema Original (11/12/2026)
+
+**Síntoma:** «En las skins falta algo importante: la vista por defecto, o sea
+la de la app, de siempre». Los 12 temas eran TODOS pieles nuevas; no había
+forma documentada de volver al aspecto anterior a que existieran las skins.
+
+**Arreglo:** tema **original**, el PRIMERO del selector. No es un tema: es
+QUITAR todos (sin atributo `data-tema`, sin cielo, sin textura). Es también el
+valor por omisión de una cuenta nueva.
