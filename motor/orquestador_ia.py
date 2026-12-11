@@ -29,6 +29,7 @@ omisión: de esos solo hace falta la CLAVE. De los demás, la URL.
 
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -281,7 +282,14 @@ class Orquestador:
                     continue
                 datos = self._json_del_texto(texto)
                 if datos is None:
+                    datos = self._intencion_del_texto(texto)
+                    if datos is not None:
+                        print("[IA] %s: JSON roto, intención recuperada a "
+                              "pelillo" % p.nombre)
+                if datos is None:
                     motivos.append("%s: no venía JSON" % p.nombre)
+                    print("[IA] %s respondió algo que no se entiende: %s"
+                          % (p.nombre, (texto or "")[:200]))
                     p.marcar_fallo()
                     continue
                 r = validar_resultado(datos)
@@ -340,6 +348,33 @@ class Orquestador:
             return ""
         mensaje = opciones[0].get("message") or {}
         return mensaje.get("content") or ""
+
+    @staticmethod
+    def _intencion_del_texto(texto):
+        """Plan B: sacar la intención a pelillo, sin JSON limpio.
+
+        Los modelos pequeños rodean el JSON de explicaciones, se olvidan de
+        una comilla o meten una coma de más. En vez de rendirse («no venía
+        JSON»), se buscan las claves UNA POR UNA con su valor. Si hay al
+        menos una válida, se valida el conjunto con la norma de siempre.
+        """
+        t = texto or ""
+        fuera = {}
+        for clave, patron in (
+            ("actividad", r'"actividad"\s*:\s*"([a-z_]+)"'),
+            ("energia", r'"energia"\s*:\s*"([a-z]+)"'),
+            ("novedad", r'"novedad"\s*:\s*"([a-z]+)"'),
+            ("repeticion", r'"repeticion"\s*:\s*"([a-z]+)"'),
+            ("estilo", r'"estilo"\s*:\s*"([a-z_]+)"'),
+            ("confianza", r'"confianza"\s*:\s*([0-9.]+)'),
+        ):
+            m = re.search(patron, t, re.I)
+            if m:
+                fuera[clave] = m.group(1)
+        m = re.search(r'"exclusiones"\s*:\s*\[([^\]]*)\]', t)
+        if m:
+            fuera["exclusiones"] = re.findall(r'"([^"]+)"', m.group(1))
+        return fuera or None
 
     @staticmethod
     def _json_del_texto(texto):

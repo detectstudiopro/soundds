@@ -127,6 +127,23 @@ class PruebasOrquestador(unittest.TestCase):
         self.assertEqual(O.Orquestador._json_del_texto("{roto"), None)
         self.assertEqual(O.Orquestador._json_del_texto(""), None)
 
+    def test_json_roto_se_recupera_a_pelillo(self):
+        """Modelo que contesta con el JSON mal cerrado: la intención se
+        recupera clave a clave en vez de tirar la respuesta."""
+        extraido = O.Orquestador._intencion_del_texto(
+            '{"actividad": "fiesta", "energia": "mas",, "confianza": 0.8')
+        self.assertEqual(extraido["actividad"], "fiesta")
+        self.assertEqual(extraido["energia"], "mas")
+        r = validar_resultado(extraido)
+        self.assertTrue(r.valida)
+        self.assertEqual(r.intencion["energia"], "mas")
+
+    def test_texto_plano_sin_json_no_se_inventa(self):
+        """Si el modelo contesta en texto libre (sin claves), nada: no se
+        inventa una intención a partir de frases."""
+        self.assertIsNone(O.Orquestador._intencion_del_texto(
+            "El usuario quiere energía menos"))
+
     def test_valla_json_se_quita(self):
         t = '```json\n{"energia": "mas"}\n```'
         self.assertEqual(O.Orquestador._json_del_texto(t), {"energia": "mas"})

@@ -1697,3 +1697,25 @@ reproducía. Pero quien la toca espera música.
 canción sola, como el ▶). El corazón y el ▶ siguen teniendo su función propia
 (el ▶ pausa/reanuda si ya suena). Same para las demás tarjetas del carrusel,
 que ya respondían al tap.
+
+## 72 · «freellmapi: no venía JSON» — y lo que de verdad pasó (11/12/2026)
+
+**Síntoma:** «IA central no disponible (todos fallaron → freellmapi: no venía
+JSON)». El aviso nuevo funcionó: el motivo salió escrito.
+
+**Lo que decía el log del router a las 23:21-23:28:** varias peticiones
+`req=auto` encadenando proveedores (google → llmtr → kilo → aion): el router
+hace *fallback* y algún modelo contestó algo que no era el JSON pedido (los
+modelos pequeños rodean el JSON de explicaciones o lo cierran mal).
+
+**Arreglo en dos capas:**
+
+1. **Plan B de extracción** (`_intencion_del_texto`): si el JSON no sale
+   limpio, se buscan las claves UNA POR UNA (`"actividad": "..."`) y lo que
+   se recupera se valida con la norma de siempre. Si el modelo contesta en
+   texto libre SIN claves, nada: no se inventa.
+2. **Registro**: cuando un modelo contesta algo que no se entiende, el
+   servidor imprime lo que dijo (200 caracteres) — la próxima vez se sabe
+   QUÉ dijo, no solo que no se entendió.
+
+Pruebas: JSON roto recuperado; texto plano sin claves → nada.
