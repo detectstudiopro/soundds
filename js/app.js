@@ -9351,12 +9351,20 @@ function temaPista(clave) {
 let temaPrevia = null;      // el que se está probando, sin haber guardado
 
 function temaAplicar(clave) {
-  if (clave && clave !== 'noche' && clave !== 'original') {
-    document.documentElement.dataset.tema = clave;
-  } else {
-    /* «noche» y «original» son los dos sin tema: oscuro de siempre, sin
-       textura ni cielo. Se distinguen solo en el nombre. */
+  /* La marca del cielo se decide AQUÍ, el único sitio que sabe qué tema es:
+     «original» NO quiere cielo; «noche» sí quiere estrellas. Sin esta marca,
+     «original» (que va sin dataset.tema) se confundía con «noche» y salía
+     llena de estrellas (Albert, 11/12/2026). */
+  if (clave === 'original') {
     delete document.documentElement.dataset.tema;
+    document.documentElement.dataset.cielo = 'no';
+  } else {
+    delete document.documentElement.dataset.cielo;
+    if (clave && clave !== 'noche') {
+      document.documentElement.dataset.tema = clave;
+    } else {
+      delete document.documentElement.dataset.tema;
+    }
   }
   /* El cielo (estrellas, luna o nieve) se enciende y apaga con el tema. */
   cieloAlCambiarTema();
@@ -9431,9 +9439,14 @@ function temaAlEntrar() {
   const clave = temaActual();
   if (clave === 'original') {
     delete document.documentElement.dataset.tema;
+    /* La marca que distingue «Original» (sin cielo) de «no tema cargado
+       todavía» (que el cielo interpreta como noche estrellada): sin esto,
+       el tema Original salía LLENO DE ESTRELLAS (Albert, 11/12/2026). */
+    document.documentElement.dataset.cielo = 'no';
     try { cieloParar(); } catch (e) {}
     return;
   }
+  delete document.documentElement.dataset.cielo;
   temaAplicar(clave);
   /* La nieve y el cielo los pone js/cielo.js (sustituyó a js/nieve.js, que
      se borró): llamar a la función vieja revientaba entrar() AQUÍ y la app

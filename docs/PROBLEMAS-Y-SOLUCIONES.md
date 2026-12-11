@@ -1719,3 +1719,17 @@ modelos pequeños rodean el JSON de explicaciones o lo cierran mal).
    QUÉ dijo, no solo que no se entendió.
 
 Pruebas: JSON roto recuperado; texto plano sin claves → nada.
+
+## 73 · El tema «Original» salía lleno de estrellas (11/12/2026)
+
+**Síntoma (Albert):** «Como tema original, aparece este. Este no es el
+original» — pantalla con cielo estrellado y luna.
+
+**Causa:** `cieloQuiere()` interpretaba «SIN tema» como «noche» → estrellas.
+Pero el tema «Original» es precisamente QUITAR el tema (`delete
+dataset.tema`): los dos casos se confundían.
+
+**Arreglo:** `temaAplicar()` marca ahora `dataset.cielo = 'no'` cuando el
+tema es «original», y el cielo lo respeta. El resto de temas limpian la marca.
+`temaAlEntrar()` ya no necesita lógica propia: la marca la pone
+`temaAplicar()` y ella solo llama al cielo.
