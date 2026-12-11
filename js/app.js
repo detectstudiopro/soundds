@@ -113,12 +113,52 @@ function precargarSiguiente() {
 
 /* La ficha que sonará después, con la cola que haya (biblioteca, lista,
    resultados, muestras…). Es la misma que mira «siguiente». */
+/* ¿Cuántas posiciones hay que saltar para que suene la que el modo mix ha
+   elegido por tempo? 1 = la siguiente normal (que es lo que pasa cuando el
+   modo mix está apagado o no hay tempo medido).
+
+   Reglas, para que nunca dé un salto raro:
+     · solo se miran las CINCO que vienen después;
+     · solo se considera una canción con tempo MEDIDO (no se inventa);
+     · y solo si está a 10 BPM o menos del que suena. */
+/* El tempo medido de una canción: en la propia ficha si viene (la
+   biblioteca lo trae) o buscándola en la biblioteca de memoria. Las fichas
+   que llegaban de una lista no lo traían, y así el modo mix se quedaba ciego
+   justo donde más se usa. Si no se sabe, se devuelve 0 y no se inventa nada. */
+function bpmDe(c) {
+  if (!c) return 0;
+  const b = Number(c.bpm);
+  if (b > 0) return b;
+  if (!biblioteca.length || !c.id) return 0;
+  const otra = biblioteca.find(x => x && x.id === c.id);
+  const b2 = otra ? Number(otra.bpm) : 0;
+  return b2 > 0 ? b2 : 0;
+}
+
+function mixSalto() {
+  if (!modoMix || estado.aleatorio || enMuestras()) return 1;
+  if (!estado.cola || estado.indice < 0) return 1;
+  const actual = cancionSonando();
+  const bpmActual = bpmDe(actual);
+  if (!bpmActual) return 1;
+  let mejorK = 1, mejorDif = Infinity;
+  for (let k = 1; k <= 5 && estado.indice + k < estado.cola.length; k++) {
+    const b = bpmDe(estado.cola[estado.indice + k]);
+    if (!b) continue;
+    const dif = Math.abs(b - bpmActual);
+    if (dif <= 10 && dif < mejorDif) { mejorDif = dif; mejorK = k; }
+  }
+  return mejorK;
+}
+
 function siguienteFicha() {
   if (enMuestras()) {
     const s = siguienteMuestra(estado.cola, estado.indice);
     return s || null;
   }
   if (estado.indice < 0 || estado.indice + 1 >= estado.cola.length) return null;
+  const k = mixSalto();
+  if (k > 1 && estado.indice + k < estado.cola.length) return estado.cola[estado.indice + k];
   return estado.cola[estado.indice + 1] || null;
 }
 
@@ -333,6 +373,18 @@ function entrar() {
   if ($('perfil-captura')) {
     $('perfil-captura').value =
       (usuario.pref && usuario.pref.captura_musica === false) ? '0' : '1';
+  }
+  /* Volumen equilibrado: encendido salvo que la cuenta lo haya apagado. */
+  _eqActivado = !(usuario.pref && usuario.pref.equilibrio_volumen === false);
+  if ($('perfil-equilibrio')) {
+    $('perfil-equilibrio').value = _eqActivado ? '1' : '0';
+  }
+  if (!_eqActivado) eqSubirA(1, 0);
+  /* Modo mix (elegir la siguiente por tempo): encendido salvo que se haya
+     apagado. */
+  modoMix = !(usuario.pref && usuario.pref.modo_mix === false);
+  if ($('perfil-mix')) {
+    $('perfil-mix').value = modoMix ? '1' : '0';
   }
   /* Los dos desplegables de abajo se restauran AQUÍ, al entrar, y no solo al
      abrir el panel: si no, el desplegable se queda con su valor del HTML
@@ -2532,6 +2584,8 @@ if (_radDialNext) _radDialNext.onclick = () => radDialMover(1);
 let casaCola = [];
 let casaIndice = 0;
 let casaOyentes = 0;
+let casaVotos = 0, casaUmbral = 1;   /* votos para saltar la que suena */
+let casaOyendo = false;            /* ¿estoy escuchando la radio de la casa? */
 
 const _muroTarjeta = $('exp-casa-muro');
 if (_muroTarjeta) _muroTarjeta.onclick = () => { irA('casa-muro'); };
@@ -2686,6 +2740,8 @@ async function casaCargar(avisar) {
   casaCola = r.cola || [];
   casaIndice = r.indice || 0;
   casaOyentes = r.oyentes || 0;
+  casaVotos = r.votos || 0;
+  casaUmbral = r.umbral || 1;
   casaPintar();
   if (avisar) aviso(t('casa.alDia'));
 }
@@ -2727,6 +2783,16 @@ function casaPintar() {
       casaCargar();
     };
   });
+  casaVotosPintar();
+}
+
+/* El recuento de votos para saltar, bajo los botones. Sin votos no se molesta. */
+function casaVotosPintar() {
+  const p = $('casa-votos');
+  if (!p) return;
+  if (!casaVotos) { p.hidden = true; p.textContent = ''; return; }
+  p.hidden = false;
+  p.textContent = t('casa.voto', { v: casaVotos, n: casaUmbral });
 }
 
 /* Echar una canción a la cola de la casa. Se puede llamar desde el menú de
@@ -2749,6 +2815,7 @@ if (_casaOir) _casaOir.onclick = async () => {
   estado.indice = 0;
   colaOrigen = null;
   notifListaActual = t('casa.titulo');
+  casaOyendo = true;              /* se mira la radio cada 15 s (abajo) */
   await sonarFicha(estado.cola[0]);
   pintarSiguiente();
   try { await api('/api/casa-radio', { accion: 'oyente' }); } catch (e) {}
@@ -2761,6 +2828,42 @@ if (_casaSig) _casaSig.onclick = async () => {
   casaCargar();
   aviso(t('casa.pasada'));
 };
+
+/* VOTAR PARA SALTAR (2.2.29, de Prisma): quien está en la radio vota y con
+   los votos de la MITAD de los oyentes la canción salta para todos. Nadie
+   manda solo sobre la de todos. */
+const _casaVotar = $('casa-votar');
+if (_casaVotar) _casaVotar.onclick = async () => {
+  let r = null;
+  try { r = await api('/api/casa-radio', { accion: 'votar-saltar' }); }
+  catch (e) { aviso(t('err.red'), true); return; }
+  if (!r || !r.ok) {
+    aviso(r && r.error === 'no hay nada sonando' ? t('casa.vacia')
+                                                  : t('err.red'), true);
+    return;
+  }
+  casaVotos = r.votos || 0;
+  casaUmbral = r.umbral || 1;
+  casaVotosPintar();
+  if (r.saltar) { aviso(t('casa.saltando')); casaCargar(); }
+  else aviso(t('casa.voto', { v: casaVotos, n: casaUmbral }));
+};
+
+/* La radio de la casa se mira cada 15 s mientras se esté oyendo: así el
+   recuento de votos se ve sin tocar nada, se manda el latido (para que el
+   número de oyentes sea cierto) y si ALGUIEN ha saltado la canción, aquí
+   se salta también. */
+setInterval(async () => {
+  if (!casaOyendo) return;
+  const antes = casaIndice;
+  try { await api('/api/casa-radio', { accion: 'oyente' }); } catch (e) {}
+  await casaCargar();
+  const actual = casaCola[casaIndice];
+  if (casaIndice !== antes && actual && (!sonandoAhora || sonandoAhora.id !== actual.id)) {
+    await sonarFicha(actual);
+    aviso(t('casa.saltando'));
+  }
+}, 15000);
 
 const _casaComp = $('casa-compartir');
 if (_casaComp) _casaComp.onclick = async () => {
@@ -4479,9 +4582,14 @@ function reproducir(i, opciones) {
      ahora» se quedaban con la canción anterior. */
   sonandoAhora = c;
   callejonAnotar(c);          // para el callejón sin salida
+  /* Este camino NO pasa por sonarFicha (las canciones con audio propio van
+     directas al reproductor), así que el tempo se mide aquí también: si no,
+     solo se medía al abrir la vista de escucha y el modo mix no tenía datos
+     de las canciones que se escuchan de verdad. */
+  if (modoMix) tempoMedirSiCabe(c);
   /* Se va a la biblioteca a propósito: la lista recordada ya no manda. */
   colaOrigen = null;
-  if (_enFundido) { _enFundido = false; try { audio.volume = _volUsuario; } catch (e) {} }
+  if (_enFundido) { _enFundido = false; volPoner(_volUsuario); }
   /* Si esta canción ya está en la cola que suena (una lista, una búsqueda),
      la cola se RESPETA y solo cambia el índice. Antes se sustituía por la
      biblioteca entera y una lista se convertía sin avisar en el catálogo
@@ -4556,8 +4664,17 @@ async function sonarFicha(ficha, opciones) {
   callejonAnotar(ficha);      // para el callejón sin salida
   /* Se anota YA, antes de resolver: si el disco o la lava preguntan mientras
      se busca la dirección de audio, tienen la canción buena. */
-  if (_enFundido) { _enFundido = false; try { audio.volume = _volUsuario; } catch (e) {} }
+  if (_enFundido) { _enFundido = false; volPoner(_volUsuario); }
   sonandoAhora = ficha;
+  eqEmpezar(ficha);          // el volumen equilibrado de ESTA canción
+  /* El tempo se mide en cuanto SUENA, si el modo mix está puesto. Antes solo
+     se medía al abrir la vista de escucha, así que el modo mix (elegir la
+     siguiente por tempo parecido) se quedaba sin datos: casi ninguna canción
+     los tenía. Con el modo mix apagado no se mide nada. */
+  if (modoMix) tempoMedirSiCabe(ficha);
+  /* Si la canción no es de la radio de la casa, ya no se está en la radio:
+     alguien ha puesto algo a mano y el seguimiento se apaga. */
+  if (casaOyendo && !casaCola.some(c => c && c.id === ficha.id)) casaOyendo = false;
   /* Canción nueva: se empieza a contar los reintentos desde cero. */
   if (!(opciones && opciones.reintento)) _reintentosAudio = 0;
   if (enMuestras() && !(opciones && opciones.muestra)) pararMuestras();
@@ -4904,6 +5021,138 @@ let _volUsuario = 1;      /* el volumen de la persona, para el fundido */
 let _enFundido = false;
 let _ultimosArtistas = [];
 
+/* ============ VOLUMEN EQUILIBRADO (idea de diciembre de 2026) ============
+   En una lista hay canciones que suenan el doble de fuerte que otras y hay
+   que subir y bajar el volumen a mano. Aquí se MIDE cada canción mientras
+   suena (el analizador ya está en el camino del sonido) y se le pone un
+   ajuste para que todas salgan parecidas.
+
+   · El ajuste se guarda en el móvil por canción: la próxima vez ya viene
+     aplicado al instante, sin esperar a medir.
+   · TODA la app pasa por volPoner(): así el ajuste no se pierde con los
+     fundidos ni se come el volumen que pone la persona.
+   · Se puede apagar en Configuración («Que todas suenen igual de fuerte»). */
+let _equilibrio = 1;          /* la ganancia de ajuste: 1 = sin tocar */
+let _volPuro = 1;             /* el volumen SIN ajuste (el de la persona) */
+let _eqActivado = true;       /* preferencia de la cuenta */
+let _eqTemporizador = null;   /* cuándo se mide la canción que acaba de empezar */
+/* MODO MIX (la mejora grande de la cola, idea de Prisma): elegir la siguiente
+   canción por TEMPO —la más cercana al que suena— y que entre a la misma
+   velocidad sin cambiar de tono. Solo salta dentro de las cinco que vienen
+   después y solo si alguna tiene el tempo medido y está a10 BPM o menos:
+   si no, sigue el orden de siempre. Se apaga en Configuración. */
+let modoMix = true;
+
+const EQ_OBJETIVO = 0.13;     /* rms al que queremos que suene todo (-18 dB) */
+const EQ_MIN = 0.55, EQ_MAX = 1.8;
+const EQ_CACHE = 'soundds-equilibrio-v1';
+
+/* El único sitio que toca audio.volume. v es el volumen de la persona. */
+function volPoner(v) {
+  _volPuro = Math.max(0, Math.min(1, Number(v) || 0));
+  const total = _eqActivado ? _volPuro * _equilibrio : _volPuro;
+  try { audio.volume = Math.max(0, Math.min(1, total)); } catch (e) {}
+}
+
+/* Cambiar el ajuste despacio: un salto de volumen se nota muchísimo. */
+function eqSubirA(nuevo, ms) {
+  nuevo = Math.max(EQ_MIN, Math.min(EQ_MAX, nuevo));
+  if (!_eqActivado) nuevo = 1;
+  const desde = _equilibrio;
+  if (Math.abs(desde - nuevo) < 0.01) { _equilibrio = nuevo; volPoner(_volPuro); return; }
+  const t0 = performance.now(), dur = ms || 500;
+  const paso = () => {
+    const k = Math.min(1, (performance.now() - t0) / dur);
+    _equilibrio = desde + (nuevo - desde) * k;
+    volPoner(_volPuro);
+    if (k < 1) requestAnimationFrame(paso);
+    else { _equilibrio = nuevo; volPoner(_volPuro); }
+  };
+  paso();
+}
+
+function eqCacheLeer() {
+  try { return JSON.parse(localStorage.getItem(EQ_CACHE) || '{}'); }
+  catch (e) { return {}; }
+}
+
+function eqCachePoner(id, ajuste) {
+  try {
+    const c = eqCacheLeer();
+    c[id] = Math.round(ajuste * 100) / 100;
+    const claves = Object.keys(c);
+    if (claves.length > 400) delete c[claves[0]];   /* que no crezca sin límite */
+    localStorage.setItem(EQ_CACHE, JSON.stringify(c));
+  } catch (e) { /* sin espacio: se vuelve a medir la próxima vez */ }
+}
+
+/* Empieza una canción: si ya la medimos, el ajuste sale ya; si no, se mide
+   a los 3,5 s (que la canción haya arrancado de verdad). */
+function eqEmpezar(c) {
+  if (_eqTemporizador) { clearTimeout(_eqTemporizador); _eqTemporizador = null; }
+  if (!_eqActivado) { eqSubirA(1, 300); return; }
+  const id = c && c.id ? String(c.id) : null;
+  if (!id) return;
+  const guardado = eqCacheLeer()[id];
+  if (guardado) { eqSubirA(guardado, 400); return; }
+  _eqTemporizador = setTimeout(() => { _eqTemporizador = null; eqMedir(id); }, 3500);
+}
+
+/* Dos segundos de muestras del volumen REAL de la canción. */
+function eqMedir(id) {
+  try { if (!analizador) asegurarAnalizador(true); } catch (e) {}
+  if (!analizador || audio.paused || !id) return;
+  let buf = null;
+  try { buf = new Uint8Array(analizador.fftSize); } catch (e) { return; }
+  const muestras = [];
+  const t = setInterval(() => {
+    if (audio.paused || muestras.length >= 8) {
+      clearInterval(t);
+      if (muestras.length < 4) return;
+      const rms = muestras.reduce((a, b) => a + b, 0) / muestras.length;
+      /* normalizado al volumen de la persona: así la medición vale igual
+         tenga el móvil a media o a tope */
+      const pleno = rms / Math.max(0.08, _volPuro);
+      if (!(pleno > 0.004)) return;              /* casi muda: no se toca */
+      const ajuste = EQ_OBJETIVO / pleno;
+      eqCachePoner(id, ajuste);
+      eqSubirA(ajuste, 700);
+      return;
+    }
+    try {
+      analizador.getByteTimeDomainData(buf);
+      let s = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        s += v * v;
+      }
+      muestras.push(Math.sqrt(s / buf.length));
+    } catch (e) { clearInterval(t); }
+  }, 250);
+}
+
+/* Espejo del tempo, para el arnés: ver si la medición va o no. */
+window.__sounddsTempo = () => ({
+  mide: tempoMidiendo,
+  segundos: Math.round(segundosDeMedida()),
+  confianza: tempoMedidor ? tempoMedidor.resultado().confianza_bpm : null,
+  bpm: tempoMedidor ? tempoMedidor.resultado().bpm : null,
+  analizador: !!analizador,
+  pausado: audio.paused,
+  tiempo: Math.round(audio.currentTime)
+});
+
+/* Espejo para las pruebas del arnés: ver el estado del equilibrio sin
+   tener que adivinarlo desde fuera (los let de un módulo no se ven). */
+window.__sounddsEq = () => ({
+  activado: _eqActivado,
+  equilibrio: Math.round(_equilibrio * 100) / 100,
+  volPuro: Math.round(_volPuro * 100) / 100,
+  volReal: Math.round(audio.volume * 100) / 100,
+  analizador: !!analizador,
+  cache: eqCacheLeer()
+});
+
 function artistaDe(f) {
   return (f && (f.artista || '')).toString().trim().toLowerCase();
 }
@@ -4955,6 +5204,15 @@ function siguiente() {
     while (n === estado.indice && estado.cola.length > 1);
     mover(n);
   } else {
+    /* MODO MIX: si entre las que vienen hay una con un tempo más cercano
+       (y a menos de 10 BPM), es esa la que suena. Se avisa con un aviso
+       corto, para que no parezca un fallo del orden. */
+    const k = mixSalto();
+    if (k > 1) {
+      aviso(t('mix.salta').replace('{n}', String(k)));
+      mover((estado.indice + k) % estado.cola.length);
+      return;
+    }
     mover((estado.indice + 1) % estado.cola.length);
   }
 }
@@ -8783,6 +9041,29 @@ if ($('perfil-radio')) {
   };
 }
 
+/* Que todas las canciones suenan igual de fuerte (volumen equilibrado). */
+if ($('perfil-equilibrio')) {
+  $('perfil-equilibrio').onchange = async (ev) => {
+    const si = ev.target.value === '1';
+    await api('/api/preferencias',
+              { pref: { equilibrio_volumen: si } }).catch(() => {});
+    _eqActivado = si;
+    if (si) eqEmpezar(sonandoAhora || {});   /* se mide la que suena ya */
+    else eqSubirA(1, 400);
+    aviso(si ? t('eq.activado') : t('eq.apagado'));
+  };
+}
+
+/* MODO MIX: siguiente canción por tempo, entrando a la misma velocidad. */
+if ($('perfil-mix')) {
+  $('perfil-mix').onchange = async (ev) => {
+    const si = ev.target.value === '1';
+    await api('/api/preferencias', { pref: { modo_mix: si } }).catch(() => {});
+    modoMix = si;
+    aviso(si ? t('mix.activado') : t('mix.apagado'));
+  };
+}
+
 $('perfil-experiencia').onchange = async (ev) => {
   const si = ev.target.value === '1';
   await api('/api/preferencias', { pref: { experience_registro: si } }).catch(() => {});
@@ -9597,6 +9878,7 @@ function automixPararPuente() {
   if (!p) return;
   try { p.pause(); } catch (e) {}
   try { p.volume = 0; } catch (e) {}
+  try { p.playbackRate = 1; } catch (e) {}   /* el modo mix deja el rate como estaba */
   try { p.removeAttribute('src'); p.load(); } catch (e) {}
   AUTOMIX.preparado = null;
 }
@@ -9616,6 +9898,19 @@ async function automixPreparar() {
     p.src = urlAudio(sig);
     p.volume = 0;
     p.currentTime = 0;
+    /* MODO MIX: la que entra se acelera o se frena (como mucho un 8 %) para
+       que suene al MISMO tempo que la que sale, y con el tono intacto
+       (preservesPitch). Más allá del 8 % no se toca: un cambio mayor de
+       velocidad se nota y se oye raro. */
+    try {
+      p.preservesPitch = true;
+      p.webkitPreservesPitch = true;
+      const bpmSal = bpmDe(cancionSonando() || {});
+      const bpmEnt = bpmDe(sig);
+      p.playbackRate = (modoMix && bpmSal && bpmEnt)
+        ? Math.max(0.92, Math.min(1.08, bpmSal / bpmEnt))
+        : 1;
+    } catch (eRate) { try { p.playbackRate = 1; } catch (e2) {} }
     await p.play();
     AUTOMIX.preparado = String(sig.id);
   } catch (e) {
@@ -9634,13 +9929,13 @@ function automixCruzar() {
   const total = AUTOMIX.segundos * 1000;
   const paso = () => {
     const k = Math.min(1, (performance.now() - desde) / total);
-    try { audio.volume = Math.max(0, 1 - k); } catch (e) {}
+    volPoner(Math.max(0, 1 - k));
     try { p.volume = Math.min(1, k); } catch (e) {}
     if (k < 1) { AUTOMIX.rampa = requestAnimationFrame(paso); }
     else {
       AUTOMIX.rampa = null;
       automixPararPuente();          /* el puente ya ha cumplido */
-      try { audio.volume = 1; } catch (e) {}
+      volPoner(1);
       AUTOMIX.cruzando = false;
     }
   };
@@ -9657,7 +9952,7 @@ audio.addEventListener('ended', () => {
 audio.addEventListener('emptied', () => {
   if (AUTOMIX.cruzando) return;         /* en pleno cruce: no tocar */
   automixPararPuente();
-  try { audio.volume = 1; } catch (e) {}
+  volPoner(1);
 });
 
 /* ---- editar una cuenta: correo y ROL, en un diálogo con desplegable ----
@@ -13018,7 +13313,7 @@ function actualizarEscucha(c) {
   letraNoEsPintar();                // el botón «no es esta letra»
   cargarLetra(c);
   versosBarraPintar();       // la barra de compartir versos, si hay letra
-  tempoMedirSiCabe(c);      // por si no sabemos su tempo todavía
+  if (modoMix) tempoMedirSiCabe(c);   // por si no sabemos su tempo todavía
   pintarEscucha();
   // el modo disco se entera del cambio aquí mismo (si está abierto)
   if (!$('escucha').hidden
@@ -13274,7 +13569,7 @@ function tempoParar() {
 
 /* Se llama cada vez que empieza una canción. Si ya sabemos su tempo, nanai. */
 function tempoMedirSiCabe(c) {
-  if (!c || !c.id || c.bpm) { tempoParar(); return; }
+  if (!c || !c.id || bpmDe(c)) { tempoParar(); return; }
   const id = String(c.id);
   if (tempoMidiendo === id) return;
   tempoParar();
@@ -14810,7 +15105,7 @@ function vigiaDelFinal() {
   if (_enFundido && audio.paused) {
     /* si se pausa a mitad del fundido, el volumen vuelve a su sitio */
     _enFundido = false;
-    try { audio.volume = _volUsuario; } catch (e) {}
+    volPoner(_volUsuario);
   }
   if (!audio.paused && audio.src) {
     const dur = duracionFiable();
@@ -14818,9 +15113,9 @@ function vigiaDelFinal() {
       const queda = dur - audio.currentTime;
       if (queda <= 3.0 && queda > 0.05 && estado.repeticion !== 'una') {
         /* tres segundos de desvanecido antes del salto, como pedía Albert */
-        if (!_enFundido) { _enFundido = true; _volUsuario = audio.volume; }
+        if (!_enFundido) { _enFundido = true; _volUsuario = _volPuro; }
         const vol = Math.max(0.06, (queda / 3.0)) * _volUsuario;
-        try { audio.volume = Math.min(audio.volume, vol); } catch (e) {}
+        volPoner(Math.min(_volPuro, vol));
         if (queda <= 0.30) { siguienteAutomatico(); return; }
       }
     }

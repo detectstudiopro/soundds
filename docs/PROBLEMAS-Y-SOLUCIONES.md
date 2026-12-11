@@ -1377,3 +1377,60 @@ forma documentada de volver al aspecto anterior a que existieran las skins.
 **Arreglo:** tema **original**, el PRIMERO del selector. No es un tema: es
 QUITAR todos (sin atributo `data-tema`, sin cielo, sin textura). Es también el
 valor por omisión de una cuenta nueva.
+
+## 58 · El GET de la radio de la casa devolvía 500 al contar los votos (11/12/2026)
+
+**Síntoma:** al abrir la radio de la casa, la cola no se pintaba (respuesta
+vacía) y en el log del servidor:
+
+```
+AttributeError: 'str' object has no attribute 'get'
+  votos, umbral = _votos(actual and actual.get("id"))
+```
+
+**Causa:** en `casa_radio`, `cola` guarda **IDs** (cadenas), no fichas: las
+fichas completas se montan aparte en `canciones`. Al contar los votos se le
+pasó el id a un `.get()` de diccionario.
+
+**Arreglo:** `_votos(actual)` recibe el id tal cual. Añadida prueba: el
+`tests/test_volumen_equilibrado.js` cubre el cliente; la votación en sí se
+probó contra el servidor con DOS cuentas (una no vota → no salta; las dos →
+salta y el índice avanza).
+
+## 59 · El umbral de votos: mayoría estricta (11/12/2026)
+
+**Decisión:** con la regla «la mitad de los oyentes» y2 oyentes bastaba UN
+voto: cualquiera podía saltarle la canción al otro. Ahora es **mayoría
+estricta** (`oyentes // 2 + 1`): 1 oyente → 1 voto, 2 → 2, 3 → 2, 4 → 3.
+
+Además, quien vota manda su latido de oyente en el mismo momento, para que
+el umbral no se ponga por encima de quien hay conectado.
+
+## 60 · El modo mix no tenía de qué elegir: el tempo no se medía (11/12/2026)
+
+**Síntoma:** con el modo mix puesto, la cola seguía su orden de siempre: ni
+una canción tenía BPM salvo las que algún día se abrieron con la vista de
+escucha.
+
+**Causa:** `tempoMedirSiCabe()` solo se llamaba desde `actualizarEscucha()`,
+que **solo corre si la vista de escucha está abierta**. Y el camino normal de
+una canción de la biblioteca (`reproducir()`) ni pasa por ahí: va directo a
+`player.selectTrack()`.
+
+**Arreglo:** se mide desde los tres caminos por los que empieza una canción
+(biblioteca, ficha resuelta y vista de escucha), siempre con el modo mix
+puesto: apagado, no se mide nada. Comprobado de verdad: Tema 2 (sin BPM)
+midió 136 solo al darle al play, sin abrir nada más.
+
+## 61 · Una lista en reproducción se quedaba sin tempo (11/12/2026)
+
+**Síntoma:** el modo mix saltaba por tempo en la biblioteca, pero al
+reproducir una lista no: la cola de la lista no traía el BPM.
+
+**Causa:** `GET /api/lista` devuelve las fichas tal cual de `canciones`, sin
+unir `cancion_analisis` (la biblioteca sí lo hace).
+
+**Arreglo:** el GET de la lista une el análisis y devuelve `bpm`, `tonalidad`
+y `modo` como la biblioteca. Además, `bpmDe()` en el cliente busca el tempo
+en la ficha y, si no viene, en la biblioteca de memoria: así ningún camino se
+queda ciego.

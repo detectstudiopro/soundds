@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 2.2.30 - Que todas suenen igual de fuerte y votar para saltar en la radio
+
+Dos de la cola de TamPlay y Prisma, las dos probadas con canciones de verdad:
+
+| Mejora | Qué hace |
+|---|---|
+| **Volumen equilibrado** | SoundDS mide cada canción mientras suena y la ajusta para que ninguna salga más fuerte que otra. El ajuste queda guardado en el móvil por canción: la próxima vez sale aplicado al instante. Se apaga en Configuración («Que todas suenen igual de fuerte»). |
+| **Votar para saltar** | En la radio de la casa, quien está oyendo vota por saltar la que suena. Con los votos de la MAYORÍA de los oyentes la canción salta para todos: nadie manda solo sobre la de todos. El recuento se ve bajo los botones y se refresca solo cada 15 segundos. |
+| **Modo mix** | La siguiente canción se elige por TEMPO: la de entre las cinco que vienen con un pulso más cercano (y a 10 BPM o menos) al que suena. Si va a otro tempo, entra acelerada o frenada como mucho un 8 % para sonar al mismo pulso, **sin cambiar de tono**. Se apaga en Configuración. |
+
+Probado: la canción de Coldplay midió 1,12 de ajuste y quedó en la caché; el voto de una persona no salta nada con dos oyentes, y con los dos sí (índice 0 → 1 → 2); el tempo se mide solo al darle al play (Tema 2 midió 136 BPM sin abrir nada) y al acabar Tema 1 (137,7) sonó Tema 3 (139,1) por el puente a velocidad 0,99 con el tono intacto.
+
+```novedades-es
+Funciones: Volumen equilibrado: SoundDS mide cada canción y la ajusta para que todas suenen igual de fuerte (se apaga en Configuración); Modo mix: la siguiente canción se elige por tempo parecido y entra a la misma velocidad, sin cambiar de tono (se apaga en Configuración); Votar para saltar en la radio de la casa: con la mayoría de los oyentes la canción salta para todos
+Mejoras: La radio de la casa se refresca sola cada 15 segundos mientras la estés oyendo (recuento de votos, latido de oyente y saltos de todos a la vez); el tempo de cada canción se mide solo al darle al play (antes solo al abrir la vista de escucha, así que casi ninguna canción lo tenía)
+Correcciones: El GET de la radio de la casa devolvía un error 500 al contar los votos (la cola guarda IDs, no fichas); las canciones de una lista no traían el tempo medido, y el modo mix se quedaba ciego al reproducirlas
+```
+
+```novedades-ca
+Funcions: Volumen equilibrat: SoundDS mesura cada cançó i l’ajusta per a que totes sonin igual de fort (s’apaga en Configuració); Mode mix: la següent cançó es tria per tempo pròxim i entra a la mateixa velocitat, sense canviar de to (s’apaga en Configuració); Votar per saltar en la ràdio de la casa: amb la majoria dels oients la cançó salta per a tots
+Millores: La ràdio de la casa es refresca sola cada 15 segons mentre l’estiguis escoltant (recompte de vots, pols d’oient i salts de tots alhora); el tempo de cada cançó es mesura tot sol en donar-li al play (abans només en obrir la vista d’escolta, així que gairebé cap cançó no tenia)
+Correccions: El GET de la ràdio de la casa tornava un error 500 en comptar els vots (la cua guarda IDs, no fitxes); les cançons d’una llista no portaven el tempo mesurat, i el mode mix es quedava cec en reproduir-les
+```
+
 ## 2.2.29 - El aspecto de siempre, los versos que se comparten y el audio que se paraba
 
 Tres cosas de Albert y las tres arregladas:

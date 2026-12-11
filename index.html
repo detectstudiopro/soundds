@@ -475,6 +475,8 @@
       <div class="casa-botones">
         <button class="mini primario" id="casa-oir" data-i18n="casa.oir">Oírlo ahora</button>
         <button class="mini" id="casa-siguiente" data-i18n="casa.siguiente">Pasar a la siguiente</button>
+        <button class="mini" id="casa-votar" data-i18n="casa.votar">Votar para saltar</button>
+        <p class="ayuda" id="casa-votos" hidden></p>
         <button class="mini" id="casa-compartir" data-i18n="casa.compartir">Compartir por WhatsApp</button>
       </div>
 
@@ -1574,6 +1576,18 @@
             <option value="1" data-i18n="comun.si">Sí</option>
           </select>
           <p class="ayuda" data-i18n="ayuda.radioContinua">Cuando se acabe la cola, SoundDS sigue con canciones parecidas en vez de parar (radio continua). Siempre de tu biblioteca: no busca nada fuera.</p>
+          <label class="ancho config-etiqueta" for="perfil-equilibrio" data-i18n="perfil.equilibrio">Que todas suenen igual de fuerte</label>
+          <select class="ancho" id="perfil-equilibrio" data-i18n-title="ayuda.equilibrio">
+            <option value="1" data-i18n="comun.si">Sí</option>
+            <option value="0" data-i18n="comun.no">No</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.equilibrio">SoundDS mide cada canción mientras suena y la ajusta para que ninguna salga más fuerte que otra. El ajuste se guarda en este dispositivo.</p>
+          <label class="ancho config-etiqueta" for="perfil-mix" data-i18n="perfil.mix">Mezclar por tempo (modo mix)</label>
+          <select class="ancho" id="perfil-mix" data-i18n-title="ayuda.mix">
+            <option value="1" data-i18n="comun.si">Sí</option>
+            <option value="0" data-i18n="comun.no">No</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.mix">La siguiente canción se elige por tempo: la más cercana a la que suena (entre las cinco que vienen y a10 BPM o menos). Si la que entra va a otro tempo, se acelera o se frena un poco para entrar al mismo, sin cambiar de tono.</p>
           <label class="ancho config-etiqueta" for="perfil-captura" data-i18n="perfil.captura">Registrar mi actividad musical general</label>
           <select class="ancho" id="perfil-captura" data-i18n-title="ayuda.capturaAyuda">
             <option value="1" data-i18n="comun.si">Sí</option>

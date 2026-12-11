@@ -5769,6 +5769,14 @@ def _db_init():
       usuario_id TEXT PRIMARY KEY,
       ultimo TEXT
     );
+    -- Votos para saltar la canción de la radio de la casa (2.2.29): cada
+    -- persona vota como máximo una vez por canción; al llegar a la mitad de
+    -- los oyentes, salta sola.
+    CREATE TABLE IF NOT EXISTS casa_radio_votos (
+      usuario_id TEXT PRIMARY KEY,
+      cancion TEXT,
+      momento TEXT
+    );
     CREATE TABLE IF NOT EXISTS eq_cancion (
       usuario_id TEXT, cancion_id TEXT, bandas TEXT, cuando TEXT,
       PRIMARY KEY (usuario_id, cancion_id)
@@ -8968,12 +8976,30 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     filas = _db("SELECT * FROM listas WHERE id=?", (lid,))
                 except Exception as e:
                     print("[SoundDS] lista inteligente sin refrescar: %s" % e)
-            canciones = _db(
+            # Se une el análisis (BPM/tonalidad) IGUAL que en la biblioteca:
+            # las fichas de una lista también alimentan la cola y el modo mix
+            # necesita el tempo de cada canción para elegir la siguiente. Sin
+            # esto, al reproducir una lista el mix se quedaba ciego.
+            try:
+                filas_a = _db("SELECT * FROM cancion_analisis")
+            except Exception:
+                filas_a = []
+            analisis = {r["cancion_id"]: r for r in filas_a}
+            filas_c = _db(
                 "SELECT c.* FROM canciones c JOIN lista_canciones lc "
                 "ON lc.cancion_id = c.id WHERE lc.lista_id=? "
                 "ORDER BY lc.orden, lc.rowid",
                 (lid,),
             )
+            canciones = [
+                dict(
+                    f,
+                    bpm=(analisis.get(f["id"]) or {}).get("bpm"),
+                    tonalidad=(analisis.get(f["id"]) or {}).get("tonalidad"),
+                    modo=(analisis.get(f["id"]) or {}).get("modo"),
+                )
+                for f in filas_c
+            ]
             self._json(
                 {
                     "ok": True,
@@ -13780,6 +13806,23 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 )
                 return filas[0]["n"] if filas else 0
 
+            def _votos(cid):
+                """Cuántos han votado saltar ESTA canción y cuántos hacen
+                falta: la mitad de los oyentes (redondeando arriba), con uno
+                como mínimo para que alguien que está solo también pueda."""
+                if not cid:
+                    return 0, 1
+                filas = _db(
+                    "SELECT COUNT(*) AS n FROM casa_radio_votos "
+                    "WHERE cancion = ?",
+                    (str(cid),),
+                )
+                votos = filas[0]["n"] if filas else 0
+                # MAYORÍA estricta: con 2 oyentes hacen falta 2 votos, con 3
+                # bastan 2. Así nadie es saltado por una minoría.
+                umbral = max(1, max(1, _oyentes()) // 2 + 1)
+                return votos, umbral
+
             if not cuerpo:
                 est = _estado_casa()
                 indice = est["indice"]
@@ -13803,12 +13846,17 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     por_id = {str(f["id"]): dict(f) for f in filas}
                     canciones = [por_id.get(str(c)) for c in cola]
                     canciones = [c for c in canciones if c]
+                # `cola` guarda IDs (cadenas), no fichas: el voto se apunta
+                # al id de la canción que suena.
+                votos, umbral = _votos(actual)
                 self._json(
                     {
                         "ok": True,
                         "cola": canciones,
                         "indice": indice,
                         "oyentes": _oyentes(),
+                        "votos": votos,
+                        "umbral": umbral,
                         "puesta_por": puesta,
                         "desde": est.get("desde"),
                     }
@@ -13851,6 +13899,47 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     (json.dumps(cola), indice, u["id"], est.get("desde")),
                 )
                 self._json({"ok": True, "total": len(cola)})
+                return
+
+            if accion == "votar-saltar":
+                """Quien está en la radio vota por saltar la que suena.
+                Cada persona cuenta una vez por canción. Cuando llegan los
+                votos de la mitad de los oyentes, la canción salta para todos
+                (así ninguna persona puede mandar sola sobre la de todos)."""
+                actual = cola[indice] if 0 <= indice < len(cola) else None
+                if not actual:
+                    self._json({"ok": False, "error": "no hay nada sonando"}, 400)
+                    return
+                _db(
+                    "INSERT OR REPLACE INTO casa_radio_votos "
+                    "(usuario_id, cancion, momento) VALUES (?,?,?)",
+                    (u["id"], str(actual), ahora),
+                )
+                # quien vota está en la radio: su latido también cuenta, para
+                # que el umbral no se ponga por encima de quien hay ahora.
+                _db(
+                    "INSERT OR REPLACE INTO casa_radio_oyentes "
+                    "(usuario_id, ultimo) VALUES (?,?)",
+                    (u["id"], ahora),
+                )
+                # los votos de canciones anteriores ya no sirven para nada
+                _db("DELETE FROM casa_radio_votos WHERE cancion != ?",
+                    (str(actual),))
+                votos, umbral = _votos(actual)
+                if votos >= umbral:
+                    if cola:
+                        indice = (indice + 1) % len(cola)
+                    _db(
+                        "INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
+                        "puesta_por, desde) VALUES (1,?,?,?,?)",
+                        (json.dumps(cola), indice, u["id"], ahora),
+                    )
+                    _db("DELETE FROM casa_radio_votos", ())
+                    self._json({"ok": True, "votos": votos, "umbral": umbral,
+                                "saltar": True, "indice": indice})
+                    return
+                self._json({"ok": True, "votos": votos, "umbral": umbral,
+                            "saltar": False})
                 return
 
             if accion == "siguiente":
