@@ -1477,12 +1477,12 @@ function pintarAjustes() {
     b.setAttribute('aria-pressed', activo);
   });
 
-  // Estado de la IA central
+  // Estado de la IA central: OCULTO hasta que haya una respuesta de verdad.
+  // Antes se pintaba «IA central no disponible» SIEMPRE al entrar, aunque no
+  // se hubiera preguntado nada (Albert, 11/12/2026). El estado real lo pinta
+  // estadoIAPintar() cuando el servidor contesta.
   const estadoIA = $('experience-ia-estado');
-  if (estadoIA) {
-    estadoIA.textContent = t('experience.iaNoDisponible');
-    estadoIA.hidden = false;
-  }
+  if (estadoIA) estadoIA.hidden = true;
 }
 
 function mapearAjusteIntencion(ajuste) {
@@ -1555,20 +1555,10 @@ async function enviarPeticionIA() {
       ajusteActual = null;
       pintarAjustes();
       await sonarFicha(estado.cola[0]);
-      let fuenteIA = t('experience.iaNoDisponible');
-      /* Cuando la IA no contesta, el motivo (timeout, 401…) se enseña en el
-         panel y en el aviso: sin esto, «no disponible» no dice nada y
-         arreglarlo es a ciegas. */
-      if (r.ia_motivo) {
-        fuenteIA += ' (' + String(r.ia_motivo).slice(0, 70) + ')';
-      }
-      if (r.ia_usada) {
-        // El proveedor que ha contestado, si viene dicho: con varios en
-        // cadena es la única forma de saber cuál está vivo.
-        fuenteIA = t('experience.iaUsada')
-          + (r.ia_proveedor ? ' · ' + r.ia_proveedor : '');
-      }
-      aviso(t('experience.elegida') + ' · ' + fuenteIA);
+      // El estado queda FIJO bajo el campo (no un aviso que se borra solo):
+      // ahí se ve el proveedor o el motivo mientras se prueba.
+      estadoIAPintar(r);
+      aviso(t('experience.elegida'));
     } else {
       aviso(t('buscar.sinResultados'), true);
     }
@@ -1578,6 +1568,22 @@ async function enviarPeticionIA() {
     if (btn) { btn.disabled = false; btn.textContent = t('experience.ajuste.peticion'); }
     input.value = '';
   }
+}
+
+/* El estado de la IA, tras una respuesta real (o sin ella). */
+function estadoIAPintar(r) {
+  const estadoIA = $('experience-ia-estado');
+  if (!estadoIA) return;
+  if (r && r.ia_usada) {
+    estadoIA.textContent = t('experience.iaUsada')
+      + (r.ia_proveedor ? ' · ' + r.ia_proveedor : '');
+    estadoIA.className = 'ayuda ok';
+  } else {
+    estadoIA.textContent = t('experience.iaNoDisponible')
+      + (r && r.ia_motivo ? ' (' + String(r.ia_motivo).slice(0, 70) + ')' : '');
+    estadoIA.className = 'ayuda';
+  }
+  estadoIA.hidden = false;
 }
 
 /* Conectar controles de ajustes */
@@ -5383,8 +5389,14 @@ function publicarMediaSession(c, estado) {
     let _estadoSesion = 'playing';
     if (typeof player !== 'undefined' && player && typeof SoundDSState !== 'undefined'
         && player.state !== SoundDSState.PLAYING) _estadoSesion = 'paused';
-    navigator.mediaSession.playbackState = estado || _estadoSesion;
-    notifMostrar(c);
+    const estadoFinal = estado || _estadoSesion;
+    navigator.mediaSession.playbackState = estadoFinal;
+    /* La notificación SOLO cuando suena. Al abrir la app se publica la última
+       canción para que la pantalla del sistema no salga vacía, pero EN PAUSA:
+       enseñar además la notificación «ahora» parecía que algo estaba sonando
+       cuando no (Albert, 11/12/2026). */
+    if (estadoFinal === 'playing') notifMostrar(c);
+    else notifQuitar();
     navigator.mediaSession.setActionHandler('play', () => player.resume());
     /* Al pausar desde la pantalla de bloqueo también se guarda el punto. */
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());

@@ -1,0 +1,48 @@
+#!/bin/bash
+# Chequeo RÁPIDO (~1-2 min): lo que se puede romper en un cambio pequeño.
+#
+# La SUITE COMPLETA (20+ min en el Mac de Albert) se corre SOLO antes de
+# desplegar, una vez por paquete. Para cada paso del camino, esto:
+#
+#   1. todo el JS compila como módulo (el fallo silencioso más caro);
+#   2. todo el Python compila;
+#   3. las pruebas de las piezas que se están tocando HOY (IA, mix, changelog,
+#      sello Hi-Res, arranque del paquete).
+#
+# Uso: bash tests/rapid.sh        # desde soundds/
+set -u
+cd "$(dirname "$0")/.." || exit 1
+fallos=0
+
+paso() { printf '\033[1m%s\033[0m\n' "$*"; }
+verde() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+rojo()  { printf '  \033[31m✗\033[0m %s\n' "$*"; fallos=$((fallos + 1)); }
+
+paso "1) JavaScript compila (módulo)"
+for f in js/*.js lab/*.js; do
+  node --input-type=module --check < "$f" 2>/dev/null || { rojo "$f no compila"; continue; }
+done
+verde "$(ls js/*.js lab/*.js | wc -l | tr -d ' ') ficheros JS"
+
+paso "2) Python compila"
+for f in servidor.py motor/*.py; do
+  python3 -m py_compile "$f" 2>/dev/null || rojo "$f no compila"
+done
+verde "servidor.py + motor/"
+
+paso "3) Pruebas de lo que se toca hoy (rápidas)"
+for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equilibrado.js; do
+  node "$t" >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
+done
+for t in tests/test_orquestador_ia.py tests/test_novedades_changelog.py \
+         tests/test_audio_specs.py tests/test_arranque_js.py; do
+  python3 -m pytest "$t" -q >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
+done
+
+echo
+if [ "$fallos" -eq 0 ]; then
+  printf '\033[32mRÁPIDO EN VERDE\033[0m (la completa, solo antes de desplegar)\n'
+  exit 0
+fi
+printf '\033[31m%d fallos\033[0m — nada de commitear\n' "$fallos"
+exit 1

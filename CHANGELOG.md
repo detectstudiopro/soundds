@@ -17,13 +17,13 @@ Groq, NVIDIA y FreeInference vienen con URL y modelo por omisión (solo hace fal
 ```novedades-es
 Funciones: Buscar hablando: escribe lo que te apetece y SoundDS arma la cola con eso (usa varios proveedores de IA, uno detrás de otro, para no quedarse sin cuota)
 Mejoras: Las claves de los proveedores de IA se guardan desde el panel de administración de la app (como las del correo), entran en marcha sin reiniciar el contenedor y hay un botón para probar todos de verdad; SoundDS consume el FreeLLMAPI que ya tenemos en el contenedor (127.0.0.1:31415, modelo auto), que es el único que guarda claves de proveedores; el aviso de la app dice con qué proveedor se eligió
-Correcciones: La IA daba por válida cualquier respuesta (hasta un objeto vacío) y la app anunciaba «IA usada» cuando no había servido de nada: ahora hace falta que la IA diga algo reconocible
+Correcciones: La IA daba por válida cualquier respuesta (hasta un objeto vacío); «IA central no disponible» salía nada más entrar en Experience aunque no se hubiera preguntado nada; una canción aparecía en el reproductor del iPhone al abrir la app como si estuviera sonando
 ```
 
 ```novedades-ca
 Funcions: Cercar parlant: escriu el que t'apeteix i SoundDS arma la cua amb això (usa diversos proveïdors d'IA, un darrere l'altre, per no quedar-se sense quota)
 Millores: Les claus dels proveïdors d'IA es guarden des del panell d'administració de l'app (com les del correo), entren en marxa sense reiniciar el contenidor i hi ha un botó per provar-los tots de debò; l'avís de l'app diu amb quin proveïdor es va triar
-Correccions: La IA donava per vàlida qualsevol resposta (fins i tot un objecte buit) i l'app anunciava «IA usada» quan no havia servit de res: ara cal que la IA digui alguna cosa reconeixible
+Correccions: La IA donava per vàlida qualsevol resposta (fins i tot un objecte buit); «IA central no disponible» sortia només entrar a Experience sense haver demanat res; una cançó apareixia al reproductor de l'iPhone en obrir l'app com si estigués sonant
 ```
 ## 2.2.31 - El sello Hi-Res, que solo se pone cuando la canción lo es de verdad
 

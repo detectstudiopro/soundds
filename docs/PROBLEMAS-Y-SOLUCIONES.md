@@ -1655,3 +1655,18 @@ arreglar a ciegas.
 guardadas en FreeLLMAPI fallan la validación (`HTTP 401: Invalid API Key`, 6
 veces). FreeLLMAPI las ignora y usa Google. Cuando se renueven, se cambian
 desde el panel de SkateDS, como el resto.
+
+## 69 · Dos fantasmas en Experience (11/12/2026)
+
+**1 · «IA central no disponible» nada más entrar.** `pintarAjustes()`
+pintaba SIEMPRE esa etiqueta al abrir Experience, aunque no se hubiera
+preguntado nada. Ahora el estado queda **oculto hasta que haya una respuesta
+real**, y cuando la hay se fija bajo el campo: «Elegido con IA · freellmapi» o
+«IA central no disponible (motivo)». El motivo viene del servidor
+(`ia_motivo`), así que si algo falla se ve por qué.
+
+**2 · Una canción en el reproductor del iPhone nada más abrir la app.** Al
+cargar el historial se publica la última canción para que la pantalla del
+sistema no salga vacía (incidencia del 29/11) — pero la NOTIFICACIÓN saltaba
+también, como si algo estuviera sonando. Ahora la notificación solo sale si
+el estado es «playing»; en pausa se quita.
