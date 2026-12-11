@@ -16026,6 +16026,18 @@ function xEnlazar(caja) {
       elegirActividad(b.dataset.xAmbiente);
     };
   });
+  /* La tarjeta GRANDE entera reproduce: solo era informativa y quien la
+     tocaba esperaba música (Albert, 11/12/2026: «¿no me la reproduce?»).
+     El corazón y el botón ▶ quedan fuera (el ▶ ya pausa/reanuda solo). */
+  caja.querySelectorAll('.x-hero').forEach(h => {
+    h.onclick = (ev) => {
+      if (ev.target.closest('[data-fav]') || ev.target.closest('.x-hero-jugar')) return;
+      const id = h.dataset.i !== undefined
+        ? biblioteca[Number(h.dataset.i)]?.id : null;
+      if (!id) return;
+      abrirOrdenListaDe(id);
+    };
+  });
   /* La tarjeta grande: si está sonando esa misma canción, pausa. */
   caja.querySelectorAll('.x-hero-jugar').forEach(b => {
     b.onclick = (ev) => {

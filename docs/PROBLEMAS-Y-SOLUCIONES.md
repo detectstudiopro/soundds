@@ -1683,3 +1683,17 @@ llamada relanzaba `notifMostrar()`.
 **Arreglo:** la notificación solo si la canción es DISTINTA de la última
 avisada (`_notifUltimaId`). Y al pausar se quita y se resetea, para que la
 siguiente canción sí avise.
+
+## 71 · La tarjeta grande del inicio no reproducía nada (11/12/2026)
+
+**Síntoma (Albert):** «¿Por qué al darle a Here Comes The Sun no me la
+reproduce? ¿Es solo a modo información?»
+
+**Causa:** la tarjeta grande de «LA TEVA MÚSICA» (x-hero) era solo
+informativa: el tap no hacía nada — solo el botón ▶ pequeño de dentro
+reproducía. Pero quien la toca espera música.
+
+**Arreglo:** tocar la tarjeta entera reproduce la canción (cola con esa
+canción sola, como el ▶). El corazón y el ▶ siguen teniendo su función propia
+(el ▶ pausa/reanuda si ya suena). Same para las demás tarjetas del carrusel,
+que ya respondían al tap.
