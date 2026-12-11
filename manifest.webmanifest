@@ -1,9 +1,10 @@
 {
   "name": "SoundDS — vuestra música",
   "short_name": "SoundDS",
+  "id": "/index.html",
   "description": "La música de la familia, siempre a mano.",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/index.html",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0b0b12",

@@ -16,6 +16,8 @@ import os
 import subprocess
 import sys
 import tempfile
+import atexit
+import shutil
 import unittest
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,8 +25,10 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Código que se ejecuta EN UN SUBPROCESO: así se prueba el arranque real, con
 # el import bloqueado de verdad, sin contaminar el proceso de la suite.
 PROBADOR = r'''
+import atexit
 import importlib.abc
 import os
+import shutil
 import sys
 import tempfile
 
@@ -40,6 +44,7 @@ class SinCrypto(importlib.abc.MetaPathFinder):
 
 sys.meta_path.insert(0, SinCrypto())
 os.environ["SOUNDDS_DATOS"] = tempfile.mkdtemp(prefix="soundds-sin-dep-")
+atexit.register(shutil.rmtree, os.environ["SOUNDDS_DATOS"], ignore_errors=True)
 sys.path.insert(0, %(base)r)
 sys.argv = ["servidor.py", "0"]
 

@@ -1,4 +1,131 @@
 # SoundDS — registro de cambios
+## 2.2.28 - El camino de baldosas de partitura, Gaudí de verdad y el reproductor que callaba
+
+Tres cosas de Albert y las tres arregladas:
+
+| Lo que decías | Qué pasaba | Cómo está |
+|---|---|---|
+| «No me deja reproducir» (en local) | la app arrancaba a medias: la vista Biblioteca se quedaba vacía y el reproductor mudo | la sesión entra entera y **suena** (Tema 1 al instante, Coldplay por el resolvedor de casa) |
+| «En el Clàssic quiero una partitura de verdad que haga forma de camino, no líneas que ni se parecen» | cinco líneas rectas con tres manchitas encima | un **camino de pentagramas** que serpentea hasta el horizonte y lo recorren **46 notas de verdad**: cabeza elíptica inclinada, plica, corcheas con banderín, semicorcheas con doble plica y una clave al principio |
+| «El trencadís tiene que ser Gaudí, que diga 'esto es la Pedrera'» | un mosaico de rombitos que parecía papel pintado | mosaico con **junta oscura, teselas de tamaños variados, bandas onduladas anchas (la piedra de la Pedrera) y rosetas de escamas** como las del banco del Parque Güell, en la paleta de Gaudí |
+
+Y de la tanda de TamPlay y Prisma que acordamos:
+
+- **«No es esta letra»**: un toque al lado de la letra y esa letra no se vuelve a buscar en esa canción (se puede poner a mano).
+- **Chips de género en Buscar**: tus géneros arriba del todo, a un toque.
+- **Tema Camaleón**: la app se tiñe con el color de la portada de lo que suena (fondo incluido, siempre legible).
+
+De propina, el generador de las dos texturas vive en
+`utilidades/rehacer-texturas.py`, para poder retocarlo sin pelearse con las
+comillas dentro de un script de shell.
+
+```novedades-es
+Funciones: «No es esta letra» (un toque y no vuelve a buscarse en esa canción); chips de género en Buscar; tema Camaleón que tiñe toda la interfaz con el color de la portada; textura del Clàssic: camino de pentagramas con notas de verdad; textura del Modernista: mosaico trencadís de Gaudí (Park Güell / Pedrera) con rosetas de escamas
+Mejoras: el reproductor ya no se queda mudo al entrar con un tema distinto de Noche; los errores del arranque se ven en pantalla en lugar de tragarse en silencio; las portadas de internet ya se pueden leer para el color gracias al proxy con CORS
+Correcciones: entraba a medias (biblioteca vacía, sin reproducir) cuando el tema guardado no era Noche — «nombre is not defined» rompía el Inicio 1.x; el aviso de los temas decía «Veus el tema undefined»; la biblioteca local se llenó de 262 canciones de prueba sin audio que al tocarlas no sonaban ni avisaban
+```
+
+```novedades-ca
+Funcions: «No és la lletra» (un toc i no es torna a buscar en aquella cançó); xips de gènere a Cercar; tema Camaleó que teny tota la interfície amb el color de la portada; textura del Clàssic: camí de pentagrames amb notes de debò; textura del Modernista: mosaic trencadís de Gaudí (Park Güell / Pedrera) amb rosetes d'escates
+Millores: el reproductor ja no muda en entrar amb un tema diferent de Nit; els errors de l'arrencada es veuen a la pantalla en comptes de Tragar-se en silenci; les portades d'internet ja es poden llegir per al color gràcies al proxy amb CORS
+Correccions: s'entrava a mitges (biblioteca buida, sense reproduir) quan el tema desat no era Nit — «nombre is not defined» trencava l'Inici 1.x; l'avís dels temes deia «Veus el tema undefined»; la biblioteca local s'omplí de 262 cançons de prova sense àudio que en tocar-les no sonaven ni avisaven
+```
+
+## 2.2.27 - La luna parece la luna, el vinilo parece un vinilo y la textura ya no se esconde
+
+Tres cosas que viste y las tres arregladas:
+
+| Lo que decías | Qué pasaba | Cómo está |
+|---|---|---|
+| «Los cráteres parecen varicela» | cráteres grandes y oscuros con un punto blanco encima | los **maria** (manchas grandes y suaves) mandan, y los cráteres son diminutos anillos de luz con sombra tenue: **7 tonos de gris en el disco** |
+| «El disco parece un circulo girando» | 10 surcos gordos y una etiqueta plana | 44 surcos finos, pistas marcadas, etiqueta con anillo y **reflejos de luz** cruzando el disco |
+| «No tiene nada, ¿dónde está el cine?» | la textura iba en la capa de detrás y la tapaba el contenido | la textura va en **capa 0** y se ve en todas las pantallas |
+
+Y dos cosas que se cayeron por el camino y también están:
+
+- El **cine** recuperó su sala: pantalla, las dos cajas con sus conos, el haz del proyector y el polvo dentro del haz.
+- Los **nombres de los temas se traducen**: en castellano **Navidad**, en català **Nadal**; «Llatí» es «Latino», «Clàssic» es «Clásico», «Cinema» es «Cine».
+- El **saludo** ya no se queda con el nombre de la app cuando una cuenta todavía no tiene música.
+
+De propina, el generador de la sala de cine vive en
+`utilidades/rehacer-sala-cine.py`, para poder retocarlo sin pelearse con las
+comillas dentro de un script de shell.
+
+```novedades-es
+Funciones: Los nombres de los temas se traducen (Navidad, Latino, Clásico, Cine…); la sala de cine del tema Cine se regenera con un script (utilidades/rehacer-sala-cine.py) para poder retocarla
+Mejoras: La luna tiene los maria grandes y cráteres diminutos; el vinilo tiene 44 surcos finos, etiqueta con anillo y reflejos de luz; la textura de los temas va en una capa visible en todas las pantallas
+Correcciones: La textura no se veía porque iba detrás del contenido; el SVG del cine se perdió en un intercambio y se ha regenerado; el saludo se quedaba con el nombre de la app si la cuenta no tenía música; el nombre del tema navideño salía en catalán en la app en castellano
+```
+
+```novedades-ca
+Funcions: Els noms dels temes es tradueixen (Nadal, Llatí, Clàssic, Cinema…); la sala de cinema del tema Cinema es regenera amb un script (utilidades/rehacer-sala-cine.py) per poder retocar-la
+Millores: La lluna té els maria grans i cràters diminuts; el vinilo té 44 solcs fins, etiqueta amb anell i reflexos de llum; la textura dels temes va en una capa visible a totes les pantalles
+Correccions: La textura no es veia perquè anava darrere del contingut; el SVG del cinema es va perdre en un intercanvi i s’ha regenerat; el salut es quedava amb el nom de l’app si el compte no tenia música; el nom del tema nadalenc sortia en català a l’app en castellà
+```
+
+## 2.2.26 - Los temas tienen TEXTURA: tocadiscos, butacas, partitura, reggaetón y un cielo de estrellas
+
+Dijiste que no se veían bastante distintos. Ahora cada uno tiene su marca:
+
+| Tema | Su marca |
+|---|---|
+| **Noche** | un **cielo de estrellas** que brillan y se apagan, y la **luna con relieve de verdad**: maria (los mares oscuros) y cráteres con su sombra y su pared iluminada, como vista por un telescopio |
+| **Vinilo** | estás **dentro de un tocadiscos**: el disco gira despacio al fondo, con sus surcos, su etiqueta y su agujero |
+| **Cinema** | el **patio de butacas** visto desde la puerta, como lo ve el acomodador: filas de respaldos rojos que crecen hacia ti, el pasillo en medio y sus lucecitas |
+| **Clàssic** | una **partitura antigua**, como escrita a mano por Mozart: pentagramas, claves y notas con plica en tinta sepia |
+| **Llatí** | **reguetonero**: diamantes de cadenilla de oro, conos de altavoz y el degradado de atardecer de Miami |
+| **Modernista** | **trencadís de Gaudí** dentro de las tarjetas: piezas irregulares de los colores del modernismo, como el banco de Park Güell |
+| **Neón** | la rejilla de perspectiva de los sintes de los 80 |
+| **Rock** | rayas diagonales de póster punk |
+| **Nadal** | la nieve de siempre + un velo de luz cálida |
+
+Y el **centro de cada pantalla** coge el color del tema (antes llevaba tres
+manchas fijas rosa/violeta/cian en todas).
+
+Todo respeta «reducir movimiento» del sistema, son patrones CSS y SVG
+minúsculos que no hay que descargar, y las estrellas solo brillan con el tema
+Noche.
+
+```novedades-es
+Funciones: Cada tema tiene su textura: Noche con cielo de estrellas y luna con maria y crateres, Vinilo dentro de un tocadiscos con el disco girando, Cinema con el patio de butacas del acomodador, Clàssic con una partitura antigua, Llati reguetonero con oro y altavoces, Modernista con trencadís de Gaudí en las tarjetas, Neón con rejilla de los 80 y Rock con rayas de póster
+Mejoras: El centro de cada pantalla respira del color del tema en lugar de llevar siempre las mismas manchas fijas; el lienzo del cielo coge sus píxeles y la densidad de la pantalla; con «reducir movimiento» ni el disco ni las estrellas se mueven
+Correcciones: El saludo se quedaba con el nombre de la app y el nombre vacío cuando la cuenta no tenía nada que enseñar todavía; el lienzo del cielo se estiraba (los copos salían alargados) y las estrellas no se veían porque iban en una capa detrás del fondo
+```
+
+```novedades-ca
+Funcions: Cada tema té la seva textura: Nit amb cel d’estrelles i lluna amb maria i cràters, Vinilo dins d’un tocadiscos amb el disc girant, Cinema amb el pati de butaques de l’acomodador, Clàssic amb una partitura antiga, Llatí reguetonero amb or i altaveus, Modernista amb trencadís de Gaudí a les targetes, Neó amb reixeta dels 80 i Rock amb ratlles de pòster
+Millores: El centre de cada pantalla respira del color del tema en lloc de portar sempre les mateixes taques fixes; el llenç del cel agafa els seus píxels i la densitat de la pantalla; amb «reduir moviment» ni el disc ni les estrelles es mouen
+Correccions: El salut es quedava amb el nom de l’app i el nom buit quan el compte no tenia res a ensenyar encara; el llenç del cel s’estirava (els flocs sortien allargats) i les estrelles no es veien perquè anaven en una capa darrere del fons
+```
+
+## 2.2.25 - El reproductor y las etiquetas también se visten del tema
+
+Con el tema claro quedaban dos cosas en oscuro:
+
+| | |
+|---|---|
+| El **minirreproductor** | Tenía un fondo oscuro escrito a pincho que pisaba al del tema, y los botones no se veían. Ahora toma el color del panel, los mandos el del texto y el de jugar la tinta del acento (va sobre el degradado) |
+| El **«Bona tarda / Bona nit»** | Iba en lima, que sobre fondo claro no se lee. Ahora va en el gris del texto |
+
+Y lo que está sobre una **foto** (la portada de «La teva música», los bloques
+con imagen) se queda en blanco, porque va sobre un velo oscuro y no sobre el
+fondo.
+
+Verificado en el navegador: fondo claro, «BONA NIT» en gris, el título blanco
+sobre la carátula y el play lila con la flecha blanca.
+
+```novedades-es
+Funciones: Ninguna función nueva
+Mejoras: El minirreproductor toma el color del tema (fondo del panel, mandos del texto, play con la tinta del acento) y las etiquetas en mayúsculas pasan al color del texto en los temas claros
+Correcciones: Con el tema claro, el reproductor se quedaba oscuro y los botones no se veían; el «Buenas tardes» salía en lima sobre fondo claro; los títulos sobre las fotos se ponían oscuros sobre la imagen
+```
+
+```novedades-ca
+Funcions: Cap funció nova
+Millores: El minirreproductor pren el color del tema (fons del panell, controls del text, play amb la tinta de l’accent) i les etiquetes en majúscules passen al color del text en els temes clars
+Correccions: Amb el tema clar, el reproductor es quedava fosc i els botons no es veien; el «Bona tarda» sortia en llima sobre fons clar; els títols sobre les fotos es posaven foscos sobre la imatge
+```
+
 ## 2.2.24 - Los temasllegan al centro, y la nieve son copos de verdad
 
 Dos cosas que viste y tenías razón:

@@ -6973,7 +6973,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         except Exception:
             return {}
 
-    def _caratula(self):
+    def _caratula(self, con_sesion=True):
         """Pasa la caratula de la fuente al navegador TAL CUAL.
 
         La portada se manda al reproductor del sistema (pantalla de bloqueo,
@@ -6981,13 +6981,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         si es una direccion de internet cualquiera, iPhone intenta abrirla y se
         va a otra app en lugar de volver a SoundDS (incidencia del 29/11/2026,
         vista en dos iPhone distintos). Aqui se trae la de la fuente y se sirve
-        como nuestra: misma portada, direccion propia."""
-        u = self._usuario()
-        if not u:
-            self._json({"ok": False, "error": "sesion no valida"}, 401)
-            return
+        como nuestra: misma portada, direccion propia.
+
+        con_sesion=False (para el tema Camaleón): sin sesión y con CORS, para
+        que el lienzo del navegador pueda leer los píxeles y sacar el color
+        dominante. Solo acepta https y descarta hosts privados."""
+        if con_sesion:
+            u = self._usuario()
+            if not u:
+                self._json({"ok": False, "error": "sesion no valida"}, 401)
+                return
         q = parse_qs(urlparse(self.path).query)
-        url = (q.get("url") or [""])[0]
+        # "url" lo usa el proxy del reproductor del sistema; "u" el del tema
+        # Camaleón (misma puerta, dos llamantes).
+        url = (q.get("url") or q.get("u") or [""])[0]
         if not url.startswith("https://") or _host_privado(url):
             self._json({"ok": False, "error": "direccion no permitida"}, 403)
             return
@@ -7009,6 +7016,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     tipo = "image/jpeg"
                 self.send_response(200)
                 self.send_header("Content-Type", tipo)
+                # CORS abierto: el tema Camaleón lee la portada con un lienzo
+                # para sacar el color dominante. Sin esta cabecera, el
+                # navegador la marca «contaminada» y el color no sale.
+                self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Cache-Control", "private, max-age=86400")
                 self.send_header("Content-Length", str(len(datos)))
                 self.end_headers()
@@ -7173,6 +7184,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             if ruta == "/api/caratula":
                 self._caratula()
+                return
+            if ruta == "/api/caratula-remota":
+                self._caratula(con_sesion=False)
                 return
             self._api(ruta, {})
             return

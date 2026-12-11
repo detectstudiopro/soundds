@@ -1231,3 +1231,109 @@ servicio ajeno esté de buenas.
 Cada arreglo de estos se anota aquí **con el síntoma que vio el usuario**, no
 con la teoría. Es lo que sirve cuando otra persona busca a las 2 de la mañana
 por qué su app no suena con el móvil bloqueado.
+## 50 · En local no reproduce y el tema dice «undefined» (11/12/2026, 00:14)
+
+**Síntomas (Chrome de Albert, 127.0.0.1:8905):** el reproductor no suena nada;
+al tocar un tema sale el aviso «Ves el tema undefined»; la vista Biblioteca
+queda vacía («Encara no hi ha res a mostrar») aunque la API devuelve canciones.
+
+**Qué está diagnosticado:**
+- BD local tenía 262 canciones fantasma de pruebas («Tema 0»…, sin audio ni
+  fuente). Limpiadas con copia previa en /tmp/soundds-antes-limpiar.db. Quedan 6.
+- «Tema undefined»: el aviso de temas leía `.nombre` de TEMAS, que ya no lo
+  lleva (los nombres van por i18n). ARREGLADO en js/app.js (usa temaNombre(clave)).
+- El servidor local sirve TODO correcto (verificado por HTTP: app.js 2.2.27 con
+  los cambios, resolvedor ok, proxy de audio con rangos ok, audio audible).
+- Versión subida a 2.2.27 y SW a r12, con los 8 ficheros nuevos (cielo,
+  color-portada, buscar-v3, temas.css…) añadidos al esqueleto de sw.js.
+
+**Lo que queda por encontrar (PENDIENTE, mañana):**
+En un Chrome headless con sesión válida: /api/estado responde conectado:true,
+el módulo app.js corre (window.pintarBiblioteca expuesta, tema camaleón puesto,
+idioma ca, saludo v3 pintado con datos) PERO entrar() muere a mitad: perfil-nombre
+queda «—» y pintarTodo() no pinta biblioteca. El error queda TRAGADO por el
+try/catch de comprobarSesion() (solo avisa si navigator.onLine === false).
+Pasos siguientes: instrumentar dentro de entrar() (o quitar el catch silencioso
+de comprobarSesion para que el error sea visible), y mirar proEstado()/casaEstado()/
+comprobarNovedades()/experienceEstado() que corren entre línea 298 y 346.
+El error se manifiesta igual en el Chrome de Albert («no reproduce nada»).
+
+**Nota:** producción (soundds.duckdns.org) sigue en 2.2.24 y SIN tocar. El
+commit de 2.2.27 sigue pendiente (temas + chips + letra-no-es + camaleón).
+
+**CAUSA RAÍZ ENCONTRADA Y ARREGLADA (11/12/2026, 00:35):**
+`temaAlEntrar()` llamaba a `nieveArrancar()`, función que DEJÓ DE EXISTIR cuando
+js/nieve.js se sustituyó por js/cielo.js (2.2.23). Al entrar, entrar() moría
+justo ahí (línea 307): el tema ya estaba puesto, el idioma también, pero
+pintarTodo() no llegaba a correr — biblioteca vacía, reproductor mudo. Y el
+try/catch de comprobarSesion() se tragaba el error en silencio.
+
+Dos arreglos:
+1. `temaAlEntrar()` ahora llama a `cieloArrancar()` (la función que existe).
+2. `comprobarSesion()` ya NO traga el fallo de `entrar()`: lo enseña con aviso
+   y console.error, para que un fallo así nunca vuelva a quedar invisible.
+
+**Verificado en Chrome headless con sesión real:** perfil «albert», v2.2.27,
+biblioteca pintada (6 canciones), Coldplay (YouTube, resolvedor de casa)
+SONANDO a los 24 s, Tema 1 (local) SONANDO al instante. El fallo afectaba a
+la sesión con tema guardado ≠ noche (entrar() moría siempre); por eso en
+producción (tema noche) nadie lo veía.
+
+## 51 · «nombre is not defined» rompía el Inicio 1.x a medias (11/12/2026)
+
+**Síntoma:** al entrar con tema distinto de Noche, en la pantalla salía el aviso
+rojo «SoundDS no va bé 1): "nombre is not defined" (toca per tancar)». La app
+funcionaba a medias.
+
+**Causa:** `pintarInicio1x()` usaba `nombre` en dos secciones
+(`{nombre}` en «Hecho para ti» y «Más como…») sin haberlo declarado: la función
+nunca definía esa variable. Con el tema por omisión (Noche) no se llegaba a ese
+punto de la función porque la primera versión del Inicio 1.x salía antes; con
+los temas que pasan por el camino largo sí.
+
+**Cómo se encontró:** capturando `Runtime.exceptionThrown` con el depurador de
+Chrome ANTES de navegar (la página borra el error al recargar). La pila llevaba
+directamente a `pintarInicio1x (app.js:15126)`.
+
+**Arreglo:** `const nombre = usuario.nombre || usuario.usuario || ''` al entrar
+en la función.
+
+## 52 · La app entraba a medias y no sonaba nada (11/12/2026)
+
+**Síntoma:** «no reproduce nada», Biblioteca vacía, aviso «tema undefined».
+
+**Causa raíz:** `temaAlEntrar()` llamaba a `nieveArrancar()`, función que dejó
+de existir cuando `js/nieve.js` se sustituyó por `js/cielo.js` (2.2.23). Al
+entrar, `entrar()` moría en esa línea: tema e idioma ya estaban puestos, pero
+`pintarTodo()` no llegaba a correr. El `try/catch` de `comprobarSesion()` se
+tragaba el error en silencio (solo avisaba si `navigator.onLine === false`).
+
+**Arreglo doble:** (1) `temaAlEntrar()` llama a `cieloArrancar()`;
+(2) `comprobarSesion()` ya no traga el fallo de `entrar()`: lo enseña con aviso
+y `console.error`.
+
+## 53 · El Camaleón no se teñía con las portadas de internet (11/12/2026)
+
+**Síntoma:** con una canción de YouTube sonando, el tema Camaleón se quedaba
+con el color anterior (gris por omisión).
+
+**Causa:** `color-portada.js` cargaba la portada directamente; las imágenes de
+otro origen (ytimg, Deezer…) no se pueden leer en un `<canvas>` (el navegador
+las marca «contaminadas») y `getImageData()` falla.
+
+**Arreglo:** se piden por `/api/caratula-remota`, el proxy del servidor que
+ahora manda `Access-Control-Allow-Origin: *` (y `getImageData` funciona); si la
+imagen directa sí se puede leer, se usa la directa (una sola petición menos).
+Los SVG locales ya también se leen.
+
+## 54 · Las capturas de textura no cambiaban al renderizar (11/12/2026)
+
+**Síntoma:** al renderizar `docs/capturas/textura-*.svg` en Chrome, salía
+SIEMPRE el mismo mosaico antiguo aunque el fichero SVG fuese nuevo.
+
+**Causa:** el servidor solo manda `Cache-Control: no-cache` a `.js/.html/.css/
+.webmanifest`: los `.svg` se quedaban en la caché del navegador. La lección
+sirve también para el trabajo diario: **para ver un cambio de verdad en Chrome,
+hay que forzar la recarga (Cmd+Shift+R o `?forzar=<ts>`)**.
+
+**Arreglo:** en las capturas de esta noche se usó `?b=<timestamp>`.

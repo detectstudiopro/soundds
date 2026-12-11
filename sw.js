@@ -27,7 +27,7 @@ const VERSION = '__VERSION__';
    reinicio seguiría valiendo la versión vieja; con esta revisión el
    navegador reinstala el worker, borra la caché anterior y vuelve a bajar el
    esqueleto desde la red. */
-const REV = 'r11';
+const REV = 'r12';
 const CACHE = VERSION + '.' + REV;
 /* Las URLs llevan el MISMO ?v=__VERSION__ que usan index.html y los imports
    de app.js: la caché guarda lo que la página pide. Sin el parámetro, en
@@ -50,6 +50,14 @@ const ESQUELETO = [
   /* v3: el sistema visual nuevo y la portada de Inicio (06/12/2026). */
   './css/v3.css?v=__VERSION__',
   './js/inicio-v3.js?v=__VERSION__',
+  './js/buscar-v3.js?v=__VERSION__',
+  './js/biblioteca-v3.js?v=__VERSION__',
+  './js/resumen-v3.js?v=__VERSION__',
+  './js/podcasts-v3.js?v=__VERSION__',
+  './js/cielo.js?v=__VERSION__',
+  './js/color-portada.js?v=__VERSION__',
+  './js/medir-tempo.js?v=__VERSION__',
+  './css/temas.css?v=__VERSION__',
   './js/wrapped-video.js?v=__VERSION__',
   './js/wrapped-gl.js?v=__VERSION__',
   './manifest.webmanifest?v=__VERSION__',

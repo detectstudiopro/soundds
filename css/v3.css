@@ -624,6 +624,26 @@ nav {
   gap: 12px;
   margin-top: 10px;
 }
+/* Chips de género (de Prisma): fila rápida arriba de Buscar */
+.v3-chips {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 10px 0 4px;
+}
+.v3-chip {
+  border: 1px solid var(--borde, rgba(255,255,255,.14));
+  border-radius: 999px;
+  background: var(--caja, rgba(255,255,255,.06));
+  color: inherit;
+  font: inherit; font-size: .85rem;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: transform .12s ease, background .2s ease;
+}
+.v3-chip:active { transform: scale(.94); }
+.v3-chip span {
+  opacity: .55; font-size: .75em; margin-left: 4px;
+}
+
 .v3-vib {
   position: relative;
   min-height: 104px;

@@ -300,17 +300,35 @@ export class SoundDSPlayer {
     if (activeMediaSessionOwner !== this) return;
     if (typeof MediaMetadata === 'undefined') return;
 
-    const artwork = track.coverUrl
+    /* El reproductor es genérico: el laboratorio le pasa los campos en inglés
+       (title/artist/coverUrl) y la app en español (titulo/artista/portada).
+       Se aceptan los dos. Hasta ahora la app publicaba aquí «Pista sin
+       título · Artista desconocido», porque solo se miraban los ingleses.
+       Incidencia del 29/11/2026. */
+    const titulo = track.title || track.titulo || '';
+    const artista = track.artist || track.artista || '';
+
+    /* La portada que se manda al reproductor del sistema tiene que ser una
+       dirección DE ESTE SERVIDOR. Si es una dirección de internet cualquiera
+       —o un `data:`— el sistema se la va a buscar fuera, y en el iPhone eso
+       acababa abriendo otra cosa en lugar de volver a SoundDS (incidencia
+       del 29/11/2026, vista en dos iPhone distintos). */
+    const portada = track.coverUrl || track.portada || '';
+    const portadaSegura = (typeof portada === 'string' && portada
+                           && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(portada)
+                           && !portada.startsWith('//'))
+      ? portada : null;
+    const artwork = portadaSegura
       ? [{
-          src: track.coverUrl,
+          src: portadaSegura,
           sizes: track.coverSize || '512x512',
-          type: this.resolveMimeType(track.coverUrl, track.coverMimeType)
+          type: this.resolveMimeType(portadaSegura, track.coverMimeType)
         }]
       : [];
 
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title || 'Pista sin título',
-      artist: track.artist || 'Artista desconocido',
+      title: titulo || 'Pista sin título',
+      artist: artista || 'Artista desconocido',
       album: track.album || 'SoundDS',
       artwork
     });

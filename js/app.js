@@ -18,7 +18,7 @@ import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { MedidorTempo } from './medir-tempo.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
 import { wrappedAbrir } from './wrapped.js?v=__VERSION__';
-import { nieveArrancar, nieveAlCambiarTema } from './nieve.js?v=__VERSION__';
+import { cieloArrancar, cieloAlCambiarTema } from './cielo.js?v=__VERSION__';
 import { inicioV3 } from './inicio-v3.js?v=__VERSION__';
 import { buscarV3 } from './buscar-v3.js?v=__VERSION__';
 import { bibliotecaV3 } from './biblioteca-v3.js?v=__VERSION__';
@@ -273,7 +273,16 @@ async function comprobarSesion() {
           setTimeout(() => { $('aviso').hidden = true; }, 9000);
         }
       }
-      usuario = e; entrar();
+      usuario = e;
+      /* El fallo de entrar() NO se traga: si se traga, la app queda a medias
+         (biblioteca vacía, reproductor mudo) y nadie sabe por qué. Los fallos
+         de RED de /api/estado sí se dejan pasar al catch de abajo. */
+      try {
+        entrar();
+      } catch (errEntrar) {
+        console.error('[SoundDS] entrar() falló:', errEntrar);
+        aviso('Error al abrir la app: ' + (errEntrar && errEntrar.message || errEntrar), true);
+      }
     }
   } catch (err) {
     /* Solo se avisa cuando de verdad no hay conexión: si no, al abrir la
@@ -2254,6 +2263,10 @@ function radArtistaCerrar() {
   const nota = $('rad-artista-nota');
   if (nota) nota.textContent = '';
 }
+
+/* «No es esta letra»: la quita y no vuelve a buscarla en esta canción. */
+const _letraNoEs = $('letra-no-es');
+if (_letraNoEs) _letraNoEs.onclick = () => letraNoEsEsta(cancionSonando() || {});
 
 const _radArtistaCerrar = $('rad-artista-cerrar');
 if (_radArtistaCerrar) _radArtistaCerrar.onclick = radArtistaCerrar;
@@ -4991,9 +5004,10 @@ function pintarPlayer(c) {
      caratula es de casa, la del servidor si es de fuera. Los SVG no: no se
      pueden leer en un lienzo. */
   if (window.ColorPortada) {
-    const _p = portada(c);
-    const _url = /^https?:\/\//.test(_p) ? obraMediaSession(c)[0].src : _p;
-    if (!/\.svg$/i.test(_url)) ColorPortada.aplicar(_url);
+    const _url = portada(c);
+    /* color-portada.js pide las de fuera por el proxy con CORS (11/12/2026)
+       y si un SVG no se deja leer, se queda el color anterior: inofensivo. */
+    ColorPortada.aplicar(_url);
   }
   const esc = $('esc-caratula');
   if (esc) {
@@ -8844,19 +8858,34 @@ $('perfil-idioma').onclick = () => {
  * y se recuerdan por cuenta. Los colores están en css/temas.css: cada tema
  * solo redefine variables, así que un color nuevo en un tema se pone en un
  * sitio y en ningún otro más. */
+/* Los nombres y las pistas NO van aquí: van en js/i18n.js con las claves
+   «temas.n.<clave>» y «temas.p.<clave>», porque en castellano el tema de la
+   navidad se llama Navidad y en català Nadal (Albert, 10/12/2026: «has
+   escrito Nadie/Nadal, debería ser Navidad/Nadal»). Aquí solo queda el orden
+   y la clave. */
 const TEMAS = [
-  { clave: 'noche', nombre: 'Noche', pista: 'El de siempre' },
-  { clave: 'vinilo', nombre: 'Vinilo', pista: 'Cálido, como un disco antiguo' },
-  { clave: 'neon', nombre: 'Neón', pista: 'Cian eléctrico' },
-  { clave: 'papel', nombre: 'Papel', pista: 'Claro, para el día' },
-  { clave: 'contraste', nombre: 'Contraste', pista: 'Grande y marcado' },
-  { clave: 'nadal', nombre: 'Nadal', pista: 'Verde y oro, con nieve' },
-  { clave: 'llati', nombre: 'Llatí', pista: 'Naranja de agosto' },
-  { clave: 'classic', nombre: 'Clàssic', pista: 'Teatro y letra con gracia' },
-  { clave: 'rock', nombre: 'Rock', pista: 'Negro y rojo, como un póster' },
-  { clave: 'cinema', nombre: 'Cinema', pista: 'Butaca y proyector' },
-  { clave: 'modernista', nombre: 'Modernista', pista: 'Trencadís, como el pop rock de casa' },
+  { clave: 'noche' },
+  { clave: 'vinilo' },
+  { clave: 'neon' },
+  { clave: 'papel' },
+  { clave: 'contraste' },
+  { clave: 'nadal' },
+  { clave: 'llati' },
+  { clave: 'classic' },
+  { clave: 'rock' },
+  { clave: 'cinema' },
+  { clave: 'modernista' },
+  { clave: 'camaleon' },
 ];
+
+/* El nombre de un tema en el idioma que toca. */
+function temaNombre(clave) {
+  return t('temas.n.' + clave, clave);
+}
+
+function temaPista(clave) {
+  return t('temas.p.' + clave, '');
+}
 
 let temaPrevia = null;      // el que se está probando, sin haber guardado
 
@@ -8866,8 +8895,8 @@ function temaAplicar(clave) {
   } else {
     delete document.documentElement.dataset.tema;
   }
-  /* La nieve del tema navideño se enciende y se apaga con el tema. */
-  nieveAlCambiarTema();
+  /* El cielo (estrellas, luna o nieve) se enciende y apaga con el tema. */
+  cieloAlCambiarTema();
 }
 
 function temaActual() {
@@ -8878,12 +8907,12 @@ function temasPintar() {
   const caja = $('perfil-temas');
   if (!caja) return;
   const actual = temaPrevia || temaActual();
-  caja.innerHTML = TEMAS.map(t => `
-    <button class="tema-boton${actual === t.clave ? ' puesto' : ''}"
-            data-tema="${t.clave}">
-      <span class="tema-muestra tema-muestra-${t.clave}" aria-hidden="true"></span>
-      <b>${esc(t.nombre)}</b>
-      <em>${esc(t.pista)}</em>
+  caja.innerHTML = TEMAS.map(tm => `
+    <button class="tema-boton${actual === tm.clave ? ' puesto' : ''}"
+            data-tema="${tm.clave}">
+      <span class="tema-muestra tema-muestra-${tm.clave}" aria-hidden="true"></span>
+      <b>${esc(temaNombre(tm.clave))}</b>
+      <em>${esc(temaPista(tm.clave))}</em>
     </button>`).join('');
   caja.querySelectorAll('[data-tema]').forEach(b => {
     b.onclick = async () => {
@@ -8894,8 +8923,7 @@ function temasPintar() {
       temaAplicar(clave);
       temasPintar();
       temasBotonesPintar();
-      aviso(t('temas.previa').replace('{nombre}',
-        (TEMAS.find(x => x.clave === clave) || {}).nombre));
+      aviso(t('temas.previa').replace('{nombre}', temaNombre(clave)));
     };
   });
 }
@@ -8936,7 +8964,11 @@ if (_temaVolver) _temaVolver.onclick = temaVolver;
    pantalla parpadea en el tema viejo. */
 function temaAlEntrar() {
   temaAplicar(temaActual());
-  nieveArrancar();
+  /* La nieve y el cielo los pone js/cielo.js (sustituyó a js/nieve.js, que
+     se borró): llamar a la función vieja revientaba entrar() AQUÍ y la app
+     quedaba a medias — tema puesto, biblioteca vacía, sin reproducir ni
+     avisar de nada (Albert, 11/12/2026: «no reproduce nada»). */
+  cieloArrancar();
 }
 
 /* Botones de la pantalla de bloqueo: se guarda en la cuenta y se aplica la
@@ -12644,6 +12676,53 @@ function letraDesfasePintar() {
 
 /* El control solo se ve cuando la letra trae tiempos: con una letra plana no
    hay nada que desplzar. */
+/* ===== NO ES ESTA LETRA (de TamPlay, 10/12/2026) =====
+ * Si la letra que llega no es la de la canción, un toque y se quita, y esa
+ * letra NO vuelve a buscarse en esa canción. Si algún día se la pones a mano
+ * (Poner la letra), el bloqueo se retira: lo que pones tú manda sobre lo que
+ * trae internet. */
+function letraBloqueadaClave(c) {
+  try { return 'soundds.letraNo.' + ((c && c.id) || ''); } catch (e) { return null; }
+}
+
+function letraEstaBloqueada(c) {
+  const clave = letraBloqueadaClave(c);
+  if (!clave) return false;
+  try { return localStorage.getItem(clave) === '1'; } catch (e) { return false; }
+}
+
+function letraNoEsEsta(c) {
+  const clave = letraBloqueadaClave(c);
+  if (!clave) return;
+  try { localStorage.setItem(clave, '1'); } catch (e) {}
+  letraLineas = null;
+  letraPalabras = null;
+  letraPlana = null;
+  letraMarcada = { i: -1, j: -1 };
+  const caja = $('esc-letra');
+  if (caja) caja.innerHTML = `<div class="vacio">${esc(t('letra.quitada'))}</div>`;
+  const nota = $('esc-letra-nota');
+  if (nota) nota.textContent = t('letra.quitadaNota');
+  letraDesfasePintar();
+  aviso(t('letra.quitadaAviso'));
+}
+
+function letraDesbloquear(c) {
+  const clave = letraBloqueadaClave(c);
+  if (!clave) return;
+  try { localStorage.removeItem(clave); } catch (e) {}
+}
+
+/* El botón solo se ve si la letra con tiempos ya está cargada: con una letra
+   sin tiempos no hay nada que quitar (y sin letra, tampoco). */
+function letraNoEsPintar() {
+  const caja = $('letra-no-es');
+  if (!caja) return;
+  caja.hidden = !(letraPalabras || letraLineas);
+  letraDesfasePintar();
+}
+
+
 function letraDesfaseEnganchar() {
   const caja = $('esc-desfase');
   if (!caja) return;
@@ -12707,6 +12786,7 @@ function actualizarEscucha(c) {
   karFondoPoner(c);
   cintaEtiqueta(c);                 // la etiqueta del cassette, al día
   letraDesfaseCargar(c);            // el desfase de la letra de esta canción
+  letraNoEsPintar();                // el botón «no es esta letra»
   cargarLetra(c);
   tempoMedirSiCabe(c);      // por si no sabemos su tempo todavía
   pintarEscucha();
@@ -13635,6 +13715,19 @@ audio.addEventListener('seeked', letraMarcarPalabra);
 async function cargarLetra(c) {
   letraDesfaseCargar(c);
   letraDesfaseEnganchar();
+  if (letraEstaBloqueada(c)) {
+    /* Esa letra ya la dijiste que no era: no se vuelve a buscar. Se pinta el
+       vacío y el botón de ponerla a mano (que retira el bloqueo). */
+    letraLineas = null;
+    letraPalabras = null;
+    letraPlana = null;
+    const cajaB = $('esc-letra');
+    if (cajaB) cajaB.innerHTML = `<div class="vacio">${esc(t('letra.bloqueada'))}</div>`;
+    const notaB = $('esc-letra-nota');
+    if (notaB) notaB.textContent = t('letra.bloqueadaNota');
+    letraNoEsPintar();
+    return;
+  }
   const caja = $('esc-letra');
   const nota = $('esc-letra-nota');
   const pedida = c.id;                 // por si se cambia de canción mientras llega
@@ -14858,10 +14951,33 @@ function xSeccionHTML(titulo, ver, cuerpo) {
   </section>`;
 }
 
+/* El saludo: la hora que es y el nombre de verdad. Va en su propia función
+   porque hay que ponerlo SIEMPRE, incluso cuando la cuenta no tiene nada que
+   enseñar todavía: si no, la pantalla se quedaba con «SoundDS» y el nombre
+   vacío hasta que recargabas (09/12/2026). */
+function saludoPintar() {
+  const etq = $('x-hola-etiqueta');
+  const nom = $('x-hola-nombre');
+  if (!etq || !nom) return;
+  const nombre = (usuario && (usuario.nombre || usuario.usuario)) || '';
+  const hora = new Date().getHours();
+  const cual = hora < 6 ? 'x.saludoNoche' : hora < 13 ? 'x.saludoDias'
+           : hora < 21 ? 'x.saludoTarde' : 'x.saludoNoche';
+  etq.textContent = t(cual);
+  nom.textContent = nombre ? nombre : t('inicio.sub');
+  const avatar = $('x-avatar');
+  if (avatar) avatar.textContent = (nombre || '\u266a').trim().charAt(0).toUpperCase();
+}
+
 /* Pinta el inicio 1.x. Devuelve true si había algo que enseñar. */
 async function pintarInicio1x() {
   const caja = $('inicio-1x');
   if (!caja) return false;
+  saludoPintar();          // el nombre y la hora, pase lo que pase después
+  /* El nombre de la persona, para los títulos que lo llevan («Hecho para
+     ti»). Sin esto, una sola sección del Inicio 1.x reventaba y dejaba la
+     pantalla a medias (incidencia 51, 11/12/2026). */
+  const nombre = (usuario && (usuario.nombre || usuario.usuario)) || '';
   // Primero los datos de verdad, después se decide qué se enseña.
   let listas = [];
   let est = null;
@@ -14887,14 +15003,7 @@ async function pintarInicio1x() {
   caja.hidden = false;
   if (subVista) subVista.hidden = true;
 
-  // saludo con la hora y el nombre de verdad
-  const nombre = (usuario && (usuario.nombre || usuario.usuario)) || '';
-  const hora = new Date().getHours();
-  const cual = hora < 6 ? 'x.saludoNoche' : hora < 13 ? 'x.saludoDias'
-           : hora < 21 ? 'x.saludoTarde' : 'x.saludoNoche';
-  $('x-hola-etiqueta').textContent = t(cual);
-  $('x-hola-nombre').textContent = nombre ? nombre : t('inicio.sub');
-  $('x-avatar').textContent = (nombre || '♪').trim().charAt(0).toUpperCase();
+  saludoPintar();
 
   // filtros
   $('x-filtros').innerHTML = X_FILTROS.map(f =>
