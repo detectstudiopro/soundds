@@ -10,10 +10,14 @@
 Arreglo probado con datos reales: «Viva La Vida» (46 escuchas) sale primera, y todas las canciones de la cola llevan su razón con números de verdad.
 
 ```novedades-es
+Funciones: «Te conozco un poco»: antes de la selección, la app te dice cuánto has escuchado (minutos reales) y qué artistas son los tuyos
+Mejoras: El botón «Estoy apagado, súbeme el ánimo» y el de «Estoy nervioso, cita importante» están también en el panel de Experience, junto al campo de siempre
 Correcciones: «Estoy apagado, súbeme el ánimo» ordenaba por orden alfabético y ponía primero canciones que nunca habías escuchado (la causa: la mayoría de las canciones no tienen género y el buscador se quedaba sin datos). Ahora usa las escuchas REALES de cada canción y de su artista, con tope para que el artista no tape a tu canción favorita
 ```
 
 ```novedades-ca
+Funcions: «Et conec una mica»: abans de la selecció, l'app et diu quant has escoltat (minuts reals) i quins artistes són els teus
+Millores: El botó «Estic apagat, anima'm» i el de «Estic nerviós, tinc una cita important» són també al panell d'Experience, al costat del camp de sempre
 Correccions: «Estic apagat, anima'm» ordenava per ordre alfabètic i posava primer cançons que mai havies escoltat (la causa: la majoria de les cançons no tenen gènere i el cercador es quedava sense dades). Ara usa les escoltes REALS de cada cançó i del seu artista, amb tope perquè l'artista no tapi la teva cançó preferida
 ```
 
