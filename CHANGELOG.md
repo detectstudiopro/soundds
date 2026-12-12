@@ -9,10 +9,14 @@
 Probado con datos reales: la cola de «estoy apagado» empieza por la canción con más escuchas de la cuenta.
 
 ```novedades-es
+Funciones: La cola del ánimo explica cada canción con su número de escuchas reales («la has escuchado 37 veces»)
+Mejoras: Las canciones que más has puesto van SIEMPRE al principio de la cola del ánimo, aunque el motor de recomendaciones no las vea
 Correcciones: «Estoy apagado, súbeme el ánimo» salía por orden alfabético (solo canciones de la «A»): el motor leía una tabla de eventos VACÍA mientras tus escuchas de verdad se guardan en otra. Ahora el ánimo lee directamente tus escuchas reales y pone primero lo que más has puesto
 ```
 
 ```novedades-ca
+Funcions: La cua de l'ànim explica cada cançó amb el seu número d'escoltes reals («l'has escoltada 37 vegades»)
+Millores: Les cançons que més has posat van SEMPRE al principi de la cua de l'ànim, encara que el motor de recomanacions no les vegi
 Correccions: «Estic apagat, anima'm» sortia per ordre alfabètic (només cançons de la «A»): el motor llegia una taula d'esdeveniments BUIDA mentre les teves escoltes de veritat es guarden en una altra. Ara l'ànim llegeix directament les teves escoltes reals i posa primer el que més has posat
 ```
 
