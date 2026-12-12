@@ -30,8 +30,32 @@ AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, AQUI)
 
 TOKEN = ""
-UNO_A_LA_VEZ = threading.Semaphore(1)      # nunca dos resoluciones a la vez
-ULTIMA = {"cuando": 0.0, "segundos": 0}
+UNO_A_LA_VEZ = threading.Semaphore(1)  # nunca dos resoluciones a la vez
+ULTIMA = {"cuando": 0.0, "segundos": 0, "total": 0, "titulo": ""}
+
+
+def _escribir_estado():
+    """Deja el contador en disco para que Home Assistant lo enseñe.
+
+    En la Pi, utilidades/ vive en /config/resolvedor/utilidades/ y HA lo lee
+    con sensores command_line (total, última hace X min, canción). En el Mac
+    queda en el repo, sin uso. Escritura atómica (tmp + replace)."""
+    try:
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "estado.json")
+        tmp = ruta + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(
+                {
+                    "total": ULTIMA["total"],
+                    "ultima": ULTIMA["cuando"],
+                    "segundos": ULTIMA["segundos"],
+                    "titulo": ULTIMA["titulo"],
+                },
+                f,
+            )
+        os.replace(tmp, ruta)
+    except Exception:
+        pass
 
 
 def _log(texto):
@@ -42,6 +66,7 @@ def resolver(ficha):
     """Resuelve la ficha con el yt-dlp del paquete y devuelve el contrato
     de siempre: {ok, tipo, url, mime, duracion, nota}."""
     from motor import fuentes
+
     return fuentes.resolver(ficha)
 
 
@@ -61,9 +86,17 @@ class Manejador(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.split("?")[0] in ("/salud", "/"):
-            self._json({"ok": True, "servicio": "resolvedor-casa",
-                        "version": "1.0",
-                        "resoluciones": ULTIMA.get("segundos", 0)})
+            self._json(
+                {
+                    "ok": True,
+                    "servicio": "resolvedor-casa",
+                    "version": "1.1",
+                    "resoluciones": ULTIMA.get("segundos", 0),
+                    "total": ULTIMA.get("total", 0),
+                    "ultima": ULTIMA.get("cuando", 0),
+                    "titulo": ULTIMA.get("titulo", ""),
+                }
+            )
             return
         self._json({"ok": False, "error": "no sé qué es eso"}, 404)
 
@@ -94,24 +127,37 @@ class Manejador(BaseHTTPRequestHandler):
             return
         ULTIMA["cuando"] = time.time()
         ULTIMA["segundos"] = int(time.time() - t0)
-        _log("resuelto en %ss: %s" % (ULTIMA["segundos"],
-                                      (ficha.get("titulo") or "")[:50]))
+        if isinstance(r, dict) and r.get("ok"):
+            ULTIMA["total"] += 1
+            ULTIMA["titulo"] = str(ficha.get("titulo") or "")[:80]
+        _escribir_estado()
+        _log(
+            "resuelto en %ss: %s"
+            % (ULTIMA["segundos"], (ficha.get("titulo") or "")[:50])
+        )
         self._json(r)
 
 
 def principal():
     global TOKEN
     ap = argparse.ArgumentParser(description="Resolvedor de casa de SoundDS")
-    ap.add_argument("--token", required=True,
-                    help="texto largo y secreto: lo mismo se pone en el servidor")
+    ap.add_argument(
+        "--token",
+        required=True,
+        help="texto largo y secreto: lo mismo se pone en el servidor",
+    )
     ap.add_argument("--puerto", type=int, default=8787)
-    ap.add_argument("--solo-ipv4", action="store_true",
-                    help="atar a 127.0.0.1 (por omisión ya es así)")
+    ap.add_argument(
+        "--solo-ipv4",
+        action="store_true",
+        help="atar a 127.0.0.1 (por omisión ya es así)",
+    )
     args = ap.parse_args()
     TOKEN = args.token.strip()
     if len(TOKEN) < 16:
         print("El token es demasiado corto: pon 32 caracteres o más.", file=sys.stderr)
         sys.exit(2)
+    _escribir_estado()  # el fichero existe desde el arranque (sensores HA)
     srv = ThreadingHTTPServer(("127.0.0.1", args.puerto), Manejador)
     _log("resolvedor de casa listo en http://127.0.0.1:%d/resolver" % args.puerto)
     _log("(usa el yt-dlp de %s)" % os.path.join(AQUI, "motor", "yt_dlp"))
