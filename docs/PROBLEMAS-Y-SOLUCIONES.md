@@ -1895,3 +1895,25 @@ fallo real (CHANGELOG sin los tres bloques) y subí el paquete igual.
 **Arreglo:** el rojo se corrigió (los tres bloques en los dos idiomas están) y
 el paquete se volvió a subir ya en verde. Regla nueva: nunca encadenar la
 subida detrás de un pipe; el rojo del rápido se comprueba con los ojos.
+
+## 84 · El ánimo no veía tus escuchas: el perfil lee la tabla VACÍA (12/12/2026)
+
+**Síntoma (producción, 4.0.1):** «estoy apagado» seguía saliendo alfabético
+con «veces: 0» aunque `_veces_reales` estuviera bien. En local funcionaba.
+
+**Causa raíz:** `PerfilMusical` (el perfil que usa el Recomendador) lee
+`escucha_eventos`, que en PRODUCCIÓN está VACÍA — todos los eventos reales
+van a `escucha_detalle` (fase 3 de Experience). Con el perfil vacío, todas
+las canciones de la biblioteca empataban a la misma puntuación y el corte de
+90 candidatas quedaba ALFABÉTICO: solo entraban las de la «A». En local no se
+veía porque esa tabla vieja tenía datos de pruebas.
+
+**Arreglo (4.0.2):** el ánimo ya no depende del recomendador para «lo que te
+gusta»: consulta DIRECTAMENTE `escucha_detalle` (los eventos reales), coge
+tus canciones más escuchadas (JOIN canciones, GROUP BY, ORDER BY veces) y las
+pone PRIMERO en la cola; lo que traiga el recomendador va después. Con esto
+«música de la que me gusta» es literalmente lo que más has puesto.
+
+**Lección:** dos tablas de eventos (la vieja `escucha_eventos` y la real
+`escucha_detalle`) es una trampa. Falta por hacer: unificar (o al menos
+auditar) qué tabla alimenta cada motor.

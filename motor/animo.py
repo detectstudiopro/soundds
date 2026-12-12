@@ -565,6 +565,44 @@ def seleccion(
     if hasattr(rec, "validar_disponible"):
         dentro = rec.validar_disponible(dentro)
     dentro = [c for c in (dentro or []) if c.get("id")]
+
+    # Las candidatas del recomendador NO bastan: su perfil (PerfilMusical)
+    # lee `escucha_eventos`, que en producción está VACÍA — todos los eventos
+    # reales van a `escucha_detalle`. Con el perfil vacío, todas las canciones
+    # empataban y el corte quedaba alfabético (solo salían las de la «A»).
+    # Aquí se añaden, PRIMERO, tus canciones más escuchadas de verdad.
+    dentro_ids = {str(c.get("id")) for c in dentro}
+    escuchadas = []
+    try:
+        filas = db(
+            "SELECT c.id, c.titulo, c.artista, c.album, c.genero, c.fuente,"
+            " c.duracion, c.portada, COUNT(*) AS veces"
+            " FROM escucha_detalle e JOIN canciones c ON c.id = e.cancion_id"
+            " WHERE e.usuario_id=? AND e.tipo IN ('fin','repeticion')"
+            " GROUP BY c.id ORDER BY veces DESC LIMIT ?",
+            (usuario_id, max(limite * 2, 20)),
+        )
+        for f in filas or []:
+            if str(f.get("id")) in dentro_ids:
+                continue
+            escuchadas.append(
+                {
+                    "id": f.get("id"),
+                    "titulo": f.get("titulo"),
+                    "artista": f.get("artista"),
+                    "album": f.get("album"),
+                    "genero": f.get("genero"),
+                    "fuente": f.get("fuente"),
+                    "duracion": f.get("duracion"),
+                    "portada": f.get("portada"),
+                    "puntuacion": 1.0,
+                    "nueva": False,
+                    "escuchas_reales": int(f.get("veces") or 0),
+                }
+            )
+    except Exception:
+        escuchadas = []
+    dentro = escuchadas + dentro
     # Bonus por género del ánimo (dato REAL de la biblioteca, no invención):
     # una canción de jazz cuando pides calmar vale más que otra de pop con la
     # misma puntuación. Si la biblioteca no tiene ningún género del ánimo,

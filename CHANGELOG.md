@@ -1,4 +1,22 @@
 # SoundDS — registro de cambios
+## 4.0.2 - «Súbeme el ánimo» ahora SÍ usa lo que has escuchado (en producción también)
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Tus más escuchadas, primero** | El ánimo lee tus escuchas REALES (la tabla donde se guardan de verdad) y pone tus canciones más puestas al principio de la cola, con su «la has escuchado X veces» |
+| **Se acabó el alfabético** | Antes, con el perfil vacío, todas las canciones empataban y salían por orden alfabético (solo las de la «A»). Ahora el orden sale de lo que escuchaste |
+
+Probado con datos reales: la cola de «estoy apagado» empieza por la canción con más escuchas de la cuenta.
+
+```novedades-es
+Correcciones: «Estoy apagado, súbeme el ánimo» salía por orden alfabético (solo canciones de la «A»): el motor leía una tabla de eventos VACÍA mientras tus escuchas de verdad se guardan en otra. Ahora el ánimo lee directamente tus escuchas reales y pone primero lo que más has puesto
+```
+
+```novedades-ca
+Correccions: «Estic apagat, anima'm» sortia per ordre alfabètic (només cançons de la «A»): el motor llegia una taula d'esdeveniments BUIDA mentre les teves escoltes de veritat es guarden en una altra. Ara l'ànim llegeix directament les teves escoltes reals i posa primer el que més has posat
+```
+
+# SoundDS — registro de cambios
 ## 4.0.1 - El ánimo ordena por lo que TÚ has escuchado (datos reales, sin adivinar)
 
 | Qué cambia | Qué hace |
