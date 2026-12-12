@@ -157,8 +157,24 @@ def principal():
     if len(TOKEN) < 16:
         print("El token es demasiado corto: pon 32 caracteres o más.", file=sys.stderr)
         sys.exit(2)
+    # El contador sobrevive a reinicios: se carga el estado anterior.
+    try:
+        with open(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "estado.json"),
+            encoding="utf-8",
+        ) as f:
+            _prev = json.load(f)
+        ULTIMA["total"] = int(_prev.get("total") or 0)
+        ULTIMA["cuando"] = float(_prev.get("ultima") or 0)
+        ULTIMA["segundos"] = int(_prev.get("segundos") or 0)
+        ULTIMA["titulo"] = str(_prev.get("titulo") or "")
+    except Exception:
+        pass
     _escribir_estado()  # el fichero existe desde el arranque (sensores HA)
-    srv = ThreadingHTTPServer(("127.0.0.1", args.puerto), Manejador)
+    # 0.0.0.0: en la Pi, Home Assistant (red del host) lee /salud por la IP
+    # del puente hassio para los sensores REST. El POST /resolver sigue
+    # protegido por token; /salud no devuelve nada secreto.
+    srv = ThreadingHTTPServer(("0.0.0.0", args.puerto), Manejador)
     _log("resolvedor de casa listo en http://127.0.0.1:%d/resolver" % args.puerto)
     _log("(usa el yt-dlp de %s)" % os.path.join(AQUI, "motor", "yt_dlp"))
     try:
