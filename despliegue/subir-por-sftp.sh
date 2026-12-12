@@ -137,7 +137,11 @@ ok "paquete local: $(echo "scale=1; $TAM_LOCAL/1048576" | bc) MB"
 # en git con lo que DENTRO del tar, y si falta algo, NO se sube.
 if command -v git >/dev/null 2>&1 && [ -d "$AQUI/.git" ]; then
   FALTAN=""
-  for f in $(cd "$AQUI" && { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u); do
+  # Lo MÍO de esta ronda: los ficheros que tocan los últimos commits (8) y lo
+  # que queda sin commitear en el código. Así el guardián no persigue los
+  # ficheros viejos que el Mac tiene borrados a medias (yt_dlp, .gitignore).
+  CAMBIADOS="$(cd "$AQUI" && { git diff --name-only HEAD~8..HEAD; git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)"
+  for f in $CAMBIADOS; do
     # Lo que DEBE viajar sí o sí: si falta, la app se rompe al usarlo.
     case "$f" in
       servidor.py|index.html|version.txt|CHANGELOG.md|\
