@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.1.0 - «Dulces sueños» — temporizador de sueño en el menú ⋯
+
+| Qué cambia | Qué hace |
+|---|---|
+| **🌙 Temporizador de sueño** | En el menú ⋯ de la pantalla de escucha: parar a los 15, 30, 45 o 60 minutos, o al terminar esta canción. La fila del menú enseña la cuenta atrás («🌙 Temporitzador de son · 15 min») |
+| **Desvanecimiento suave** | En los últimos 30 segundos el volumen baja poco a poco y al llegar a cero la música se para; si se apaga a mano, el volumen vuelve a su sitio |
+| **Tu selección, en un cuadro** | Al pedir con «Digues el que vulguis» se abre un cuadro flotante con el mensaje («T'he escollit amb molta cura…») y las canciones elegidas: toca cualquiera para ponerla en su orden, «Modo aleatorio» la pone al azar, «Crear lista» te la guarda como «Llista personalitzada 1, 2, 3…» y «No me gusta» busca otra selección con canciones nuevas |
+| **Altavoz y DJ, a la vista** | El menú ⋯ suma «🔊 Altavoz de salida» (solo donde el navegador lo permite) y «🎙️ DJ que habla» con su estado; y en la letra, «No es la letra» ahora se puede deshacer con «↩ Restaurar la letra» en el acto |
+
+```novedades-es
+Funciones: Temporizador de sueño en el menú ⋯ de la pantalla de escucha: para la música a los 15, 30, 45 o 60 minutos, o al terminar la canción actual, con el volumen desvaneciéndose en los últimos 30 segundos; y al pedir con texto («Di lo que quieras») se abre un cuadro flotante con el mensaje y las canciones elegidas para tocar la que quieras, escucharla en aleatorio, crear tu lista («Lista personalizada 1, 2, 3…») o pedir otra selección con «No me gusta»
+Mejoras: La fila del temporizador enseña la cuenta atrás mientras está puesto, y al apagarlo el volumen vuelve a su sitio; el menú ⋯ suma el altavoz de salida (donde el navegador lo permite) y el DJ que habla con su estado visible, y «No es la letra» se puede deshacer al momento con «↩ Restaurar letra»
+Correcciones: Ninguna en esta versión
+```
+
+```novedades-ca
+Funcions: Temporitzador de son al menú ⋯ de la pantalla d'escolta: atura la música als 15, 30, 45 o 60 minuts, o en acabar la cançó actual, amb el volum esvaint-se els últims 30 segons; i en demanar amb text («Digues el que vulguis») s'obre un quadre flotant amb el missatge i les cançons escollides per tocar la que vulguis, escoltar-la a l'atzar, crear la teva llista («Llista personalitzada 1, 2, 3…») o demanar una altra selecció amb «No m'agrada»
+Millores: La fila del temporitzador ensenya el compte enrere mentre està posat, i en apagar-lo el volum torna al seu lloc; el menú ⋯ suma l'altaveu de sortida (on el navegador ho permet) i el DJ que parla amb el seu estat visible, i «No és la lletra» es pot desfer a l'acte amb «↩ Restaurar la lletra»
+Correccions: Cap en aquesta versió
+```
+
+# SoundDS — registro de cambios
 ## 4.0.9 - «Toca la foto y suena» — la tarjeta grande del inicio ya reproduce
 
 | Qué cambia | Qué hace |

@@ -202,6 +202,43 @@
   box-shadow: 0 0 0 2px var(--acento-oscuro);
 }
 .ajuste-btn.texto { font-size: 10px; color: var(--texto-suave); text-align: center; }
+/* Cuadro flotante de la selección del «Digues el que vulguis»: mensaje del
+   ánimo arriba, canciones tocables debajo y los tres botones. Es una hoja
+   inferior fija, sobre el contenido y el mini-reproductor. */
+.exp-seleccion {
+  position: fixed;
+  left: 12px; right: 12px; bottom: 88px;
+  z-index: 80;
+  max-height: 64vh;
+  display: flex; flex-direction: column;
+  padding: 14px;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+.exp-seleccion[hidden] { display: none; }
+.exp-sel-cab { display: flex; align-items: flex-start; gap: 8px; }
+.exp-sel-msg { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; color: var(--texto); }
+.exp-sel-msg.error { color: var(--peligro); font-weight: 700; }
+.exp-sel-lista { overflow-y: auto; min-height: 0; margin-top: 8px; }
+.exp-sel-fila {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 7px 8px;
+  background: none; border: none; border-radius: 12px;
+  color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+  touch-action: manipulation;
+}
+.exp-sel-fila:active { background: var(--panel2); }
+.exp-sel-fila.tocando { background: var(--panel2); }
+.exp-sel-fila img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: 0 0 auto; }
+.exp-sel-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.exp-sel-tit { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-sel-sub { font-size: 12px; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-sel-ind { flex: 0 0 auto; font-size: 13px; color: var(--texto-suave); }
+.exp-sel-fila.tocando .exp-sel-ind { color: var(--acento); }
+.exp-sel-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.exp-sel-btns .mini.activo { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-oscuro); }
 .ajuste-peticion {
   display: flex;
   flex-direction: column;

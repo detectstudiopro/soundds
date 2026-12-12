@@ -10310,6 +10310,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # que reproducir (ver `_completar_fichas`).
                 lista = _completar_fichas(lista)
                 lista = rec.validar_disponible(lista)
+                # «No me gusta» del cuadro de selección: fuera las canciones
+                # ya enseñadas, para que la búsqueda (con la misma frase)
+                # traiga OTRAS (Albert, 12/12/2026).
+                excluir_ids = cuerpo.get("excluir_ids") or []
+                if isinstance(excluir_ids, list) and excluir_ids:
+                    mal = {str(x)[:40] for x in excluir_ids[:100]}
+                    lista = [c for c in lista if str(c.get("id")) not in mal]
                 # ¿Hay datos de los ÚLTIMOS 30 DÍAS? Si no, la app lo dice y
                 # no recomienda de memoria (Albert, 08/12/2026). Si el motor no
                 # lleva perfil (versiones simuladas), no se bloquea: se muestra

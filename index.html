@@ -742,6 +742,26 @@
         </div>
         <p id="experience-ia-estado" class="ayuda" data-i18n="experience.iaNoDisponible">IA central no disponible, usando motor propio</p>
       </div>
+      <!-- Cuadro flotante de la selección: el mensaje del ánimo y las canciones
+           elegidas, para tocar la que quieras, en aleatorio, crear tu lista o
+           pedir otra selección (Albert, 12/12/2026). -->
+      <div id="experience-seleccion" class="exp-seleccion" hidden>
+        <div class="exp-sel-cab">
+          <p class="exp-sel-msg" id="experience-seleccion-msg"></p>
+          <button type="button" class="x-esc-icono" id="exp-sel-cerrar"
+                  aria-label="✕">✕</button>
+        </div>
+        <div class="exp-sel-lista" id="experience-seleccion-lista"></div>
+        <div class="exp-sel-btns">
+          <button type="button" class="mini" id="exp-sel-aleatorio"
+                  aria-pressed="false"
+                  data-i18n="experience.selAleatorio">Modo aleatorio</button>
+          <button type="button" class="mini" id="exp-sel-crear"
+                  data-i18n="experience.selCrear">Crear lista</button>
+          <button type="button" class="mini peligro" id="exp-sel-no"
+                  data-i18n="experience.selNo">No me gusta</button>
+        </div>
+      </div>
       <h3 class="tm-tit" data-i18n="experience.resumen">Tu música de esta semana</h3>
       <div id="experience-resumen" class="experience-resumen"></div>
 
@@ -2297,6 +2317,31 @@
                 id="esc-menu-casa" data-i18n="casa.echar">📡 Echar a la radio de la casa</button>
         <button type="button" class="x-menu-fila" role="menuitem"
                 id="esc-menu-contexto" data-i18n="ctx.titulo">Conoce esta canción</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-sueno" data-i18n="esc.menuSueno">🌙 Temporizador de sueño</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-dj" data-i18n="esc.menuDj">🎙️ DJ que habla</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-menu-altavoz" data-i18n="esc.menuAltavoz" hidden>🔊 Altavoz de salida</button>
+      </div>
+
+      <div class="x-menu" id="esc-altavoz-menu" role="menu" hidden></div>
+
+      <div class="x-menu" id="esc-sueno-menu" role="menu" hidden>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                data-sueno-min="15" data-i18n="esc.sueno15">15 minutos</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                data-sueno-min="30" data-i18n="esc.sueno30">30 minutos</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                data-sueno-min="45" data-i18n="esc.sueno45">45 minutos</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                data-sueno-min="60" data-i18n="esc.sueno60">60 minutos</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-sueno-acabar"
+                data-i18n="esc.suenoAcabar">Al terminar esta canción</button>
+        <button type="button" class="x-menu-fila" role="menuitem"
+                id="esc-sueno-apagar"
+                data-i18n="esc.suenoApagar">Apagar temporizador</button>
       </div>
 
       <nav class="esc-modos">

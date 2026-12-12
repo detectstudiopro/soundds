@@ -1663,28 +1663,13 @@ async function enviarPeticionIA() {
   }
 
   try {
-    const r = await api('/api/musica/recomendar', {
-      actividad: actividadActiva || 'ninguna',
-      limite: 10,
-      peticion: texto,
-    });
-    if (r.ok && r.recomendaciones.length) {
-      // Reemplazar la cola con las recomendaciones de la IA
-      estado.cola = r.recomendaciones;
-      estado.indice = 0;
-      ajusteActual = null;
-      pintarAjustes();
-      /* ¿Ha arrancado de verdad? Si el servidor no pudo dar audio, NO se
-         pinta el mensaje bonito del ánimo: se dice el fallo (Albert,
-         12/12/2026: «no arranca ni reproduce nada» y en pantalla salía
-         «He escogido esto con mucho mimo…»). */
-      const arranco = await sonarFicha(estado.cola[0]);
-      // El estado queda FIJO bajo el campo, no un aviso que se borra solo.
-      estadoIAPintar(r, arranco);
-      if (arranco) aviso(t('experience.elegida'));
-    } else {
-      aviso(t('buscar.sinResultados'), true);
-    }
+    /* Cuadro flotante de selección (Albert, 12/12/2026): la búsqueda llena
+       el panel con el mensaje y las canciones; «No me gusta» vuelve a
+       buscar excluyendo las ya enseñadas. */
+    _expSel = { canciones: [], excluidos: [],
+                peticion: texto,
+                actividad: actividadActiva || 'ninguna' };
+    await expSelBuscar(true);
   } catch (e) {
     aviso(t('err.red'), true);
   } finally {
@@ -1692,6 +1677,164 @@ async function enviarPeticionIA() {
     input.value = '';
   }
 }
+
+/* ===== Cuadro flotante de la selección (Albert, 12/12/2026) =====
+   Tras pedir con el texto («Digues el que vulguis») se abre una hoja con el
+   mensaje del ánimo y las canciones elegidas: tocar una la pone (la cola es
+   la selección, en su orden), «Modo aleatorio» la pone al azar, «Crear
+   lista» guarda la selección como «Lista personalizada N» y «No me gusta»
+   busca otra vez excluyendo las ya enseñadas. */
+let _expSel = { canciones: [], excluidos: [], peticion: '', actividad: 'ninguna' };
+
+/* El texto que va en el cuadro: el mismo que bajo el campo, fallo incluido. */
+function textoEstadoIA(r, arranco) {
+  if (arranco === false) return t('err.reproducir');
+  const msg = animoMensaje(r);
+  if (msg) return msg;
+  if (r && r.ia_usada) {
+    return t('experience.iaUsada')
+      + (r.ia_proveedor ? ' · ' + r.ia_proveedor : '');
+  }
+  return t('experience.iaNoDisponible')
+    + (r && r.ia_motivo ? ' (' + String(r.ia_motivo).slice(0, 70) + ')' : '');
+}
+
+async function expSelBuscar(esPrimera) {
+  const r = await api('/api/musica/recomendar', {
+    actividad: _expSel.actividad,
+    limite: 10,
+    peticion: _expSel.peticion,
+    excluir_ids: _expSel.excluidos,
+  });
+  if (!r.ok || !r.recomendaciones.length) {
+    if (esPrimera) { aviso(t('buscar.sinResultados'), true); return; }
+    /* No quedan otras: se mantiene la lista enseñada y se dice la verdad. */
+    expSelAbrir(r, null, true);
+    return;
+  }
+  estado.cola = r.recomendaciones;
+  estado.indice = 0;
+  ajusteActual = null;
+  pintarAjustes();
+  _expSel.canciones = r.recomendaciones;
+  const arranco = await sonarFicha(estado.cola[0]);
+  expSelAbrir(r, arranco, false);
+  estadoIAPintar(r, arranco);
+  if (arranco) aviso(t('experience.elegida'));
+}
+
+function expSelAbrir(r, arranco, mantener) {
+  const panel = $('experience-seleccion');
+  if (!panel) return;
+  const msg = $('experience-seleccion-msg');
+  const lista = $('experience-seleccion-lista');
+  if (msg) {
+    if (mantener) {
+      msg.textContent = t('experience.selVacia');
+      msg.className = 'exp-sel-msg';
+    } else {
+      msg.textContent = textoEstadoIA(r, arranco);
+      msg.className = 'exp-sel-msg' + (arranco === false ? ' error' : '');
+    }
+  }
+  const canciones = _expSel.canciones || [];
+  lista.innerHTML = canciones.map((c, i) => `
+    <button type="button" class="exp-sel-fila" data-exp-i="${i}">
+      <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+      <span class="exp-sel-info">
+        <span class="exp-sel-tit">${esc(c.titulo || '')}</span>
+        <span class="exp-sel-sub">${esc(c.artista || '')}</span>
+      </span>
+      <span class="exp-sel-ind" aria-hidden="true">▶</span>
+    </button>`).join('');
+  lista.querySelectorAll('.exp-sel-fila').forEach(f => {
+    f.onclick = () => expSelPoner(Number(f.dataset.expI));
+  });
+  panel.hidden = false;
+  expSelResaltar();
+}
+
+function expSelPoner(i) {
+  const c = (_expSel.canciones || [])[i];
+  if (!c) return;
+  estado.cola = _expSel.canciones;
+  estado.indice = i;
+  sonarFicha(c);
+  expSelResaltar();
+}
+
+function expSelResaltar() {
+  const lista = $('experience-seleccion-lista');
+  if (!lista) return;
+  const id = sonandoAhora && sonandoAhora.id;
+  lista.querySelectorAll('.exp-sel-fila').forEach((f, i) => {
+    const c = (_expSel.canciones || [])[i];
+    const toca = !!(c && id && c.id === id);
+    f.classList.toggle('tocando', toca);
+    const ind = f.querySelector('.exp-sel-ind');
+    if (ind) ind.textContent = toca ? '⏸' : '▶';
+  });
+}
+
+$('exp-sel-cerrar').onclick = () => {
+  const p = $('experience-seleccion');
+  if (p) p.hidden = true;
+};
+$('exp-sel-aleatorio').onclick = () => {
+  const cs = _expSel.canciones || [];
+  if (!cs.length) return;
+  estado.aleatorio = true;
+  const b = $('exp-sel-aleatorio');
+  if (b) { b.classList.add('activo'); b.setAttribute('aria-pressed', 'true'); }
+  let n; do { n = Math.floor(Math.random() * cs.length); }
+  while (n === estado.indice && cs.length > 1);
+  expSelPoner(n);
+};
+$('exp-sel-crear').onclick = async () => {
+  const canciones = (_expSel.canciones || []).filter(c => c && c.id);
+  if (!canciones.length) return;
+  try {
+    const rl = await api('/api/listas');
+    const base = t('experience.selNombreBase');
+    const escRe = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let max = 0;
+    for (const l of (rl.listas || [])) {
+      const mm = String(l.nombre || '').match(new RegExp('^' + escRe + ' (\\d+)$'));
+      if (mm) max = Math.max(max, Number(mm[1]));
+    }
+    const nombre = base + ' ' + (max + 1);
+    const r = await api('/api/listas', { nombre });
+    if (!r.ok || !r.lista) { aviso((r && r.error) || t('err.red'), true); return; }
+    let bien = 0;
+    for (const c of canciones) {
+      const rr = await api('/api/lista-anadir',
+        { lista: r.lista.id, cancion: c.id }).catch(() => null);
+      if (rr && rr.ok) bien++;
+    }
+    if (bien) aviso(t('experience.selCreada', { nombre }));
+    else aviso(t('err.red'), true);
+    if (typeof pintarListas === 'function') pintarListas();
+  } catch (e) {
+    aviso(t('err.red'), true);
+  }
+};
+$('exp-sel-no').onclick = async () => {
+  const b = $('exp-sel-no');
+  _expSel.excluidos = Array.from(new Set([
+    ..._expSel.excluidos,
+    ...(_expSel.canciones || []).map(c => c && c.id).filter(Boolean),
+  ]));
+  if (b) b.disabled = true;
+  const msg = $('experience-seleccion-msg');
+  if (msg) { msg.textContent = t('ia.esperando'); msg.className = 'exp-sel-msg'; }
+  try {
+    await expSelBuscar(false);
+  } catch (e) {
+    if (msg) msg.textContent = t('err.red');
+  } finally {
+    if (b) b.disabled = false;
+  }
+};
 
 /* El mensaje del ánimo (4.0): lo que el motor supo de ti, en frases con
    NÚMEROS REALES (veces escuchada, género medido). Nada inventado. */
@@ -2563,9 +2706,19 @@ function radArtistaCerrar() {
   if (nota) nota.textContent = '';
 }
 
-/* «No es esta letra»: la quita y no vuelve a buscarla en esta canción. */
+/* «No es esta letra»: la quita y no vuelve a buscarla en esta canción. Si ya
+   estaba quitada, el mismo botón la RESTAURA (deshacer). */
 const _letraNoEs = $('letra-no-es');
-if (_letraNoEs) _letraNoEs.onclick = () => letraNoEsEsta(cancionSonando() || {});
+if (_letraNoEs) _letraNoEs.onclick = () => {
+  const c = cancionSonando() || {};
+  if (letraEstaBloqueada(c)) {
+    letraDesbloquear(c);
+    aviso(t('letra.restaurada'));
+    cargarLetra(c);
+  } else {
+    letraNoEsEsta(c);
+  }
+};
 
 /* Compartir versos: el botón de la barra hace la imagen con lo marcado. */
 const _versosCompartir = $('versos-compartir');
@@ -5154,6 +5307,9 @@ async function siguienteAutomatico() {
   const ahora = Date.now();
   if (ahora - _ultimoSaltoAuto < 2500) return;        // ya se saltó hace poco
   _ultimoSaltoAuto = ahora;
+  /* Temporizador de sueño «al terminar esta canción»: se para AQUÍ, antes
+     de saltar a la siguiente (y antes que la repetición de una). */
+  if (_suenoAlAcabar) { suenoApagar(true); return; }
   /* Si la cola se perdió por el camino (algo la sustituyó), se vuelve a la
      lista con la que se empezó: es lo que el usuario espera oír. */
   if (colaOrigen && colaOrigen.canciones.length && estado.cola !== colaOrigen.canciones) {
@@ -5309,10 +5465,74 @@ const EQ_OBJETIVO = 0.13;     /* rms al que queremos que suene todo (-18 dB) */
 const EQ_MIN = 0.55, EQ_MAX = 1.8;
 const EQ_CACHE = 'soundds-equilibrio-v1';
 
+/* ================= TEMPORIZADOR DE SUEÑO (4.1.0) =================
+   Para la música a los 15/30/45/60 minutos o al terminar la canción actual,
+   con el volumen desvaneciéndose en los últimos 30 segundos. El factor se
+   aplica DENTRO de volPoner(): así compone con el volumen equilibrado y con
+   el fundido entre canciones sin pisarse ninguno de los tres. */
+let _suenoHasta = 0;          /* momento (Date.now) en que toca parar */
+let _suenoAlAcabar = false;   /* parar al acabar la canción actual */
+let _suenoEtiqueta = '';      /* último texto puesto en la fila del menú */
+
+/* Factor según los segundos que quedan: 1 hasta los 30 últimos, 0 al llegar. */
+function suenoFactor(restanSeg) {
+  if (restanSeg === null || restanSeg === undefined) return 1;
+  if (restanSeg <= 0) return 0;
+  if (restanSeg >= 30) return 1;
+  return restanSeg / 30;
+}
+function suenoRestan() {
+  if (_suenoAlAcabar || !_suenoHasta) return null;
+  return (_suenoHasta - Date.now()) / 1000;
+}
+function suenoFactorActual() {
+  return suenoFactor(suenoRestan());
+}
+function suenoPintarEtiqueta() {
+  const fila = $('esc-menu-sueno');
+  if (!fila) return;
+  let texto = t('esc.menuSueno');
+  const r = suenoRestan();
+  if (_suenoAlAcabar) texto += ' · ' + t('esc.suenoAlAcabarCorto');
+  else if (r !== null && r > 0) texto += ' · ' + Math.ceil(r / 60) + ' min';
+  if (texto !== _suenoEtiqueta) { fila.textContent = texto; _suenoEtiqueta = texto; }
+}
+function suenoPoner(minutos) {
+  _suenoHasta = Date.now() + minutos * 60000;
+  _suenoAlAcabar = false;
+  volPoner(_volPuro);
+  suenoPintarEtiqueta();
+  aviso(t('esc.suenoPuesto', { n: minutos }));
+}
+function suenoAlAcabarPoner() {
+  _suenoHasta = 0;
+  _suenoAlAcabar = true;
+  suenoPintarEtiqueta();
+  aviso(t('esc.suenoFin'));
+}
+function suenoApagar(parar) {
+  const habia = !!(_suenoHasta || _suenoAlAcabar);
+  _suenoHasta = 0;
+  _suenoAlAcabar = false;
+  volPoner(_volPuro);          /* el factor vuelve a 1: volumen restaurado */
+  suenoPintarEtiqueta();
+  if (parar) { try { pausarYGuardar(); } catch (e) {} }
+  else if (habia) aviso(t('esc.suenoApagado'));
+}
+/* Corre cada 250 ms desde vigiaDelFinal(): desvanecer y parar a su hora. */
+function suenoTick() {
+  if (!_suenoHasta && !_suenoAlAcabar) return;
+  const r = suenoRestan();
+  if (r !== null && r <= 0) { suenoApagar(true); return; }
+  if (r !== null && r < 30) volPoner(_volPuro);   /* reaplica el factor cayendo */
+  suenoPintarEtiqueta();
+}
+
 /* El único sitio que toca audio.volume. v es el volumen de la persona. */
 function volPoner(v) {
   _volPuro = Math.max(0, Math.min(1, Number(v) || 0));
-  const total = _eqActivado ? _volPuro * _equilibrio : _volPuro;
+  const total = (_eqActivado ? _volPuro * _equilibrio : _volPuro)
+    * suenoFactorActual();
   try { audio.volume = Math.max(0, Math.min(1, total)); } catch (e) {}
 }
 
@@ -5507,6 +5727,7 @@ function pintarPlayerVacia() {
 }
 
 function pintarPlayer(c) {
+  expSelResaltar();      /* el cuadro de selección sigue a la que suena */
   /* Se recuerda lo que se está enseñando: si la siguiente canción no se puede
    * resolver, se vuelve a poner esta en pantalla en lugar de un hueco vacío. */
   sonando = { id: c.id, titulo: c.titulo, artista: c.artista, album: c.album, portada: c.portada };
@@ -13669,11 +13890,16 @@ function letraDesbloquear(c) {
 }
 
 /* El botón solo se ve si la letra con tiempos ya está cargada: con una letra
-   sin tiempos no hay nada que quitar (y sin letra, tampoco). */
-function letraNoEsPintar() {
+   sin tiempos no hay nada que quitar (y sin letra, tampoco). Si la letra
+   está BLOQUEADA por «no es la letra», el mismo botón pasa a ser «Restaurar»
+   (deshacer directo, sin tener que ponerla a mano). */
+function letraNoEsPintar(c) {
   const caja = $('letra-no-es');
   if (!caja) return;
-  caja.hidden = !(letraPalabras || letraLineas);
+  const actual = c || (typeof cancionSonando === 'function' ? cancionSonando() : null);
+  const bloqueada = !!(actual && letraEstaBloqueada(actual));
+  caja.hidden = !(letraPalabras || letraLineas || bloqueada);
+  caja.textContent = bloqueada ? t('letra.restaurar') : t('letra.noEs');
   letraDesfasePintar();
 }
 
@@ -13742,7 +13968,7 @@ function actualizarEscucha(c) {
   karFondoPoner(c);
   cintaEtiqueta(c);                 // la etiqueta del cassette, al día
   letraDesfaseCargar(c);            // el desfase de la letra de esta canción
-  letraNoEsPintar();                // el botón «no es esta letra»
+  letraNoEsPintar(c);             // el botón «no es esta letra» / restaurar
   cargarLetra(c);
   versosBarraPintar();       // la barra de compartir versos, si hay letra
   if (modoMix) tempoMedirSiCabe(c);   // por si no sabemos su tempo todavía
@@ -14690,7 +14916,7 @@ async function cargarLetra(c) {
     if (cajaB) cajaB.innerHTML = `<div class="vacio">${esc(t('letra.bloqueada'))}</div>`;
     const notaB = $('esc-letra-nota');
     if (notaB) notaB.textContent = t('letra.bloqueadaNota');
-    letraNoEsPintar();
+    letraNoEsPintar(c);
     return;
   }
   const caja = $('esc-letra');
@@ -14841,6 +15067,11 @@ $('esc-fav').onclick = () => {
 $('esc-mas-opciones').onclick = () => {
   const menu = $('esc-menu');
   menu.hidden = !menu.hidden;
+  if (!menu.hidden) {
+    const sm = $('esc-sueno-menu'); if (sm) sm.hidden = true;
+    const am = $('esc-altavoz-menu'); if (am) am.hidden = true;
+    escMenusPintar();
+  }
   $('esc-mas-opciones').setAttribute('aria-expanded', String(!menu.hidden));
   /* El FOCO entra en el menú: si se queda en la página de detrás, el teclado
      (y quien usa lector de pantalla) sigue en el contenido y las opciones
@@ -14874,6 +15105,123 @@ $('esc-menu-contexto').onclick = () => {
   $('esc-mas-opciones').setAttribute('aria-expanded', 'false');
   abrirContextoCancion();
 };
+
+/* 🌙 Temporizador de sueño: del menú ⋯ a sus opciones (15/30/45/60 min,
+   al terminar esta canción, apagar). La fila enseña la cuenta atrás. */
+$('esc-menu-sueno').onclick = () => {
+  $('esc-menu').hidden = true;
+  const m = $('esc-sueno-menu');
+  m.hidden = false;
+  const primera = m.querySelector('.x-menu-fila');
+  if (primera) primera.focus();
+};
+document.querySelectorAll('#esc-sueno-menu [data-sueno-min]').forEach(b => {
+  b.onclick = () => {
+    suenoPoner(Number(b.dataset.suenoMin));
+    $('esc-sueno-menu').hidden = true;
+    $('esc-mas-opciones').focus();
+  };
+});
+$('esc-sueno-acabar').onclick = () => {
+  suenoAlAcabarPoner();
+  $('esc-sueno-menu').hidden = true;
+  $('esc-mas-opciones').focus();
+};
+$('esc-sueno-apagar').onclick = () => {
+  suenoApagar(false);
+  $('esc-sueno-menu').hidden = true;
+  $('esc-mas-opciones').focus();
+};
+
+/* 🔊 Altavoz de salida (solo si el navegador deja: Chrome/Edge y similares;
+   en el iPhone manda iOS/AirPlay y la fila ni aparece) y 🎙️ DJ que habla
+   (el DJ ya existía con su botón en la escucha; aquí se hace visible en el
+   menú ⋯ y ambos botones van sincronizados). */
+function altavozSoportado() {
+  try { return !!(audio && typeof audio.setSinkId === 'function'); }
+  catch (e) { return false; }
+}
+function altavozGuardado() {
+  try { return JSON.parse(localStorage.getItem('soundds.altavoz') || 'null'); }
+  catch (e) { return null; }
+}
+function escMenusPintar() {
+  const dj = $('esc-menu-dj');
+  if (dj) dj.textContent = t('esc.menuDj') + (DJ.activo ? ' · ✓' : '');
+  const bdj = $('esc-dj');
+  if (bdj) bdj.textContent = DJ.activo ? t('dj.Quitado') : t('dj.boton');
+  const alt = $('esc-menu-altavoz');
+  if (alt) {
+    alt.hidden = !altavozSoportado();
+    if (!alt.hidden) {
+      const g = altavozGuardado();
+      alt.textContent = t('esc.menuAltavoz')
+        + (g && g.label ? ' · ' + g.label : '');
+    }
+  }
+}
+async function altavozAplicar(dev) {
+  const id = (dev && dev.deviceId) || '';
+  const label = (dev && dev.label) || t('esc.altavozDefault');
+  try {
+    await audio.setSinkId(id);
+    try {
+      localStorage.setItem('soundds.altavoz',
+        JSON.stringify({ id: id, label: label }));
+    } catch (e) {}
+    escMenusPintar();
+    aviso(id ? t('esc.altavozPuesto', { n: label }) : t('esc.altavozDefault'));
+  } catch (e) {
+    aviso(t('esc.altavozError'), true);
+  }
+}
+async function altavozElegir() {
+  if (navigator.selectAudioOutput) {
+    let dev = null;
+    try { dev = await navigator.selectAudioOutput(); } catch (e) { return; }
+    if (dev) await altavozAplicar(dev);
+    return;
+  }
+  let outs = [];
+  try {
+    const ds = await navigator.mediaDevices.enumerateDevices();
+    outs = ds.filter(d => d.kind === 'audiooutput');
+  } catch (e) {}
+  if (!outs.length) { aviso(t('esc.altavozNinguno'), true); return; }
+  const menu = $('esc-altavoz-menu');
+  const fila = (idDev, txt) =>
+    `<button type="button" class="x-menu-fila" role="menuitem"
+       data-altavoz-id="${esc(idDev || '')}">${esc(txt)}</button>`;
+  menu.innerHTML = fila('', t('esc.altavozDefault'))
+    + outs.map((d, i) => fila(d.deviceId,
+      d.label || (t('esc.menuAltavoz') + ' ' + (i + 1)))).join('');
+  menu.querySelectorAll('[data-altavoz-id]').forEach(b => {
+    b.onclick = async () => {
+      menu.hidden = true;
+      const dev = outs.find(d => (d.deviceId || '') === b.dataset.altavozId);
+      await altavozAplicar(dev || { deviceId: b.dataset.altavozId, label: '' });
+    };
+  });
+  menu.hidden = false;
+}
+$('esc-menu-altavoz').onclick = async () => {
+  $('esc-menu').hidden = true;
+  $('esc-mas-opciones').setAttribute('aria-expanded', 'false');
+  await altavozElegir();
+};
+$('esc-menu-dj').onclick = () => {
+  const puesto = djConmutar();
+  const b = $('esc-dj');
+  if (b) b.textContent = puesto ? t('dj.Quitado') : t('dj.boton');
+  escMenusPintar();
+  $('esc-menu').hidden = true;
+  $('esc-mas-opciones').setAttribute('aria-expanded', 'false');
+};
+escMenusPintar();
+try {
+  const gAlt = altavozGuardado();
+  if (gAlt && gAlt.id && altavozSoportado()) audio.setSinkId(gAlt.id).catch(() => {});
+} catch (e) {}
 
 /* «Conoce esta canción»: lo que SoundDS sabe de verdad de la que suena. */
 $('esc-contexto-cerrar').onclick = () => { $('esc-contexto').hidden = true; };
@@ -15542,6 +15890,7 @@ audio.addEventListener('error', () => {
    último segundo (Albert, 05/12/2026). Esta vigía mira cada 250 ms por su
    cuenta, así que no depende de que el navegador avise. */
 function vigiaDelFinal() {
+  suenoTick();                  /* sueño: desvanecer y parar a su hora */
   if (_enFundido && audio.paused) {
     /* si se pausa a mitad del fundido, el volumen vuelve a su sitio */
     _enFundido = false;
