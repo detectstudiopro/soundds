@@ -146,6 +146,11 @@ class IACentral:
             intencion["estilo"] = estilo
             valida = True
 
+        # ---- géneros pedidos expreso («música latina para una fiesta») ----
+        generos = resultado.get("generos")
+        if isinstance(generos, list) and generos:
+            intencion["generos"] = [str(g)[:30] for g in generos[:3]]
+
         # ---- exclusiones ----
         exclusiones = resultado.get("exclusiones")
         if isinstance(exclusiones, list):

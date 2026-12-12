@@ -82,6 +82,7 @@ Responde SOLO con un objeto JSON, sin texto alrededor, con estas claves \
   novedad: mas | menos | misma
   repeticion: mas | menos | misma
   estilo: mas_de_mi_estilo | cambiar_un_poco
+  generos: lista de géneros que PIDE expreso (máximo 3; vacía si no pide ninguno)
   exclusiones: lista de artistas o géneros que NO quiere (máximo 5)
   confianza: número de 0.0 a 1.0
 
@@ -379,6 +380,9 @@ class Orquestador:
         m = re.search(r'"exclusiones"\s*:\s*\[([^\]]*)\]', t)
         if m:
             fuera["exclusiones"] = re.findall(r'"([^"]+)"', m.group(1))
+        m = re.search(r'"generos"\s*:\s*\[([^\]]*)\]', t)
+        if m:
+            fuera["generos"] = re.findall(r'"([^"]+)"', m.group(1))
         return fuera or None
 
     @staticmethod

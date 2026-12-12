@@ -10031,12 +10031,60 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 memoria_ok = None
                 eventos_memoria = None
                 se_de_ti = None
-                if animo["animo"] != "neutro":
+                # Pedido EXPLICITO del usuario («música de The Beatles»,
+                # «quiero música de navidad»): MANDA sobre cualquier ánimo.
+                pedido = {}
+                try:
+                    from motor.animo import pedido_directo
+
+                    pedido = pedido_directo(peticion or "")
+                except Exception:
+                    pedido = {}
+                if pedido:
+                    from motor.animo import (
+                        _de_pedido,
+                        memoria_suficiente_local,
+                        razon_de_pedido,
+                    )
+
+                    lista = _de_pedido(_db, fuentes, u["id"], pedido, limite)
+                    curva = "plana"
+                    animo = {
+                        "animo": "pedido",
+                        "palabra": pedido.get("artista") or pedido.get("tema") or "",
+                        "por_ia": False,
+                    }
+                    memoria_ok = memoria_suficiente_local(_db, u["id"])
+                    razones = {}
+                    for c in lista:
+                        clave = str(c.get("id"))
+                        razones[clave] = (
+                            {
+                                "tipo": "pedido",
+                                "veces": 0,
+                                "artista": pedido.get("artista")
+                                or pedido.get("tema")
+                                or "",
+                            }
+                            if c.get("origen") == "pedido"
+                            else razon_de_pedido(_db, u["id"], c, pedido)
+                        )
+                elif animo["animo"] != "neutro":
                     # Con estado reconocido: misa selección (recomendador de
                     # siempre, perfil REAL), pero ordenada por energía.
+                    # Si el usuario pidió su género expreso («música latina
+                    # para una fiesta») o dijo «sin X», eso MANDA sobre el
+                    # género del ánimo: van desde la intención de la IA.
                     from motor.animo import seleccion as seleccion_animo
 
-                    sel = seleccion_animo(_db, u["id"], animo["animo"], limite=limite)
+                    sel = seleccion_animo(
+                        _db,
+                        u["id"],
+                        animo["animo"],
+                        limite=limite,
+                        generos_pedidos=(intencion_ia or {}).get("generos"),
+                        exclusiones=(intencion_ia or {}).get("exclusiones"),
+                    )
                     lista = sel["canciones"]
                     curva = sel["curva"]
                     razones = sel["razones"]

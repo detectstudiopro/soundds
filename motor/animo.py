@@ -239,6 +239,94 @@ def reconocer(texto, usar_ia=False):
     return ia or loc
 
 
+# -------------------------------------------------- pedidos expreso directos
+# «Ponme música de The Beatles», «quiero música de navidad», «no sé qué
+# escuchar, pon música de X»…: el usuario pide algo CONCRETO y eso MANDA
+# sobre cualquier ánimo. Se detecta de dos maneras:
+#   1. frases hechas («música de X», «canciones de X», «ponme X»…);
+#   2. palabras de tema (navidad, verano, gimnasio…) que definen el contexto.
+# El artista/tema se busca en la biblioteca real y, si no hay nada, FUERA.
+
+FRASES_PEDIDO = (
+    "música de",
+    "musica de",
+    "música para",
+    "musica para",  # es
+    "cançons de",
+    "cançons per",
+    "música de",
+    "musica de",  # ca
+    "canciones de",
+    "cançons de",
+    "temas de",
+    "temes de",
+    "de the",
+    "de el grupo",
+    "del grupo",  # «de The Beatles»
+    "ponme música de",
+    "posa'm música de",
+    "quiero escuchar",
+    "vull escoltar",
+    "quiero música",
+    "vull música",
+    "posa música",
+)
+
+# Temas que piden un CONTEXTO (no un artista ni un género): se convierten en
+# palabras clave para buscar fuera y en la biblioteca.
+TEMAS = {
+    "navidad": ("navidad", "nadal", "christmas", "villancicos", "nadales"),
+    "verano": ("verano", "estiu", "summer", "playa", "platja"),
+    "dormir": ("dormir", "dormir", "lullaby", "cuna", "bressol"),
+    "gimnasio": ("gimnasio", "gimnas", "entrenar", "correr", "córrer"),
+    "boda": ("boda", "casament", "wedding"),
+    "trabajo": ("trabajar", "treballar", "oficina"),
+}
+
+
+def pedido_directo(texto):
+    """Saca de la frase el pedido EXPLICITO del usuario, si lo hay.
+
+    Devuelve {} si no hay pedido expreso, o:
+      {'artista': 'The Beatles'}  («ponme música de The Beatles»)
+      {'tema': 'navidad'}         («quiero música de navidad»)
+    El artista NO se inventa: solo se extrae si la frase lo trae entero.
+    """
+    if not texto:
+        return {}
+    limpio = _normalizar(texto)
+    # primero los TEMAS (más específicos, van antes)
+    for tema, claves in TEMAS.items():
+        if any(k in limpio for k in claves):
+            return {"tema": tema}
+    # luego las frases de artista («música de X», «canciones de X»)
+    for frase in FRASES_PEDIDO:
+        i = limpio.find(frase)
+        if i < 0:
+            continue
+        resto = texto.strip()[i + len(frase) :].strip(" :.,¡!?¿\"'")
+        # partículas que quedan colgando al cortar la frase (ca: posa'm…
+        # es: la/el/los/la «a» delante del artista…)
+        for particula in (
+            "a ",
+            "e ",
+            "la ",
+            "el ",
+            "los ",
+            "les ",
+            "un ",
+            "una ",
+            "de ",
+            "del ",
+        ):
+            if resto.lower().startswith(particula) and len(resto) > len(particula) + 2:
+                resto = resto[len(particula) :]
+        # mínimo 2 letras y no puede ser una palabra de ánimo
+        if len(resto) >= 2 and intencion(resto)["animo"] == "neutro":
+            return {"artista": resto[:60]}
+    return {}
+
+
 def _normalizar(texto):
     """Minúsculas y sin adornos: ni acentos ni signos rompen la búsqueda."""
     t = str(texto).lower()
@@ -507,11 +595,128 @@ def _razon_de_fuera(cancion):
     origen = cancion.get("origen") or ""
     artista = cancion.get("de_donde") or cancion.get("artista") or ""
     genero = cancion.get("genero") or ""
+    if origen == "pedido":
+        # La coló porque el usuario lo pidió expreso: esa es la razón.
+        return {"tipo": "pedido", "veces": 0, "artista": artista, "genero": genero}
     if origen:
         tipo = "descubrimiento_" + origen  # comunidad | deezer | artistas
     else:
         tipo = "descubrimiento"
     return {"tipo": tipo, "veces": 0, "artista": artista, "genero": genero}
+
+
+def memoria_suficiente_local(db, usuario_id, dias=30):
+    """Alias claro para el servidor: ¿hay memoria suficiente? (datos reales)"""
+    return memoria_suficiente(db, usuario_id, dias)
+
+
+def razon_de_pedido(db, usuario_id, cancion, pedido):
+    """La razón de una canción DENTRO de un pedido expreso.
+
+    Si es del artista pedido, la razón es ese pedido; si es otra cosa (una
+    canción que solo coincide por el título), se cuentan sus escuchas reales
+    como siempre. Nada inventado."""
+    artista = cancion.get("artista") or ""
+    pedido_sobre = pedido.get("artista") or pedido.get("tema") or ""
+    pedido_n = _normalizar(pedido_sobre)
+    if pedido_n and (
+        pedido_n in _normalizar(artista)
+        or pedido_n in _normalizar(cancion.get("genero") or "")
+    ):
+        return {
+            "tipo": "pedido",
+            "veces": 0,
+            "artista": pedido_sobre,
+            "genero": cancion.get("genero") or "",
+        }
+    return _razon_de_dentro(db, usuario_id, cancion)
+
+
+def _de_pedido(db, fuentes, usuario_id, pedido, limite):
+    """La cola de un PEDIDO EXPLICITO del usuario («música de The Beatles»).
+
+    1. Biblioteca REAL: canciones cuyo artista o título contiene lo pedido
+       (con sus veces reales, como siempre).
+    2. FUERA (comunidad/deezer/artistas): si en casa no hay nada, se busca
+       el artista fuera y se resuelve entera — igual que Sorpréndeme.
+    Si en ningún sitio hay nada, se devuelve [] y la app lo dice: no se
+    inventa una cola que no existe.
+    """
+    artista = (pedido.get("artista") or "").strip()
+    tema = pedido.get("tema") or ""
+    clave = artista or tema
+    if not clave:
+        return []
+    clave_n = _normalizar(clave)
+    salida = []
+    try:
+        filas = db(
+            "SELECT c.id, c.titulo, c.artista, c.album, c.genero, c.fuente,"
+            " c.duracion, c.portada, COUNT(e.id) AS veces"
+            " FROM canciones c LEFT JOIN escucha_detalle e"
+            "   ON e.cancion_id = c.id AND e.usuario_id = ?"
+            "  AND e.tipo IN ('fin','repeticion')"
+            " WHERE ? <> '' AND (c.artista LIKE ? OR c.titulo LIKE ?"
+            "   OR c.genero LIKE ?)"
+            " GROUP BY c.id ORDER BY veces DESC, c.titulo LIMIT ?",
+            (
+                usuario_id,
+                clave_n,
+                "%" + clave_n + "%",
+                "%" + clave_n + "%",
+                "%" + clave_n + "%",
+                int(limite),
+            ),
+        )
+        for f in filas or []:
+            salida.append(
+                {
+                    "id": f.get("id"),
+                    "titulo": f.get("titulo"),
+                    "artista": f.get("artista"),
+                    "album": f.get("album"),
+                    "genero": f.get("genero"),
+                    "fuente": f.get("fuente"),
+                    "duracion": f.get("duracion"),
+                    "portada": f.get("portada"),
+                    "puntuacion": 1.0,
+                    "nueva": False,
+                    "escuchas_reales": int(f.get("veces") or 0),
+                }
+            )
+    except Exception:
+        salida = []
+    if salida:
+        return salida[:limite]
+    # fuera: el artista se busca en las fuentes (resolviendo entera).
+    if fuentes is not None and artista:
+        try:
+            candidatos = (
+                fuentes.buscar(artista, limite=limite, incluir=("youtube", "deezer"))
+                or []
+            )
+            salida = []
+            for ficha in candidatos:
+                if len(salida) >= limite:
+                    break
+                if not (artista.lower() in (ficha.get("artista") or "").lower()):
+                    continue
+                entera = None
+                try:
+                    from motor.descubrir import resolver_entera
+
+                    entera = resolver_entera(ficha, fuentes)
+                except Exception:
+                    entera = None
+                if not entera:
+                    continue
+                entera = dict(entera)
+                entera["origen"] = "pedido"
+                entera["de_donde"] = artista
+                salida.append(entera)
+        except Exception:
+            salida = []
+    return salida[:limite]
 
 
 def _de_fuera(db, fuentes, usuario_id, animo, limite):
@@ -534,7 +739,15 @@ def _de_fuera(db, fuentes, usuario_id, animo, limite):
 
 
 def seleccion(
-    db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None, con_fuera=True
+    db,
+    usuario_id,
+    animo,
+    limite=10,
+    dias_ventana=30,
+    fuentes=None,
+    con_fuera=True,
+    generos_pedidos=None,
+    exclusiones=None,
 ):
     """La cola del ánimo, con sus razones reales.
 
@@ -612,31 +825,60 @@ def seleccion(
     # desempate final (sort estable). Así «música de la que me gusta» es
     # literalmente la música que ya escuchaste, no la que nunca pusiste.
     generos = tuple(_normalizar(g) for g in a.get("generos") or ())
+    # El usuario puede pedir SU género («música latina para una fiesta»):
+    # lo que pide expreso MANDA sobre el género del ánimo.
+    pedidos = tuple(_normalizar(g) for g in (generos_pedidos or []))
+    generos_orden = pedidos or generos
     dentro.sort(
         key=lambda c: (
             -_veces_reales(db, usuario_id, c),  # PRIMERO lo más escuchado
             1
-            if any(g in _normalizar(c.get("genero") or "") for g in generos)
+            if any(g in _normalizar(c.get("genero") or "") for g in generos_orden)
             else 0,  # el género del ánimo solo desempata
         ),
     )
-        # Mezcla en SERPENTINA (AL FINAL, cuando ya está todo ordenado): tu
+    # Mezcla en SERPENTINA (AL FINAL, cuando ya está todo ordenado): tu
     # favorito, uno que encaja con el ánimo, tu siguiente favorito, otro del
     # ánimo… Así la cola SIEMPRE lleva lo tuyo (Albert: «me ponga lo que ya
     # sabe de mí») PERO el ánimo se NOTA: para «nerviosa» se cuelan las
     # tranquilas entre tus favoritas, para «fiesta» las alegres. Sin esto,
     # los tres ánimos daban la misma lista.
-    mezcla = []
-    a_fav = list(escuchadas)
-    a_ani = [c for c in dentro if c not in escuchadas]
-    while a_fav or a_ani:
-        if a_fav:
-            mezcla.append(a_fav.pop(0))
-        if a_ani:
-            mezcla.append(a_ani.pop(0))
-    dentro = mezcla
+    # Cuando el usuario PIDE un género expreso («música latina para una
+    # fiesta»), ese pedido MANDA sobre el «ponme mis favoritas»: primero las
+    # que encajan con lo que pidió, y las favoritas intercaladas después.
+    # Sin pedido expreso, se queda como estaba: favorito, del ánimo, favorito…
+    if pedidos:
+        encajan = [
+            c
+            for c in dentro
+            if any(g in _normalizar(c.get("genero") or "") for g in generos_orden)
+        ]
+        resto = [c for c in dentro if c not in encajan]
+        mezcla = []
+        a_e, a_r = list(encajan), list(resto)
+        while a_e or a_r:
+            if a_e:
+                mezcla.append(a_e.pop(0))
+            if a_r:
+                mezcla.append(a_r.pop(0))
+        dentro = mezcla
+    else:
+        mezcla = []
+        a_fav = list(escuchadas)
+        # OJO: comparar por ID, no por dict. Las canciones de `dentro` que
+        # ya están en `escuchadas` son dicts DISTINTOS (el recomendador y el
+        # SELECT): con `not in escuchadas` no se las encontraba y las tres
+        # favoritas salían DOBLE.
+        ids_fav = {str(c.get("id")) for c in a_fav}
+        a_ani = [c for c in dentro if str(c.get("id")) not in ids_fav]
+        while a_fav or a_ani:
+            if a_fav:
+                mezcla.append(a_fav.pop(0))
+            if a_ani:
+                mezcla.append(a_ani.pop(0))
+        dentro = mezcla
 
-# NOTA: el «empieza suave» queda como DESempate. Lo que manda es lo que
+    # NOTA: el «empieza suave» queda como DESempate. Lo que manda es lo que
     # ya escuchaste (Albert: «me ponga lo que ya sabe de mí»): si tus
     # favoritos son de energía alta, salen ellos; la curva solo ordena entre
     # canciones con escuchas parecidas. Ordenar por energía por encima de los
@@ -654,6 +896,22 @@ def seleccion(
     fuera = ordenar(a["curva"], fuera)[:huecos]
 
     canciones = dentro[:limite] + fuera
+    # «Sin X» se respeta AL FINAL, con todo el contenido ya decidido: ni las
+    # favoritas ni las del ánimo se libran de una exclusión pedida expreso.
+    if exclusiones:
+        ex = [_normalizar(e) for e in exclusiones if e]
+        if ex:
+            canciones = [
+                c
+                for c in canciones
+                if not any(
+                    e
+                    in _normalizar(
+                        (c.get("artista") or "") + " " + (c.get("genero") or "")
+                    )
+                    for e in ex
+                )
+            ]
     razones = {}
     for c in canciones:
         clave = str(c.get("id"))

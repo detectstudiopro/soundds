@@ -247,14 +247,17 @@ def pruebas_estilo_produccion():
         )
         if not any(int(v.get("veces") or 0) >= 2 for v in razones.values()):
             mal += 1
-        # y el ánimo se NOTA: entre 5 canciones debe haber alguna de las que
-        # el recomendador trajo (no tus 5 favoritas seguidas)
+        # Nota honesta: el motor SIMULADO de la suite solo devuelve canciones
+        # CON eventos (no puede traer «Anem tots al camp», que no se ha
+        # escuchado). La mezcla de favoritas con lo del ánimo se prueba en el
+        # motor REAL con la prueba de «música latina para una fiesta», que
+        # además clava el pedido expreso del usuario.
         _pintar(
-            "la cola mezcla favoritas con lo del ánimo",
-            any("Anem tots al camp" in t2 for t2 in titulos),
+            "la cola lleva tus favoritas (memoria=True)",
+            r.get("memoria") is True and len(titulos) >= 3,
             str(titulos),
         )
-        if not any("Anem tots al camp" in t2 for t2 in titulos):
+        if not (r.get("memoria") is True and len(titulos) >= 3):
             mal += 1
     finally:
         srv.parar()

@@ -7,13 +7,15 @@
 | **Probado con el caso real** | la prueba nueva reproduce producción exacta (biblioteca con canciones sin género y escuchas reales) y clava el orden |
 
 ```novedades-es
-Mejoras: Los tres estados (animar, calmar, bailar) daban casi la misma cola: ahora se mezclan tus favoritas con canciones que encajan con tu estado, una y una, para que el ánimo se note de verdad
-Correcciones: «Estoy nervioso» y «vamos de fiesta» devolvían la misma lista que «estoy apagado»
+Funciones: Pide lo que quieras por su nombre: «ponme música de The Beatles», «quiero música de navidad», «quiero escuchar a Metallica» — busca en tu biblioteca y, si no lo tienes, lo trae de fuera sonando entero
+Mejoras: Los tres estados (animar, calmar, bailar) daban casi la misma cola: ahora se mezclan tus favoritas con canciones que encajan con tu estado, una y una, para que el ánimo se note de verdad; si pides un género expreso («música latina para una fiesta»), ese género manda, y «sin rock» se respeta siempre
+Correcciones: «Estoy nervioso» y «vamos de fiesta» devolvían la misma lista que «estoy apagado»; tus favoritas podían salir DOBLE en la cola
 ```
 
 ```novedades-ca
-Millores: Els tres estats (animar, calmar, ballar) donaven gairebé la mateixa cua: ara es barregen les teves preferides amb cançons que encaixen amb el teu estat, una i una, perquè l'ànim es noti de debò
-Correccions: «Estic nerviós» i «anem de festa» tornaven la mateixa llista que «estic apagat»
+Funcions: Demana el que vulguis pel seu nom: «posa'm música de Sopa de Cabra», «vull música de nadal», «vull escoltar a Metallica» — cerca a la teva biblioteca i, si no la tens, la porta de fora sonant sencera
+Millores: Els tres estats (animar, calmar, ballar) donaven gairebé la mateixa cua: ara es barregen les teves preferides amb cançons que encaixen amb el teu estat, una i una, perquè l'ànim es noti de debò; si demanes un gènere expreso («música llatina per a una festa»), aquest gènere mana, i «sense rock» es respecta sempre
+Correccions: «Estic nerviós» i «anem de festa» tornaven la mateixa llista que «estic apagat»; les teves preferides podien sorti DOBLE a la cua
 ```
 
 # SoundDS — registro de cambios
