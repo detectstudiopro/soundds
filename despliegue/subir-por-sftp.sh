@@ -138,13 +138,16 @@ ok "paquete local: $(echo "scale=1; $TAM_LOCAL/1048576" | bc) MB"
 if command -v git >/dev/null 2>&1 && [ -d "$AQUI/.git" ]; then
   FALTAN=""
   for f in $(cd "$AQUI" && { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u); do
-    # solo código real: lo de datos, audios viejos y registros no viaja
+    # Lo que DEBE viajar sí o sí: si falta, la app se rompe al usarlo.
     case "$f" in
-      datos/*|audio/*|lab/*|*.log|*.db|__pycache__/*) continue ;;
+      servidor.py|index.html|version.txt|CHANGELOG.md|\
+      motor/*.py|js/*.js|css/*.css|lab/*.js|tests/*|despliegue/*.sh|\
+      utilidades/*.py|docs/PROBLEMAS-Y-SOLUCIONES.md|docs/PARA-ALBERT-MANANA.md)
+        tar -tzf "$PAQUETE_LOCAL" 2>/dev/null | grep -qx "$f" && continue
+        tar -tzf "$PAQUETE_LOCAL" 2>/dev/null | grep -qx "./$f" && continue
+        FALTAN="$FALTAN $f"
+        ;;
     esac
-    tar -tzf "$PAQUETE_LOCAL" 2>/dev/null | grep -qx "$f" && continue
-    tar -tzf "$PAQUETE_LOCAL" 2>/dev/null | grep -qx "./$f" && continue
-    FALTAN="$FALTAN $f"
   done
   if [ -n "$FALTAN" ]; then
     no "ESTOS ficheros no están en el paquete y NO se sube:"

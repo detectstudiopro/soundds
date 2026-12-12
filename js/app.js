@@ -1,3 +1,4 @@
+let _notifUltimaId = null;   // última canción notificada (globo, 1 vez)
 /* SoundDS — aplicación musical familiar.
  *
  * El reproductor NO se reescribe: se usa la máquina de estados validada del
@@ -5479,6 +5480,10 @@ function publicarMediaSession(c, estado) {
        publicarMediaSession se llama muchas veces mientras suena (cada cambio
        de cola, cada ajuste) y repetirla cada vez hacía que el globo saltara
        constantemente (Albert, 11/12/2026). */
+    /* La última canción avisada. Está AQUÍ, al lado de donde se usa, para que
+       el módulo no dependa del orden de las declaraciones (un fallo real que
+       cazó la suite: ReferenceError al publicar la sesión). */
+    if (typeof _notifUltimaId === 'undefined') _notifUltimaId = null;
     const misma = _notifUltimaId && _notifUltimaId === (c && c.id);
     if (estadoFinal === 'playing' && !misma) {
       notifMostrar(c);
@@ -9593,8 +9598,6 @@ async function notifPedirPermiso() {
 
 /* La notificación la crea el service worker (es el único que puede recibir
    los clics en los botones), así que se le manda lo que suena. */
-let _notifUltimaId = null;   // la última canción que se ha notificado
-
 function notifMostrar(c) {
   if (!notifActivada() || !c) return;
   if (Notification.permission !== 'granted') return;
