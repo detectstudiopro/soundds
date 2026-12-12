@@ -1816,3 +1816,25 @@ código, no su comportamiento.
 
 **Arreglo:** la comprobación pasa a expresión regular tolerante a espacios y
 saltos de línea (`/"saltar":\s*True,\s*\n?\s*"indice":\s*indice/`).
+
+## 78 · La notificación rompía los controles del coche: `_notifUltimaId` sin declarar cerca (12/12/2026)
+
+**Lo visto (suite completa, no el rápido):** `test_media_session.js` en rojo con
+«ReferenceError: _notifUltimaId is not defined» al publicar la sesión. La
+variable de la notificación (una vez por canción) estaba declarada a 4 000
+líneas de donde se usa, y al cargar solo un trozo del módulo no existía.
+
+**Arreglo:** declarada arriba del módulo, con un «por si acaso» justo donde se
+usa, y comentario del porqué. Además `tests/test_media_session.js` entra en
+`tests/rapid.sh`: era el fallo real más caro de la ronda y el rápido no lo
+miraba.
+
+## 79 · El guardián del paquete era demasiado estricto (12/12/2026)
+
+**Lo visto:** la red de seguridad nueva comparaba TODO lo cambiado en git con
+el tar, y los documentos (`docs/*.md`, `.gitignore.deploy`) nunca han viajado
+en el paquete: la subida se paraba con una lista de 20 ficheros.
+
+**Arreglo:** exige solo lo que hace FALTA si no va (servidor.py, index.html,
+version.txt, CHANGELOG.md, motor/*.py, js/*.js, tests/*, despliegue/*.sh…).
+Los docs pueden quedarse en el Mac sin que eso rompa la app.
