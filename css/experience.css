@@ -206,16 +206,18 @@
    ánimo arriba, canciones tocables debajo y los tres botones. Es una hoja
    inferior fija, sobre el contenido y el mini-reproductor. */
 .exp-seleccion {
-  position: fixed;
-  left: 12px; right: 12px; bottom: 88px;
-  z-index: 80;
-  max-height: 64vh;
+  /* En FLUJO, justo bajo el campo: una hoja fija tapaba el propio formulario
+     y no se podía pedir otra cosa sin cerrarla (cazado en la batería de
+     producción, 12/12/2026). */
+  position: relative;
+  margin-top: 12px;
+  max-height: 62vh;
   display: flex; flex-direction: column;
   padding: 14px;
   background: var(--fondo);
   border: 1px solid var(--borde);
   border-radius: 18px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
 .exp-seleccion[hidden] { display: none; }
 .exp-sel-cab { display: flex; align-items: flex-start; gap: 8px; }

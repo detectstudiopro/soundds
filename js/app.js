@@ -1726,6 +1726,9 @@ async function expSelBuscar(esPrimera) {
 function expSelAbrir(r, arranco, mantener) {
   const panel = $('experience-seleccion');
   if (!panel) return;
+  /* Se guarda la última respuesta: si se cambia de idioma con el cuadro
+     abierto, el mensaje se repinta en el idioma nuevo (sin mezcla). */
+  _expSel.ultimo = { r: r, arranco: arranco, mantener: mantener };
   const msg = $('experience-seleccion-msg');
   const lista = $('experience-seleccion-lista');
   if (msg) {
@@ -1775,6 +1778,28 @@ function expSelResaltar() {
     if (ind) ind.textContent = toca ? '⏸' : '▶';
   });
 }
+
+function expSelRepintar() {
+  const u = _expSel.ultimo;
+  const panel = $('experience-seleccion');
+  const msg = $('experience-seleccion-msg');
+  if (!u || !panel || panel.hidden || !msg) return;
+  if (u.mantener) {
+    msg.textContent = t('experience.selVacia');
+    msg.className = 'exp-sel-msg';
+  } else {
+    msg.textContent = textoEstadoIA(u.r, u.arranco);
+    msg.className = 'exp-sel-msg' + (u.arranco === false ? ' error' : '');
+  }
+}
+try {
+  new MutationObserver(() => {
+    expSelRepintar();
+    escMenusPintar();
+    suenoPintarEtiqueta();
+  }).observe(document.documentElement,
+    { attributes: true, attributeFilter: ['lang'] });
+} catch (e) {}
 
 $('exp-sel-cerrar').onclick = () => {
   const p = $('experience-seleccion');
@@ -13881,6 +13906,7 @@ function letraNoEsEsta(c) {
   if (nota) nota.textContent = t('letra.quitadaNota');
   letraDesfasePintar();
   aviso(t('letra.quitadaAviso'));
+  letraNoEsPintar(c);   /* el botón pasa a «Restaurar» en el acto */
 }
 
 function letraDesbloquear(c) {
@@ -13898,7 +13924,9 @@ function letraNoEsPintar(c) {
   if (!caja) return;
   const actual = c || (typeof cancionSonando === 'function' ? cancionSonando() : null);
   const bloqueada = !!(actual && letraEstaBloqueada(actual));
-  caja.hidden = !(letraPalabras || letraLineas || bloqueada);
+  /* Con letra plana también hay algo que quitar si no es la de la canción:
+     el botón se ve siempre que se enseñe alguna letra (12/12/2026). */
+  caja.hidden = !(letraPalabras || letraLineas || letraPlana || bloqueada);
   caja.textContent = bloqueada ? t('letra.restaurar') : t('letra.noEs');
   letraDesfasePintar();
 }
@@ -14997,6 +15025,9 @@ async function cargarLetra(c) {
   else if (r.origen === 'internet') nota.textContent = t('esc.letraInternetRevisar');
   else if (r.origen === 'local' && !nota.textContent) nota.textContent = t('esc.letraLocal');
   if (escModo === 'karaoke' || escModo === 'letra') resaltarLetra();
+  /* El botón «No es la letra» se repinta AHORA, con la letra ya cargada: antes
+     solo se pintaba antes de cargar y nunca aparecía (batería 12/12/2026). */
+  letraNoEsPintar(c);
   /* La barra de «compartir versos» se decide AHORA, cuando la letra ya está
      pintada: los versos se eligen sobre las líneas que se ven. */
   versosBarraPintar();

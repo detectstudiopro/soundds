@@ -10152,6 +10152,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             actividad = str(cuerpo.get("actividad") or "ninguna")[:20]
             limite = int(cuerpo.get("limite") or 20)
             excluir_conocidas = bool(cuerpo.get("excluir_conocidas", False))
+            # «No me gusta»: se buscan tantas de más como excluidas y se
+            # recorta tras filtrar (si no, al excluir las 10 enseñadas la
+            # selección salía VACÍA — cazado en producción 12/12/2026).
+            _excl0 = cuerpo.get("excluir_ids") or []
+            limite_devolver = limite
+            if isinstance(_excl0, list) and _excl0:
+                limite = min(limite + len(_excl0[:100]), 60)
             # Ajuste rápido enviado desde el frontend (más energía, más tranquila, etc.)
             intencion_ajuste = cuerpo.get("intencion") or None
             # --- IA central: interpretar la petición del usuario ---
@@ -10317,6 +10324,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if isinstance(excluir_ids, list) and excluir_ids:
                     mal = {str(x)[:40] for x in excluir_ids[:100]}
                     lista = [c for c in lista if str(c.get("id")) not in mal]
+                    lista = lista[:limite_devolver]
                 # ¿Hay datos de los ÚLTIMOS 30 DÍAS? Si no, la app lo dice y
                 # no recomienda de memoria (Albert, 08/12/2026). Si el motor no
                 # lleva perfil (versiones simuladas), no se bloquea: se muestra

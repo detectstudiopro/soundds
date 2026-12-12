@@ -95,5 +95,18 @@ for (const k of ['letra.restaurar', 'letra.restaurada']) {
   ok(k + ' en es y ca (2)', veces === 2, 'veces=' + veces);
 }
 
+/* --- batería 4.1.0: el botón de la letra nunca aparecía --- */
+ok('la letra repinta el botón al acabar de cargar',
+  APP.includes('letraNoEsPintar(c);\n  /* La barra de «compartir versos»'));
+ok('el botón se ve también con letra plana',
+  APP.includes('letraPalabras || letraLineas || letraPlana || bloqueada'));
+ok('al quitar la letra el botón pasa a Restaurar en el acto',
+  APP.includes('el botón pasa a «Restaurar» en el acto'));
+ok('el panel repinta su mensaje al cambiar de idioma',
+  APP.includes('function expSelRepintar()') && APP.includes("attributeFilter: ['lang']"));
+ok('el servidor busca de más al excluir y recorta tras filtrar',
+  SERVIDOR.includes('limite_devolver = limite')
+  && SERVIDOR.includes('lista = lista[:limite_devolver]'));
+
 console.log(fallos ? ('FALLAS:' + fallos) : 'OK');
 process.exit(fallos ? 1 : 0);

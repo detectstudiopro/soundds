@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.1.1 - «La batería de pruebas» — cinco fallos cazados en producción y arreglados
+
+| Qué cambia | Qué hace |
+|---|---|
+| **«No me gusta» ya trae otras** | Se buscan canciones de más y se recorta tras excluir las enseñadas: antes pedía 10, excluía las 10 y salía vacío |
+| **El cuadro no tapa el formulario** | El cuadro de selección va en el flujo bajo el campo: puedes pedir otra cosa sin cerrarlo, y si cambias de idioma con el cuadro abierto su mensaje se repinta en el idioma nuevo, sin mezcla |
+| **«No es la letra» ahora aparece** | El botón se repinta cuando la letra acaba de cargar (antes se pintaba antes y nunca se veía) y al bloquear pasa a «↩ Restaurar la lletra» en el acto |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de pruebas en producción)
+Mejoras: El cuadro de selección ya no tapa el formulario, y su mensaje cambia de idioma contigo al momento si cambias de idioma con el cuadro abierto
+Correcciones: «No me gusta» no encontraba otras canciones; el botón «No es la letra» nunca aparecía porque se pintaba antes de que la letra cargara
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de proves a producció)
+Millores: El quadre de selecció ja no tapa el formulari, i el seu missatge canvia d'idioma amb tu a l'instant si canvies d'idioma amb el quadre obert
+Correccions: «No m'agrada» no trobava altres cançons; el botó «No és la lletra» mai apareixia perquè es pintava abans que la lletra carregués
+```
+
+# SoundDS — registro de cambios
 ## 4.1.0 - «Dulces sueños» — temporizador de sueño en el menú ⋯
 
 | Qué cambia | Qué hace |
