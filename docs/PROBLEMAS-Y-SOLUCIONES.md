@@ -1874,3 +1874,24 @@ quedaba por delante.
 de 10 (desempata, no manda). Y el paquete sube como 4.0.1: el lanzador solo
 descomprime si cambia el TAMAÑO del paquete, y el arreglo anterior se quedó
 sin desplegar por eso mismo (mismo tamaño tras el commit).
+
+## 82 · El lanzador no descomprime si el paquete tiene el MISMO tamaño (12/12/2026)
+
+**Lo visto:** un arreglo subido a `/soundds/despliegue/soundds-paquete.tar.gz`
+no llegó a `/soundds/`: el fichero en disco estaba bien (verificado por SFTP)
+pero la app seguía con el código viejo. El marcador `.paquete-instalado`
+guarda el TAMAÑO del paquete: si coincide, el lanzador arranca sin extraer.
+
+**Arreglo:** cada paquete lleva VERSIÓN nueva (4.0.1) y, con el contenido
+nuevo, tamaño nuevo → se extrae. Regla que me aplico: versión que se usa,
+versión que existe; si el tamaño no cambia, algo va mal.
+
+## 83 · `rapid.sh && git` con un `tail` en medio: el rojo pasó desapercibido (12/12/2026)
+
+**Lo visto:** encadené `bash tests/rapid.sh 2>&1 | tail -2 && git commit …` y
+el `&&` solo mira el `tail`, que siempre sale en verde. El rápido tuvo un
+fallo real (CHANGELOG sin los tres bloques) y subí el paquete igual.
+
+**Arreglo:** el rojo se corrigió (los tres bloques en los dos idiomas están) y
+el paquete se volvió a subir ya en verde. Regla nueva: nunca encadenar la
+subida detrás de un pipe; el rojo del rápido se comprueba con los ojos.
