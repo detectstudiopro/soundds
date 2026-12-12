@@ -731,9 +731,25 @@ def _de_pedido(db, fuentes, usuario_id, pedido, limite, objetivo=20):
                 entera = dict(entera)
                 entera["origen"] = "pedido"
                 entera["de_donde"] = artista or tema
-                if str(entera.get("id")) in salidas_ids:
+                # Las resueltas de FUERA pueden venir SIN id (id: None): si
+                # las agrupara por id, TODAS caerían en el mismo saco «None»
+                # y solo la primera sobrevivía (fallo real: 38 resueltas →
+                # 2 canciones). Sin id, la clave es el título+fuente.
+                eid = str(entera.get("id") or "")
+                if not eid or eid == "None":
+                    # id estable para la cola: el id de YouTube (id_externo)
+                    # o, sin él, título normalizado. La ficha ya lleva
+                    # id_externo/referencia: el reproductor la resuelve igual
+                    # que las de Sorpréndeme.
+                    if entera.get("id_externo"):
+                        eid = str(entera.get("id_externo"))
+                    else:
+                        eid = "sin-id:" + _normalizar(
+                            entera.get("titulo") or "")[:40]
+                    entera["id"] = eid
+                if eid in salidas_ids:
                     continue
-                salidas_ids.add(str(entera.get("id")))
+                salidas_ids.add(eid)
                 salida.append(entera)
         except Exception:
             pass

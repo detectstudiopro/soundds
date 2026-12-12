@@ -1988,3 +1988,17 @@ primero), 2) FUERA del mismo artista/tema (entero), 3) si aún falta, DEL MISMO
 ESTILO (el género más común de lo encontrado). Dedup por título normalizado
 (la misma canción ya no sale doble). El mensaje lo dice claro: completo o
 sincero, con números.
+
+## 91 · «Ponme música de The Beatles» daba 3 canciones en vez de 15-20 (12/12/2026, producción)
+
+**Síntoma (producción):** la búsqueda traía 30 candidatos del artista, 35 se
+resolvían enteras… y la cola salía con 2-3.
+
+**Causa:** las fichas resueltas de FUERA llegan con `id: None` — todas caían
+en el mismo saco del dedup por id y solo la primera sobrevivía.
+
+**Arreglo (4.0.5 con el fix):** si la ficha no trae id, se le pone el
+`id_externo` de YouTube (o título normalizado) como id estable: dedup bien y
+el reproductor la resuelve igual que las de Sorpréndeme. Probado con la
+búsqueda real: 19 de 20 del artista, con Help!, Paperback Writer, Ticket To
+Ride, In My Life… entera cada una.

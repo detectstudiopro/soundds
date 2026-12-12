@@ -1,4 +1,19 @@
 # SoundDS — registro de cambios
+## 4.0.6 - «Ponme música de The Beatles» llega de verdad a las 15-20
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Cola completa del artista** | Las canciones resueltas de fuera llegaban sin id y el dedup las descartaba: quedaba 2-3 en vez de 15-20. Ahora cada una lleva su id de YouTube y suenan todas (Help!, Paperback Writer, In My Life… enteras) |
+
+```novedades-es
+Correcciones: «Ponme música de The Beatles» daba solo 2-3 canciones en vez de 15-20 (las de fuera llegaban sin id y se descartaban solas): ahora llegan todas y suenan enteras
+```
+
+```novedades-ca
+Correccions: «Posa'm música de The Beatles» donava només 2-3 cançons en lloc de 15-20 (les de fora arribaven sense id i es descartaven soles): ara arriben totes i sonen sencers
+```
+
+# SoundDS — registro de cambios
 ## 4.0.5 - Salta las intros de los vídeos (con seguro) + el pedido llega a 15-20
 
 | Qué cambia | Qué hace |
