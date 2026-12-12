@@ -602,7 +602,6 @@ def seleccion(
             )
     except Exception:
         escuchadas = []
-    dentro = escuchadas + dentro
     # Bonus por género del ánimo (dato REAL de la biblioteca, no invención):
     # una canción de jazz cuando pides calmar vale más que otra de pop con la
     # misma puntuación. Si la biblioteca no tiene ningún género del ánimo,
@@ -621,7 +620,23 @@ def seleccion(
             else 0,  # el género del ánimo solo desempata
         ),
     )
-    # NOTA: el «empieza suave» queda como DESempate. Lo que manda es lo que
+        # Mezcla en SERPENTINA (AL FINAL, cuando ya está todo ordenado): tu
+    # favorito, uno que encaja con el ánimo, tu siguiente favorito, otro del
+    # ánimo… Así la cola SIEMPRE lleva lo tuyo (Albert: «me ponga lo que ya
+    # sabe de mí») PERO el ánimo se NOTA: para «nerviosa» se cuelan las
+    # tranquilas entre tus favoritas, para «fiesta» las alegres. Sin esto,
+    # los tres ánimos daban la misma lista.
+    mezcla = []
+    a_fav = list(escuchadas)
+    a_ani = [c for c in dentro if c not in escuchadas]
+    while a_fav or a_ani:
+        if a_fav:
+            mezcla.append(a_fav.pop(0))
+        if a_ani:
+            mezcla.append(a_ani.pop(0))
+    dentro = mezcla
+
+# NOTA: el «empieza suave» queda como DESempate. Lo que manda es lo que
     # ya escuchaste (Albert: «me ponga lo que ya sabe de mí»): si tus
     # favoritos son de energía alta, salen ellos; la curva solo ordena entre
     # canciones con escuchas parecidas. Ordenar por energía por encima de los

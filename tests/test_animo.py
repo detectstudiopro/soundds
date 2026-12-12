@@ -129,6 +129,138 @@ def pruebas_energia():
 # -------------------------------------------------------------- integración
 
 
+def _insertar_solo_detalle(con, usuario_id):
+    """Imita PRODUCCIÓN: escuchas reales en `escucha_detalle` (la tabla del
+    motor de ánimo) Y en `escucha_eventos` (la del perfil del recomendador,
+    que en producción tiene 2 322 eventos). Además una canción nueva de la
+    «A» con género Pop — con el motor ciego o con todo empatado, el
+    alfabético la pondría primera, que es justo el fallo que reportó Albert."""
+    now = int(time.time())
+    con.execute(
+        "INSERT INTO canciones (id, titulo, artista, album, duracion, archivo,"
+        " fuente, id_externo, anio, usuario_id, genero)"
+        " VALUES ('an_aaa', 'Anem tots al camp', 'Cantant Nou', '', 150.0,"
+        " 'x.mp3', 'local', 'x-an_aaa', 2020, ?, 'Pop')",
+        (usuario_id,),
+    )
+    for i, (titulo, artista, genero, veces) in enumerate(
+        [
+            ("Jenifer", "Els Catarres", None, 14),
+            ("Bona Nit", "Els Pets", None, 11),
+            ("Mi Referencia", "Beéle", None, 7),
+        ]
+    ):
+        cid = "an_prod_%d" % i
+        con.execute(
+            "INSERT INTO canciones (id, titulo, artista, album, duracion,"
+            " archivo, fuente, id_externo, anio, usuario_id, genero)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                cid,
+                titulo,
+                artista,
+                "",
+                180.0,
+                "x.mp3",
+                "local",
+                "x-" + cid,
+                2021,
+                usuario_id,
+                genero,
+            ),
+        )
+        for _ in range(veces):
+            # En producción el perfil del recomendador SÍ tiene eventos (2322):
+            # se insertan en LAS DOS tablas, cada una con sus columnas.
+            con.execute(
+                "INSERT INTO escucha_detalle (usuario_id, cancion_id,"
+                " actividad, cuando, tipo, segundos, duracion, porcentaje,"
+                " origen, dispositivo, session_id)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    usuario_id,
+                    cid,
+                    "ninguna",
+                    now,
+                    "fin",
+                    180.0,
+                    180.0,
+                    100.0,
+                    "prueba",
+                    "prueba",
+                    "s-prod",
+                ),
+            )
+            con.execute(
+                "INSERT INTO escucha_eventos (usuario_id, cancion_id,"
+                " actividad, cuando, segundos, tipo, origen)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (usuario_id, cid, "ninguna", now, 180.0, "fin", "prueba"),
+            )
+    con.commit()
+
+
+def pruebas_estilo_produccion():
+    """El caso EXACTO de producción: perfil vacío, escucha_detalle con datos,
+    y una canción de la «A» que el alfabético pondría primera."""
+    print("\n== el caso de producción: perfil ciego, escuchas reales ==")
+    mal = 0
+    srv = ServidorDePrueba()
+    try:
+        cli = Cliente(srv.puerto)
+        cli.registrar("animo_prod", "Clave1234!")
+        cli.login("animo_prod", "Clave1234!")
+        uid = json.load(open(os.path.join(srv.datos, "usuarios.json")))["usuarios"][-1][
+            "id"
+        ]
+        con = sqlite3.connect(os.path.join(srv.datos, "soundds.db"))
+        _insertar_solo_detalle(con, uid)
+        con.close()
+
+        estado, r = cli.post(
+            "/api/musica/recomendar",
+            {
+                "peticion": "estoy apagado, subeme el animo con musica que me gusta",
+                "limite": 5,
+            },
+        )
+        canciones = r.get("recomendaciones") or []
+        titulos = [str(c.get("titulo")) for c in canciones]
+        _pintar("respuesta ok", estado == 200 and r.get("ok"))
+        _pintar(
+            "la PRIMERA es una de las más escuchadas (no la de la «A»)",
+            titulos and titulos[0] in ("Jenifer", "Bona Nit", "Mi Referencia"),
+            str(titulos[:3]),
+        )
+        if not titulos or titulos[0] not in ("Jenifer", "Bona Nit", "Mi Referencia"):
+            mal += 1
+        _pintar(
+            "la de la «A» no se cuela de primera",
+            "Anem tots al camp" not in titulos[:1],
+            str(titulos[:2]),
+        )
+        razones = r.get("razones") or {}
+        _pintar(
+            "con razones reales (favorita con veces >= 2)",
+            any(int(v.get("veces") or 0) >= 2 for v in razones.values()),
+            json.dumps(razones, ensure_ascii=False)[:150],
+        )
+        if not any(int(v.get("veces") or 0) >= 2 for v in razones.values()):
+            mal += 1
+        # y el ánimo se NOTA: entre 5 canciones debe haber alguna de las que
+        # el recomendador trajo (no tus 5 favoritas seguidas)
+        _pintar(
+            "la cola mezcla favoritas con lo del ánimo",
+            any("Anem tots al camp" in t2 for t2 in titulos),
+            str(titulos),
+        )
+        if not any("Anem tots al camp" in t2 for t2 in titulos):
+            mal += 1
+    finally:
+        srv.parar()
+    return mal
+
+
 def _insertar_musica(con, usuario_id):
     now = int(time.time())
     ids = []
@@ -336,6 +468,11 @@ def pruebas_integracion():
 
 
 if __name__ == "__main__":
-    total = pruebas_vocabulario() + pruebas_energia() + pruebas_integracion()
+    total = (
+        pruebas_vocabulario()
+        + pruebas_energia()
+        + pruebas_integracion()
+        + pruebas_estilo_produccion()
+    )
     print("\n" + ("ANIMO EN VERDE" if total == 0 else "%d EN ROJO" % total))
     sys.exit(1 if total else 0)

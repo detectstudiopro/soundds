@@ -1917,3 +1917,17 @@ pone PRIMERO en la cola; lo que traiga el recomendador va después. Con esto
 **Lección:** dos tablas de eventos (la vieja `escucha_eventos` y la real
 `escucha_detalle`) es una trampa. Falta por hacer: unificar (o al menos
 auditar) qué tabla alimenta cada motor.
+
+## 85 · Los tres ánimos daban casi la MISMA lista en producción (12/12/2026)
+
+**Síntoma (probado con las cuentas de Albert y admin en producción, 4.0.2):**
+«animar», «calmar» y «bailar» devolvían la misma cola: sus favoritos primero
+(correcto) y el ánimo sin verse.
+
+**Arreglo (4.0.3):** SERPENTINA al final del orden: favorito, uno que encaja
+con el ánimo, favorito, otro del ánimo… La cola siempre lleva lo tuyo PERO el
+ánimo se nota («nerviosa» cuelan tranquilas entre tus favoritas). Nueva
+prueba `pruebas_estilo_produccion`: reproduce el caso EXACTO (biblioteca con
+una canción de la «A», escuchas reales en las dos tablas como en producción)
+y clava tres cosas: primero una de las más escuchadas, la de la «A» no se
+cuela de primera, y hay mezcla de favoritas con lo del ánimo.

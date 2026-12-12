@@ -1,4 +1,22 @@
 # SoundDS — registro de cambios
+## 4.0.3 - El ánimo se NOTA: mezcla tus favoritas con lo que pide tu estado
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Mezcla en serpentina** | tu favorita, una que encaja con tu ánimo, tu siguiente favorita, otra del ánimo… La cola siempre lleva lo tuyo PERO «nerviosa» y «fiesta» ya no suenan igual |
+| **Probado con el caso real** | la prueba nueva reproduce producción exacta (biblioteca con canciones sin género y escuchas reales) y clava el orden |
+
+```novedades-es
+Mejoras: Los tres estados (animar, calmar, bailar) daban casi la misma cola: ahora se mezclan tus favoritas con canciones que encajan con tu estado, una y una, para que el ánimo se note de verdad
+Correcciones: «Estoy nervioso» y «vamos de fiesta» devolvían la misma lista que «estoy apagado»
+```
+
+```novedades-ca
+Millores: Els tres estats (animar, calmar, ballar) donaven gairebé la mateixa cua: ara es barregen les teves preferides amb cançons que encaixen amb el teu estat, una i una, perquè l'ànim es noti de debò
+Correccions: «Estic nerviós» i «anem de festa» tornaven la mateixa llista que «estic apagat»
+```
+
+# SoundDS — registro de cambios
 ## 4.0.2 - «Súbeme el ánimo» ahora SÍ usa lo que has escuchado (en producción también)
 
 | Qué cambia | Qué hace |
