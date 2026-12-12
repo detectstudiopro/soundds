@@ -675,6 +675,13 @@ window.vigiaPodcastIniciar = (ficha) => {
   }, 15000);
 };
 
+/* Cola de pódcasts: la lista visible manda; al acabar un episodio suena el
+   siguiente de la misma lista (y el descargado suena desde el aparato). */
+window.ponerColaPodcasts = (fichas, indice) => {
+  estado.cola = fichas;
+  estado.indice = indice;
+};
+
 window.sonarFichaPublica = (ficha, opciones) => {  // desde fuera, con reanudar
   const desde = (opciones && opciones.desde) || 0;
   return sonarFicha(ficha).then(() => {
@@ -2742,6 +2749,49 @@ if (_letraNoEs) _letraNoEs.onclick = () => {
     cargarLetra(c);
   } else {
     letraNoEsEsta(c);
+  }
+};
+
+/* 🌐 Traducir la letra (4.2.0): línea a línea con la IA de la casa, solo al
+   pulsar. Se intercambian los textos de los <p> ya pintados (los tiempos y
+   el marcado por línea siguen); «Ver original» restaura el HTML guardado. */
+const _escTraducir = $('esc-traducir');
+if (_escTraducir) _escTraducir.onclick = async () => {
+  const c = cancionSonando();
+  const caja = $('esc-letra');
+  if (!c || !caja) return;
+  if (_tradDe === c.id && _tradBackup !== null) {
+    caja.innerHTML = _tradBackup;
+    _tradBackup = null;
+    _tradDe = null;
+    letraNoEsPintar(c);
+    resaltarLetra();
+    return;
+  }
+  const ps = [...caja.querySelectorAll('p')];
+  const lineas = ps.map(p => p.textContent.trim()).filter(Boolean);
+  if (!lineas.length || lineas.length !== ps.length) return;
+  const btn = _escTraducir;
+  btn.disabled = true;
+  btn.textContent = t('esc.traduciendo');
+  try {
+    const destino = (typeof idiomaActual === 'function' && idiomaActual()) || 'es';
+    const r = await api('/api/letra-traducir',
+      { cancion: c.id, lineas: lineas, destino: destino });
+    if (r.ok && Array.isArray(r.lineas) && r.lineas.length === ps.length) {
+      _tradBackup = caja.innerHTML;
+      _tradDe = c.id;
+      ps.forEach((p, i) => { p.textContent = r.lineas[i]; });
+      aviso(t('esc.traducida'));
+      resaltarLetra();
+    } else {
+      aviso(t('esc.traducirError'), true);
+    }
+  } catch (e) {
+    aviso(t('esc.traducirError'), true);
+  } finally {
+    btn.disabled = false;
+    letraNoEsPintar(c);
   }
 };
 
@@ -9830,7 +9880,17 @@ function temaAplicar(clave) {
 }
 
 function temaActual() {
-  return (usuario && usuario.pref && usuario.pref.tema) || 'original';
+  const elegido = usuario && usuario.pref && usuario.pref.tema;
+  if (elegido) return elegido;
+  /* Diciembre (y 1-6 de enero) sin elección guardada: la Navidad se pone
+     sola (el tema ya existía desde 4.0.x; Albert, 12/12/2026: «estamos en
+     diciembre»). Quien eligió otro tema —o «original» a propósito— lo
+     conserva. */
+  const hoy = new Date();
+  if (hoy.getMonth() === 11 || (hoy.getMonth() === 0 && hoy.getDate() <= 6)) {
+    return 'nadal';
+  }
+  return 'original';
 }
 
 function temasPintar() {
@@ -9892,7 +9952,15 @@ if (_temaVolver) _temaVolver.onclick = temaVolver;
 
 /* Al entrar, el tema guardado se aplica antes de pintar nada: si no, la
    pantalla parpadea en el tema viejo. */
+/* Reyes (1-6 de enero): con el tema Navidad, los camellos cruzan sobre el
+   buscador del inicio hacia la estrella (Albert, 12/12/2026). */
+function esTemporadaReyes() {
+  const hoy = new Date();
+  return hoy.getMonth() === 0 && hoy.getDate() <= 6;
+}
+
 function temaAlEntrar() {
+  document.body.classList.toggle('reyes', esTemporadaReyes());
   /* «Original» y «Noche» van sin cielo: el cielo es textura de los temas
      nuevos, y el aspecto de siempre no lo llevaba. */
   const clave = temaActual();
@@ -13919,6 +13987,10 @@ function letraDesbloquear(c) {
    sin tiempos no hay nada que quitar (y sin letra, tampoco). Si la letra
    está BLOQUEADA por «no es la letra», el mismo botón pasa a ser «Restaurar»
    (deshacer directo, sin tener que ponerla a mano). */
+/* Traducción de la letra (4.2.0): se guarda el HTML original para volver. */
+let _tradBackup = null;
+let _tradDe = null;
+
 function letraNoEsPintar(c) {
   const caja = $('letra-no-es');
   if (!caja) return;
@@ -13926,8 +13998,17 @@ function letraNoEsPintar(c) {
   const bloqueada = !!(actual && letraEstaBloqueada(actual));
   /* Con letra plana también hay algo que quitar si no es la de la canción:
      el botón se ve siempre que se enseñe alguna letra (12/12/2026). */
-  caja.hidden = !(letraPalabras || letraLineas || letraPlana || bloqueada);
+  const hayLetra = !!(letraPalabras || letraLineas || letraPlana);
+  caja.hidden = !(hayLetra || bloqueada);
   caja.textContent = bloqueada ? t('letra.restaurar') : t('letra.noEs');
+  /* El botón de traducir (4.2.0): visible con letra enseñada y no bloqueada;
+     si la letra mostrada es la traducción,label pasa a «Ver original». */
+  const trad = $('esc-traducir');
+  if (trad) {
+    trad.hidden = !(hayLetra && !bloqueada);
+    const esTraducida = !!(actual && _tradDe === actual.id && _tradBackup !== null);
+    trad.textContent = esTraducida ? t('esc.verLetraOriginal') : t('esc.traducirLetra');
+  }
   letraDesfasePintar();
 }
 
@@ -14932,6 +15013,8 @@ audio.addEventListener('timeupdate', letraMarcarPalabra);
 audio.addEventListener('seeked', letraMarcarPalabra);
 
 async function cargarLetra(c) {
+  _tradBackup = null;   /* canción nueva: la traducción anterior se olvida */
+  _tradDe = null;
   letraDesfaseCargar(c);
   letraDesfaseEnganchar();
   if (letraEstaBloqueada(c)) {

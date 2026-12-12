@@ -99,7 +99,7 @@ for (const k of ['letra.restaurar', 'letra.restaurada']) {
 ok('la letra repinta el botón al acabar de cargar',
   APP.includes('letraNoEsPintar(c);\n  /* La barra de «compartir versos»'));
 ok('el botón se ve también con letra plana',
-  APP.includes('letraPalabras || letraLineas || letraPlana || bloqueada'));
+  APP.includes('letraPalabras || letraLineas || letraPlana'));
 ok('al quitar la letra el botón pasa a Restaurar en el acto',
   APP.includes('el botón pasa a «Restaurar» en el acto'));
 ok('el panel repinta su mensaje al cambiar de idioma',

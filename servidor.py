@@ -161,6 +161,57 @@ def _completar_fichas(lista):
         return lista
 
 
+# Traducir letra (4.2.0): caché en memoria por (texto, destino). La IA solo
+# se llama una vez por letra; repetir es instantáneo.
+_TRADUCCIONES = {}
+
+
+def _traducir_lineas(lineas, destino, completar):
+    """Traduce línea a línea vía IA. Devuelve la lista traducida o None.
+
+    `completar(systema, usuario, max_tokens)` es la llamada a la IA (se
+    puede pasar otra en pruebas). Se exige el MISMO número de líneas: si el
+    modelo se inventa otra cosa, se devuelve None y la app lo dice."""
+    import hashlib as _hl
+
+    destino = "ca" if str(destino or "")[:2].lower() == "ca" else "es"
+    clave_cache = (
+        _hl.sha256("\n".join(lineas).encode("utf-8")).hexdigest()[:16],
+        destino,
+    )
+    if clave_cache in _TRADUCCIONES:
+        return list(_TRADUCCIONES[clave_cache])
+    idioma = "catalán" if destino == "ca" else "español"
+    sistema = (
+        "Eres un traductor de letras de canciones. Respondes SOLO con un "
+        "array JSON de strings: la traducción de cada línea al idioma "
+        "pedido, en el mismo orden y EXACTAMENTE el mismo número de "
+        "líneas. Sin comentarios ni explicaciones."
+    )
+    usuario = "Traduce estas líneas al %s. Devuelve solo el array JSON:\n%s" % (
+        idioma,
+        json.dumps(lineas, ensure_ascii=False),
+    )
+    texto = completar(sistema, usuario, 1500) or ""
+    m = re.search(r"\[.*\]", texto, re.S)
+    if not m:
+        return None
+    try:
+        arr = json.loads(m.group(0))
+    except Exception:
+        return None
+    if (
+        not isinstance(arr, list)
+        or len(arr) != len(lineas)
+        or not all(isinstance(x, str) for x in arr)
+    ):
+        return None
+    if len(_TRADUCCIONES) >= 60:
+        _TRADUCCIONES.pop(next(iter(_TRADUCCIONES)))
+    _TRADUCCIONES[clave_cache] = list(arr)
+    return arr
+
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 # SOUNDDS_DATOS permite apuntar a otro directorio de datos: lo usa la suite de
 # pruebas para no tocar los datos reales de casa. Si no se pone, es el de
@@ -5530,6 +5581,13 @@ def _duraciones_cercanas(a, b, margen=5.0):
     return abs(a - b) <= margen
 
 
+def _genero_vacio(valor):
+    """¿Este género NO vale? Ojo: en producción hay 115 canciones con el
+    texto «None» guardado como género (12/12/2026) — eso cuenta como vacío,
+    si no el rellenador las daba por buenas y nunca se tocaban."""
+    return str(valor or "").strip() in ("", "None", "null")
+
+
 def _enriquecer_biblioteca(
     limite=25, seco=True, solo_estas=None, buscador=None, registradora=None
 ):
@@ -5559,7 +5617,7 @@ def _enriquecer_biblioteca(
         if not (c.get("album") or "").strip()
         or not (c.get("portada") or "").strip()
         or not (c.get("duracion") or 0)
-        or not (c.get("genero") or "").strip()
+        or _genero_vacio(c.get("genero"))
     ]
     revisadas = completadas = ambiguas = sin_hallar = 0
     cambios = []
@@ -5601,9 +5659,8 @@ def _enriquecer_biblioteca(
                 campos["portada"] = mejor["portada"].strip()[:500]
             if not (c.get("duracion") or 0) and (mejor.get("duracion") or 0):
                 campos["duracion"] = float(mejor["duracion"])
-            if (
-                not (c.get("genero") or "").strip()
-                and (mejor.get("genero") or "").strip()
+            if _genero_vacio(c.get("genero")) and not _genero_vacio(
+                mejor.get("genero")
             ):
                 campos["genero"] = str(mejor["genero"]).strip()[:60]
             if (
@@ -5616,7 +5673,7 @@ def _enriquecer_biblioteca(
         # 07/12/2026: «es imposible que haya tantas sin género»).
         if (
             not campos.get("genero")
-            and not (c.get("genero") or "").strip()
+            and _genero_vacio(c.get("genero"))
             and (c.get("artista") or "").strip()
         ):
             gen = fuentes.genero_de_artista(c["artista"])
@@ -5670,6 +5727,28 @@ _TRABAJO_METADATOS = {
     "parar": False,
 }
 _TRABAJO_CANDADO = threading.Lock()
+
+
+def _bucle_genero_auto():
+    """Género automático (4.2.0): cada 6 horas, si quedan canciones sin
+    género (o sin álbum/portada/duración), se pasa el completado en segundo
+    plano. Antes solo se rellenaba a mano desde Admin → «Completar». El
+    propio bucle ya para solo cuando no queda nada o nada se puede cruzar."""
+    while True:
+        try:
+            quedan = _uno(
+                "SELECT COUNT(*) FROM canciones WHERE "
+                "coalesce(genero,'') IN ('','None','null') "
+                "OR coalesce(album,'')='' "
+                "OR coalesce(portada,'')='' OR coalesce(duracion,0)=0"
+            )
+            if quedan:
+                with _TRABAJO_CANDADO:
+                    _TRABAJO_METADATOS["parar"] = False
+                _metadatos_en_segundo_plano()
+        except Exception:
+            pass
+        time.sleep(6 * 3600)
 
 
 def _metadatos_en_segundo_plano():
@@ -9827,6 +9906,37 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 return
             _db("UPDATE lista_invitaciones SET estado='rechazada' WHERE id=?", (iid,))
             self._json({"ok": True, "estado": "rechazada"})
+            return
+
+        if ruta == "/api/letra-traducir":
+            # Traducir la letra que se está enseñando, línea a línea (4.2.0).
+            # La IA es nuestro orquestador de siempre (FreeLLMAPI); sin IA no
+            # se inventa nada: se dice que no se ha podido.
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            lineas = cuerpo.get("lineas") or []
+            if (
+                not isinstance(lineas, list)
+                or not lineas
+                or len(lineas) > 120
+                or not all(isinstance(x, str) and len(x) <= 240 for x in lineas)
+            ):
+                self._json(
+                    {"ok": False, "error": "la letra no vale para traducir"}, 400
+                )
+                return
+            destino = str(cuerpo.get("destino") or "es")[:2]
+            try:
+                from motor.orquestador_ia import completar_ia
+            except Exception:
+                self._json({"ok": False, "error": "sin traductor disponible"}, 503)
+                return
+            traducidas = _traducir_lineas(lineas, destino, completar_ia)
+            if traducidas is None:
+                self._json({"ok": False, "error": "no se ha podido traducir"}, 502)
+                return
+            self._json({"ok": True, "lineas": traducidas})
             return
 
         if ruta == "/api/letra-guardar":
@@ -17081,6 +17191,9 @@ def main():
     sembrar_letras()
     _limpiar_titulos_guardados()  # adornos de publicación fuera de los títulos
     rellenar_calidad()  # bits y frecuencia reales de los ficheros
+    # Género automático: el bucle de fondo rellena lo que falte (género,
+    # álbum, portada, duración) sin que nadie lo pida en Admin.
+    threading.Thread(target=_bucle_genero_auto, daemon=True).start()
 
     # Usuario administrador de primer arranque.
     #

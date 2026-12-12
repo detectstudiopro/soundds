@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.2.0 - «En tu idioma» — letra traducida, género automático y pódcasts en cola
+
+| Qué cambia | Qué hace |
+|---|---|
+| **🌐 Traducir la letra** | Botón en la vista de letra: la IA de la casa traduce línea a línea a tu idioma (español/catalán) y se intercambia al momento; «Ver original» vuelve atrás. Solo se llama a la IA al pulsarlo |
+| **Género automático** | Lo que falte (género, álbum, portada, duración) se rellena solo en segundo plano al arrancar el servidor y cada 6 horas, sin tener que ir a Admin |
+| **Pódcasts en cola** | Al tocar un episodio, la lista del pódcast queda en cola en su orden: al acabar uno suena el siguiente solo (y si está descargado, desde el aparato) |
+| **Navidad automática** | En diciembre (y hasta el 6 de enero), si no has elegido ningún tema, se pone solo el tema Navidad: verde, oro y nieve cayendo, con nieve sobre los botones principales y el buscador; del 1 al 6 de enero cruzan los Reyes Magos en camello sobre el buscador hacia la estrella de Oriente. Tu tema elegido no se toca nunca |
+
+```novedades-es
+Funciones: Botón para traducir la letra al instante en la vista de letra (con «Ver original» para volver), género y metadatos automáticos en segundo plano sin pasar por Admin, pódcasts en cola (al acabar un episodio suena el siguiente de la lista) y tema Navidad automático en diciembre si no has elegido otro tema
+Mejoras: La traducción se guarda en memoria: repetir es instantáneo y no gasta IA; si la IA no responde, se dice y la letra queda como estaba
+Correcciones: Ninguna en esta versión
+```
+
+```novedades-ca
+Funcions: Botó per traduir la lletra a l'instant a la vista de lletra (amb «Veure l'original» per tornar), gènere i metadades automàtiques en segon pla sense passar per Admin, pòdcasts en cua (en acabar un episodi sona el següent de la llista) i tema Nadal automàtic al desembre si no has triat cap altre tema
+Millores: La traducció es guarda en memòria: repetir és instantani i no gasta IA; si l'IA no respon, es diu i la lletra queda tal com estava
+Correccions: Cap en aquesta versió
+```
+
+# SoundDS — registro de cambios
 ## 4.1.1 - «La batería de pruebas» — cinco fallos cazados en producción y arreglados
 
 | Qué cambia | Qué hace |

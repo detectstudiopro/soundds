@@ -56,8 +56,7 @@ CONOCIDOS = {
     # FreeLLMAPI: el proxy que ya corre en el contenedor (lo arranca SkateDS),
     # en 127.0.0.1:31415 y con la API compatible con OpenAI. Es el ÚNICO sitio
     # con claves de proveedores: SoundDS solo le habla a él.
-    "freellmapi": {"url": "http://127.0.0.1:31415/v1", "modelo": "auto",
-                   "timeout": 75},
+    "freellmapi": {"url": "http://127.0.0.1:31415/v1", "modelo": "auto", "timeout": 75},
     "groq": {
         "url": "https://api.groq.com/openai/v1",
         "modelo": "llama-3.3-70b-versatile",
@@ -97,7 +96,7 @@ class Proveedor:
         self.url = url
         self.clave = clave
         self.modelo = modelo
-        self.timeout = timeout   # segundos; None = el global (TIMEOUT)
+        self.timeout = timeout  # segundos; None = el global (TIMEOUT)
         self.fallo_en = 0.0  # cuándo falló por última vez
         self.fallos = 0  # caídas seguidas
         self.aciertos = 0
@@ -129,9 +128,7 @@ class Orquestador:
     """Reparte la consulta entre los proveedores configurados."""
 
     def __init__(self, proveedores=None):
-        self.proveedores = (
-            proveedores if proveedores is not None else self._de_todo()
-        )
+        self.proveedores = proveedores if proveedores is not None else self._de_todo()
         self._ultima_llamada = 0.0
         self._cerrojo = threading.Lock()
         self._orden_pegado = []  # el último que funcionó, el primero
@@ -161,7 +158,9 @@ class Orquestador:
         """
         ruta = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "datos", "ia.json")
+            "datos",
+            "ia.json",
+        )
         try:
             with open(ruta, encoding="utf-8") as f:
                 datos = json.load(f)
@@ -178,13 +177,18 @@ class Orquestador:
             conocido = CONOCIDOS.get(n, {})
             url = (p.get("url") or conocido.get("url") or "").strip()
             clave = (p.get("clave") or "").strip()
-            modelo = (p.get("modelo") or conocido.get("modelo")
-                      or "auto").strip()
+            modelo = (p.get("modelo") or conocido.get("modelo") or "auto").strip()
             if url and clave:
-                tpo = (p.get("timeout") or conocido.get("timeout"))
-                fuera.append(Proveedor(
-                    n, url, clave, modelo,
-                    int(tpo) if tpo and str(tpo).isdigit() else None))
+                tpo = p.get("timeout") or conocido.get("timeout")
+                fuera.append(
+                    Proveedor(
+                        n,
+                        url,
+                        clave,
+                        modelo,
+                        int(tpo) if tpo and str(tpo).isdigit() else None,
+                    )
+                )
         return fuera
 
     @classmethod
@@ -290,12 +294,16 @@ class Orquestador:
                 if datos is None:
                     datos = self._intencion_del_texto(texto)
                     if datos is not None:
-                        print("[IA] %s: JSON roto, intención recuperada a "
-                              "pelillo" % p.nombre)
+                        print(
+                            "[IA] %s: JSON roto, intención recuperada a "
+                            "pelillo" % p.nombre
+                        )
                 if datos is None:
                     motivos.append("%s: no venía JSON" % p.nombre)
-                    print("[IA] %s respondió algo que no se entiende: %s"
-                          % (p.nombre, (texto or "")[:200]))
+                    print(
+                        "[IA] %s respondió algo que no se entiende: %s"
+                        % (p.nombre, (texto or "")[:200])
+                    )
                     p.marcar_fallo()
                     continue
                 r = validar_resultado(datos)
@@ -349,6 +357,66 @@ class Orquestador:
         with urllib.request.urlopen(req, timeout=p.timeout or TIMEOUT) as r:
             datos = json.loads(r.read().decode("utf-8"))
         # Formato OpenAI: choices[0].message.content
+        opciones = datos.get("choices") or []
+        if not opciones:
+            return ""
+        mensaje = opciones[0].get("message") or {}
+        return mensaje.get("content") or ""
+
+    def completar(self, sistema, usuario, max_tokens=800):
+        """Charla libre con la misma cadena de proveedores (traducir la
+        letra, etc.): devuelve el texto del modelo que responda, o '' si
+        nadie responde. Nunca lanza."""
+        if not self.disponible or not str(usuario or "").strip():
+            return ""
+        with self._cerrojo:
+            espera = MINIMO_ENTRE_LLAMADAS - (time.time() - self._ultima_llamada)
+            if espera > 0:
+                time.sleep(espera)
+            self._ultima_llamada = time.time()
+        orden = [p for p in self._orden_pegado if p in self.proveedores] + [
+            p for p in self.proveedores if p not in self._orden_pegado
+        ]
+        for p in orden:
+            if not p.listo():
+                continue
+            try:
+                texto = self._llamar_libre(p, sistema, usuario, max_tokens)
+                if texto:
+                    p.marcar_acierto()
+                    if p in self._orden_pegado:
+                        self._orden_pegado.remove(p)
+                    self._orden_pegado.insert(0, p)
+                    return texto
+                p.marcar_fallo()
+            except Exception:
+                p.marcar_fallo()
+        return ""
+
+    def _llamar_libre(self, p, sistema, usuario, max_tokens):
+        url = p.url.rstrip("/")
+        if not url.endswith("/chat/completions"):
+            url += "/chat/completions"
+        cuerpo = {
+            "model": p.modelo,
+            "messages": [
+                {"role": "system", "content": sistema},
+                {"role": "user", "content": str(usuario)[:6000]},
+            ],
+            "temperature": 0.2,
+            "max_tokens": int(max_tokens or 800),
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(cuerpo).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + p.clave,
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=p.timeout or TIMEOUT) as r:
+            datos = json.loads(r.read().decode("utf-8"))
         opciones = datos.get("choices") or []
         if not opciones:
             return ""
@@ -412,6 +480,14 @@ class Orquestador:
 # Instancia compartida: se lee el entorno UNA vez (cambiar las variables
 # pide reiniciar el contenedor, como el resto de la configuración).
 orquestador = Orquestador()
+
+
+def completar_ia(sistema, usuario, max_tokens=800):
+    """Charla libre (traducir, resumir…): texto o '' si nadie responde."""
+    try:
+        return orquestador.completar(sistema, usuario, max_tokens)
+    except Exception:
+        return ""
 
 
 def interpretar(peticion, contexto=None):

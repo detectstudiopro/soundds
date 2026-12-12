@@ -172,7 +172,9 @@ function abrirPodcast(id) {
     };
     caja.querySelectorAll('.v3-epi-play').forEach((b) => {
       b.onclick = () => {
-        ponerEpisodio(b.dataset);
+        const lista = [...caja.querySelectorAll('.v3-epi-play')]
+          .map(x => x.dataset);
+        ponerEpisodio(b.dataset, lista);
         api('/api/podcasts/estado',
             { podcast: b.dataset.pod, guid: b.dataset.guid }).catch(() => {});
       };
@@ -226,7 +228,22 @@ function abrirPodcast(id) {
 }
 
 /* ------------------------------------- reproducir un episodio */
-async function ponerEpisodio(d) {
+async function ponerEpisodio(d, lista) {
+  /* COLA AUTOMÁTICA: la lista visible se pone entera como cola (en su
+     orden, empezando por el episodio tocado); al acabar uno, suena el
+     siguiente — y si está descargado, desde el aparato. */
+  const aFicha = (x) => ({
+    id: x.clave || ('pod_' + String(x.guid || '').slice(0, 40)),
+    titulo: x.titulo, artista: x.autor || '', album: x.album || '',
+    duracion: Number(x.duracion) || 0, portada: x.portada || '',
+    fuente: 'podcast', referencia: x.audio, audio: x.audio,
+    origen: 'podcast', posicion: Number(x.pos) || 0,
+    podcast: x.pod, guid: x.guid
+  });
+  if (Array.isArray(lista) && lista.length && window.ponerColaPodcasts) {
+    const idx = lista.findIndex(x => x.guid === d.guid);
+    window.ponerColaPodcasts(lista.map(aFicha), idx >= 0 ? idx : 0);
+  }
   /* Si el episodio ya está descargado, suena del dispositivo (sin red). */
   try {
     const local = d.clave ? await window.podUrlOffline(d.clave) : null;
@@ -243,7 +260,7 @@ async function ponerEpisodio(d) {
     }
   } catch (e) { /* si falla, se sigue por la red como siempre */ }
   const ficha = {
-    id: 'pod_' + String(d.guid || '').slice(0, 40),
+    id: d.clave || ('pod_' + String(d.guid || '').slice(0, 40)),
     titulo: d.titulo, artista: d.autor || '', album: d.album || '',
     duracion: Number(d.duracion) || 0, portada: d.portada || '',
     fuente: 'podcast', referencia: d.audio, audio: d.audio,

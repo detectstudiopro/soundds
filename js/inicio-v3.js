@@ -90,6 +90,31 @@ export function inicioV3Pintar(datos) {
       </div>
     </header>`;
 
+  /* Reyes (1-6 de enero, con el tema Navidad): la estrella de Oriente arriba
+     y la caravana caminando sobre el buscador (Albert, 12/12/2026). Solo se
+     ve con body.reyes (lo pone temaAlEntrar según la fecha). */
+  html += `<div class="reyes-estrella" aria-hidden="true"><svg viewBox="0 0 60 60"><polygon points="30,2 36,22 57,22 40,35 47,56 30,43 13,56 20,35 3,22 24,22" fill="#ffd970"/></svg></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="rey-camello">
+      <path d="M22 50 h6 v26 h-6 zM34 50 h6 v26 h-6 zM78 50 h6 v26 h-6 zM90 50 h6 v26 h-6 z" fill="currentColor"/>
+      <path d="M14 44 Q16 30 38 32 L58 30 Q66 16 78 28 L88 34 Q106 36 104 50 Q102 62 84 63 L34 63 Q16 62 14 44 Z" fill="currentColor"/>
+      <path d="M96 44 Q104 30 110 18" stroke="currentColor" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <ellipse cx="113" cy="17" rx="9" ry="6" transform="rotate(-18 113 17)" fill="currentColor"/>
+      <circle cx="108" cy="11" r="3" fill="currentColor"/>
+      <path d="M15 42 Q6 52 10 64" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M50 34 L59 12 L68 34 Z" fill="var(--rey-robe, #8e44ad)"/>
+      <circle cx="59" cy="9" r="4.5" fill="currentColor"/>
+      <path d="M53 6 L56 1 L59 5 L62 1 L65 6 Z" fill="#eec478"/>
+    </g>
+  </defs></svg>
+  <div class="reyes-escena" aria-hidden="true">
+    <div class="reyes-fila">
+      <svg class="rey-c1" viewBox="0 0 122 80"><use href="#rey-camello"/></svg>
+      <svg class="rey-c2" viewBox="0 0 122 80" style="--rey-robe:#27864a"><use href="#rey-camello"/></svg>
+      <svg class="rey-c3" viewBox="0 0 122 80" style="--rey-robe:#2456a6"><use href="#rey-camello"/></svg>
+    </div>
+  </div>`;
+
   /* el buscador protagonista */
   html += `<div class="v3-buscador" id="v3-buscador-caja">
       ${LUPA}
