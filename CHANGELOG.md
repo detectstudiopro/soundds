@@ -1,4 +1,19 @@
 # SoundDS — registro de cambios
+## 4.0.4 - Los TEMAS también van de fuera («música de navidad» ya suena)
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Temas con búsqueda fuera** | «quiero música de navidad» buscaba solo en tu biblioteca (0 canciones): ahora busca fuera villancicos y navideñas y las resuelve enteras |
+
+```novedades-es
+Correcciones: «Quiero música de navidad» daba lista vacía (la búsqueda fuera solo funcionaba con artistas): ahora los temas también se buscan fuera y suenan enteros
+```
+
+```novedades-ca
+Correccions: «Vull música de nadal» donava llista buida (la cerca fora només funcionava amb artistes): ara els temes també es busquen fora i sonen sencers
+```
+
+# SoundDS — registro de cambios
 ## 4.0.3 - El ánimo se NOTA: mezcla tus favoritas con lo que pide tu estado
 
 | Qué cambia | Qué hace |

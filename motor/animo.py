@@ -688,18 +688,28 @@ def _de_pedido(db, fuentes, usuario_id, pedido, limite):
         salida = []
     if salida:
         return salida[:limite]
-    # fuera: el artista se busca en las fuentes (resolviendo entera).
-    if fuentes is not None and artista:
+    # fuera: el artista (o el TEMA) se busca en las fuentes, resolviendo
+    # entero. Con un tema («navidad») la consulta es el tema mismo: «villan
+    # cios de navidad christmas», y la biblioteca de casa rara vez lo tiene.
+    consulta_fuera = artista or tema
+    if fuentes is not None and consulta_fuera:
         try:
             candidatos = (
-                fuentes.buscar(artista, limite=limite, incluir=("youtube", "deezer"))
+                fuentes.buscar(
+                    consulta_fuera, limite=limite, incluir=("youtube", "deezer")
+                )
                 or []
             )
             salida = []
             for ficha in candidatos:
                 if len(salida) >= limite:
                     break
-                if not (artista.lower() in (ficha.get("artista") or "").lower()):
+                # Con artista: solo results de ESE artista. Con tema: se
+                # acepta lo que la búsqueda trajo (los títulos ya llevarán
+                # el tema — villancicos, christmas…).
+                if artista and not (
+                    artista.lower() in (ficha.get("artista") or "").lower()
+                ):
                     continue
                 entera = None
                 try:

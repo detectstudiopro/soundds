@@ -1947,3 +1947,14 @@ expresos) y «sin X» (exclusiones) por encima de todo.
 **Lo visto:** la serpentina comparaba dicts (recomendador vs SELECT) con
 `not in`: tus favoritas estaban en las dos listas como objetos distintos y
 salían repetidas. Ahora se compara por ID.
+
+## 88 · «Música de navidad» daba 0 canciones (12/12/2026, producción)
+
+**Síntoma (probado con la cuenta de Albert):** los pedidos de ARTISTA
+funcionaban (The Beatles de casa, Metallica de fuera), pero un TEMA
+(«quiero música de navidad») daba lista vacía: la búsqueda fuera solo se
+hacía con artista.
+
+**Arreglo (4.0.4):** si el pedido es un TEMA, la búsqueda fuera usa el tema
+(«villancicos de navidad christmas»…) y se acepta lo que la búsqueda trae
+(sin el filtro de artista, que solo aplica a pedidos de artista).
