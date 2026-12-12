@@ -1931,3 +1931,19 @@ prueba `pruebas_estilo_produccion`: reproduce el caso EXACTO (biblioteca con
 una canción de la «A», escuchas reales en las dos tablas como en producción)
 y clava tres cosas: primero una de las más escuchadas, la de la «A» no se
 cuela de primera, y hay mezcla de favoritas con lo del ánimo.
+
+## 86 · El campo de Experience solo entendía ánimos, no pedidos (12/12/2026)
+
+**Lo pedido (Albert):** «Q no se limite a ánimos. Ej.: ponme música de The
+Beatles. O quiero música de navidad. O no sé qué escuchar, pon música de X…».
+
+**Arreglo:** pedido_directo() extrae el pedido expreso (artista o tema, es+ca)
+ANTES que el ánimo — y MANDA sobre él. La cola sale de tu biblioteca (con
+veces reales) y, si no lo tienes, de FUERA resuelto entero. Con IA (generos
+expresos) y «sin X» (exclusiones) por encima de todo.
+
+## 87 · Tus favoritas salían DOBLE en la serpentina (12/12/2026)
+
+**Lo visto:** la serpentina comparaba dicts (recomendador vs SELECT) con
+`not in`: tus favoritas estaban en las dos listas como objetos distintos y
+salían repetidas. Ahora se compara por ID.
