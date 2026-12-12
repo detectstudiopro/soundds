@@ -140,7 +140,7 @@ if command -v git >/dev/null 2>&1 && [ -d "$AQUI/.git" ]; then
   # Lo MÍO de esta ronda: los ficheros que tocan los últimos commits (8) y lo
   # que queda sin commitear en el código. Así el guardián no persigue los
   # ficheros viejos que el Mac tiene borrados a medias (yt_dlp, .gitignore).
-  CAMBIADOS="$(cd "$AQUI" && { git diff --name-only HEAD~8..HEAD; git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)"
+  CAMBIADOS="$(cd "$AQUI" && { git diff --name-only HEAD~8..HEAD; git diff --name-only; git ls-files --others --exclude-standard; } | sort -u | grep -v "^motor/yt_dlp/\|^\.gitignore")"
   for f in $CAMBIADOS; do
     # Lo que DEBE viajar sí o sí: si falta, la app se rompe al usarlo.
     case "$f" in
