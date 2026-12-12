@@ -699,3 +699,21 @@ entorno, ni en ficheros, ni en código, ni en registros, ni en el navegador.
 | Mensaje de espera de Albert («Buscando las mejores canciones…») | hecho (es+ca) |
 | Notificación «ahora suena» | 1 vez por canción; por omisión solo Android |
 | Pendiente | reiniciar contenedor en producción y volver a probar |
+
+---
+
+# 12/12/2026 — 4.0.0 DESPLEGADA (paquete verificado)
+
+| Pieza | Estado |
+|---|---|
+| Diccionario de ánimo es+ca (motor/animo.py) | subido, probado con historial real |
+| Botones «Estoy apagado» / «Estoy nervioso» en Experience | subidos |
+| Razones con números reales + «te conozco un poco» | subidos |
+| Música de fuera mezclada (comunidad/deezer/artistas) | subida |
+| Suite completa | 61 ficheros, 116 en verde, 0 en rojo |
+| Paquete | 30 443 802 bytes, coincide con el servidor |
+| Lo que FALTA | que Albert reinicie el contenedor y lo pruebe |
+
+Incidencias nuevas: 74-79. La suite completa encontró un fallo REAL
+(notificación que rompía los controles multimedia) que el rápido no veía: por
+eso `tests/test_media_session.js` entra ahora en `tests/rapid.sh`.

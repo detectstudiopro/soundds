@@ -30,3 +30,12 @@ Escríbelo tal cual lo viste (pantalla y texto) y lo arreglo con prueba real.
 La app no guarda los BPM (los mide el móvil en vivo), así que el «subir/bajar
 la energía» se ordena por el **género real** de cada canción (pop/rock arriba,
 clásica/ambient/jazz abajo). Es una regla fija y probada, no un dato inventado.
+
+## Lo que dio de sí la noche (para que confíes en el paquete)
+
+| Hallazgo | Qué era |
+|---|---|
+| Un fallo REAL en la notificación | hacía fallar los controles del coche (Android Auto / pantalla de bloqueo). Lo cazó la suite completa y está arreglado |
+| Un texto sin traducir | la opción «Automático» de la notificación no tenía texto en catalán. Ya lo tiene |
+| Un test que mentía | el del voto para saltar exigía el código en una sola línea. Corregido |
+| El paquete podía salir incompleto | la lista de ficheros era fija; ahora el script de subida NO sube si falta un fichero nuevo |
