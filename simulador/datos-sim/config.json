@@ -1,0 +1,44 @@
+{
+ "letras_internet": true,
+ "novedades_activas": true,
+ "novedades_segundos": 10,
+ "novedades": {
+  "0.24.4": {
+   "es": {
+    "mejoras": [
+     "Escribir a los usuarios ya funciona: la ventana se ve y se puede elegir a una persona",
+     "Las búsquedas ordenan mejor: primero lo que de verdad buscas",
+     "La carátula y la letra son siempre de la canción que está sonando"
+    ],
+    "funciones": [
+     "Los correos se pueden escribir en castellano o en catalán",
+     "El nombre de cada persona se pone solo en el correo",
+     "Ahora casi todas las búsquedas devuelven la canción COMPLETA, no el fragmento de 30 segundos"
+    ],
+    "correcciones": [
+     "Más privacidad: cada uno ve solo su música, sus listas y lo que ha escuchado",
+     "Las listas ahora se pueden desplegar para ver sus canciones",
+     "«Mis listas» ya aparece con tus listas de verdad"
+    ]
+   },
+   "ca": {
+    "mejoras": [
+     "Escriure als usuaris ja funciona: la finestra es veu i es pot triar una persona",
+     "Les cerques ordenen millor: primer el que de veres busques",
+     "La caràtula i la lletra són sempre de la cançó que està sonant"
+    ],
+    "funciones": [
+     "Els correus es poden escriure en castellà o en català",
+     "El nom de cada persona es posa sol al correu",
+     "Ara gairebé totes les cerques tornen la cançó COMPLETA, no el fragment de 30 segons"
+    ],
+    "correcciones": [
+     "Més privacitat: cada un veu només la seva música, les seves llistes i el que ha escoltat",
+     "Les llistes ara es poden desplegar per veure les seves cançons",
+     "«Les meves llistes» ja apareix amb les teves llistes de veritat"
+    ]
+   }
+  }
+ },
+ "sembrado": true
+}

@@ -1,4 +1,94 @@
 let _notifUltimaId = null;   // última canción notificada (globo, 1 vez)
+
+/* ================= SALTA LAS INTROS DE LOS VÍDEOS (4.0.4) =================
+ * Los vídeos de YouTube arrancan muchas veces con ESCENA antes de la música
+ * (Albert: «quitar la intro del vídeo, empezar donde empieza la música»).
+ *
+ * Cómo se hace SIN tocar nada:
+ *   1. mientras suena el PRINCIPIO de la canción, se apunta la energía del
+ *      analizador cada 500 ms (la misma señal que ya usa la lava);
+ *   2. si los primeros segundos van por debajo del 35 % de la energía que
+ *      llega después, es intro: se guarda el SEGUNDO donde sube;
+ *   3. la próxima vez que suene, `reanudarEn()` la arranca directamente ahí.
+ *
+ * Redes de seguridad (cada una con su test):
+ *   · solo se acepta un salto de 2 a 25 s (lo que no quepa ahí no es intro);
+ *   · OFF por defecto: en Configuración, «Saltar intros» (auto/sí/no);
+ *   · solo VÍDEOS de YouTube: lo de casa empieza cuando tiene que empezar;
+ *   · si la medida ya está guardada igual o mejor, no se re-mide. */
+let _introMuestra = [];        // [{t: segundo, nivel: 0..1}] del principio
+let _introCancion = '';        // id de la canción que se está midiendo
+let _introHecha = false;       // ¿ya se decidió esta canción?
+
+function introActivada() {
+  const u = usuario;
+  const pref = (u && u.pref && u.pref.intro) || 'auto';
+  if (pref === 'no') return false;
+  if (pref === 'si') return true;
+  /* auto: solo VÍDEOS de YouTube (fuente youtube); lo de casa se respeta */
+  const c = sonandoAhora;
+  return !!(c && (c.fuente === 'youtube'
+                  || String(c.id || '').startsWith('yt_')
+                  || String(c.id_externo || '').startsWith('yt')));
+}
+
+function introArrancar(ficha) {
+  _introMuestra = [];
+  _introHecha = false;
+  _introCancion = (ficha && ficha.id) ? String(ficha.id) : '';
+  if (!introActivada() || !_introCancion) return;
+  /* ¿ya está guardada? Si lo está, SALTAR directamente (no medir): es el
+     beneficio de verdad — la canción arranca donde empieza la música. */
+  api('/api/cancion-intro?id=' + encodeURIComponent(_introCancion))
+    .then(r => {
+      if (!r || !r.ok || r.inicio == null) return;
+      const inicio = parseFloat(r.inicio);
+      if (inicio >= 2 && inicio <= 25 && audio.readyState >= 2) {
+        try { reanudarEn(inicio); } catch (e) {}
+        aviso(t('intro.saltada', { s: Math.round(inicio) }));
+        _introHecha = true;
+      }
+    })
+    .catch(() => {});
+}
+
+/* Un punto de medida del principio de la canción. Lo llama el reloj de la
+ * lava (que ya corre a 4 Hz); guarda hasta 30 segundos de muestra. */
+function introPunto() {
+  if (_introHecha || !introActivada() || !_introCancion) return;
+  if (audio.paused || audio.currentTime > 30) { introDecidir(); return; }
+  _introMuestra.push({ t: audio.currentTime, nivel: window.nivelMusica() });
+  if (audio.currentTime >= 25) introDecidir();
+}
+
+function introDecidir() {
+  if (_introHecha) return;
+  _introHecha = true;
+  const m = _introMuestra;
+  _introMuestra = [];
+  /* Criterios para NO tocar nada (la seguridad manda): */
+  if (m.length < 8) return;                    // menos de 4 s de muestra
+  const niveles = m.map(x => x.nivel);
+  const media = niveles.reduce((a, b) => a + b, 0) / niveles.length;
+  if (media < 0.08) return;                    // canción casi silenciosa
+  const primeros = m.filter(x => x.t <= 10).map(x => x.nivel);
+  if (primeros.length < 4) return;
+  const mediaPrincipio = primeros.reduce((a, b) => a + b, 0) / primeros.length;
+  if (mediaPrincipio > media * 0.35) return;   // empieza con fuerza: no es intro
+  /* ¿CUÁNDO sube? El primer punto (después del segundo 4) que supera el
+     70 % de la media de la muestra entera. */
+  let inicio = -1;
+  for (const x of m) {
+    if (x.t < 4) continue;
+    if (x.nivel >= media * 0.7) { inicio = x.t; break; }
+  }
+  if (inicio < 2 || inicio > 25) return;       // fuera de rango: no se toca
+  try {
+    api('/api/cancion-intro', { id: _introCancion, inicio: inicio,
+                                confianza: 0.6 });
+    aviso(t('intro.guardada', { s: Math.round(inicio) }));
+  } catch (e) {}
+}
 /* SoundDS — aplicación musical familiar.
  *
  * El reproductor NO se reescribe: se usa la máquina de estados validada del
@@ -432,6 +522,10 @@ function entrar() {
   if ($('perfil-notif')) {
     $('perfil-notif').value =
       (usuario.pref && usuario.pref.notif === '1') ? '1' : '0';
+  }
+  if ($('perfil-intro')) {
+    $('perfil-intro').value =
+      (usuario.pref && usuario.pref.intro) || 'auto';
   }
   proEstado();                       // por si toca pedir la cuenta Pro
   /* El panel familiar lo enciende o apaga quien administra, cuenta por
@@ -1587,6 +1681,32 @@ function animoMensaje(r) {
   const canciones = r.recomendaciones || [];
   const partes = [];
   if (r.memoria === false) partes.push(t('animo.sinDatos'));
+  /* Pedido EXPLICITO («música de The Beatles»): el mensaje ES la sincera.
+     Números reales: cuántas del pedido y cuántas del mismo estilo. */
+  const cuenta = r.pedido_cuenta;
+  if (r.animo === 'pedido' && cuenta) {
+    const clave = r.animo_palabra || 'eso';
+    if (!canciones.length) {
+      partes.push(t('pedido.vacio', { clave: clave }));
+      return partes.join(' ');
+    }
+    if (cuenta.del_estilo > 0) {
+      partes.push(t('pedido.sincero', {
+        n: cuenta.del_pedido, clave: clave, extra: cuenta.del_estilo,
+      }));
+    } else {
+      partes.push(t('pedido.completo', { n: canciones.length, clave: clave }));
+    }
+    canciones.slice(0, 3).forEach(c => {
+      const razon = (r.razones || {})[String(c.id)];
+      const quien = c.artista || clave;
+      const ya = (c.escuchas_reales || 0) > 0
+        ? t('pedido.yaEscuchada', { n: c.escuchas_reales })
+        : t('pedido.nueva');
+      partes.push('· «' + (c.titulo || '?') + '» — ' + quien + ', ' + ya);
+    });
+    return partes.join(' ');
+  }
   /* «Te conozco un poco»: lo que el motor sabe de TI, con números reales.
      Solo con memoria suficiente y si de verdad hay algo que contar. */
   const se = r.se_de_ti;
@@ -4811,6 +4931,9 @@ async function sonarFicha(ficha, opciones) {
   if (casaOyendo && !casaCola.some(c => c && c.id === ficha.id)) casaOyendo = false;
   /* Canción nueva: se empieza a contar los reintentos desde cero. */
   if (!(opciones && opciones.reintento)) _reintentosAudio = 0;
+  /* Detector de intros: se prepara para ESTA canción (si ya tiene el punto
+     guardado y está activado, la arranca directamente ahí). */
+  try { introArrancar(ficha); } catch (e) {}
   if (enMuestras() && !(opciones && opciones.muestra)) pararMuestras();
   const previa = sonando;
   olaLimpiar();
@@ -9641,6 +9764,19 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+$('perfil-intro').onchange = async (ev) => {
+  if (!usuario) return;
+  const valor = ev.target.value;
+  if (valor === 'auto') {
+    delete usuario.pref.intro;
+    await api('/api/preferencias', { pref: { intro: null } }).catch(() => {});
+  } else {
+    usuario.pref.intro = valor;
+    await api('/api/preferencias', { pref: { intro: valor } }).catch(() => {});
+  }
+  aviso(t('est.guardado'));
+};
+
 $('perfil-notif').onchange = async (ev) => {
   if (!usuario) return;
   /* «auto» vuelve al comportamiento por omisión (Android sí, iPhone no): la
@@ -9891,6 +10027,9 @@ function olaDibujar() {
 function olaBucle() {
   if (!OLA.andando) return;
   const a = olaAmplitud();
+  /* El detector de intros aprovecha ESTE bucle: cada vuelta (≈60 Hz) mide
+     el principio de la canción si toca. Es barato y no enciende nada. */
+  try { introPunto(); } catch (e) {}
   /* Sin señal no se dibuja nada: así la barra queda como estaba. */
   if (a > 0.004) {
     OLA.buf.push(a);

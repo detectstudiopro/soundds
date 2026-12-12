@@ -82,16 +82,16 @@ class PruebasTemas(unittest.TestCase):
         ):
             self.assertIn(pieza, self.app, pieza)
 
-    def test_el_tema_navideo_tiene_nieve(self):
-        """La nieve es un módulo suelto, y se enciende y apaga con el tema."""
-        with open(os.path.join(BASE, "js", "nieve.js"), encoding="utf-8") as f:
-            nieve = f.read()
-        self.assertIn("dataset.tema === 'nadal'", nieve)
-        self.assertIn("prefers-reduced-motion", nieve)
+    def test_el_cielo_se_enciende_y_apaga_con_el_tema(self):
+        """El cielo (estrellas, luna o nieve) es un módulo suelto."""
+        with open(os.path.join(BASE, "js", "cielo.js"), encoding="utf-8") as f:
+            cielo = f.read()
+        self.assertIn("tema === 'nadal'", cielo)
+        self.assertIn("prefers-reduced-motion", cielo)
         # se apaga con los demás temas: si no, gasta batería de gratis
-        self.assertIn("export function nieveParar", nieve)
+        self.assertIn("export function cieloParar", cielo)
         # y la app la engancha al cambiar de tema
-        self.assertIn("nieveAlCambiarTema()", self.app)
+        self.assertIn("cieloAlCambiarTema()", self.app)
 
     def test_la_segunda_familia_de_colores_sigue_al_tema(self):
         """Las pantallas del centro usan --x-*, no --fondo.
@@ -130,6 +130,26 @@ class PruebasTemas(unittest.TestCase):
             self.assertNotIn("/", sel.split(" ")[0].replace(":root", "", 1)
                              if False else sel.replace(":root", ""),
                              "selector raro: " + sel[:60])
+
+    def test_el_reproductor_sigue_al_tema(self):
+        """El minirreproductor tenía un fondo oscuro a pincho que pisaba al
+        del tema: con el claro se quedaba oscuro y no se veían los botones
+        (Albert, 10/12/2026)."""
+        css = self.css
+        self.assertIn(":root[data-tema] .player {", css)
+        i = css.index(":root[data-tema] .player {")
+        bloque = css[i: css.index("}", i)]
+        self.assertIn("background: var(--panel-solido)", bloque)
+        # el botón de jugar lleva degradado: su tinta es la del acento
+        self.assertIn(".player-btn.player-play", css)
+
+    def test_el_texto_sobre_foto_se_queda_blanco(self):
+        """En claro, lo que va sobre una foto con velo oscuro no se invierte."""
+        css = self.css
+        i = css.index("Los textos que van sobre una FOTO")
+        bloque = css[i:]
+        self.assertIn(':root[data-tema="papel"] .v3-hero .v3-h-tit', bloque)
+        self.assertIn("color: #ffffff", bloque)
 
     def test_el_tema_se_aplica_antes_de_pintar(self):
         """Si no, la app parpadea en el tema de siempre al entrar."""
@@ -202,20 +222,32 @@ class PruebasNieveRedonda(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with open(os.path.join(BASE, "js", "nieve.js"), encoding="utf-8") as f:
-            cls.nieve = f.read()
+        with open(os.path.join(BASE, "js", "cielo.js"), encoding="utf-8") as f:
+            cls.cielo = f.read()
+
+    def test_la_luna_tiene_relieve(self):
+        """No es un foco: maria y crateres con sombra y luz (Albert,
+        10/12/2026)."""
+        self.assertIn("maria", self.cielo)
+        self.assertIn("crateres", self.cielo)
+        # cada crater se pinta dos veces: sombra y pared iluminada
+        self.assertGreaterEqual(self.cielo.count("pincelCielo.fillStyle"), 6)
+
+    def test_las_estrellas_parpadean(self):
+        self.assertIn("Math.sin", self.cielo)
+        self.assertIn("fase", self.cielo)
 
     def test_el_lienzo_coge_sus_pixeles(self):
-        self.assertIn("lonaNieve.width", self.nieve)
-        self.assertIn("lonaNieve.height", self.nieve)
+        self.assertIn("lonaCielo.width", self.cielo)
+        self.assertIn("lonaCielo.height", self.cielo)
 
     def test_usa_la_densidad_de_la_pantalla(self):
         """Si no, en un móvil el borde del copo se ve dentado."""
-        self.assertIn("devicePixelRatio", self.nieve)
-        self.assertIn("setTransform", self.nieve)
+        self.assertIn("devicePixelRatio", self.cielo)
+        self.assertIn("setTransform", self.cielo)
 
     def test_se_vuelve_a_medir_al_girar(self):
-        self.assertIn("addEventListener('resize'", self.nieve)
+        self.assertIn("addEventListener('resize'", self.cielo)
 
 
 if __name__ == "__main__":

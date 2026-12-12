@@ -5761,6 +5761,14 @@ def _db_init():
       cancion_id TEXT PRIMARY KEY, bpm REAL, tonalidad TEXT,
       modo TEXT, confianza REAL, cuando TEXT
     );
+    /* --- Intros detectadas (Albert, 12/12/2026): los vídeos de YouTube
+       suelen arrancar con escena antes de la música. El navegador mide
+       (mientras suena) en qué SEGUNDO empieza la música de verdad; si la
+       medida es fiable, la próxima vez la canción empieza directamente
+       ahí. NUNCA se modifica el fichero: solo el punto de arranque. */
+    CREATE TABLE IF NOT EXISTS cancion_intro (
+      cancion_id TEXT PRIMARY KEY, inicio REAL, confianza REAL, cuando TEXT
+    );
     /* --- Experience (fase 1): intervalos de actividad y eventos de escucha.
        Todo lleva el usuario: un usuario no puede ver lo de otro. El tiempo
        de escucha se guarda como EVENTOS (inicio / fin / salto / repetición),
@@ -8774,6 +8782,69 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # un ordenador de casa (IP residencial) que resuelva la dirección del
         # audio. Todo es opcional: sin configurar, no se usa y no pasa nada.
 
+        if ruta == "/api/cancion-intro":
+            """El punto donde empieza la música de verdad (la intro).
+
+            GET  ?id=       → {inicio: segundos o null}
+            POST {id, inicio, confianza} → guarda si es fiable
+
+            Lo mide el navegador mientras suena (energía vs media de la
+            canción). Reglas de seguridad: solo se acepta un salto entre 2 y
+            25 segundos; nunca se modifica el fichero, solo el arranque."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            cid = str(cuerpo.get("id") if cuerpo else "").strip()
+            if not cid and cuerpo == {}:
+                # GET: leer el punto guardado
+                try:
+                    qs = dict(kv.split("=", 1)
+                              for kv in self.path.split("?", 1)[1].split("&"))
+                    cid = str(qs.get("id") or "").strip()
+                except Exception:
+                    cid = ""
+            if not cid:
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+            if cuerpo and (cuerpo.get("inicio") is not None):
+                # POST: guardar
+                try:
+                    inicio = float(cuerpo.get("inicio") or 0)
+                except (TypeError, ValueError):
+                    self._json({"ok": False, "error": "inicio no válido"}, 400)
+                    return
+                try:
+                    conf = float(cuerpo.get("confianza") or 0)
+                except (TypeError, ValueError):
+                    conf = 0.0
+                # FUERA DE RANGO = no es una intro creíble: se ignora. Es la
+                # red de seguridad contra falsos positivos (Albert).
+                if inicio < 2 or inicio > 25:
+                    self._json({"ok": True, "guardado": False,
+                                "motivo": "fuera de rango"})
+                    return
+                previa = _db("SELECT confianza FROM cancion_intro"
+                             " WHERE cancion_id=?", (cid,))
+                if previa and (previa[0].get("confianza") or 0) >= conf:
+                    self._json({"ok": True, "guardado": False,
+                                "motivo": "había una igual o mejor"})
+                    return
+                _db(
+                    "INSERT OR REPLACE INTO cancion_intro"
+                    " (cancion_id, inicio, confianza, cuando)"
+                    " VALUES (?,?,?,?)",
+                    (cid, inicio, conf, time.strftime("%Y-%m-%d %H:%M:%S")),
+                )
+                self._json({"ok": True, "guardado": True})
+                return
+            # GET: devolver el punto guardado (o null)
+            filas = _db("SELECT inicio FROM cancion_intro WHERE cancion_id=?",
+                        (cid,))
+            self._json({"ok": True,
+                        "inicio": (filas[0].get("inicio")
+                                   if filas else None)})
+            return
+
         if ruta == "/api/cancion-tempo":
             """Guarda el tempo y la tonalidad medidos por el navegador.
 
@@ -10031,6 +10102,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 memoria_ok = None
                 eventos_memoria = None
                 se_de_ti = None
+                pedido_cuenta = None
                 # Pedido EXPLICITO del usuario («música de The Beatles»,
                 # «quiero música de navidad»): MANDA sobre cualquier ánimo.
                 pedido = {}
@@ -10047,7 +10119,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         razon_de_pedido,
                     )
 
-                    lista = _de_pedido(_db, fuentes, u["id"], pedido, limite)
+                    # Objetivo: 15-20 canciones SIEMPRE que se pueda (Albert:
+                    # «que me haga una selección de al menos 15-20»). Lo que
+                    # pidió el usuario manda, y lo del mismo estilo se añade
+                    # con su cuenta aparte para ser sincero.
+                    sel = _de_pedido(
+                        _db,
+                        fuentes,
+                        u["id"],
+                        pedido,
+                        limite,
+                        objetivo=max(15, min(int(limite or 20), 20)),
+                    )
+                    lista = sel["canciones"]
+                    pedido_cuenta = {
+                        "del_pedido": sel.get("del_pedido", 0),
+                        "del_estilo": sel.get("del_estilo", 0),
+                        "objetivo": sel.get("objetivo", 20),
+                    }
                     curva = "plana"
                     animo = {
                         "animo": "pedido",
@@ -10067,7 +10156,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                                 or "",
                             }
                             if c.get("origen") == "pedido"
-                            else razon_de_pedido(_db, u["id"], c, pedido)
+                            else (
+                                {
+                                    "tipo": "estilo",
+                                    "veces": 0,
+                                    "artista": pedido.get("artista")
+                                    or pedido.get("tema")
+                                    or "",
+                                    "genero": c.get("genero") or "",
+                                }
+                                if c.get("origen") == "estilo"
+                                else razon_de_pedido(_db, u["id"], c, pedido)
+                            )
                         )
                 elif animo["animo"] != "neutro":
                     # Con estado reconocido: misa selección (recomendador de
@@ -10137,6 +10237,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "razones": razones,
                         "memoria": memoria_ok,
                         "se_de_ti": se_de_ti,
+                        "pedido_cuenta": pedido_cuenta if pedido else None,
                         "ventana_dias": ventana_dias,
                         "eventos_ventana": eventos_ventana,
                         "datos_suficientes": eventos_ventana is None

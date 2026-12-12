@@ -34,10 +34,22 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, rsa, ec
-from cryptography.hazmat.backends import default_backend
-from cryptography.exceptions import InvalidSignature
+# `cryptography` hace falta SOLO para verificar la firma de los tokens de
+# Microsoft. No es una dependencia del servidor: sin ella SoundDS arranca
+# igual y el acceso con Microsoft queda desactivado con un motivo claro.
+#
+# Se importa de forma opcional a propósito. Antes era un import a nivel de
+# módulo y el servidor NO ARRANCABA en un sistema sin esa biblioteca (fue lo
+# que dejó producción en 502 el 23/11/2026): `servidor.py` importa este módulo
+# al arrancar, así que un fallo aquí tumba la aplicación entera.
+try:
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa, ec
+    from cryptography.hazmat.backends import default_backend
+    from cryptography.exceptions import InvalidSignature
+    CRYPTO_DISPONIBLE = True
+except ImportError:                                   # sin la biblioteca
+    CRYPTO_DISPONIBLE = False
 
 from motor.auth_externo import (
     _aleatorio_urlsafe, _get_json, NucleoAuthExterno,
@@ -233,6 +245,12 @@ class AdaptadorMicrosoft:
         * Expiración (exp) y no antes (nbf).
         * Nonce (si viene, debe coincidir con el generado por este servidor).
         """
+        # Sin `cryptography` no se puede comprobar la firma, así que no se
+        # puede dar por bueno un token de Microsoft. Se avisa con el motivo en
+        # vez de dejar que el servidor se caiga.
+        if not CRYPTO_DISPONIBLE:
+            raise ValueError("microsoft no disponible: falta el modulo "
+                             "'cryptography' en este servidor")
         encabezado_b64, payload_b64, firma_b64 = self._jwt_segmentos(id_token)
 
         try:
@@ -360,7 +378,7 @@ class AdaptadorMicrosoft:
                     email=email, id_externo=id_externo)
 
         # 3. Crear cuenta nueva vinculada a Microsoft
-        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "familiar")
+        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "pro")
         if err:
             return ResultadoAuth(False, "error_crear_cuenta: " + err,
                                  proveedor="microsoft")

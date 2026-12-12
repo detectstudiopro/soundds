@@ -1,0 +1,49 @@
+/* Guardián del tema POR DEFECTO (Albert: «no te olvides del tema x defecto»).
+
+   El tema de una cuenta SIN preferencia es «original»: oscuro de siempre,
+   SIN cielo (ni estrellas ni luna). Estas pruebas clavan las tres piezas que
+   lo hacen posible, porque el fallo de hoy (original lleno de estrellas,
+   11/12/2026) salió de tocar la zona sin este filet.
+
+   Uso: node tests/test_temas_default.js
+*/
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const BASE = path.dirname(path.dirname(__filename));
+const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'utf8');
+const CIELO = fs.readFileSync(path.join(BASE, 'js', 'cielo.js'), 'utf8');
+
+let fallos = 0;
+const ok = (n, c, x) => {
+  if (c) { console.log('  OK  ' + n); return; }
+  fallos++;
+  console.log('  FALLA ' + n + (x ? ' -> ' + x : ''));
+};
+
+/* 1. el por defecto */
+ok('temaActual() sin cuenta = «original»',
+   /return \(usuario && usuario\.pref && usuario\.pref\.tema\) \|\| 'original';/.test(APP));
+ok('«original» es el PRIMER tema del catálogo',
+   /\{ clave: 'original' \}/.test(APP));
+
+/* 2. la marca del cielo */
+ok('aplicar «original» borra el tema y marca cielo=no',
+   /clave === 'original'[\s\S]{0,120}delete document\.documentElement\.dataset\.tema;[\s\S]{0,220}dataset\.cielo = 'no'/.test(APP));
+ok('cualquier otro tema LIMPIA la marca (no deja cielo apagado de un original anterior)',
+   /delete document\.documentElement\.dataset\.cielo;/.test(APP));
+ok('al entrar con original: marca + cielo parado',
+   /if \(clave === 'original'\) \{\s*\n\s*delete document\.documentElement\.dataset\.tema;[\s\S]{0,320}?cieloParar\(\)/.test(APP));
+
+/* 3. el cielo respeta la marca */
+ok('cieloQuiere(): noche → estrellas, pero la marca cielo=no manda',
+   /if \(tema === 'noche'\) return 'estrellas';\s*\n\s*if \(document\.documentElement\.dataset\.cielo === 'no'\) return '';/.test(CIELO));
+
+/* 4. el tema de PRUEBA (sin guardar) también pasa por temaAplicar */
+ok('probar un tema llama a temaAplicar (y la marca se actualiza sola)',
+   /temaPrevia = clave;\s*\n\s*temaAplicar\(clave\);/.test(APP));
+
+console.log(fallos === 0 ? '\nTEMA POR DEFECTO EN VERDE'
+                         : '\n' + fallos + ' EN ROJO');
+process.exit(fallos ? 1 : 0);

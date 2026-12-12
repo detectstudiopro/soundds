@@ -1,4 +1,27 @@
 # SoundDS — registro de cambios
+## 4.0.5 - Salta las intros de los vídeos (con seguro) + el pedido llega a 15-20
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Saltar intros de vídeos** | Los vídeos de YouTube arrancan muchas veces con escena antes de la música: SoundDS mide dónde empieza de verdad y la próxima vez arranca ahí. OFF por defecto (en Configuración: automático/sí/no); solo vídeos; salto solo entre 2 y 25 s; nunca se toca el fichero |
+| **Pedidos de 15-20** | «Ponme música de The Beatles» ya no se queda con lo que tengas: llega a 15-20 canciones entre lo escuchado y lo nuevo, y si no llega, lo dice: «solo he encontrado X, te he añadido Y del mismo estilo» |
+| **Sin repetidas** | La misma canción que llega de tu biblioteca y de fuera ya no sale doble |
+
+Probado con batería propia (tests/test_intro.js, 15 comprobaciones): intro detectada y guardada, canción que empieza en seco NO se toca, balada suave NO se toca, salto fuera de rango rechazado por el servidor, preferencia apagada no mide nada, y el endpoint guarda y lee bien.
+
+```novedades-es
+Funciones: «Saltar las intros de los vídeos»: SoundDS mide dónde empieza la música de verdad y la próxima vez arranca ahí (apagado por defecto; en Configuración puedes ponerlo automático, sí o no); los pedidos («ponme música de The Beatles») llegan a 15-20 canciones entre lo escuchado y lo nuevo, y si no llega la cifra, te dice la verdad: «solo he encontrado X, te he añadido Y del mismo estilo»
+Mejoras: La misma canción ya no sale doble si llega de tu biblioteca y de fuera; cada canción del pedido dice si ya la habías escuchado o es nueva
+Correcciones: «Quiero música de navidad» daba lista vacía: los temas también se buscan fuera ahora
+```
+
+```novedades-ca
+Funcions: «Salta les intros dels vídeos»: SoundDS mesura on comença la música de debò i la pròxima vegada arrenca allà (apagat per defecte; a Configuració el pots posar automàtic, sí o no); les peticions («posa'm música de Sopa de Cabra») arriben a 15-20 cançons entre el que has escoltat i el que encara no, i si no arriba la xifra, et diu la veritat: «només n'he trobat X, t'he afegit Y del mateix estil»
+Millores: La mateixa cançó ja no surt doble si arriba de la teva biblioteca i de fora; cada cançó de la petició diu si ja l'havies escoltada o és nova
+Correccions: «Vull música de nadal» donava llista buida: els temes també es busquen fora ara
+```
+
+# SoundDS — registro de cambios
 ## 4.0.4 - Los TEMAS también van de fuera («música de navidad» ya suena)
 
 | Qué cambia | Qué hace |
@@ -6,10 +29,14 @@
 | **Temas con búsqueda fuera** | «quiero música de navidad» buscaba solo en tu biblioteca (0 canciones): ahora busca fuera villancicos y navideñas y las resuelve enteras |
 
 ```novedades-es
+Funciones: Las selecciones de un pedido llegan a 15-20 canciones SIEMPRE que se pueda, entre lo que has escuchado y lo que aún no, con la verdad por delante: «solo he encontrado X, te he añadido Y del mismo estilo»
+Mejoras: Si la MISMA canción llega de tu biblioteca y de fuera, ya no sale doble; el mensaje dice canción por canción si ya la habías escuchado o es nueva
 Correcciones: «Quiero música de navidad» daba lista vacía (la búsqueda fuera solo funcionaba con artistas): ahora los temas también se buscan fuera y suenan enteros
 ```
 
 ```novedades-ca
+Funcions: Les seleccions d'una petició arriben a 15-20 cançons SEMPRE que es pugui, entre el que has escoltat i el que encara no, amb la veritat per davant: «només n'he trobat X, t'he afegit Y del mateix estil»
+Millores: Si la MATEIXA cançó arriba de la teva biblioteca i de fora, ja no surt doble; el missatge diu cançó per cançó si ja l'havies escoltada o és nova
 Correccions: «Vull música de nadal» donava llista buida (la cerca fora només funcionava amb artistes): ara els temes també es busquen fora i sonen sencers
 ```
 
@@ -23,12 +50,14 @@ Correccions: «Vull música de nadal» donava llista buida (la cerca fora només
 
 ```novedades-es
 Funciones: Pide lo que quieras por su nombre: «ponme música de The Beatles», «quiero música de navidad», «quiero escuchar a Metallica» — busca en tu biblioteca y, si no lo tienes, lo trae de fuera sonando entero
+Funciones: La selección llega a 15-20 canciones SIEMPRE que se pueda, mezclando lo que ya escuchaste con lo que aún no, y te dice la verdad: «solo he encontrado X, te he añadido Y del mismo estilo»
 Mejoras: Los tres estados (animar, calmar, bailar) daban casi la misma cola: ahora se mezclan tus favoritas con canciones que encajan con tu estado, una y una, para que el ánimo se note de verdad; si pides un género expreso («música latina para una fiesta»), ese género manda, y «sin rock» se respeta siempre
 Correcciones: «Estoy nervioso» y «vamos de fiesta» devolvían la misma lista que «estoy apagado»; tus favoritas podían salir DOBLE en la cola
 ```
 
 ```novedades-ca
 Funcions: Demana el que vulguis pel seu nom: «posa'm música de Sopa de Cabra», «vull música de nadal», «vull escoltar a Metallica» — cerca a la teva biblioteca i, si no la tens, la porta de fora sonant sencera
+Funcions: La selecció arriba a 15-20 cançons SEMPRE que es pugui, barrejant el que ja has escoltat amb el que encara no, i et diu la veritat: «només n'he trobat X, t'he afegit Y del mateix estil»
 Millores: Els tres estats (animar, calmar, ballar) donaven gairebé la mateixa cua: ara es barregen les teves preferides amb cançons que encaixen amb el teu estat, una i una, perquè l'ànim es noti de debò; si demanes un gènere expreso («música llatina per a una festa»), aquest gènere mana, i «sense rock» es respecta sempre
 Correccions: «Estic nerviós» i «anem de festa» tornaven la mateixa llista que «estic apagat»; les teves preferides podien sorti DOBLE a la cua
 ```

@@ -1958,3 +1958,33 @@ hacía con artista.
 **Arreglo (4.0.4):** si el pedido es un TEMA, la búsqueda fuera usa el tema
 («villancicos de navidad christmas»…) y se acepta lo que la búsqueda trae
 (sin el filtro de artista, que solo aplica a pedidos de artista).
+
+## 89 · La intro de los vídeos (12/12/2026) — con red de seguridad
+
+**Lo pedido (Albert):** «quitar la intro del vídeo, empezar donde empieza la
+música… pero si te ves capaz sin errores, lo vemos, lo probamos con una
+batería de canciones». Confirmado.
+
+**Arreglo (4.0.5):** el navegador mide la energía del principio (el analizador
+ya existe, no enciende nada); si los primeros 10 s van por debajo del 35 % de
+la media de la canción, es intro: se guarda el segundo donde sube (≥70 % de la
+media) y la próxima vez `reanudarEn()` arranca ahí. NUNCA se toca el fichero.
+
+**Redes de seguridad:** salto solo entre 2 y 25 s (el servidor rechaza fuera
+de rango, doble red); OFF por defecto (auto = solo vídeos de YouTube);
+preferencia auto/sí/no en Configuración; si ya había una medida igual o mejor,
+se respeta la vieja; si empieza con fuerza o la canción es casi silenciosa,
+no se toca nada. Batería: tests/test_intro.js (15 comprobaciones), en el
+rápido.
+
+## 90 · El pedido llega a 15-20 con la verdad por delante (12/12/2026)
+
+**Lo pedido (Albert):** «quiero que me haga una selección de al menos 15-20
+canciones… si no encuentra 20, que sea sincero: solo he encontrado X, pero te
+he añadido X del mismo estilo».
+
+**Arreglo:** `_de_pedido` con OBJETIVO 15-20: 1) tu biblioteca (lo escuchado
+primero), 2) FUERA del mismo artista/tema (entero), 3) si aún falta, DEL MISMO
+ESTILO (el género más común de lo encontrado). Dedup por título normalizado
+(la misma canción ya no sale doble). El mensaje lo dice claro: completo o
+sincero, con números.

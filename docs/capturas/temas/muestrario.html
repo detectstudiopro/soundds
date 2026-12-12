@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Els temes de SoundDS</title>
+<style>
+  body{margin:0;background:#08060f;color:#ececf6;
+       font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .cabe{padding:26px 20px 8px;max-width:1100px;margin:0 auto}
+  .cabe h1{font-size:26px;margin:0 0 6px}
+  .cabe p{opacity:.75;margin:0}
+  .rejilla{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+           max-width:1100px;margin:0 auto;padding:16px 20px 60px}
+  .tema{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+        border-radius:22px;padding:14px}
+  .info h3{margin:0 0 2px;font-size:17px;color:var(--acento)}
+  .info p{margin:0 0 12px;font-size:13px;opacity:.72}
+  /* el mueble: una maqueta de la app con los colores del tema */
+  .mueble{background:var(--fondo);border-radius:18px;overflow:hidden;
+          border:1px solid var(--borde);color:var(--txt)}
+  .barra{display:flex;align-items:center;gap:8px;padding:10px 12px;
+         border-bottom:1px solid var(--borde);font-size:12px}
+  .logo{width:20px;height:20px;border-radius:6px;background:var(--acento);
+        display:inline-block}
+  .pill{margin-left:auto;background:var(--tarjeta);border:1px solid var(--borde);
+        border-radius:999px;padding:2px 8px}
+  .cuerpo{padding:12px}
+  .etq{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.12em;
+       text-transform:uppercase;color:var(--acento)}
+  .tit{margin:2px 0 10px;font-size:18px;font-weight:800}
+  .rejilla{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0}
+  .tile{border-radius:12px;padding:14px 10px;font-size:12px;font-weight:800;
+        color:#fff;min-height:44px}
+  .rosa{background:linear-gradient(135deg,var(--acento),rgba(255,255,255,.25))}
+  .viol{background:linear-gradient(135deg,rgba(255,255,255,.22),var(--acento))}
+  .player{display:flex;align-items:center;gap:10px;padding:10px 12px;
+          border-top:1px solid var(--borde)}
+  .play{width:26px;height:26px;border-radius:999px;background:var(--acento);
+        color:#fff;display:grid;place-items:center;font-size:11px}
+  .barra-prog{flex:1;height:4px;border-radius:9px;background:var(--tarjeta);
+              position:relative;overflow:hidden}
+  .barra-prog::after{content:"";position:absolute;inset:0 62% 0 0;
+                     background:var(--acento)}
+  .t{font-size:10px;color:var(--suave)}
+  .pie{max-width:1100px;margin:0 auto;padding:0 20px 40px;font-size:13px;opacity:.7}
+</style></head><body>
+<div class="cabe">
+  <h1>Els 11 temes de SoundDS</h1>
+  <p>Maquetes con los colores de cada tema. Los de verdad, en la app, llegan
+     además com textura: el vinilo gira, el cinema tiene butacas, el clàssic
+     lleva una partitura y la noche, estrellas.</p>
+</div>
+<div class="rejilla">
+  <section class="tema" style="--fondo:#0b0b14;--acento:#ff2e88;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Noche</h3>
+      <p>El de siempre</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">N</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#17110a;--acento:#ffb35c;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Vinilo</h3>
+      <p>Cálido, como un disco antiguo</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">V</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#05070d;--acento:#2ee6d6;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Neón</h3>
+      <p>Cian eléctrico sobre negro</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">N</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#f6f3ee;--acento:#6b3df0;--txt:#1b1a17;--suave:#55514a;--tarj:#ffffff;--borde:rgba(27,26,23,.14)">
+    <div class="info">
+      <h3>Papel</h3>
+      <p>Claro, para el día</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">P</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#000000;--acento:#ffe14d;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Contraste</h3>
+      <p>Grande y marcado</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">C</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#0a1a12;--acento:#d6a854;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Nadal</h3>
+      <p>Verde y oro, con nieve</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">N</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#1c0f16;--acento:#ff7a2f;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Llatí</h3>
+      <p>Reguetonero: oro y altavoces</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">L</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#1a1710;--acento:#cead6a;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Clàssic</h3>
+      <p>Partitura antigua, teatro</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">C</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#0b0b0b;--acento:#e21b1b;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Rock</h3>
+      <p>Negro y rojo, como un póster</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">R</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#12060a;--acento:#f2c55c;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Cinema</h3>
+      <p>Patio de butacas, acomodador</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">C</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tema" style="--fondo:#0d1a18;--acento:#2ee6d6;--txt:#f6f3ee;--suave:rgba(255,255,255,.6);--tarj:rgba(255,255,255,.06);--borde:rgba(255,255,255,.12)">
+    <div class="info">
+      <h3>Modernista</h3>
+      <p>Trencadís de Gaudí</p>
+    </div>
+    <div class="mueble">
+      <div class="barra"><span class="logo">M</span><b>SoundDS</b><span class="pill">CA</span></div>
+      <div class="cuerpo">
+        <p class="etq">LA TEVA MÚSICA</p>
+        <p class="tit">Coldplay — Viva la Vida</p>
+        <div class="rejilla">
+          <div class="tile rosa">La teva música</div>
+          <div class="tile viol">Les teves llistes</div>
+        </div>
+      </div>
+      <div class="player">
+        <span class="play">▶</span><span class="barra-prog"></span><span class="t">0:00</span>
+      </div>
+    </div>
+  </section></div>
+<div class="pie">
+  Para verlos de verdad: abre <b>http://127.0.0.1:8901</b> (o
+  https://soundds.duckdns.org cuando se reinicie) → Configuración → Tema de
+  l’app. Se prueban al momento y se guardan para todos tus aparatos.
+</div>
+</body></html>

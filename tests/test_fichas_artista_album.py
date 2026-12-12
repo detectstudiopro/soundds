@@ -14,6 +14,8 @@ Uso: python3 -m unittest tests.test_fichas_artista_album
 """
 
 import json
+import atexit
+import shutil
 import os
 import sqlite3
 import sys
@@ -156,6 +158,7 @@ class PruebasFichas(unittest.TestCase):
         para poder probarse sin tocar los datos de casa."""
         import tempfile
         d = tempfile.mkdtemp(prefix="soundds-fichas-")
+        atexit.register(shutil.rmtree, d, ignore_errors=True)
         os.environ["SOUNDDS_DATOS"] = d
         servidor.DATOS = d
         servidor._conn.c = sqlite3.connect(os.path.join(d, "soundds.db"))

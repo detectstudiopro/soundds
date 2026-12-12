@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SoundDS — avisos por correo</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="css/soundds.css">
+<link rel="stylesheet" href="css/acceso.css">
+<style>
+ /* La página de baja es pública y va sola: sus estilos van aquí para no
+    depender de la hoja de la app. */
+ .b-caja { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+ .suave { color: var(--texto-suave); font-size: 13px; }
+</style>
+</head>
+<body>
+<!-- Página PÚBLICA: se llega desde el enlace que lleva cada correo, sin haber
+     entrado en SoundDS. El token del enlace es lo único que demuestra que la
+     cuenta es tuya.
+
+     La baja no se hace al abrir la página: los escáneres de los proveedores de
+     correo abren los enlaces solos. Hay que darle al botón. -->
+<div class="acceso">
+  <div class="acceso-caja">
+    <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS" width="60" height="60">
+    <h1 class="acceso-tit">SoundDS</h1>
+
+    <!-- estado: cargando -->
+    <div id="b-cargando" class="b-caja">
+      <p class="ayuda" id="b-msg-cargando">Comprobando el enlace…</p>
+    </div>
+
+    <!-- estado: enlace bueno, todavía no se ha dado de baja -->
+    <div id="b-confirmar" class="b-caja" hidden>
+      <p class="ayuda" id="b-msg-confirmar">
+        Con este enlace puedes dejar de recibir los avisos de SoundDS.
+        No se borra tu cuenta ni tu música: solo los correos.
+      </p>
+      <p class="suave" id="b-usuario"></p>
+      <button class="primario" id="b-boton-baja">Darme de baja de los avisos</button>
+      <button class="enlace" id="b-boton-reactivar" hidden>Volver a activar los avisos</button>
+    </div>
+
+    <!-- estado: ya estaba de baja -->
+    <div id="b-ya-baja" class="b-caja" hidden>
+      <p class="ayuda" id="b-msg-ya-baja">
+        Ya te has dado de baja de los avisos de SoundDS.
+      </p>
+      <button class="primario" id="b-boton-reactivar-2">Volver a activar los avisos</button>
+    </div>
+
+    <!-- estado: hecho -->
+    <div id="b-hecho" class="b-caja" hidden>
+      <p class="ayuda" id="b-msg-hecho">Te has dado de baja de los avisos de SoundDS.</p>
+      <a class="enlace" href="/">Volver a SoundDS</a>
+    </div>
+
+    <!-- estado: reactivado -->
+    <div id="b-reactivado" class="b-caja" hidden>
+      <p class="ayuda" id="b-msg-reactivado">
+        Has vuelto a activar los avisos de SoundDS.
+      </p>
+      <a class="enlace" href="/">Volver a SoundDS</a>
+    </div>
+
+    <!-- estado: el enlace no vale -->
+    <div id="b-error" class="b-caja" hidden>
+      <p class="ayuda" id="b-msg-error">
+        Este enlace no es válido. Puede estar antiguo o copiado a medias.
+      </p>
+      <a class="enlace" href="/">Volver a SoundDS</a>
+    </div>
+
+    <div class="acceso-pie">
+      <p class="suave" id="b-pie">SoundDS</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Los textos en los dos idiomas van aquí, en lugar de en el fichero de
+   traducciones de la app: esta página se abre sin cargar la app entera. */
+var TX = {
+  es: {
+    titulo: "SoundDS — avisos por correo",
+    cargando: "Comprobando el enlace…",
+    confirmar: "Con este enlace puedes dejar de recibir los avisos de SoundDS. No se borra tu cuenta ni tu música: solo los correos.",
+    baja: "Darme de baja de los avisos",
+    reactivar: "Volver a activar los avisos",
+    yaBaja: "Ya te has dado de baja de los avisos de SoundDS.",
+    hecho: "Te has dado de baja de los avisos de SoundDS.",
+    reactivado: "Has vuelto a activar los avisos de SoundDS.",
+    error: "Este enlace no es válido. Puede estar antiguo o copiado a medias. Pide uno nuevo o avisa a quien administra SoundDS.",
+    volver: "Volver a SoundDS",
+    cuenta: "Cuenta:"
+  },
+  ca: {
+    titulo: "SoundDS — avisos per correu",
+    cargando: "Comprovant l’enllaç…",
+    confirmar: "Amb aquest enllaç pots deixar de rebre els avisos de SoundDS. No es borra el teu compte ni la teva música: només els correus.",
+    baja: "Donar-me de baixa dels avisos",
+    reactivar: "Tornar a activar els avisos",
+    yaBaja: "Ja t’has donat de baixa dels avisos de SoundDS.",
+    hecho: "T’has donat de baixa dels avisos de SoundDS.",
+    reactivado: "Has tornat a activar els avisos de SoundDS.",
+    error: "Aquest enllaç no és vàlid. Pot ser antic o copiat a mitges. Demana’n un de nou o avisa a qui administra SoundDS.",
+    volver: "Tornar a SoundDS",
+    cuenta: "Compte:"
+  }
+};
+
+var parametros = new URLSearchParams(location.search);
+var token = parametros.get("token") || "";
+var idioma = parametros.get("i") === "ca" ? "ca" : "es";
+var tx = TX[idioma];
+document.documentElement.lang = idioma;
+document.title = tx.titulo;
+
+function en() { return document.getElementById("b-confirmar"); }
+function en2() { return document.getElementById("b-ya-baja"); }
+
+function mostrar(cual) {
+  ["cargando", "confirmar", "ya-baja", "hecho", "reactivado", "error"].forEach(function (k) {
+    document.getElementById("b-" + k).hidden = (k !== cual);
+  });
+}
+
+function pintarTextos() {
+  document.getElementById("b-msg-cargando").textContent = tx.cargando;
+  document.getElementById("b-msg-confirmar").textContent = tx.confirmar;
+  document.getElementById("b-boton-baja").textContent = tx.baja;
+  document.getElementById("b-boton-reactivar").textContent = tx.reactivar;
+  document.getElementById("b-boton-reactivar-2").textContent = tx.reactivar;
+  document.getElementById("b-msg-ya-baja").textContent = tx.yaBaja;
+  document.getElementById("b-msg-hecho").textContent = tx.hecho;
+  document.getElementById("b-msg-reactivado").textContent = tx.reactivado;
+  document.getElementById("b-msg-error").textContent = tx.error;
+  document.querySelectorAll("a.enlace").forEach(function (a) { a.textContent = tx.volver; });
+  document.getElementById("b-pie").textContent = tx.titulo;
+}
+pintarTextos();
+
+fetch("/api/correo/baja?token=" + encodeURIComponent(token) + "&i=" + idioma)
+  .then(function (r) { return r.json(); })
+  .then(function (js) {
+    if (!js.ok) { mostrar("error"); return; }
+    document.getElementById("b-usuario").textContent = tx.cuenta + " " + js.usuario;
+    if (js.baja) {
+      mostrar("ya-baja");
+    } else {
+      mostrar("confirmar");
+    }
+  })
+  .catch(function () { mostrar("error"); });
+
+function actuar(ruta) {
+  fetch(ruta, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: token, confirmar: true, i: idioma })
+  }).then(function (r) { return r.json(); })
+    .then(function (js) {
+      if (!js.ok) { mostrar("error"); return; }
+      mostrar(js.reactivado ? "reactivado" : "hecho");
+    })
+    .catch(function () { mostrar("error"); });
+}
+
+document.getElementById("b-boton-baja").onclick = function () { actuar("/api/correo/baja"); };
+document.getElementById("b-boton-reactivar").onclick = function () { actuar("/api/correo/reactivar"); };
+document.getElementById("b-boton-reactivar-2").onclick = function () { actuar("/api/correo/reactivar"); };
+</script>
+</body>
+</html>

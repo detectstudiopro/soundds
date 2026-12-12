@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SoundDS — lista compartida</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="css/soundds.css">
+<link rel="stylesheet" href="css/acceso.css">
+<style>
+ .l-caja { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+ .suave { color: var(--texto-suave); font-size: 13px; }
+</style>
+</head>
+<body>
+<!-- Pagina PUBLICA: se llega desde el enlace que lleva el correo de «te he
+     compartido una lista». El token del enlace es la autorizacion: lleva la
+     lista, la persona y la caducidad, firmados por el servidor. Se usa UNA
+     sola vez, y aceptar dos veces no rompe nada.
+
+     Como en la pagina de baja, no se acepta al abrir: los escaneres de los
+     proveedores de correo abren los enlaces solos. Hay que darle al boton. -->
+<div class="acceso">
+  <div class="acceso-caja">
+    <img class="acceso-logo" src="img/onda-logo.gif?v=__VERSION__" alt="SoundDS" width="60" height="60">
+    <h1 class="acceso-tit">SoundDS</h1>
+
+    <div id="l-cargando" class="l-caja">
+      <p class="ayuda" id="l-msg-cargando">Comprobando el enlace…</p>
+    </div>
+
+    <div id="l-confirmar" class="l-caja" hidden>
+      <p class="ayuda" id="l-msg-confirmar">
+        Te han compartido una lista de SoundDS. Acepándala aparecerá en tu
+        cuenta, junto a las tuyas.
+      </p>
+      <button class="primario" id="l-boton-aceptar">Aceptar la lista</button>
+      <button class="enlace" id="l-boton-app">Abrir SoundDS</button>
+    </div>
+
+    <div id="l-hecho" class="l-caja" hidden>
+      <p class="ayuda" id="l-msg-hecho"></p>
+      <p class="suave" id="l-lista"></p>
+      <a class="primario" id="l-abrir" href="/">Abrir SoundDS</a>
+    </div>
+
+    <div id="l-error" class="l-caja" hidden>
+      <p class="ayuda" id="l-msg-error"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+ /* Textos en los dos idiomas, como en el resto de SoundDS. */
+ var T = {
+   es: { cargando: 'Comprobando el enlace…',
+         confirmar: 'Te han compartido una lista de SoundDS. Acepándola aparecerá en tu cuenta, junto a las tuyas.',
+         boton: 'Aceptar la lista', app: 'Abrir SoundDS',
+         hecho: 'Lista añadida a tu cuenta.', ya: 'Esa lista ya estaba en tu cuenta.',
+         error: 'El enlace no es válido o ha caducado.', red: 'No he podido conectar.' },
+   ca: { cargando: 'Comprovant l’enllaç…',
+         confirmar: 'T’han compartit una llista de SoundDS. Acceptant-la apareixerà al teu compte, juntament amb les teves.',
+         boton: 'Acceptar la llista', app: 'Obrir SoundDS',
+         hecho: 'Llista afegida al teu compte.', ya: 'Aquesta llista ja era al teu compte.',
+         error: 'L’enllaç no és vàlid o ha caducat.', red: 'No he pogut connectar.' }
+ };
+ var idioma = ((location.search.match(/[?&]i=(es|ca)/) || [])[1] ||
+               (navigator.language || 'es').slice(0, 2));
+ if (!T[idioma]) idioma = 'es';
+ document.documentElement.lang = idioma;
+ var tx = T[idioma];
+ var q = new URLSearchParams(location.search);
+ var token = q.get('token') || '';
+ function $(id) { return document.getElementById(id); }
+ function poner(id, txt) { $(id).textContent = txt; }
+ function ver(id, si) { $(id).hidden = !si; }
+ function iniciar() {
+   poner('l-msg-cargando', tx.cargando);
+   poner('l-msg-confirmar', tx.confirmar);
+   poner('l-boton-aceptar', tx.boton);
+   poner('l-boton-app', tx.app);
+ }
+ iniciar();
+ if (!token) {
+   ver('l-cargando', false); ver('l-confirmar', false); ver('l-error', true);
+   poner('l-msg-error', tx.error);
+ } else {
+   ver('l-cargando', false); ver('l-confirmar', true);
+ }
+ $('l-boton-aceptar').onclick = async function () {
+   ver('l-confirmar', false); ver('l-cargando', true);
+   try {
+     const r = await fetch('/api/lista-aceptar', {
+       method: 'POST', headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({ token: token }) });
+     const js = await r.json();
+     ver('l-cargando', false); ver('l-hecho', true);
+     if (js && js.ok) {
+       poner('l-msg-hecho', js.yaEstaba ? tx.ya : tx.hecho);
+       poner('l-lista', js.lista ? '«' + js.lista + '»' : '');
+     } else {
+       ver('l-hecho', false); ver('l-error', true);
+       poner('l-msg-error', tx.error);
+     }
+   } catch (e) {
+     ver('l-cargando', false); ver('l-error', true);
+     poner('l-msg-error', tx.red);
+   }
+ };
+ $('l-boton-app').onclick = function () { location.href = '/'; };
+</script>
+</body>
+</html>

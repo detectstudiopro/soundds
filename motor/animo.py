@@ -632,21 +632,24 @@ def razon_de_pedido(db, usuario_id, cancion, pedido):
     return _razon_de_dentro(db, usuario_id, cancion)
 
 
-def _de_pedido(db, fuentes, usuario_id, pedido, limite):
+def _de_pedido(db, fuentes, usuario_id, pedido, limite, objetivo=20):
     """La cola de un PEDIDO EXPLICITO del usuario («música de The Beatles»).
 
-    1. Biblioteca REAL: canciones cuyo artista o título contiene lo pedido
-       (con sus veces reales, como siempre).
-    2. FUERA (comunidad/deezer/artistas): si en casa no hay nada, se busca
-       el artista fuera y se resuelve entera — igual que Sorpréndeme.
-    Si en ningún sitio hay nada, se devuelve [] y la app lo dice: no se
-    inventa una cola que no existe.
+    La regla (Albert): la cola debe llegar a 15-20 canciones SIEMPRE que se
+    pueda, mezclando lo que ya escuchaste con lo que aún no — y ser SINCERO
+    con los números: si solo hay 5 del artista, se dice «solo he encontrado
+    5, te he añadido X del mismo estilo».
+
+    1. TU biblioteca: lo del artista/tema que ya tienes (con veces reales).
+    2. FUERA: del mismo artista (o del tema), resuelto entero.
+    3. Si aún no llega al objetivo: DEL MISMO ESTILO (otras canciones del
+       género del artista que ya escuchas, y de fuera).
     """
     artista = (pedido.get("artista") or "").strip()
     tema = pedido.get("tema") or ""
     clave = artista or tema
     if not clave:
-        return []
+        return {}
     clave_n = _normalizar(clave)
     salida = []
     try:
@@ -686,23 +689,28 @@ def _de_pedido(db, fuentes, usuario_id, pedido, limite):
             )
     except Exception:
         salida = []
-    if salida:
-        return salida[:limite]
+    # (sin return aquí: la búsqueda de fuera y el mismo estilo van después,
+    # para llegar al objetivo de 15-20 con su cuenta aparte)
     # fuera: el artista (o el TEMA) se busca en las fuentes, resolviendo
     # entero. Con un tema («navidad») la consulta es el tema mismo: «villan
     # cios de navidad christmas», y la biblioteca de casa rara vez lo tiene.
+    # Se busca SIEMPRE que falte para el objetivo (aunque haya de casa):
+    # «entre lo que has escuchado ya y lo que aún no» (Albert).
     consulta_fuera = artista or tema
     if fuentes is not None and consulta_fuera:
         try:
+            hueco = max(0, objetivo - len(salida))
             candidatos = (
                 fuentes.buscar(
-                    consulta_fuera, limite=limite, incluir=("youtube", "deezer")
+                    consulta_fuera,
+                    limite=max(hueco * 2, limite),
+                    incluir=("youtube", "deezer"),
                 )
                 or []
             )
-            salida = []
+            salidas_ids = {str(c.get("id")) for c in salida}
             for ficha in candidatos:
-                if len(salida) >= limite:
+                if len(salida) >= objetivo:
                     break
                 # Con artista: solo results de ESE artista. Con tema: se
                 # acepta lo que la búsqueda trajo (los títulos ya llevarán
@@ -722,11 +730,131 @@ def _de_pedido(db, fuentes, usuario_id, pedido, limite):
                     continue
                 entera = dict(entera)
                 entera["origen"] = "pedido"
-                entera["de_donde"] = artista
+                entera["de_donde"] = artista or tema
+                if str(entera.get("id")) in salidas_ids:
+                    continue
+                salidas_ids.add(str(entera.get("id")))
                 salida.append(entera)
         except Exception:
-            salida = []
-    return salida[:limite]
+            pass
+    # 3) DEL MISMO ESTILO: si aún no llega al objetivo, se completa con
+    # canciones del MISMO GÉNERO que ya escuchas (de tu biblioteca, con sus
+    # veces reales) — y se cuenta aparte para poder ser sincero.
+    mismo_estilo = []
+    if len(salida) < objetivo:
+        try:
+            faltan = objetivo - len(salida)
+            # el género del pedido: el más común entre lo ya encontrado
+            generos = {}
+            for c in salida:
+                g = c.get("genero")
+                if g:
+                    generos[g] = generos.get(g, 0) + 1
+            genero_top = max(generos, key=generos.get) if generos else ""
+            if not genero_top and tema:
+                genero_top = tema
+            if genero_top:
+                g_n = _normalizar(genero_top)
+                ya = {str(c.get("id")) for c in salida}
+                filas_g = db(
+                    "SELECT c.id, c.titulo, c.artista, c.album, c.genero,"
+                    " c.fuente, c.duracion, c.portada,"
+                    " COUNT(e.id) AS veces"
+                    " FROM canciones c LEFT JOIN escucha_detalle e"
+                    "   ON e.cancion_id = c.id AND e.usuario_id = ?"
+                    "  AND e.tipo IN ('fin','repeticion')"
+                    " WHERE c.genero LIKE ? AND c.id NOT IN"
+                    "       (SELECT cancion_id FROM escucha_detalle"
+                    "         WHERE usuario_id = ?)"
+                    " GROUP BY c.id ORDER BY RANDOM() LIMIT ?",
+                    (usuario_id, "%" + g_n + "%", usuario_id, faltan),
+                )
+                for f in filas_g or []:
+                    if str(f.get("id")) in ya:
+                        continue
+                    ya.add(str(f.get("id")))
+                    mismo_estilo.append(
+                        {
+                            "id": f.get("id"),
+                            "titulo": f.get("titulo"),
+                            "artista": f.get("artista"),
+                            "album": f.get("album"),
+                            "genero": f.get("genero"),
+                            "fuente": f.get("fuente"),
+                            "duracion": f.get("duracion"),
+                            "portada": f.get("portada"),
+                            "puntuacion": 0.8,
+                            "nueva": True,
+                            "origen": "estilo",
+                            "de_donde": genero_top,
+                        }
+                    )
+                # y de FUERA del mismo estilo si aún falta
+                if len(mismo_estilo) < faltan and fuentes is not None:
+                    faltan = faltan - len(mismo_estilo)
+                    try:
+                        extra = (
+                            fuentes.buscar(
+                                genero_top,
+                                limite=max(faltan * 2, 10),
+                                incluir=("youtube", "deezer"),
+                            )
+                            or []
+                        )
+                        for ficha in extra:
+                            if len(mismo_estilo) >= faltan:
+                                break
+                            entera = None
+                            try:
+                                from motor.descubrir import resolver_entera
+
+                                entera = resolver_entera(ficha, fuentes)
+                            except Exception:
+                                entera = None
+                            if not entera:
+                                continue
+                            entera = dict(entera)
+                            entera["origen"] = "estilo"
+                            entera["de_donde"] = genero_top
+                            if str(entera.get("id")) in ya:
+                                continue
+                            ya.add(str(entera.get("id")))
+                            mismo_estilo.append(entera)
+                    except Exception:
+                        pass
+        except Exception:
+            mismo_estilo = []
+    # DEDUP honesto: la MISMA canción puede llegar dos veces (de tu
+    # biblioteca y de fuera: «Coldplay - Viva la Vida» de Dan Music es la
+    # de casa con otro título). Se queda la PRIMERA (la de casa, que lleva
+    # sus veces reales) y la otra fuera. Se compara por título normalizado;
+    # si el título ya apareció, es un eco de la misma canción.
+    vistos = set()
+    vistos_titulo = set()
+    todas = []
+    for c in salida + mismo_estilo:
+        t_n = _normalizar(c.get("titulo") or "")
+        a_n = _normalizar(c.get("artista") or "")
+        # el título SIN la palabra del artista delante («Coldplay - Viva la
+        # Vida» de fuera lleva el artista delante: se corta) para que la
+        # versión de casa y la de fuera cuenten como LA MISMA canción
+        t_limpio = t_n
+        if a_n and t_n.startswith(a_n):
+            t_limpio = t_n[len(a_n) :].lstrip(" -—:·")
+        k = (t_limpio[:60], a_n[:40])
+        if k in vistos or t_limpio[:60] in vistos_titulo:
+            continue
+        vistos.add(k)
+        vistos_titulo.add(t_limpio[:60])
+        todas.append(c)
+    # La sincera: cuántas del pedido y cuántas del mismo estilo.
+    del_pedido = sum(1 for c in todas if c.get("origen") != "estilo")
+    return {
+        "canciones": todas[:objetivo],
+        "del_pedido": del_pedido,
+        "del_estilo": len(todas) - del_pedido,
+        "objetivo": objetivo,
+    }
 
 
 def _de_fuera(db, fuentes, usuario_id, animo, limite):

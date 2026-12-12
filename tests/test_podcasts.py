@@ -9,6 +9,8 @@ Uso: python3 tests/test_podcasts.py
 import os
 import sys
 import tempfile
+import atexit
+import shutil
 import unittest
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,6 +63,7 @@ ATOM = """<?xml version="1.0" encoding="utf-8"?>
 class PruebasFeed(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="soundds-pod-")
+        atexit.register(shutil.rmtree, self.dir, ignore_errors=True)
 
     def _fichero(self, contenido, nombre="feed.xml"):
         ruta = os.path.join(self.dir, nombre)

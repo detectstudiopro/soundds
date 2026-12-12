@@ -1,0 +1,164 @@
+{
+ "usuarios": [
+  {
+   "id": "u_2f2f6657b950",
+   "usuario": "admin",
+   "email": "",
+   "sal": "c7eb777d6f2c1a9266b8641ccd363128",
+   "hash": "bfef6f8de2788dafafb3f2678f650349d953f3b4116c11031153c5e4d53828fa",
+   "rol": "admin",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:24",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro"
+   }
+  },
+  {
+   "id": "u_701bf0a67c46",
+   "usuario": "ana",
+   "email": "",
+   "sal": "1777521896962d552f2ad814be601af7",
+   "hash": "62c97e87498e612db5e7520df917c5d1e53c0c4c8dd85d004de5d884820c9c39",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:25",
+   "pro": true,
+   "pref": {
+    "idioma": "ca",
+    "vista": "lista",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_42d0a62d81a9",
+   "usuario": "bruno",
+   "email": "",
+   "sal": "a04e5a069f8f0c0dd485f4fadbb5a364",
+   "hash": "2bb888da192d7e9458d4881f64e8de353585a94b23221026c154e157ce59cb16",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:26",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_84505a34d873",
+   "usuario": "carla",
+   "email": "",
+   "sal": "3bc046662e25b8d31db7fd267533c5a3",
+   "hash": "bf47db8d8ae216be9ab2eef85d04182700661f9b6efbcd811e906534300c87ca",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:26",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_c36d40fea73e",
+   "usuario": "dario",
+   "email": "",
+   "sal": "172a17aaeaecd43bac0a7bc8ff3b9ea7",
+   "hash": "358a5e82b3642dc09ca3607b6705ff3c082b764b34de5106ed08632f633f7ebf",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:27",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_e649b3073c27",
+   "usuario": "elena",
+   "email": "",
+   "sal": "b084170f45cca3f3e4ebf253517686ef",
+   "hash": "d2e5100a56b9d23314756b5e8eb171dd072210e0b56d3229a256359b4e92f212",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:28",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_b5d00e91ed0e",
+   "usuario": "fran",
+   "email": "",
+   "sal": "f183de42c10bf32047354eab51ee1871",
+   "hash": "10b1fb6db29e8a95f761530d2fa0fc485b9fe946f592c234e6264f25188613cc",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:29",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_490a611273e2",
+   "usuario": "gala",
+   "email": "",
+   "sal": "7727ed57be85ae78dd51fd10efa481c6",
+   "hash": "6f22ad72e5656f70467d506114dc72e3324f0c146647b806e8fe60fea1a38ded",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:30",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  },
+  {
+   "id": "u_426deda1931c",
+   "usuario": "hugo",
+   "email": "",
+   "sal": "06ae444414a64210d756159568e6104a",
+   "hash": "43400295b0a610144cd15fb8d11c87c466503b4a91bdca059011f7ab46e5afc0",
+   "rol": "familiar",
+   "estado": "activo",
+   "creado": "2026-11-21 10:10:30",
+   "pro": true,
+   "pref": {
+    "idioma": "es",
+    "vista": "iconos",
+    "tema": "oscuro",
+    "captura_musica": true,
+    "experience_registro": true
+   }
+  }
+ ]
+}

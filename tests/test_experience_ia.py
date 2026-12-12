@@ -26,6 +26,8 @@ import socket
 import sqlite3
 import sys
 import tempfile
+import atexit
+import shutil
 import time
 import unittest
 from unittest import mock
@@ -38,6 +40,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVIDOR = os.path.join(BASE, "servidor.py")
 
 TMP = tempfile.mkdtemp(prefix="soundds-exp-ia-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 os.environ["SOUNDDS_DATOS"] = os.path.join(TMP, "unitario")
 sys.path.insert(0, BASE)
 

@@ -17,6 +17,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import atexit
+import shutil
 import threading
 import time
 import urllib.parse
@@ -26,6 +28,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVIDOR = os.path.join(BASE, "servidor.py")
 
 TMP = tempfile.mkdtemp(prefix="soundds-resumen-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 os.environ["SOUNDDS_DATOS"] = os.path.join(TMP, "unitario")
 sys.path.insert(0, BASE)
 import servidor  # noqa: E402

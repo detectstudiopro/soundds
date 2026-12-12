@@ -11,6 +11,8 @@ import json
 import os
 import sys
 import tempfile
+import atexit
+import shutil
 import threading
 import unittest
 import urllib.request
@@ -55,6 +57,7 @@ class PruebasCasa(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dir = tempfile.mkdtemp(prefix="soundds-casa-")
+        atexit.register(shutil.rmtree, cls.dir, ignore_errors=True)
         os.environ["SOUNDDS_DATOS"] = cls.dir
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), Sirviente)
         cls.url = "http://127.0.0.1:%d" % cls.srv.server_address[1]

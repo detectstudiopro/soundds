@@ -469,7 +469,7 @@ class NucleoAuthExterno:
         """Devuelve el usuario SoundDS si existe uno con ese correo, o None."""
         return self._usuario_por_email(email)
 
-    def crear_usuario_sin_clave(self, nombre, email, rol="familiar"):
+    def crear_usuario_sin_clave(self, nombre, email, rol="pro"):
         """Crea un usuario SoundDS sin clave (auth solo por proveedor externo).
 
         El usuario no tiene hash de clave: no puede entrar por el formulario

@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""SoundDS — RESOLVEDOR DE CASA (el Mac de Albert).
+
+Sirve para cuando el servidor de OuiHeberg está estrangulado por YouTube:
+este programa resuelve la dirección del audio DESDE CASA (IP residencial),
+que YouTube trata como tráfico normal, y se la da al servidor.
+
+No descarga nada: solo resuelve la URL, igual que hace el servidor. Usa el
+mismo yt-dlp que viaja en el paquete de SoundDS (motor/yt_dlp), así que no
+hay que instalar nada más.
+
+Arranque:
+    python3 utilidades/resolvedor-casa.py --token PON-AQUI-UN-TEXTO-LARGO
+
+Y para que el servidor pueda llamarlo hace falta un túnel gratuito
+(cloudflared). Ver utilidades/arrancar-resolvedor-casa.sh, que hace las dos
+cosas y le pasa la dirección al servidor solo.
+"""
+
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, AQUI)
+
+TOKEN = ""
+UNO_A_LA_VEZ = threading.Semaphore(1)      # nunca dos resoluciones a la vez
+ULTIMA = {"cuando": 0.0, "segundos": 0}
+
+
+def _log(texto):
+    print("[casa] %s %s" % (time.strftime("%H:%M:%S"), texto), flush=True)
+
+
+def resolver(ficha):
+    """Resuelve la ficha con el yt-dlp del paquete y devuelve el contrato
+    de siempre: {ok, tipo, url, mime, duracion, nota}."""
+    from motor import fuentes
+    return fuentes.resolver(ficha)
+
+
+class Manejador(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def _json(self, datos, codigo=200):
+        cuerpo = json.dumps(datos).encode("utf-8")
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def do_GET(self):
+        if self.path.split("?")[0] in ("/salud", "/"):
+            self._json({"ok": True, "servicio": "resolvedor-casa",
+                        "version": "1.0",
+                        "resoluciones": ULTIMA.get("segundos", 0)})
+            return
+        self._json({"ok": False, "error": "no sé qué es eso"}, 404)
+
+    def do_POST(self):
+        ruta = self.path.split("?")[0]
+        if ruta != "/resolver":
+            self._json({"ok": False, "error": "no sé qué es eso"}, 404)
+            return
+        if not TOKEN or self.headers.get("X-Token") != TOKEN:
+            self._json({"ok": False, "error": "token no válido"}, 403)
+            return
+        try:
+            largo = int(self.headers.get("Content-Length") or 0)
+            cuerpo = json.loads(self.rfile.read(largo).decode("utf-8", "replace"))
+        except Exception:
+            self._json({"ok": False, "error": "cuerpo no válido"}, 400)
+            return
+        ficha = cuerpo.get("ficha") or {}
+        if not ficha.get("id_externo") and not ficha.get("referencia"):
+            self._json({"ok": False, "error": "falta la canción"}, 400)
+            return
+        t0 = time.time()
+        try:
+            with UNO_A_LA_VEZ:
+                r = resolver(ficha)
+        except Exception as e:
+            self._json({"ok": False, "error": str(e)[:160]})
+            return
+        ULTIMA["cuando"] = time.time()
+        ULTIMA["segundos"] = int(time.time() - t0)
+        _log("resuelto en %ss: %s" % (ULTIMA["segundos"],
+                                      (ficha.get("titulo") or "")[:50]))
+        self._json(r)
+
+
+def principal():
+    global TOKEN
+    ap = argparse.ArgumentParser(description="Resolvedor de casa de SoundDS")
+    ap.add_argument("--token", required=True,
+                    help="texto largo y secreto: lo mismo se pone en el servidor")
+    ap.add_argument("--puerto", type=int, default=8787)
+    ap.add_argument("--solo-ipv4", action="store_true",
+                    help="atar a 127.0.0.1 (por omisión ya es así)")
+    args = ap.parse_args()
+    TOKEN = args.token.strip()
+    if len(TOKEN) < 16:
+        print("El token es demasiado corto: pon 32 caracteres o más.", file=sys.stderr)
+        sys.exit(2)
+    srv = ThreadingHTTPServer(("127.0.0.1", args.puerto), Manejador)
+    _log("resolvedor de casa listo en http://127.0.0.1:%d/resolver" % args.puerto)
+    _log("(usa el yt-dlp de %s)" % os.path.join(AQUI, "motor", "yt_dlp"))
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        srv.shutdown()
+
+
+if __name__ == "__main__":
+    principal()

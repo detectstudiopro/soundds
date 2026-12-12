@@ -239,7 +239,7 @@ class AdaptadorGoogle:
                     email=email, id_externo=id_externo)
 
         # 3. Crear cuenta nueva vinculada a Google
-        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "familiar")
+        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "pro")
         if err:
             return ResultadoAuth(False, "error_crear_cuenta: " + err,
                                  proveedor="google")

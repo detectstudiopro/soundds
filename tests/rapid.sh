@@ -32,7 +32,7 @@ verde "servidor.py + motor/"
 
 paso "3) Pruebas de lo que se toca hoy (rápidas)"
 python3 tests/test_animo.py >/dev/null 2>&1 && verde "test_animo.py" || rojo "test_animo.py"
-for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equilibrado.js tests/test_temas_default.js tests/test_media_session.js; do
+for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equilibrado.js tests/test_temas_default.js tests/test_media_session.js tests/test_intro.js; do
   node "$t" >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
 done
 for t in tests/test_orquestador_ia.py tests/test_novedades_changelog.py \

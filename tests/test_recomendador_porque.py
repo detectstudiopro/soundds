@@ -18,6 +18,8 @@ import os
 import sqlite3
 import sys
 import tempfile
+import atexit
+import shutil
 import time
 import unittest
 
@@ -98,6 +100,7 @@ class PruebasVentana30Dias(unittest.TestCase):
 
     def setUp(self):
         self.ruta = os.path.join(tempfile.mkdtemp(), "perfil.db")
+        atexit.register(shutil.rmtree, os.path.dirname(self.ruta), ignore_errors=True)
         conn = sqlite3.connect(self.ruta)
         conn.row_factory = sqlite3.Row
         conn.executescript("""
