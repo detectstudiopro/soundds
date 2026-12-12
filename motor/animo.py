@@ -82,6 +82,8 @@ PALABRAS = {
         "levantarme el animimo",
         "levantar el animimo",
         "alegrarme",
+        "animado",
+        "animada",
         "deprimido",
         "deprimida",
         "flojo",
@@ -95,6 +97,8 @@ PALABRAS = {
         "sense energia",
         "sense ganes",
         "anima'm",
+        "animat",
+        "animada",
         "puja'm",
         "alegra'm",
     ),
@@ -171,6 +175,11 @@ PALABRAS = {
         "a tope",
         "a tot",
         "marcha",
+        # català: «posa'm algo amb marxa» (Albert, 12/12/2026) — sin esto
+        # caía en la IA y el mensaje salía con un diagnóstico («animarte»)
+        # en vez de lo pedido.
+        "amb marxa",
+        "marxa",
         "festa",
         "desfase",
         "euforia",

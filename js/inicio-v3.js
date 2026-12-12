@@ -96,9 +96,13 @@ export function inicioV3Pintar(datos) {
       <span>${T('v3.buscador', '¿Qué te apetece escuchar?')}</span>
     </div>`;
 
-  /* la portada: la foto manda */
+  /* la portada: la foto manda — y TOCARLA LA PONE (Albert, 12/12/2026:
+     tocaba Jenifer en el inicio y «no hace nada»: la tarjeta grande no tenía
+     ningún onclick; el botón ▶ del inicio 1.x ni se ve con la portada v3). */
   if (foto.portada) {
-    html += `<div class="v3-hero">
+    html += `<div class="v3-hero" data-cancion="${esc(foto.id || '')}"
+        role="button" tabindex="0"
+        aria-label="${esc(T('v3.heroEscuchar', 'Escuchar'))} ${esc(foto.titulo || '')}">
         <img src="${foto.portada}" alt="" crossorigin="anonymous"
              onerror="this.parentElement.querySelector('.v3-h-velo').style.background='linear-gradient(115deg,#2b1b4a,#0d0a18)'">
         <div class="v3-h-velo"></div>
@@ -107,6 +111,7 @@ export function inicioV3Pintar(datos) {
           <h2 class="v3-h-tit">${esc(foto.titulo || 'Tu música')}</h2>
           <p class="v3-h-sub">${esc(foto.artista || '')}</p>
         </div>
+        <span class="v3-h-play" aria-hidden="true">${sonandoAhora ? '⏸' : '▶'}</span>
       </div>`;
   }
 
@@ -177,10 +182,27 @@ export function inicioV3Pintar(datos) {
     if (nav) nav.click();
     if (real) setTimeout(() => real.focus(), 250);
   };
+  /* Poner una canción de la portada con la FICHA en la mano (bib/recientes
+     ya la traen completa). El puente por id (`desdeInicio`) busca en la
+     biblioteca de la app, que puede no haber cargado todavía al pintar la
+     portada: en local el toque respondía «No se ha podido conectar» sin
+     haberlo intentado (12/12/2026). */
+  const ponerCancion = (id) => {
+    const c = bib.find(x => x.id === id) || recientes.find(x => x.id === id);
+    if (c && window.sonarFichaPublica) { window.sonarFichaPublica(c); return; }
+    if (id && window.desdeInicio) window.desdeInicio(id);
+  };
   bloque.querySelectorAll('.v3-rect[data-cancion]').forEach(b => {
-    b.onclick = () => {
-      const id = b.dataset.cancion;
-      if (id && window.desdeInicio) window.desdeInicio(id);
+    b.onclick = () => ponerCancion(b.dataset.cancion);
+  });
+  /* La tarjeta GRANDE también reproduce (con el teclado, Enter/Espacio). */
+  bloque.querySelectorAll('.v3-hero[data-cancion]').forEach(b => {
+    b.onclick = () => ponerCancion(b.dataset.cancion);
+    b.onkeydown = (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        ponerCancion(b.dataset.cancion);
+      }
     };
   });
   bloque.querySelectorAll('.v3-artista[data-artista]').forEach(b => {

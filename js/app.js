@@ -1703,22 +1703,26 @@ function animoMensaje(r) {
   const canciones = r.recomendaciones || [];
   if (!canciones.length) return t('buscar.sinResultados');
 
-  /* ¿Qué pidió el usuario? («algo tranquilo» → «para algo tranquilo»). Se
-     saca de su propia frase, limpio y corto. */
-  const que = (r.animo === 'pedido' && r.animo_palabra)
-    ? r.animo_palabra
-    : (ANIMO_FRASE_CORTA[r.animo] || '');
+  /* Lo que pidió, LITERAL y entre comillas (Albert, 12/12/2026: «para
+     "[lo que pido]", como pedías»): sus propias palabras, limpias y cortas.
+     Sin petición escrita (botones de ajuste) se dice QUÉ MÚSICA es («algo
+     con energía»), no un diagnóstico («animarte»); y en el idioma de la
+     interfaz — antes la frase era español fijo y en catalán se leía
+     «per a animarte». */
+  const pedida = String(r.peticion || '')
+    .replace(/\s+/g, ' ')
+    .replace(/"/g, "'")
+    .trim()
+    .slice(0, 80);
+  const claveFrase = 'animo.frase.' + r.animo;
+  const fraseAnimo = t(claveFrase);
+  const que = pedida
+    || ((r.animo === 'pedido' && r.animo_palabra)
+      ? r.animo_palabra
+      : (fraseAnimo !== claveFrase ? fraseAnimo : ''));
   const claveMensaje = que ? 'animo.mensaje' : 'animo.mensajeSinPedir';
   return t(claveMensaje, { que: que });
 }
-
-/* La frase corta de cada ánimo para el mensaje («para algo tranquilo…»). */
-const ANIMO_FRASE_CORTA = {
-  animar: 'animarte',
-  calmar: 'algo tranquilo',
-  concentrar: 'concentrarte',
-  bailar: 'darlo todo',
-};
 
 /* La razón de UNA canción, traducida, sin adornos. */
 function razonTexto(razon) {

@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.0.9 - «Toca la foto y suena» — la tarjeta grande del inicio ya reproduce
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La tarjeta grande reproduce** | Tocar la foto de «La teva música» en el inicio (p. ej. Jenifer) no hacía nada: no tenía ningún toque asignado y el botón ▶ quedó escondido con la portada nueva. Ahora lleva un ▶ visible y al tocarla suena |
+| **«Posa'm algo amb marxa» se entiende** | «Amb marxa» entra directo como música con energía, sin pasar por la IA |
+| **El mensaje cita lo que pediste** | «Te he escogido con mucho mimo, esta selección de canciones, según tus gustos y para "lo que pediste", como pedías. Tu música, tus reglas. 🎶» — tu frase, entre comillas; en catalán igual, sin mezclar español |
+
+```novedades-es
+Funciones: Tocar la tarjeta grande del inicio («Tu música») pone esa canción — antes no hacía nada — y lleva un botón ▶ visible que lo deja claro
+Mejoras: «Ponme algo con marcha» se entiende al momento y con energía, sin esperar a la IA; los fallos del aparato siguen anotándose en el servidor con su motivo real
+Correcciones: Al tocar la foto grande del inicio no sonaba nada (la tarjeta no tenía ningún toque asignado); el mensaje del ánimo inventaba lo que habías pedido («para animarte») en vez de citar tu frase
+```
+
+```novedades-ca
+Funcions: Tocar la targeta gran de l'inici («La teva música») posa aquella cançó — abans no feia res — i porta un botó ▶ visible que ho deixa clar
+Millores: «Posa'm algo amb marxa» s'entén a l'instant i amb energia, sense esperar l'IA; el missatge cita la teva frase entre cometes i tanca amb «La teva música, les teves regles»; els errors de l'aparell continuen anotant-se al servidor amb el seu motiu real
+Correccions: En tocar la foto gran de l'inici no sonava res (la targeta no tenia cap toc assignat); el missatge en català sortia barrejat amb espanyol («per a animarte») quan havies demanat algo amb marxa
+```
+
+# SoundDS — registro de cambios
 ## 4.0.8 - «Que suene de verdad» — el motivo real de los tres fallos del iPhone
 
 | Qué cambia | Qué hace |

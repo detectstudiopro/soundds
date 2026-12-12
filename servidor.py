@@ -10341,6 +10341,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "intencion": intencion_ia or {},
                         "animo": animo.get("animo", "neutro"),
                         "animo_palabra": animo.get("palabra", ""),
+                        # Lo que escribió la persona, tal cual: el mensaje del
+                        # ánimo lo cita entre comillas («para "lo que pedí"»,
+                        # Albert, 12/12/2026). Solo vuelve a su propio cliente.
+                        "peticion": peticion[:120],
                         "animo_por_ia": bool(animo.get("por_ia")),
                         "curva": curva,
                         "razones": razones,
