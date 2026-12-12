@@ -6,10 +6,14 @@
 | **Cola completa del artista** | Las canciones resueltas de fuera llegaban sin id y el dedup las descartaba: quedaba 2-3 en vez de 15-20. Ahora cada una lleva su id de YouTube y suenan todas (Help!, Paperback Writer, In My Life… enteras) |
 
 ```novedades-es
+Funciones: Las selecciones de un pedido («ponme música de The Beatles», «quiero música de navidad») llegan a 15-20 canciones entre lo que ya has escuchado y lo que aún no, y si no llega la cifra te lo dice claro
+Mejoras: Las canciones de fuera van con su id de YouTube estable: suenan enteras y no se repiten
 Correcciones: «Ponme música de The Beatles» daba solo 2-3 canciones en vez de 15-20 (las de fuera llegaban sin id y se descartaban solas): ahora llegan todas y suenan enteras
 ```
 
 ```novedades-ca
+Funcions: Les seleccions d'una petició («posa'm música de Sopa de Cabra», «vull música de nadal») arriben a 15-20 cançons entre el que ja has escoltat i el que encara no, i si no arriba la xifra t'ho diu clar
+Millores: Les cançons de fora van amb el seu id de YouTube estable: sonen sencers i no es repeteixen
 Correccions: «Posa'm música de The Beatles» donava només 2-3 cançons en lloc de 15-20 (les de fora arribaven sense id i es descartaven soles): ara arriben totes i sonen sencers
 ```
 
