@@ -83,11 +83,13 @@ cat > "$PLIST" <<EOF
     <string>$SOUNDDS_URL</string>
     <key>SOUNDDS_CLAVE</key>
     <string>$SOUNDDS_CLAVE</string>
+    <key>PATH</key>
+    <string>/Library/Frameworks/Python.framework/Versions/3.14/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
-  <false/>
+  <true/>
   <key>StandardOutPath</key>
   <string>$LOG</string>
   <key>StandardErrorPath</key>

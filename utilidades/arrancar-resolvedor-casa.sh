@@ -14,7 +14,21 @@
 set -u
 
 AQUI="$(cd "$(dirname "$0")/.." && pwd)"
-PY="${PYTHON:-python3}"
+# Python QUE VALGA: el yt-dlp del paquete exige Python ≥ 3.11 y el de
+# /usr/bin/python3 de macOS es 3.9 → con launchd (PATH mínimo) el resolvedor
+# arrancaba pero no resolvía NADA («motor de resolución no disponible»,
+# cazado el 12/12/2026). Se prueba en orden y se usa el primero que valga.
+PY="${PYTHON:-}"
+if [ -z "$PY" ]; then
+  for CAND in /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 \
+              /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
+    if command -v "$CAND" >/dev/null 2>&1 \
+       && "$CAND" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+      PY="$CAND"; break
+    fi
+  done
+fi
+[ -n "$PY" ] || PY="python3"
 PUERTO="${PUERTO:-8787}"
 
 echo "== SoundDS · resolvedor de casa ===================================="
@@ -145,11 +159,23 @@ fi
 echo
 echo "· Todo listo. Ctrl+C para parar (el resolvedor y el túnel se cierran)."
 
+PARANDO=0
 parar() {
+  PARANDO=1
   echo
   echo "· Parando…"
   kill $PID_LOCAL $PID_TUNEL 2>/dev/null
   exit 0
 }
 trap parar INT TERM
-wait
+# VIGILANCIA DEL TÚNEL: si cloudflared se cae, el script entero se reabre
+# (nuevo túnel, dirección nueva avisada al servidor). Antes el túnel moría
+# en silencio y el resolvedor seguía «vivo» sin que nadie pudiera llegarle
+# (08/12/2026: túnel caído 4 días sin que nadie se enterara).
+wait $PID_TUNEL
+CODIGO=$?
+if [ "$PARANDO" = 1 ]; then exit 0; fi
+echo "· El túnel se ha caído (código $CODIGO): lo reabro…"
+kill $PID_LOCAL 2>/dev/null
+sleep 2
+exec "$0" "$@"
