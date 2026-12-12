@@ -1858,3 +1858,19 @@ favorito de 6 escuchas. Escuchas > género > energía, en ese orden.
 La Vida (46 escuchas, favorita) primero, y todas las de la cola con su razón
 real. El test test_animo.py clava «el más escuchado sale primero» para que no
 se pueda romper sin saberlo.
+
+## 81 · El ánimo no ordenaba por tus escuchas en PRODUCCIÓN (12/12/2026)
+
+**Síntoma (producción, con la cuenta de Albert):** «estoy apagado» devolvía
+alfabético y con «veces: 0», igual que antes del arreglo. El fichero en el
+servidor ESTABA bien (verificado por SFTP) y en local funcionaba.
+
+**Causa:** el 43 de 50 canciones de su biblioteca NO tienen género (lo normal
+en las de YouTube) y mi orden mezclaba canción+artista sin tope: al no haber
+género, las canciones empataban a 0 y el orden alfabético del recomendador
+quedaba por delante.
+
+**Arreglo:** `_veces_reales` cuenta la canción primero y el artista con TOPE
+de 10 (desempata, no manda). Y el paquete sube como 4.0.1: el lanzador solo
+descomprime si cambia el TAMAÑO del paquete, y el arreglo anterior se quedó
+sin desplegar por eso mismo (mismo tamaño tras el commit).

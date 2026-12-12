@@ -71,35 +71,104 @@ PALABRAS = {
     # con interpunto catalán (tranquil·la) van incluidas a mano.
     "animar": (
         # español
-        "apagado", "apagada", "desanimado", "desanimada", "triste",
-        "sin energia", "sin ganas", "subeme el animo",
-        "levantarme el animimo", "levantar el animimo", "alegrarme",
-        "deprimido", "deprimida", "flojo", "floja", "hundido", "hundida",
+        "apagado",
+        "apagada",
+        "desanimado",
+        "desanimada",
+        "triste",
+        "sin energia",
+        "sin ganas",
+        "subeme el animo",
+        "levantarme el animimo",
+        "levantar el animimo",
+        "alegrarme",
+        "deprimido",
+        "deprimida",
+        "flojo",
+        "floja",
+        "hundido",
+        "hundida",
         # català
-        "apagat", "desanimat", "trist", "sense energia", "sense ganes",
-        "anima'm", "puja'm", "alegra'm",
+        "apagat",
+        "desanimat",
+        "trist",
+        "sense energia",
+        "sense ganes",
+        "anima'm",
+        "puja'm",
+        "alegra'm",
     ),
     "calmar": (
         # español
-        "nervioso", "nerviosa", "nervios", "ansioso", "ansiosa", "ansiedad",
-        "calmame", "tranquilo", "tranquila", "relajado", "relajada",
-        "estresado", "estresada", "estres", "agobiado", "agobiada",
-        "cita importante", "miedo", "inquieto", "inquieta",
+        "nervioso",
+        "nerviosa",
+        "nervios",
+        "ansioso",
+        "ansiosa",
+        "ansiedad",
+        "calmame",
+        "tranquilo",
+        "tranquila",
+        "relajado",
+        "relajada",
+        "estresado",
+        "estresada",
+        "estres",
+        "agobiado",
+        "agobiada",
+        "cita importante",
+        "miedo",
+        "inquieto",
+        "inquieta",
         # català
-        "nervios", "calma'm", "tranquil·la", "tranquil·lo", "tranquil",
-        "relaxat", "relaxada", "estressat", "estressada", "agobiat",
-        "agobiada", "zen",
+        "nervios",
+        "calma'm",
+        "tranquil·la",
+        "tranquil·lo",
+        "tranquil",
+        "relaxat",
+        "relaxada",
+        "estressat",
+        "estressada",
+        "agobiat",
+        "agobiada",
+        "zen",
     ),
     "concentrar": (
-        "estudiar", "estudi", "estudio", "trabajar", "treballar",
-        "concentrar", "concentrarme", "concentracio", "examen", "oficina",
-        "leer", "llegir", "escribir", "escriure", "productivo",
-        "productiva", "profundo", "profunda",
+        "estudiar",
+        "estudi",
+        "estudio",
+        "trabajar",
+        "treballar",
+        "concentrar",
+        "concentrarme",
+        "concentracio",
+        "examen",
+        "oficina",
+        "leer",
+        "llegir",
+        "escribir",
+        "escriure",
+        "productivo",
+        "productiva",
+        "profundo",
+        "profunda",
     ),
     "bailar": (
-        "fiesta", "bailar", "ballar", "vamos arriba", "a tope", "a tot",
-        "marcha", "festa", "desfase", "euforia", "juerga", "celebrar",
-        "celebrar-ho", "energia",
+        "fiesta",
+        "bailar",
+        "ballar",
+        "vamos arriba",
+        "a tope",
+        "a tot",
+        "marcha",
+        "festa",
+        "desfase",
+        "euforia",
+        "juerga",
+        "celebrar",
+        "celebrar-ho",
+        "energia",
     ),
 }
 
@@ -292,8 +361,7 @@ def lo_que_se(db, usuario_id, dias=30, limite_artistas=3):
     devuelve ceros y el frontal no dice nada (no se inventa ningún artista).
     """
     desde = "-%d day" % int(dias)
-    respuesta = {"artistas": [], "minutos": 0, "canciones": 0,
-                 "eventos": 0}
+    respuesta = {"artistas": [], "minutos": 0, "canciones": 0, "eventos": 0}
     try:
         filas = db(
             "SELECT c.artista AS artista, COUNT(*) AS veces"
@@ -301,9 +369,11 @@ def lo_que_se(db, usuario_id, dias=30, limite_artistas=3):
             " WHERE e.usuario_id=? AND e.cuando >= strftime('%s','now', ?)"
             "   AND e.tipo IN ('fin','repeticion') AND c.artista <> ''"
             " GROUP BY c.artista ORDER BY veces DESC LIMIT ?",
-            (usuario_id, desde, int(limite_artistas)))
-        respuesta["artistas"] = [{"artista": f["artista"],
-                                  "veces": int(f["veces"])} for f in filas]
+            (usuario_id, desde, int(limite_artistas)),
+        )
+        respuesta["artistas"] = [
+            {"artista": f["artista"], "veces": int(f["veces"])} for f in filas
+        ]
     except Exception:
         pass
     try:
@@ -312,7 +382,8 @@ def lo_que_se(db, usuario_id, dias=30, limite_artistas=3):
             " COUNT(DISTINCT cancion_id) AS canciones"
             " FROM escucha_detalle WHERE usuario_id=?"
             "   AND cuando >= strftime('%s','now', ?)",
-            (usuario_id, desde))
+            (usuario_id, desde),
+        )
         if f:
             respuesta["minutos"] = int(f[0]["minutos"] or 0)
             respuesta["canciones"] = int(f[0]["canciones"] or 0)
@@ -323,6 +394,7 @@ def lo_que_se(db, usuario_id, dias=30, limite_artistas=3):
 
 
 # ----------------------------------------------------------------- selección
+
 
 def ordenar(curva, canciones):
     """Ordena la cola poniendo la energía BAJA primero.
@@ -359,34 +431,48 @@ ENERGIAS_PERMITIDAS = {
 
 
 def _veces_reales(db, usuario_id, cancion):
-    """Veces REALES escuchadas (canción + su artista), para ordenar de verdad."""
+    """Veces REALES escuchadas: esta canción y su artista.
+
+    OJO: la mayoría de la música de casa viene SIN género (lo normal en las
+    canciones de YouTube), así que el género solo no ordena nada: pesan las
+    escuchas reales de ESA canción primero, y las de su artista después con
+    tope (desempatan, no mandan sobre la canción favorita)."""
     total = 0
     try:
-        f = db("SELECT COUNT(*) AS n FROM escucha_detalle WHERE usuario_id=?"
-               " AND cancion_id=? AND tipo IN ('fin','repeticion')",
-               (usuario_id, cancion.get("id")))
+        f = db(
+            "SELECT COUNT(*) AS n FROM escucha_detalle WHERE usuario_id=?"
+            " AND cancion_id=? AND tipo IN ('fin','repeticion')",
+            (usuario_id, cancion.get("id")),
+        )
         total += int(f[0]["n"]) if f else 0
-        artista = cancion.get("artista") or ""
-        if artista:
-            f = db("SELECT COUNT(*) AS n FROM escucha_detalle e"
-                   " JOIN canciones c ON c.id = e.cancion_id"
-                   " WHERE e.usuario_id=? AND c.artista=?"
-                   " AND e.tipo IN ('fin','repeticion')",
-                   (usuario_id, artista))
-            total += int(f[0]["n"]) if f else 0
     except Exception:
         pass
+    artista = cancion.get("artista") or ""
+    if artista:
+        try:
+            f = db(
+                "SELECT COUNT(*) AS n FROM escucha_detalle e"
+                " JOIN canciones c ON c.id = e.cancion_id"
+                " WHERE e.usuario_id=? AND c.artista=?"
+                " AND e.tipo IN ('fin','repeticion')",
+                (usuario_id, artista),
+            )
+            n = int(f[0]["n"]) if f else 0
+            total += n if n < 10 else 10
+        except Exception:
+            pass
     return total
 
 
 def _razon_de_dentro(db, usuario_id, cancion):
     """Números REALES de por qué está esta canción. Nunca texto inventado."""
-    razon = {"tipo": "biblioteca", "veces": 0,
-             "artista": cancion.get("artista") or ""}
+    razon = {"tipo": "biblioteca", "veces": 0, "artista": cancion.get("artista") or ""}
     try:
-        f = db("SELECT COUNT(*) AS n FROM escucha_detalle WHERE usuario_id=?"
-               " AND cancion_id=? AND tipo IN ('fin','repeticion')",
-               (usuario_id, cancion.get("id")))
+        f = db(
+            "SELECT COUNT(*) AS n FROM escucha_detalle WHERE usuario_id=?"
+            " AND cancion_id=? AND tipo IN ('fin','repeticion')",
+            (usuario_id, cancion.get("id")),
+        )
         razon["veces"] = int(f[0]["n"]) if f else 0
     except Exception:
         pass
@@ -396,11 +482,13 @@ def _razon_de_dentro(db, usuario_id, cancion):
         artista = cancion.get("artista") or ""
         if artista:
             try:
-                f = db("SELECT COUNT(*) AS n FROM escucha_detalle e"
-                       " JOIN canciones c ON c.id = e.cancion_id"
-                       " WHERE e.usuario_id=? AND c.artista=?"
-                       " AND e.tipo IN ('fin','repeticion')",
-                       (usuario_id, artista))
+                f = db(
+                    "SELECT COUNT(*) AS n FROM escucha_detalle e"
+                    " JOIN canciones c ON c.id = e.cancion_id"
+                    " WHERE e.usuario_id=? AND c.artista=?"
+                    " AND e.tipo IN ('fin','repeticion')",
+                    (usuario_id, artista),
+                )
                 n = int(f[0]["n"]) if f else 0
                 if n >= 2:
                     razon["tipo"] = "artista"
@@ -420,7 +508,7 @@ def _razon_de_fuera(cancion):
     artista = cancion.get("de_donde") or cancion.get("artista") or ""
     genero = cancion.get("genero") or ""
     if origen:
-        tipo = "descubrimiento_" + origen   # comunidad | deezer | artistas
+        tipo = "descubrimiento_" + origen  # comunidad | deezer | artistas
     else:
         tipo = "descubrimiento"
     return {"tipo": tipo, "veces": 0, "artista": artista, "genero": genero}
@@ -445,8 +533,9 @@ def _de_fuera(db, fuentes, usuario_id, animo, limite):
     return [c for c in salida if energia_genero(c.get("genero")) in permitidas]
 
 
-def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
-              con_fuera=True):
+def seleccion(
+    db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None, con_fuera=True
+):
     """La cola del ánimo, con sus razones reales.
 
     Mezcla, en este orden:
@@ -467,9 +556,12 @@ def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
     # la CONTRARIA (Albert: «me ponga lo que ya sabe de mí»). Se le dice
     # claro: menos novedad, más de lo escuchado.
     intencion = {"novedad": "menos"} if animo != "neutro" else None
-    dentro = rec.recomendar(usuario_id, actividad=a["actividad"],
-                            limite=max(limite * 3, 30),
-                            intencion_ia=intencion)
+    dentro = rec.recomendar(
+        usuario_id,
+        actividad=a["actividad"],
+        limite=max(limite * 3, 30),
+        intencion_ia=intencion,
+    )
     if hasattr(rec, "validar_disponible"):
         dentro = rec.validar_disponible(dentro)
     dentro = [c for c in (dentro or []) if c.get("id")]
@@ -485,9 +577,10 @@ def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
     generos = tuple(_normalizar(g) for g in a.get("generos") or ())
     dentro.sort(
         key=lambda c: (
-            -_veces_reales(db, usuario_id, c),   # PRIMERO lo más escuchado
-            1 if any(g in _normalizar(c.get("genero") or "") for g in generos)
-            else 0,           # el género del ánimo solo desempata
+            -_veces_reales(db, usuario_id, c),  # PRIMERO lo más escuchado
+            1
+            if any(g in _normalizar(c.get("genero") or "") for g in generos)
+            else 0,  # el género del ánimo solo desempata
         ),
     )
     # NOTA: el «empieza suave» queda como DESempate. Lo que manda es lo que
@@ -499,9 +592,12 @@ def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
 
     huecos = max(0, limite - len(dentro))
     if not huecos and len(dentro) >= limite:
-        huecos = 2   # sitio para dos sorpresas al final, si las hay
-    fuera = _de_fuera(db, fuentes if con_fuera else None, usuario_id,
-                      animo, huecos) if huecos else []
+        huecos = 2  # sitio para dos sorpresas al final, si las hay
+    fuera = (
+        _de_fuera(db, fuentes if con_fuera else None, usuario_id, animo, huecos)
+        if huecos
+        else []
+    )
     fuera = ordenar(a["curva"], fuera)[:huecos]
 
     canciones = dentro[:limite] + fuera

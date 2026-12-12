@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.0.1 - El ánimo ordena por lo que TÚ has escuchado (datos reales, sin adivinar)
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Tus favoritos primero** | «Estoy apagado, súbeme el ánimo» pone DELANTE las canciones que más has escuchado de verdad (con su «la has escuchado X veces»), antes que música que nunca has puesto |
+| **Funciona sin género** | la mayoría de tus canciones de YouTube no tienen género: ahora el orden se apoya en las escuchas reales (canción primero, artista después) y no depende de si el género está o no |
+| **Te conozco un poco** | antes de la selección dice cuánto has escuchado (minutos reales) y qué artistas son los tuyos |
+
+Arreglo probado con datos reales: «Viva La Vida» (46 escuchas) sale primera, y todas las canciones de la cola llevan su razón con números de verdad.
+
+```novedades-es
+Correcciones: «Estoy apagado, súbeme el ánimo» ordenaba por orden alfabético y ponía primero canciones que nunca habías escuchado (la causa: la mayoría de las canciones no tienen género y el buscador se quedaba sin datos). Ahora usa las escuchas REALES de cada canción y de su artista, con tope para que el artista no tape a tu canción favorita
+```
+
+```novedades-ca
+Correccions: «Estic apagat, anima'm» ordenava per ordre alfabètic i posava primer cançons que mai havies escoltat (la causa: la majoria de les cançons no tenen gènere i el cercador es quedava sense dades). Ara usa les escoltes REALS de cada cançó i del seu artista, amb tope perquè l'artista no tapi la teva cançó preferida
+```
+
+# SoundDS — registro de cambios
 ## 4.0.0 - La app que te entiende: le dices cómo estás y te arma la cola
 
 | Qué cambia | Qué hace |
