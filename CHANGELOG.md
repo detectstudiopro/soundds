@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.0.7 - «Ahí va.» — el mensaje cálido y la música arrancando
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El mensaje es cálido y corto** | «He escogido esto con mucho mimo, según tus gustos y para algo tranquilo como pediste. Ahí va. 🎶» — nada de números técnicos ni nombres de proveedores |
+| **Y suena** | «estoy cansado» ya se entiende (calma) y la cola empieza sola: no hay que buscar nada |
+| **El campo no desborda** | en el iPhone el cuadro de texto ya no se sale al pulsarlo |
+
+```novedades-es
+Mejoras: El mensaje del ánimo ahora es el que pediste: «He escogido esto con mucho mimo, según tus gustos y para algo tranquilo como pediste. Ahí va» — sin números técnicos ni nombres de proveedores, y la música empieza sola
+Correcciones: «Estoy cansado» no se entendía (no ponía música): ahora es calma y arranca; el cuadro de texto de Experience desbordaba en el iPhone al pulsarlo
+```
+
+```novedades-ca
+Millores: El missatge de l'ànim ara és el que vas demanar: «Ho he escollit amb molt de mimo, segons els teus gustos i per a algo tranquil com demanaves. Aquí va» — sense números tècnics ni noms de proveïdors, i la música comença sola
+Correccions: «Estic cansat» no s'entenia (no posava música): ara és calma i arrenca; el quadre de text d'Experience desbordava a l'iPhone en prémer-lo
+```
+
+# SoundDS — registro de cambios
 ## 4.0.6 - «Ponme música de The Beatles» llega de verdad a las 15-20
 
 | Qué cambia | Qué hace |

@@ -2002,3 +2002,24 @@ en el mismo saco del dedup por id y solo la primera sobrevivía.
 el reproductor la resuelve igual que las de Sorpréndeme. Probado con la
 búsqueda real: 19 de 20 del artista, con Help!, Paperback Writer, Ticket To
 Ride, In My Life… entera cada una.
+
+## 92 · El mensaje del ánimo: cálido y corto, y que SUENE (12/12/2026, iPhone)
+
+**Lo visto (Albert, con captura):** 1) el campo de texto desborda al pulsar;
+2) «estoy cansado, q me ponga algo tranquilo» soltaba un paredón de texto con
+«freellmapi» al final y NO ponía música; 3) «lo que tiene que poner no es
+cuántas veces he escuchado una música. Me tiene que decir: he escogido esto
+con mucho mimo, según tus gustos y para algo tranquilo como querías. Ahí va.
+Y directamente que empiece a reproducir. ¿Ahora dónde está lo que me ha
+escogido? ¿Lo tengo que buscar yo???»
+
+**Causas:** «cansado» no estaba en el diccionario → neutro → cola por defecto
+(por eso el paredón raro y sin arranque claro). El mensaje era un informe
+técnico. Y el input no tenía box-sizing (el placeholder largo lo desbordaba).
+
+**Arreglos:** 1) «cansado/cansada/cansat/agotado/exhausto» → calmar (al
+diccionario); 2) el mensaje es AHORA: «He escogido esto con mucho mimo, según
+tus gustos y para algo tranquilo como pediste. Ahí va. 🎶» — nada de números,
+nada de freellmapi; 3) la cola empieza a sonar SIEMPRE que haya
+recomendaciones (ya estaba; ahora con el ánimo bien reconocido funciona); 4)
+input con box-sizing y placeholder corto («Ej: algo tranquilo…»).

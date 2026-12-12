@@ -1675,69 +1675,29 @@ async function enviarPeticionIA() {
 /* El mensaje del ánimo (4.0): lo que el motor supo de ti, en frases con
    NÚMEROS REALES (veces escuchada, género medido). Nada inventado. */
 function animoMensaje(r) {
-  /* Solo cuando hay un estado reconocido de verdad («animar», «calmar»…):
-     una petición normal («más energía») se queda con el estado de la IA. */
+  /* El mensaje es CÁLIDO y CORTO (Albert: «me tiene que decir: he escogido
+     esto con mucho mimo, según tus gustos… ahí va»): nada de números
+     técnicos ni firmas de proveedores. La cola ya está sonando. */
   if (!r || !r.animo || r.animo === 'neutro') return '';
   const canciones = r.recomendaciones || [];
-  const partes = [];
-  if (r.memoria === false) partes.push(t('animo.sinDatos'));
-  /* Pedido EXPLICITO («música de The Beatles»): el mensaje ES la sincera.
-     Números reales: cuántas del pedido y cuántas del mismo estilo. */
-  const cuenta = r.pedido_cuenta;
-  if (r.animo === 'pedido' && cuenta) {
-    const clave = r.animo_palabra || 'eso';
-    if (!canciones.length) {
-      partes.push(t('pedido.vacio', { clave: clave }));
-      return partes.join(' ');
-    }
-    if (cuenta.del_estilo > 0) {
-      partes.push(t('pedido.sincero', {
-        n: cuenta.del_pedido, clave: clave, extra: cuenta.del_estilo,
-      }));
-    } else {
-      partes.push(t('pedido.completo', { n: canciones.length, clave: clave }));
-    }
-    canciones.slice(0, 3).forEach(c => {
-      const razon = (r.razones || {})[String(c.id)];
-      const quien = c.artista || clave;
-      const ya = (c.escuchas_reales || 0) > 0
-        ? t('pedido.yaEscuchada', { n: c.escuchas_reales })
-        : t('pedido.nueva');
-      partes.push('· «' + (c.titulo || '?') + '» — ' + quien + ', ' + ya);
-    });
-    return partes.join(' ');
-  }
-  /* «Te conozco un poco»: lo que el motor sabe de TI, con números reales.
-     Solo con memoria suficiente y si de verdad hay algo que contar. */
-  const se = r.se_de_ti;
-  if (se && (se.minutos || se.canciones)) {
-    partes.push(t('animo.seDeTi', { minutos: se.minutos || 0,
-                                    canciones: se.canciones || 0 }));
-    const arts = (se.artistas || []).map(a => a.artista).filter(Boolean);
-    if (arts.length) {
-      partes.push(t('animo.seDeTiArtistas', { artistas: arts.join(', ') }));
-    }
-  }
-  if (canciones.length) {
-    partes.push(t('animo.cabecera', { n: canciones.length }));
-    canciones.slice(0, 3).forEach(c => {
-      const razon = (r.razones || {})[String(c.id)];
-      if (!razon) return;
-      const nombre = c.titulo || '?';
-      let por = razonTexto(razon);
-      if (por) partes.push('· «' + nombre + '» — ' + por);
-    });
-    const fuera = canciones.filter(c => c.origen).length;
-    if (fuera) partes.push(t('animo.pocas', { n: fuera }));
-    if (r.curva) {
-      const k = 'animo.curva.' + r.curva;
-      if (t(k) !== k) partes.push(t(k));
-    }
-  } else {
-    partes.push(t('buscar.sinResultados'));
-  }
-  return partes.join(' ');
+  if (!canciones.length) return t('buscar.sinResultados');
+
+  /* ¿Qué pidió el usuario? («algo tranquilo» → «para algo tranquilo»). Se
+     saca de su propia frase, limpio y corto. */
+  const que = (r.animo === 'pedido' && r.animo_palabra)
+    ? r.animo_palabra
+    : (ANIMO_FRASE_CORTA[r.animo] || '');
+  const claveMensaje = que ? 'animo.mensaje' : 'animo.mensajeSinPedir';
+  return t(claveMensaje, { que: que });
 }
+
+/* La frase corta de cada ánimo para el mensaje («para algo tranquilo…»). */
+const ANIMO_FRASE_CORTA = {
+  animar: 'animarte',
+  calmar: 'algo tranquilo',
+  concentrar: 'concentrarte',
+  bailar: 'darlo todo',
+};
 
 /* La razón de UNA canción, traducida, sin adornos. */
 function razonTexto(razon) {
@@ -1752,14 +1712,14 @@ function razonTexto(razon) {
 function estadoIAPintar(r) {
   const estadoIA = $('experience-ia-estado');
   if (!estadoIA) return;
-  /* Con estado reconocido, el mensaje bonito Manda y la firma del proveedor
-     (si la IA afinó) va como posdata honesta. */
+  /* Con estado reconocido, el mensaje cálido es TODO lo que se ve: nada de
+     firmas técnicas («freellmapi»), nada de listas de números (Albert:
+     «lo que tiene que poner no es cuántas veces he escuchado una música»).
+     La selección ya está sonando — no hay nada que buscar. */
   const msg = animoMensaje(r);
   if (msg) {
-    const firma = (r && r.ia_usada && r.ia_proveedor)
-      ? ' · ' + r.ia_proveedor : '';
-    estadoIA.textContent = msg + firma;
-    estadoIA.className = r && r.memoria === false ? 'ayuda' : 'ayuda ok';
+    estadoIA.textContent = msg;
+    estadoIA.className = 'ayuda ok';
     estadoIA.hidden = false;
     return;
   }

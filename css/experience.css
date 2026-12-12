@@ -215,6 +215,9 @@
   color: var(--texto);
 }
 .ajuste-peticion input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 8px 10px;
   border: 1px solid var(--borde);
   border-radius: 10px;
@@ -223,7 +226,15 @@
   font-size: 13px;
   font-family: inherit;
 }
-.ajuste-peticion input::placeholder { color: var(--texto-suave); }
+/* En el iPhone el placeholder largo empuja el input más ancho que la caja
+   (Albert, 12/12/2026: «desborde al pulsar en el cuadro de texto»). Se
+   recorta y el texto corto sigue siendo el mismo. */
+.ajuste-peticion input::placeholder {
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* ============ DESCUBRIR, dentro de Experience ============
  * «Sorpréndeme» y «Novedades» salieron del menú «+» (que tenía demasiadas
  * filas) y viven aquí, debajo de «Tu música de esta semana». Son tarjetas

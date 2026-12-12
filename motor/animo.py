@@ -106,6 +106,15 @@ PALABRAS = {
         "ansioso",
         "ansiosa",
         "ansiedad",
+        # cansancio: quien está cansado pide calma (Albert: «estoy cansado,
+        # q me ponga algo tranquilo»)
+        "cansado",
+        "cansada",
+        "cansat",
+        "agotado",
+        "agotada",
+        "exhausto",
+        "exhausta",
         "calmame",
         "tranquilo",
         "tranquila",
@@ -744,8 +753,7 @@ def _de_pedido(db, fuentes, usuario_id, pedido, limite, objetivo=20):
                     if entera.get("id_externo"):
                         eid = str(entera.get("id_externo"))
                     else:
-                        eid = "sin-id:" + _normalizar(
-                            entera.get("titulo") or "")[:40]
+                        eid = "sin-id:" + _normalizar(entera.get("titulo") or "")[:40]
                     entera["id"] = eid
                 if eid in salidas_ids:
                     continue
