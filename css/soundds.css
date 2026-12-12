@@ -1193,6 +1193,9 @@ button.fila:active { background: var(--fondo-alto); }
   color: var(--texto-suave); }
 
 .ayuda { font-size: 12px; margin-top: 8px; color: var(--texto-suave); }
+/* Aviso de fallo en el mismo sitio donde saldría el mensaje bueno: la
+   canción no ha arrancado y hay que verlo (no un texto verde de éxito). */
+.ayuda.error { color: var(--peligro); font-weight: 700; }
 .ayuda[hidden] { display: none; }
 
 /* Móvil: tablas y pestañas */

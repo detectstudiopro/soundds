@@ -1506,6 +1506,24 @@ function musicaEvento(tipo, cancion, segundos, origen) {
   musicaEventoDetallado(tipo, cancion, segundos, origen);
 }
 
+/* Aviso de FALLO al servidor, sin molestar al usuario y sin depender de la
+ * captura de música. Sirve para leer en el log de producción qué le pasa al
+ * iPhone cuando no suena nada (Albert, 12/12/2026: «no arranca ni reproduce
+ * nada»): aquí queda el motivo real del aparato, no una suposición. */
+function reportarFallo(motivo, detalle, ficha) {
+  try {
+    fetch(API + '/api/reporte-fallo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        motivo: String(motivo || '').slice(0, 60),
+        detalle: String(detalle || '').slice(0, 140),
+        cancion: String((ficha && ficha.id) || '').slice(0, 40),
+      }),
+    }).catch(() => {});
+  } catch (_) {}
+}
+
 /* Evento detallado para la memoria musical individual (fase 3).
  * Guarda duración, porcentaje, dispositivo y sesión si el reproductor
  * está disponible. No falla silenciosamente si falta algún dato. */
@@ -1656,11 +1674,14 @@ async function enviarPeticionIA() {
       estado.indice = 0;
       ajusteActual = null;
       pintarAjustes();
-      await sonarFicha(estado.cola[0]);
-      // El estado queda FIJO bajo el campo (no un aviso que se borra solo):
-      // ahí se ve el proveedor o el motivo mientras se prueba.
-      estadoIAPintar(r);
-      aviso(t('experience.elegida'));
+      /* ¿Ha arrancado de verdad? Si el servidor no pudo dar audio, NO se
+         pinta el mensaje bonito del ánimo: se dice el fallo (Albert,
+         12/12/2026: «no arranca ni reproduce nada» y en pantalla salía
+         «He escogido esto con mucho mimo…»). */
+      const arranco = await sonarFicha(estado.cola[0]);
+      // El estado queda FIJO bajo el campo, no un aviso que se borra solo.
+      estadoIAPintar(r, arranco);
+      if (arranco) aviso(t('experience.elegida'));
     } else {
       aviso(t('buscar.sinResultados'), true);
     }
@@ -1708,10 +1729,18 @@ function razonTexto(razon) {
   return txt === k ? t('animo.razon.biblioteca') : txt;
 }
 
-/* El estado de la IA, tras una respuesta real (o sin ella). */
-function estadoIAPintar(r) {
+/* El estado de la IA, tras una respuesta real (o sin ella).
+   `arranco` es false cuando la canción NO ha podido arrancar: en ese caso se
+   cuenta la verdad en lugar del mensaje de ánimo. */
+function estadoIAPintar(r, arranco) {
   const estadoIA = $('experience-ia-estado');
   if (!estadoIA) return;
+  if (arranco === false) {
+    estadoIA.textContent = t('err.reproducir');
+    estadoIA.className = 'ayuda error';
+    estadoIA.hidden = false;
+    return;
+  }
   /* Con estado reconocido, el mensaje cálido es TODO lo que se ve: nada de
      firmas técnicas («freellmapi»), nada de listas de números (Albert:
      «lo que tiene que poner no es cuántas veces he escuchado una música»).
@@ -4769,6 +4798,15 @@ function falloDeAudio(e) {
   console.warn('[SoundDS] fallo de audio:', nombre, corto);
   /* AbortError es nuestro propio «cambia de canción»: no es un fallo. */
   if (nombre === 'AbortError') return;
+  /* El navegador (iPhone) no deja arrancar el audio sin un toque: NO se
+     reintenta (reintentar daría el mismo portazo) — se avisa y se espera a
+     que se pulse ▶, que eso sí es un gesto del usuario. */
+  if (nombre === 'NotAllowedError') {
+    aviso(t('esc.pulsaPlay'), true);
+    reportarFallo('not-allowed', corto, sonandoAhora);
+    return;
+  }
+  reportarFallo('audio', nombre + ': ' + corto, sonandoAhora);
   const c = sonandoAhora || cancionSonando();
   if (c && c.fuente && !c.archivo && _reintentosAudio < 2) {
     _reintentosAudio++;
@@ -4928,7 +4966,7 @@ async function sonarFicha(ficha, opciones) {
       programarGuardado();
       pintarSiguiente();
       vigiaArrancar();
-      return;
+      return true;              // suena desde el aparato: todo en orden
     }
   }
   let r;
@@ -4966,14 +5004,16 @@ async function sonarFicha(ficha, opciones) {
   }
   if (ultimoError) {
     aviso(t('err.reproducir'), true);
+    reportarFallo('resolver', (ultimoError && ultimoError.message) || ultimoError, ficha);
     volverAPrevia(previa);
-    return;
+    return false;               // NO ha arrancado: que no se pinte la victoria
   }
   }
   if (!r || !r.ok) {
     aviso(r && r.error ? r.error : t('buscar.sinFuente'), true);
+    reportarFallo('resolvedor', (r && r.error) || 'sin dirección', ficha);
     volverAPrevia(previa);
-    return;
+    return false;
   }
   /* El paso de audio del servidor (y no la dirección de la fuente) es lo que
    * oye el navegador: así la referencia no caduca en cuanto cambia la fuente.
@@ -4999,6 +5039,7 @@ async function sonarFicha(ficha, opciones) {
   pintarSiguiente();
   vigiaArrancar();
   precargarSiguiente();          // la que viene, resuelta ya
+  return true;                   // resuelta y en marcha
 }
 
 /* Llevar la canción a un punto concreto SIN tocar el reproductor del

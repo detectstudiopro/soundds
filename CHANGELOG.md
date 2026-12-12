@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 4.0.8 - «Que suene de verdad» — el motivo real de los tres fallos del iPhone
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El pedido YA suena** | Las canciones que elegía el ánimo llegaban SIN `referencia`: el resolvedor contestaba «falta la referencia» y no sonaba nada, aunque el mensaje saliera bonito. Ahora viajan completas y arrancan |
+| **No hay silencio sin avisar** | Si el iPhone no deja arrancar el audio (permiso del navegador), se dice «pulsa ▶ para que empiece a sonar» en lugar de quedarse mudo |
+| **El mensaje no miente** | Si la canción no arranca, debajo del campo se ve el fallo en rojo; el «mimo» solo sale cuando la música va sonando |
+| **Direcciones caducadas** | Si la fuente rechaza el audio (403), se vuelve a resolver en el momento y, si insiste, se va a SoundCloud → archive.org → 30 s: suena algo en lugar de nada |
+| **El cuadro no desborda** | En el iPhone, el campo de texto a 16 px: el sistema ya no hace zoom al pulsarlo |
+| **Se ve el motivo real** | Los fallos del aparato (resolutor, permiso, audio) se anotan en el log del servidor para leerlos después |
+
+```novedades-es
+Funciones: Si el iPhone bloquea el arranque del audio ahora se avisa («pulsa ▶ para que empiece a sonar») en vez de quedarse en silencio, y si la canción no arranca se dice en rojo debajo del campo — el mensaje de ánimo solo sale cuando la música va sonando
+Mejoras: Si YouTube rechaza el audio, SoundDS vuelve a resolver al momento y si insiste pasa a SoundCloud, archive.org o 30 segundos, para que siempre suene algo; los fallos del aparato quedan anotados en el servidor con su motivo real
+Correcciones: «Estoy cansado, ponme algo tranquilo» no sonaba: las canciones elegidas llegaban sin referencia y el resolvedor respondía «falta la referencia»; las direcciones de audio caducadas daban error 403; y el cuadro de texto hacía zoom en el iPhone al pulsarlo y se desbordaba
+```
+
+```novedades-ca
+Funcions: Si l'iPhone bloqueja l'arrencada de l'àudio ara s'avisa («pulsa ▶ perquè comenci a sonar») en lloc de quedar-se en silenci, i si la cançó no arrenca es diu en vermell a sota del camp — el missatge de l'ànim només surt quan la música està sonant
+Millores: Si YouTube rebutja l'àudio, SoundDS torna a resoldre al moment i si insisteix passa a SoundCloud, archive.org o 30 segons, perquè sempre soni alguna cosa; els errors de l'aparell queden anotats al servidor amb el seu motiu real
+Correccions: «Estic cansat, posa'm algo tranquil» no sonava: les cançons escollides arribaven sense referència i el resolvedor responia «falta la referència»; les direccions d'àudio caducades donaven error 403; i el quadre de text feia zoom a l'iPhone en prémer-lo i desbordava
+```
+
+# SoundDS — registro de cambios
 ## 4.0.7 - «Ahí va.» — el mensaje cálido y la música arrancando
 
 | Qué cambia | Qué hace |

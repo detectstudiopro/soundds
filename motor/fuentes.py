@@ -46,7 +46,7 @@ import urllib.request
 # Caché de resoluciones: la dirección del audio de YouTube caduca, pero no en
 # seguida. Guardarla un rato evita resolver la misma canción una y otra vez
 # (resolver cuesta segundos y memoria) y hace que repetir sea inmediato.
-CACHE_RESOLUCION_SEGUNDOS = 1200        # 20 minutos
+CACHE_RESOLUCION_SEGUNDOS = 1200  # 20 minutos
 _CACHE_RESOLUCION = {}
 
 UA = {"User-Agent": "SoundDS/0.6 (musica familiar, contacto: familia)"}
@@ -67,9 +67,9 @@ TIMEOUT = 15
 CASA_DISPONIBLE = None
 
 CLIENTES_YOUTUBE = ("android", "web", "tv", "mweb", None)
-VELOCIDAD_MINIMA_KBS = 150      # por debajo suena a trompicones: se salta
-PROBA_TAMANO = 96 * 1024        # bytes que se tiran para medir la velocidad
-PROBA_SEGUNDOS = 3.0            # tope de la medición (no se puede colgar)
+VELOCIDAD_MINIMA_KBS = 150  # por debajo suena a trompicones: se salta
+PROBA_TAMANO = 96 * 1024  # bytes que se tiran para medir la velocidad
+PROBA_SEGUNDOS = 3.0  # tope de la medición (no se puede colgar)
 
 # ------------------------------------- estrangulamiento de la IP (YouTube)
 # Cuando la IP del servidor está estrangulada, CADA intento de yt-dlp se pasa
@@ -78,11 +78,11 @@ PROBA_SEGUNDOS = 3.0            # tope de la medición (no se puede colgar)
 # seguidos se va DIRECTO a la cadena de respaldo durante unos minutos, y se
 # vuelve a probar YouTube cuando toca (Albert, 06/12/2026: el aviso rojo del
 # panel y el correo de alarma ya existen; esto es para que no se note).
-FALLOS_PARA_ESTRANGULAR = 3     # fallos de YouTube seguidos
-VENTANA_ESTRANGULACION = 600    # segundos que se miran hacia atrás (10 min)
-ESTRANGULADO_DURANTE = 300      # segundos que se evita YouTube (5 min)
-_fallos_youtube = []            # marcas de tiempo de los fallos recientes
-_estrangulado_hasta = 0.0       # hasta cuándo se considera estrangulada la IP
+FALLOS_PARA_ESTRANGULAR = 3  # fallos de YouTube seguidos
+VENTANA_ESTRANGULACION = 600  # segundos que se miran hacia atrás (10 min)
+ESTRANGULADO_DURANTE = 300  # segundos que se evita YouTube (5 min)
+_fallos_youtube = []  # marcas de tiempo de los fallos recientes
+_estrangulado_hasta = 0.0  # hasta cuándo se considera estrangulada la IP
 
 
 def _anotar_fallo_youtube():
@@ -108,9 +108,20 @@ class Candidato:
     para volver a resolverla (identificador en la fuente), y `previa` es un
     audio corto legal cuando la fuente lo ofrece."""
 
-    def __init__(self, fuente, id_externo, titulo, artista="", album="",
-                 duracion=0, portada="", referencia="", previa="", anio="",
-                 genero=""):
+    def __init__(
+        self,
+        fuente,
+        id_externo,
+        titulo,
+        artista="",
+        album="",
+        duracion=0,
+        portada="",
+        referencia="",
+        previa="",
+        anio="",
+        genero="",
+    ):
         self.fuente = fuente
         self.id_externo = str(id_externo)
         self.titulo = titulo or ""
@@ -127,11 +138,16 @@ class Candidato:
 
     def a_diccionario(self):
         return {
-            "fuente": self.fuente, "id_externo": self.id_externo,
-            "titulo": self.titulo, "artista": self.artista,
-            "album": self.album, "duracion": self.duracion,
-            "portada": self.portada, "referencia": self.referencia,
-            "previa": self.previa, "anio": self.anio,
+            "fuente": self.fuente,
+            "id_externo": self.id_externo,
+            "titulo": self.titulo,
+            "artista": self.artista,
+            "album": self.album,
+            "duracion": self.duracion,
+            "portada": self.portada,
+            "referencia": self.referencia,
+            "previa": self.previa,
+            "anio": self.anio,
             "genero": self.genero,
         }
 
@@ -151,6 +167,7 @@ def _normalizar(texto):
     'viva la vida!!' parezcan canciones distintas."""
     import re
     import unicodedata
+
     t = unicodedata.normalize("NFD", texto or "")
     t = "".join(c for c in t if unicodedata.category(c) != "Mn")
     return re.sub(r"[^a-z0-9 ]+", " ", t.lower()).strip()
@@ -182,8 +199,9 @@ def confianza(candidato, busqueda):
 # ---------------------------------------------------------------- proveedores
 def _itunes(busqueda, limite):
     """Catálogo de Apple: metadatos reales y fragmento de 30 s."""
-    q = urllib.parse.urlencode({"term": busqueda, "entity": "song",
-                                "limit": max(5, min(limite, 25))})
+    q = urllib.parse.urlencode(
+        {"term": busqueda, "entity": "song", "limit": max(5, min(limite, 25))}
+    )
     d = _get_json("https://itunes.apple.com/search?" + q)
     if not isinstance(d, dict):
         return []
@@ -191,18 +209,21 @@ def _itunes(busqueda, limite):
     for r in d.get("results", []):
         if not r.get("trackName"):
             continue
-        salida.append(Candidato(
-            fuente="itunes",
-            id_externo=r.get("trackId") or r.get("trackName"),
-            titulo=r.get("trackName") or "",
-            artista=r.get("artistName") or "",
-            album=r.get("collectionName") or "",
-            duracion=(r.get("trackTimeMillis") or 0) / 1000.0,
-            portada=(r.get("artworkUrl100") or "").replace("100x100", "300x300"),
-            referencia=str(r.get("trackId") or ""),
-            previa=r.get("previewUrl") or "",
-            anio=(r.get("releaseDate") or "")[:4],
-            genero=r.get("primaryGenreName") or ""))
+        salida.append(
+            Candidato(
+                fuente="itunes",
+                id_externo=r.get("trackId") or r.get("trackName"),
+                titulo=r.get("trackName") or "",
+                artista=r.get("artistName") or "",
+                album=r.get("collectionName") or "",
+                duracion=(r.get("trackTimeMillis") or 0) / 1000.0,
+                portada=(r.get("artworkUrl100") or "").replace("100x100", "300x300"),
+                referencia=str(r.get("trackId") or ""),
+                previa=r.get("previewUrl") or "",
+                anio=(r.get("releaseDate") or "")[:4],
+                genero=r.get("primaryGenreName") or "",
+            )
+        )
     return salida
 
 
@@ -234,25 +255,30 @@ def _deezer(busqueda, limite, con_genero=False):
         if not r.get("title"):
             continue
         album = r.get("album") or {}
-        salida.append(Candidato(
-            fuente="deezer",
-            id_externo=r.get("id") or r.get("title"),
-            titulo=r.get("title") or "",
-            artista=(r.get("artist") or {}).get("name") or "",
-            album=album.get("title") or "",
-            duracion=float(r.get("duration") or 0),
-            portada=album.get("cover_big") or "",
-            referencia=str(r.get("id") or ""),
-            previa=r.get("preview") or "",
-            genero=(_deezer_genero(album.get("id")) if con_genero else "")))
+        salida.append(
+            Candidato(
+                fuente="deezer",
+                id_externo=r.get("id") or r.get("title"),
+                titulo=r.get("title") or "",
+                artista=(r.get("artist") or {}).get("name") or "",
+                album=album.get("title") or "",
+                duracion=float(r.get("duration") or 0),
+                portada=album.get("cover_big") or "",
+                referencia=str(r.get("id") or ""),
+                previa=r.get("preview") or "",
+                genero=(_deezer_genero(album.get("id")) if con_genero else ""),
+            )
+        )
     return salida
 
 
 def _ruta_vendida():
     """La carpeta del yt-dlp que viaja en el paquete (motor/yt_dlp)."""
     import os
-    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        "motor", "yt_dlp")
+
+    return os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "motor", "yt_dlp"
+    )
 
 
 def _cargar_ytdlp():
@@ -266,6 +292,7 @@ def _cargar_ytdlp():
     vendido no estuviera."""
     import os
     import sys
+
     vendida = _ruta_vendida()
     # en sys.path va la CARPETA que la contiene (motor/), no motor/yt_dlp
     ruta = os.path.dirname(vendida)
@@ -274,11 +301,13 @@ def _cargar_ytdlp():
             sys.path.insert(0, ruta)
         try:
             import yt_dlp
+
             return yt_dlp
         except Exception:
             pass
     try:
         import yt_dlp
+
         return yt_dlp
     except Exception:
         return None
@@ -294,14 +323,20 @@ def _youtube(busqueda, limite):
     if not yt_dlp:
         return []
     try:
-        opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
-                    "extract_flat": True, "socket_timeout": 20}
+        opciones = {
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "extract_flat": True,
+            "socket_timeout": 20,
+        }
         with yt_dlp.YoutubeDL(opciones) as ydl:
             # Se piden 40 a YouTube (tarda ~3 s) y el frontal pagina: así se
             # ven TODOS los resultados y no solo los diez primeros.
             cuantos = max(1, min(limite, 40))
-            info = ydl.extract_info("ytsearch%d:%s" % (cuantos, busqueda),
-                                    download=False)
+            info = ydl.extract_info(
+                "ytsearch%d:%s" % (cuantos, busqueda), download=False
+            )
     except Exception:
         return []
     entradas = ((info or {}).get("entries") or []) if isinstance(info, dict) else []
@@ -309,17 +344,20 @@ def _youtube(busqueda, limite):
     for e in entradas:
         if not isinstance(e, dict) or not e.get("title"):
             continue
-        salida.append(Candidato(
-            fuente="youtube",
-            id_externo=e.get("id") or e.get("url") or "",
-            titulo=e.get("title") or "",
-            artista=e.get("uploader") or e.get("channel") or "",
-            album="",
-            duracion=float(e.get("duration") or 0),
-            portada=(e.get("thumbnails") or [{}])[-1].get("url") or "",
-            referencia=e.get("url") or ("https://www.youtube.com/watch?v=%s"
-                                        % e.get("id")),
-            previa=""))
+        salida.append(
+            Candidato(
+                fuente="youtube",
+                id_externo=e.get("id") or e.get("url") or "",
+                titulo=e.get("title") or "",
+                artista=e.get("uploader") or e.get("channel") or "",
+                album="",
+                duracion=float(e.get("duration") or 0),
+                portada=(e.get("thumbnails") or [{}])[-1].get("url") or "",
+                referencia=e.get("url")
+                or ("https://www.youtube.com/watch?v=%s" % e.get("id")),
+                previa="",
+            )
+        )
     return salida
 
 
@@ -332,33 +370,43 @@ def _musicbrainz(busqueda, limite):
         consulta = 'recording:"%s"' % titulo
     else:
         consulta = 'recording:"%s"' % busqueda
-    q = urllib.parse.urlencode({"query": consulta, "fmt": "json",
-                                "limit": max(5, min(limite, 25))})
+    q = urllib.parse.urlencode(
+        {"query": consulta, "fmt": "json", "limit": max(5, min(limite, 25))}
+    )
     d = _get_json("https://musicbrainz.org/ws/2/recording?" + q)
     if not isinstance(d, dict):
         return []
     salida = []
     for rec in d.get("recordings", []):
         artista = rec.get("artist-credit-phrase") or ""
-        salida.append(Candidato(
-            fuente="musicbrainz",
-            id_externo=rec.get("id") or rec.get("title"),
-            titulo=rec.get("title") or "",
-            artista=artista,
-            album=(rec.get("releases") or [{}])[0].get("title", "") if rec.get("releases") else "",
-            duracion=(rec.get("length") or 0) / 1000.0,
-            portada="",
-            referencia=str(rec.get("id") or ""),
-            anio=(rec.get("first-release-date") or "")[:4]))
+        salida.append(
+            Candidato(
+                fuente="musicbrainz",
+                id_externo=rec.get("id") or rec.get("title"),
+                titulo=rec.get("title") or "",
+                artista=artista,
+                album=(rec.get("releases") or [{}])[0].get("title", "")
+                if rec.get("releases")
+                else "",
+                duracion=(rec.get("length") or 0) / 1000.0,
+                portada="",
+                referencia=str(rec.get("id") or ""),
+                anio=(rec.get("first-release-date") or "")[:4],
+            )
+        )
     return salida
 
 
 def _archive(busqueda, limite):
     """Internet Archive: audio completo y legal (libre, CC o dominio público)."""
-    q = urllib.parse.urlencode({
-        "q": 'title:(%s) AND mediatype:(audio)' % busqueda,
-        "fl[]": ["identifier", "title", "creator"],
-        "rows": max(5, min(limite, 20)), "output": "json"})
+    q = urllib.parse.urlencode(
+        {
+            "q": "title:(%s) AND mediatype:(audio)" % busqueda,
+            "fl[]": ["identifier", "title", "creator"],
+            "rows": max(5, min(limite, 20)),
+            "output": "json",
+        }
+    )
     d = _get_json("https://archive.org/advancedsearch.php?" + q)
     docs = ((d or {}).get("response") or {}).get("docs") or []
     salida = []
@@ -366,11 +414,18 @@ def _archive(busqueda, limite):
         identificador = doc.get("identifier") or ""
         if not identificador:
             continue
-        salida.append(Candidato(
-            fuente="archive.org", id_externo=identificador,
-            titulo=doc.get("title") or identificador,
-            artista=doc.get("creator") or "",
-            album="", duracion=0, referencia=identificador, previa=""))
+        salida.append(
+            Candidato(
+                fuente="archive.org",
+                id_externo=identificador,
+                titulo=doc.get("title") or identificador,
+                artista=doc.get("creator") or "",
+                album="",
+                duracion=0,
+                referencia=identificador,
+                previa="",
+            )
+        )
     return salida
 
 
@@ -394,6 +449,7 @@ def identificar_enlace(enlace):
     información pública de la página (oEmbed), sin credenciales. Si no se
     reconoce, devuelve None y se busca como texto normal."""
     import re
+
     texto = (enlace or "").strip()
     if not texto:
         return None
@@ -401,16 +457,25 @@ def identificar_enlace(enlace):
     for fuente, patron in ENLACES.items():
         if re.search(patron, baja):
             # oEmbed público: devuelve el título tal como se ve en la página
-            for url_oembed in ("https://www.youtube.com/oembed?url=%s&format=json",
-                               "https://open.spotify.com/oembed?url=%s",
-                               "https://soundcloud.com/oembed?url=%s&format=json"):
-                if fuente.split(".")[0] in url_oembed or fuente == "youtube" and "youtube" in url_oembed:
+            for url_oembed in (
+                "https://www.youtube.com/oembed?url=%s&format=json",
+                "https://open.spotify.com/oembed?url=%s",
+                "https://soundcloud.com/oembed?url=%s&format=json",
+            ):
+                if (
+                    fuente.split(".")[0] in url_oembed
+                    or fuente == "youtube"
+                    and "youtube" in url_oembed
+                ):
                     d = _get_json(url_oembed % urllib.parse.quote(texto, safe=""))
                     if isinstance(d, dict) and (d.get("title") or d.get("author_name")):
                         titulo = d.get("title") or ""
                         autor = d.get("author_name") or ""
-                        return {"fuente": fuente, "texto": ("%s - %s" % (titulo, autor)).strip(" -"),
-                                "enlace": texto}
+                        return {
+                            "fuente": fuente,
+                            "texto": ("%s - %s" % (titulo, autor)).strip(" -"),
+                            "enlace": texto,
+                        }
             # sin oEmbed: se busca la dirección tal cual, que yt-dlp sabe leer
             return {"fuente": fuente, "texto": texto, "enlace": texto}
     return None
@@ -420,6 +485,7 @@ def _partir_artista_titulo(busqueda):
     """«Viva la Vida - Coldplay» → («Coldplay», «Viva la Vida»). También sirve
     para elrevés: «Coldplay - Viva la Vida» → («Coldplay», «Viva la Vida»)."""
     import re
+
     texto = (busqueda or "").strip()
     for sep in (" - ", " — ", " – ", " – ", " – "):
         if sep in texto:
@@ -441,6 +507,7 @@ def _partir_titulo_artista(texto):
     «1. Título - Artista» y el artista saldría con el número delante.
     """
     import re
+
     t = (texto or "").strip()
     t = re.sub(r"^\s*\d+\s*[.)\-]\s*", "", t)
     for sep in (" - ", " — ", " – "):
@@ -454,7 +521,7 @@ def _partir_titulo_artista(texto):
 
 
 PROVEEDORES = (
-    ("youtube", _youtube),      # audio completo (uso privado, no comercial)
+    ("youtube", _youtube),  # audio completo (uso privado, no comercial)
     ("deezer", _deezer),
     ("itunes", _itunes),
     ("musicbrainz", _musicbrainz),
@@ -483,15 +550,49 @@ MAX_DURACION = 12 * 60
 # recopilaciones. Se buscan en el título, que es lo único que se tiene al
 # buscar (YouTube no da la categoría en una búsqueda plana).
 NO_MUSICA_TITULO = (
-    "podcast", "guía", "guia", "tutorial", "manual", "entrevista",
-    "documental", "audiolibro", "audiobook", "capítulo", "capitulo",
-    "curso", "clase", "review", "análisis", "analisis", "noticias",
-    "highlights", "resumen", "charla", "conferencia", "webinar",
-    "explicación", "explicacion", "making of", "detrás", "detras",
-    "unboxing", "gameplay", "full album", "álbum completo",
-    "album completo", "greatest hits", "compilación", "compilacion",
-    "top 10", "top 20", "top 50", "paso a paso", "cómo tocar",
-    "como tocar", "aprende a", "aprender a",
+    "podcast",
+    "guía",
+    "guia",
+    "tutorial",
+    "manual",
+    "entrevista",
+    "documental",
+    "audiolibro",
+    "audiobook",
+    "capítulo",
+    "capitulo",
+    "curso",
+    "clase",
+    "review",
+    "análisis",
+    "analisis",
+    "noticias",
+    "highlights",
+    "resumen",
+    "charla",
+    "conferencia",
+    "webinar",
+    "explicación",
+    "explicacion",
+    "making of",
+    "detrás",
+    "detras",
+    "unboxing",
+    "gameplay",
+    "full album",
+    "álbum completo",
+    "album completo",
+    "greatest hits",
+    "compilación",
+    "compilacion",
+    "top 10",
+    "top 20",
+    "top 50",
+    "paso a paso",
+    "cómo tocar",
+    "como tocar",
+    "aprende a",
+    "aprender a",
 )
 
 
@@ -513,14 +614,18 @@ def parece_cancion(c):
         return False
     return True
 
+
 # Por debajo de esta confianza, SoundDS NO reproduce: avisa de que no ha
 # encontrado ninguna coincidencia suficientemente fiable.
 UMBRAL_CONFIANZA = 0.6
 
 
-def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
-                                          "musicbrainz", "archive.org"),
-          con_genero=False):
+def buscar(
+    busqueda,
+    limite=20,
+    incluir=("youtube", "deezer", "itunes", "musicbrainz", "archive.org"),
+    con_genero=False,
+):
     """Busca en todas las fuentes y devuelve los candidatos ordenados por
     confianza. No reproduce nada y no guarda nada.
 
@@ -541,12 +646,13 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     if len(texto) < 2:
         return []
     encontrados = []
-    solo_fragmento = []          # candidatos de 30 s, por si no hay otra cosa
+    solo_fragmento = []  # candidatos de 30 s, por si no hay otra cosa
     # Las fuentes se consultan A LA VEZ: son cinco búsquedas independientes
     # por canción, y una detrás de otra dejaban la importación a rastras (con
     # 100 canciones, 500 búsquedas seguidas). Con hilos, el tiempo es el de la
     # más lenta, no la suma de las cinco. El resultado y el orden NO cambian.
     from concurrent.futures import ThreadPoolExecutor
+
     activos = [n for n, _f in PROVEEDORES if n in incluir]
     por_fuente = {}
     if activos:
@@ -554,9 +660,15 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
             proveedores = dict(PROVEEDORES)
             # El género solo lo sabe dar Deezer (con una consulta por álbum),
             # así que solo a ella se le pide: al resto se le pasa lo de siempre.
-            futuros = {patio.submit(proveedores[n], texto, limite,
-                                    **({"con_genero": True} if (con_genero and n == "deezer") else {})): n
-                       for n in activos}
+            futuros = {
+                patio.submit(
+                    proveedores[n],
+                    texto,
+                    limite,
+                    **({"con_genero": True} if (con_genero and n == "deezer") else {}),
+                ): n
+                for n in activos
+            }
             for fut in futuros:
                 nombre = futuros[fut]
                 try:
@@ -583,10 +695,15 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
         # La mejor ficha del catálogo sirve para construir una consulta limpia
         # («Artista - Título») con la que volver a preguntar a YouTube y a
         # archive.org. Sin esto, estas búsqueded se quedaban en 30 s.
-        catalogo = [c for c in (por_fuente.get("deezer", [])
-                                + por_fuente.get("itunes", [])
-                                + por_fuente.get("musicbrainz", []))
-                    if parece_cancion(c)]
+        catalogo = [
+            c
+            for c in (
+                por_fuente.get("deezer", [])
+                + por_fuente.get("itunes", [])
+                + por_fuente.get("musicbrainz", [])
+            )
+            if parece_cancion(c)
+        ]
         if catalogo:
             mejor = max(catalogo, key=lambda c: confianza(c, texto))
             artista = (mejor.artista or "").strip()
@@ -609,7 +726,7 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
                 if not consulta2 or consulta2.lower() == texto.lower():
                     continue
                 if any(c.fuente in COMPLETAS for c in encontrados):
-                    break                      # ya tenemos canción entera
+                    break  # ya tenemos canción entera
                 for nombre in ("youtube", "archive.org"):
                     if nombre not in incluir:
                         continue
@@ -623,6 +740,7 @@ def buscar(busqueda, limite=20, incluir=("youtube", "deezer", "itunes",
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
     vistos = set()
     orden = []
+
     # Primero las fuentes que dan la canción ENTERA, luego las de fragmento de
     # 30 s. Dentro de cada grupo, por confianza. Así la primera opción siempre
     # suena completa en vez de un trozo, que era la confusión habitual.
@@ -690,7 +808,8 @@ def _medir_velocidad(url, cabeceras=None):
         if isinstance(v, str) and k.lower() != "range":
             cab[k] = v
     peticion = urllib.request.Request(
-        url, headers=dict(cab, Range="bytes=0-%d" % (PROBA_TAMANO - 1)))
+        url, headers=dict(cab, Range="bytes=0-%d" % (PROBA_TAMANO - 1))
+    )
     leidos = 0
     t0 = None
     try:
@@ -700,8 +819,8 @@ def _medir_velocidad(url, cabeceras=None):
                 if not trozo:
                     break
                 if t0 is None:
-                    t0 = time.time()       # el primer trozo calienta la
-                leidos += len(trozo)       # conexión: no se cuenta
+                    t0 = time.time()  # el primer trozo calienta la
+                leidos += len(trozo)  # conexión: no se cuenta
                 if time.time() - t0 >= PROBA_SEGUNDOS:
                     break
     except Exception:
@@ -719,16 +838,20 @@ def _formato_de_audio(info):
     WebM solo se acepta si no hay otra cosa."""
     if not isinstance(info, dict):
         return None
-    formatos = [f for f in (info.get("formats") or [])
-                if f.get("acodec") not in (None, "none") and f.get("url")]
+    formatos = [
+        f
+        for f in (info.get("formats") or [])
+        if f.get("acodec") not in (None, "none") and f.get("url")
+    ]
     if not formatos:
         return None
     # El HLS (.m3u8) NO lo reproduce el <audio> de Chrome ni el de Firefox,
     # solo el de SoundCloud en Safari. SoundCloud lo ofrece el PRIMERO, así
     # que si no se aparta sale una dirección que no suena en el Android de
     # casa. Si no hay otra cosa, se toma el m3u8: algo es algo.
-    jugables = [f for f in formatos
-                if not str(f.get("protocol") or "").startswith("m3u8")]
+    jugables = [
+        f for f in formatos if not str(f.get("protocol") or "").startswith("m3u8")
+    ]
     formatos = jugables or formatos
     mejor = None
     for ext_bueno in ("m4a", "mp4", "mp3"):
@@ -740,29 +863,111 @@ def _formato_de_audio(info):
             break
     mejor = mejor or formatos[0]
     ext_final = (mejor.get("ext") or "").lower()
-    mimes = {"m4a": "audio/mp4", "mp4": "audio/mp4", "mp3": "audio/mpeg",
-             "webm": "audio/webm", "ogg": "audio/ogg", "opus": "audio/ogg"}
-    return {"ok": True, "tipo": "remoto", "url": mejor["url"],
-            "cabeceras": info.get("http_headers") or {},
-            "mime": mimes.get(ext_final, "audio/mp4"),
-            "formato": ext_final, "parcial": False}
+    mimes = {
+        "m4a": "audio/mp4",
+        "mp4": "audio/mp4",
+        "mp3": "audio/mpeg",
+        "webm": "audio/webm",
+        "ogg": "audio/ogg",
+        "opus": "audio/ogg",
+    }
+    return {
+        "ok": True,
+        "tipo": "remoto",
+        "url": mejor["url"],
+        "cabeceras": info.get("http_headers") or {},
+        "mime": mimes.get(ext_final, "audio/mp4"),
+        "formato": ext_final,
+        "parcial": False,
+    }
+
+
+def url_vencida(url):
+    """¿Esta dirección de Google Video ya caducó (o está a punto)?
+
+    YouTube entrega las URLs con un parámetro `expire` (epoch). Una URL
+    vencida responde 403 Forbidden al navegador y el proxy de audio acaba en
+    502: la canción se queda muda en 0:00/0:00 (cazado en producción el
+    12/12/2026: «no arranca ni reproduce nada»). El resolvedor de casa, sobre
+    todo, devuelve direcciones guardadas hace horas.
+
+    Solo se juzga Google Video: SoundCloud y archive.org no llevan `expire`
+    y no se tocan."""
+    try:
+        u = urllib.parse.urlparse(str(url or ""))
+        if "googlevideo.com" not in (u.netloc or ""):
+            return False
+        exp = int((urllib.parse.parse_qs(u.query).get("expire") or ["0"])[0])
+        # 120 s de margen: una URL que caduca en un minuto tampoco sirve,
+        # la canción dura minutos.
+        return bool(exp) and exp < time.time() + 120
+    except Exception:
+        return False
+
+
+def invalidar_por_url(url):
+    """Quita de la caché toda resolución que apunte a ESTA dirección.
+
+    Lo usa el proxy de audio cuando la fuente responde 403: así el
+    reintento vuelve a resolver de verdad y trae una dirección fresca, en
+    vez de dar vueltas con la misma caché muerta. Devuelve la ficha que
+    apuntaba aquí (para poder resolverla otra vez), o None."""
+    try:
+        mala = str(url or "")
+        fuera = None
+        for k in list(_CACHE_RESOLUCION):
+            try:
+                if _CACHE_RESOLUCION[k][1].get("url") == mala:
+                    fuera = fuera or _CACHE_RESOLUCION[k][2]
+                    del _CACHE_RESOLUCION[k]
+            except Exception:
+                pass
+        return fuera
+    except Exception:
+        return None
+
+
+def rechazo_de_audio(url):
+    """El proxy de audio ha recibido 403 de la fuente.
+
+    Son dos las cosas a la vez: se apunta el fallo (con varios seguidos la IP
+    queda ESTRANGULADA y las próximas resoluciones van directas a la cadena
+    de respaldo — SoundCloud / archive.org / 30 s — en vez de volver a dar con
+    YouTube), y se tira de la caché la ficha para poder resolver otra vez
+    (12/12/2026: «no arranca ni reproduce nada»)."""
+    _anotar_fallo_youtube()
+    return invalidar_por_url(url)
 
 
 def resolver(ficha):
     """Envoltorio con caché de _resolver_sin_cache()."""
-    clave = "|".join([str((ficha or {}).get(k) or "") for k in
-                      ("id", "referencia", "audio", "fuente")])
+    clave = "|".join(
+        [
+            str((ficha or {}).get(k) or "")
+            for k in ("id", "referencia", "audio", "fuente")
+        ]
+    )
     if "".join(clave.split("|")):
         guadado = _CACHE_RESOLUCION.get(clave)
-        if guadado and time.time() - guadado[0] < CACHE_RESOLUCION_SEGUNDOS:
+        if (
+            guadado
+            and time.time() - guadado[0] < CACHE_RESOLUCION_SEGUNDOS
+            and not url_vencida(guadado[1].get("url"))
+        ):
             return guadado[1]
         if guadado:
             del _CACHE_RESOLUCION[clave]
     resultado = _resolver_sin_cache(ficha)
-    if resultado.get("ok") and "".join(clave.split("|")):
-        if len(_CACHE_RESOLUCION) > 500:      # no crece sin límite
+    if (
+        resultado.get("ok")
+        and "".join(clave.split("|"))
+        and not url_vencida(resultado.get("url"))
+    ):
+        if len(_CACHE_RESOLUCION) > 500:  # no crece sin límite
             _CACHE_RESOLUCION.clear()
-        _CACHE_RESOLUCION[clave] = (time.time(), resultado)
+        # La ficha se guarda con la resolución: si la dirección sale 403,
+        # el proxy necesita la ficha para volver a resolver (12/12/2026).
+        _CACHE_RESOLUCION[clave] = (time.time(), resultado, dict(ficha or {}))
     return resultado
 
 
@@ -790,12 +995,12 @@ def genero_de_artista(artista):
         s = "".join(c for c in s if unicodedata.category(c) != "Mn")
         return "".join(c for c in s.lower() if c.isalnum())
 
-    q = urllib.parse.urlencode({"term": nombre, "entity": "musicArtist",
-                                "limit": 5})
+    q = urllib.parse.urlencode({"term": nombre, "entity": "musicArtist", "limit": 5})
     genero = ""
     try:
-        with urllib.request.urlopen("https://itunes.apple.com/search?" + q,
-                                    timeout=12) as f:
+        with urllib.request.urlopen(
+            "https://itunes.apple.com/search?" + q, timeout=12
+        ) as f:
             d = _json.loads(f.read().decode("utf-8", "replace"))
         # Solo si el nombre COINCIDE DE VERDAD (sin acentos ni mayúsculas):
         # si no, sería colarle a Rosalía el género de otro Rosalia.
@@ -818,10 +1023,14 @@ def _nota_audicion():
     debe saber que no es un fallo suyo ni de la canción (Albert, 06/12/2026:
     «¿no dijimos que pasaba a SoundCloud y no a los 30 segundos?»)."""
     if youtube_estrangulado():
-        return ("Audición de 30 segundos: YouTube está estrangulando la IP del "
-                "servidor y las fuentes de audio completo no tienen esta canción")
-    return ("Audición de 30 segundos: YouTube no ha dejado sacar el audio "
-            "completo y las fuentes de respaldo no tienen esta canción")
+        return (
+            "Audición de 30 segundos: YouTube está estrangulando la IP del "
+            "servidor y las fuentes de audio completo no tienen esta canción"
+        )
+    return (
+        "Audición de 30 segundos: YouTube no ha dejado sacar el audio "
+        "completo y las fuentes de respaldo no tienen esta canción"
+    )
 
 
 def _audicion_de_respaldo(ficha):
@@ -844,25 +1053,73 @@ def _audicion_de_respaldo(ficha):
         for c in cands:
             if not getattr(c, "previa", ""):
                 continue
-            if not _misma_cancion(ficha, getattr(c, "titulo", ""),
-                                  getattr(c, "artista", "")):
+            if not _misma_cancion(
+                ficha, getattr(c, "titulo", ""), getattr(c, "artista", "")
+            ):
                 continue
-            return {"ok": True, "tipo": "remoto", "url": c.previa,
-                    "mime": "audio/mpeg", "parcial": True,
-                    "nota": "Audición de 30 segundos: YouTube no ha dejado "
-                            "sacar el audio completo"}
+            return {
+                "ok": True,
+                "tipo": "remoto",
+                "url": c.previa,
+                "mime": "audio/mpeg",
+                "parcial": True,
+                "nota": "Audición de 30 segundos: YouTube no ha dejado "
+                "sacar el audio completo",
+            }
     return None
 
 
-_INOCENTES = ("official", "audio", "video", "lyric", "lyrics", "visualizer",
-              "visualiser", "hd", "4k", "full", "album", "single", "track",
-              "song", "music", "prod", "oficial")
-_PELIGROSOS = ("remix", "mix", "live", "acoustic", "cover", "karaoke",
-               "instrumental", "sped", "slowed", "nightcore", "demo",
-               "extended", "radio", "edit", "version", "remaster",
-               "remastered", "tribute", "session", "unplugged", "intro",
-               "outro", "bootleg", "flip", "mashup", "rework", "vip",
-               "bpm", "trim", "loop")
+_INOCENTES = (
+    "official",
+    "audio",
+    "video",
+    "lyric",
+    "lyrics",
+    "visualizer",
+    "visualiser",
+    "hd",
+    "4k",
+    "full",
+    "album",
+    "single",
+    "track",
+    "song",
+    "music",
+    "prod",
+    "oficial",
+)
+_PELIGROSOS = (
+    "remix",
+    "mix",
+    "live",
+    "acoustic",
+    "cover",
+    "karaoke",
+    "instrumental",
+    "sped",
+    "slowed",
+    "nightcore",
+    "demo",
+    "extended",
+    "radio",
+    "edit",
+    "version",
+    "remaster",
+    "remastered",
+    "tribute",
+    "session",
+    "unplugged",
+    "intro",
+    "outro",
+    "bootleg",
+    "flip",
+    "mashup",
+    "rework",
+    "vip",
+    "bpm",
+    "trim",
+    "loop",
+)
 
 # Palabras que solo describen la PUBLICACIÓN de una canción, no la canción:
 # son las que se quitan del título cuando se ENSEÑA (Albert, 03/12/2026: «en
@@ -871,10 +1128,12 @@ _PELIGROSOS = ("remix", "mix", "live", "acoustic", "cover", "karaoke",
 #
 # OJO: esto es SOLO para enseñar. Quitar un «live» o un «remix» diría que
 # suena otra canción, así que esos (_PELIGROSOS) NO están aquí.
-_ADORNOS = frozenset("""official oficial video videos videoclip clip audio
+_ADORNOS = frozenset(
+    """official oficial video videos videoclip clip audio
     lyric lyrics letra visualizer visualiser hd hq 4k 1080p 720p full album
     single track song music musica prod explicit clean subtitulado subtitulada
-    subtitles out now""".split())
+    subtitles out now""".split()
+)
 
 
 def _solo_adornos(trozo):
@@ -912,6 +1171,7 @@ def titulo_limpio(titulo, artista=""):
     Si quitando adornos no quedaría nada, se devuelve el título original:
     mejor un adorno que ninguna canción."""
     import re
+
     if not titulo:
         return titulo
     original = titulo
@@ -941,7 +1201,7 @@ def titulo_limpio(titulo, artista=""):
         cambio = False
         m = re.search(r"\s+-\s+([^-]+)$", t)
         if m and _solo_adornos(m.group(1)):
-            t = t[:m.start()]
+            t = t[: m.start()]
             cambio = True
 
     # 3b) las etiquetas sueltas del final: «Tema HD», «Tema 4K», «Tema Explicit»,
@@ -949,8 +1209,9 @@ def titulo_limpio(titulo, artista=""):
     #     palabra suelta que además podría ser título («La letra») se queda.
     #     Se quita si es una etiqueta de calidad (hd, 4k, explicit…) o si la
     #     que viene detrás también era un adorno («Song HD»).
-    _CALIDAD = frozenset("hd hq 4k 1080p 720p explicit clean subtitulado "
-                         "subtitulada subtitles".split())
+    _CALIDAD = frozenset(
+        "hd hq 4k 1080p 720p explicit clean subtitulado subtitulada subtitles".split()
+    )
     palabras = t.split()
     while len(palabras) > 1:
         ultima = _normalizar(palabras[-1])
@@ -966,12 +1227,13 @@ def titulo_limpio(titulo, artista=""):
     if artista:
         a = str(artista).strip()
         if a and t.lower().startswith(a.lower() + " - "):
-            t = t[len(a) + 1:].lstrip(" -")
+            t = t[len(a) + 1 :].lstrip(" -")
         elif a and _normalizar(t).startswith(_normalizar(a) + " "):
-            m = re.match(r"\s*" + re.escape(a) + r"\s*[-–—]?\s*", t,
-                         flags=re.IGNORECASE)
+            m = re.match(
+                r"\s*" + re.escape(a) + r"\s*[-–—]?\s*", t, flags=re.IGNORECASE
+            )
             if m:
-                t = t[m.end():]
+                t = t[m.end() :]
 
     # 5) limpieza final: separadores colgando y espacios dobles.
     t = re.sub(r"\s{2,}", " ", t).strip(" -—–|·,·")
@@ -1029,7 +1291,8 @@ def _misma_cancion(ficha, titulo_encontrado, artista_encontrado=""):
     if not _normalizar(artista_encontrado or ""):
         return True
     return _normalizar(artista) in _normalizar(
-        limpio_fuente + " " + (artista_encontrado or ""))
+        limpio_fuente + " " + (artista_encontrado or "")
+    )
 
 
 _qjs_utilizable_cache = None
@@ -1048,9 +1311,10 @@ def _qjs_utilizable():
         _qjs_utilizable_cache = False
         return False
     import subprocess as _sp
+
     try:
         p = _sp.run([_RUTA_QJS, "--version"], capture_output=True, timeout=8)
-        _qjs_utilizable_cache = (p.returncode == 0)
+        _qjs_utilizable_cache = p.returncode == 0
     except Exception:
         _qjs_utilizable_cache = False
     return _qjs_utilizable_cache
@@ -1070,6 +1334,7 @@ def _ipv4_del_sitio():
     if _ipv4_local is not None:
         return _ipv4_local or None
     import socket
+
     ip = ""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -1084,8 +1349,12 @@ def _ipv4_del_sitio():
 
 def _extraer_youtube(yt_dlp, referencia, cliente):
     """Una info de yt-dlp para ESTE cliente, o None si no consigue nada."""
-    opciones = {"quiet": True, "no_warnings": True, "noplaylist": True,
-                "socket_timeout": 25}
+    opciones = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "socket_timeout": 25,
+    }
     # El runtime de JavaScript que pide yt-dlp para YouTube completo
     # (yt-dlp-ejs): llevamos QuickJS en el paquete, pero SOLO se le pasa si
     # este aparato lo puede ejecutar (comprobado arriba). Si no, yt-dlp
@@ -1111,9 +1380,14 @@ def _audio_de_ytdlp(yt_dlp, enlace):
     Si la fuente entrega la dirección pero va lenta, no sirve: se devuelve
     None para que la cadena siga con el siguiente eslabón."""
     try:
-        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True,
-                               "noplaylist": True,
-                               "socket_timeout": 25}) as ydl:
+        with yt_dlp.YoutubeDL(
+            {
+                "quiet": True,
+                "no_warnings": True,
+                "noplaylist": True,
+                "socket_timeout": 25,
+            }
+        ) as ydl:
             info = ydl.extract_info(enlace, download=False)
     except Exception:
         return None
@@ -1140,19 +1414,25 @@ def _soundcloud_de_respaldo(ficha):
         return None
     busqueda = ((ficha.get("artista") or "").strip() + " " + titulo).strip()
     try:
-        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True,
-                               "noplaylist": True, "extract_flat": True,
-                               "socket_timeout": 20}) as ydl:
+        with yt_dlp.YoutubeDL(
+            {
+                "quiet": True,
+                "no_warnings": True,
+                "noplaylist": True,
+                "extract_flat": True,
+                "socket_timeout": 20,
+            }
+        ) as ydl:
             info = ydl.extract_info("scsearch6:%s" % busqueda, download=False)
     except Exception:
         return None
-    entradas = ((info or {}).get("entries") or []) if isinstance(info, dict) \
-        else []
+    entradas = ((info or {}).get("entries") or []) if isinstance(info, dict) else []
     for e in entradas:
         if not isinstance(e, dict):
             continue
-        if not _misma_cancion(ficha, e.get("title") or "",
-                              e.get("uploader") or e.get("channel") or ""):
+        if not _misma_cancion(
+            ficha, e.get("title") or "", e.get("uploader") or e.get("channel") or ""
+        ):
             continue
         # Si lo que hay es una PREVISIÓN de 30 s y la canción dura dos
         # minutos, eso no es el audio completo: se sigue buscando (y si no
@@ -1178,12 +1458,16 @@ def _archivo_de_audio(d, identificador):
         if nombre.lower().endswith((".mp3", ".ogg", ".flac", ".m4a")):
             if f.get("private") in (True, "true"):
                 continue
-            return {"ok": True, "tipo": "remoto",
-                    "url": "https://archive.org/download/%s/%s"
-                           % (identificador, urllib.parse.quote(nombre)),
-                    "mime": "audio/mpeg" if nombre.endswith(".mp3")
-                            else "application/octet-stream",
-                    "parcial": False}
+            return {
+                "ok": True,
+                "tipo": "remoto",
+                "url": "https://archive.org/download/%s/%s"
+                % (identificador, urllib.parse.quote(nombre)),
+                "mime": "audio/mpeg"
+                if nombre.endswith(".mp3")
+                else "application/octet-stream",
+                "parcial": False,
+            }
     return None
 
 
@@ -1212,11 +1496,17 @@ def _archive_de_respaldo(ficha):
     except Exception:
         return None
     # Primero los que llevan el título tal cual; después, por confianza.
-    cands.sort(key=lambda c: (0 if _titulo_parecido(titulo, c.titulo) else 1,
-                              -confianza(c, busqueda)))
+    cands.sort(
+        key=lambda c: (
+            0 if _titulo_parecido(titulo, c.titulo) else 1,
+            -confianza(c, busqueda),
+        )
+    )
     for c in cands:
-        if not (_misma_cancion(ficha, c.titulo, c.artista)
-                or confianza(c, busqueda) >= UMBRAL_CONFIANZA):
+        if not (
+            _misma_cancion(ficha, c.titulo, c.artista)
+            or confianza(c, busqueda) >= UMBRAL_CONFIANZA
+        ):
             continue
         r = _resolver_archive(getattr(c, "referencia", "") or c.id_externo)
         if r:
@@ -1248,9 +1538,14 @@ def _cadena_de_respaldo(ficha):
     pasos = []
     if CASA_DISPONIBLE:
         pasos.append(lambda ficha: CASA_DISPONIBLE(ficha))
-    pasos += [_soundcloud_api_de_respaldo, _soundcloud_de_respaldo,
-              _youtubei_de_respaldo, _newpipe_de_respaldo,
-              _archive_de_respaldo, _audicion_de_respaldo]
+    pasos += [
+        _soundcloud_api_de_respaldo,
+        _soundcloud_de_respaldo,
+        _youtubei_de_respaldo,
+        _newpipe_de_respaldo,
+        _archive_de_respaldo,
+        _audicion_de_respaldo,
+    ]
     for paso in pasos:
         try:
             r = paso(ficha)
@@ -1284,6 +1579,7 @@ def _entorno_con_js():
     busca solo (deno/node/qjs). Es la mitad del soporte completo de YouTube
     que yt-dlp pide desde 2026 (yt-dlp-ejs)."""
     import os as _os
+
     env = dict(_os.environ)
     if _os.path.isfile(_RUTA_QJS):
         carpeta = _os.path.dirname(_RUTA_QJS)
@@ -1317,26 +1613,37 @@ def _youtubei_de_respaldo(ficha):
     romper nada. Si YouTube relaja la protección, empieza a sonar solo."""
     import shutil as _shutil
     import subprocess as _sp
+
     referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
     if not referencia or not _shutil.which("node"):
         return None
     if not os.path.isfile(_RUTA_PUENTE_YOUTUBEI):
         return None
     try:
-        p = _sp.run(["node", _RUTA_PUENTE_YOUTUBEI, referencia, "22000"],
-                    capture_output=True, text=True, timeout=30,
-                    env=_entorno_con_js())
+        p = _sp.run(
+            ["node", _RUTA_PUENTE_YOUTUBEI, referencia, "22000"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            env=_entorno_con_js(),
+        )
     except Exception:
         return None
     d = _salida_json_de(p)
     if not d or not d.get("ok") or not d.get("url"):
         return None
-    return {"ok": True, "tipo": "remoto", "url": d["url"],
-            "cabeceras": {}, "mime": d.get("mime") or "audio/mp4",
-            "formato": d.get("formato") or "m4a", "parcial": False}
+    return {
+        "ok": True,
+        "tipo": "remoto",
+        "url": d["url"],
+        "cabeceras": {},
+        "mime": d.get("mime") or "audio/mp4",
+        "formato": d.get("formato") or "m4a",
+        "parcial": False,
+    }
 
 
-_sc_cliente = None          # el cliente de SoundCloud se crea UNA vez
+_sc_cliente = None  # el cliente de SoundCloud se crea UNA vez
 
 
 def _cliente_soundcloud():
@@ -1346,10 +1653,11 @@ def _cliente_soundcloud():
     if _sc_cliente is not None:
         return _sc_cliente
     import sys as _sys
+
     if os.path.isdir(_RUTA_SC_V2) and _RUTA_SC_V2 not in _sys.path:
         _sys.path.insert(0, _RUTA_SC_V2)
     try:
-        from soundcloud import SoundCloud          # type: ignore
+        from soundcloud import SoundCloud  # type: ignore
     except Exception:
         return None
     try:
@@ -1364,8 +1672,12 @@ def _url_real_soundcloud(url_transcodificacion, client_id):
     con el client_id (devuelve un JSON con la URL de verdad)."""
     if not url_transcodificacion:
         return None
-    u = url_transcodificacion + ("&" if "?" in url_transcodificacion else "?") + \
-        "client_id=" + str(client_id or "")
+    u = (
+        url_transcodificacion
+        + ("&" if "?" in url_transcodificacion else "?")
+        + "client_id="
+        + str(client_id or "")
+    )
     try:
         p = urllib.request.Request(u, headers=dict(UA))
         with urllib.request.urlopen(p, timeout=20) as f:
@@ -1398,14 +1710,17 @@ def _soundcloud_api_de_respaldo(ficha):
         encontrados = sc.search(" ".join([titulo, artista]), limit=10)
         for pista in encontrados:
             if not hasattr(pista, "media") or not pista.media:
-                continue                  # usuarios y listas no suenan
+                continue  # usuarios y listas no suenan
             usuario = getattr(pista, "user", None)
             nombre = getattr(usuario, "username", "") if usuario else ""
             if not _misma_cancion(ficha, pista.title or "", nombre):
                 continue
-            completas = [x for x in pista.media.transcodings
-                         if getattr(x.format, "protocol", "") == "progressive"
-                         and not getattr(x, "snipped", False)]
+            completas = [
+                x
+                for x in pista.media.transcodings
+                if getattr(x.format, "protocol", "") == "progressive"
+                and not getattr(x, "snipped", False)
+            ]
             for x in completas:
                 url = _url_real_soundcloud(x.url, client_id)
                 if not url:
@@ -1414,9 +1729,15 @@ def _soundcloud_api_de_respaldo(ficha):
                 if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
                     continue
                 mime = getattr(x.format, "mime_type", "") or "audio/mpeg"
-                return {"ok": True, "tipo": "remoto", "url": url, "cabeceras": {},
-                        "mime": mime, "formato": "mp3" if "mpeg" in mime else "audio",
-                        "parcial": False}
+                return {
+                    "ok": True,
+                    "tipo": "remoto",
+                    "url": url,
+                    "cabeceras": {},
+                    "mime": mime,
+                    "formato": "mp3" if "mpeg" in mime else "audio",
+                    "parcial": False,
+                }
     except Exception:
         return None
     return None
@@ -1432,22 +1753,34 @@ def _newpipe_de_respaldo(ficha):
     if not referencia or not os.path.isfile(_RUTA_PUENTE_NEWPIPE):
         return None
     import subprocess as _sp
+
     try:
-        p = _sp.run([_sys_executable(), _RUTA_PUENTE_NEWPIPE, referencia, "25000"],
-                    capture_output=True, text=True, timeout=35,
-                    env=_entorno_con_js())
+        p = _sp.run(
+            [_sys_executable(), _RUTA_PUENTE_NEWPIPE, referencia, "25000"],
+            capture_output=True,
+            text=True,
+            timeout=35,
+            env=_entorno_con_js(),
+        )
     except Exception:
         return None
     d = _salida_json_de(p)
     if not d or not d.get("ok") or not d.get("url"):
         return None
-    return {"ok": True, "tipo": "remoto", "url": d["url"],
-            "cabeceras": {}, "mime": d.get("mime") or "audio/mp4",
-            "formato": d.get("formato") or "m4a", "parcial": False}
+    return {
+        "ok": True,
+        "tipo": "remoto",
+        "url": d["url"],
+        "cabeceras": {},
+        "mime": d.get("mime") or "audio/mp4",
+        "formato": d.get("formato") or "m4a",
+        "parcial": False,
+    }
 
 
 def _sys_executable():
     import sys as _s
+
     return _s.executable
 
 
@@ -1486,8 +1819,10 @@ def _resolver_sin_cache(ficha):
             respaldo = _cadena_de_respaldo(ficha)
             if respaldo:
                 return respaldo
-            return {"ok": False,
-                    "error": "YouTube está estrangulando la IP del servidor"}
+            return {
+                "ok": False,
+                "error": "YouTube está estrangulando la IP del servidor",
+            }
         # Se prueban varios clientes: el que funciona hoy en YouTube puede no
         # funcionar mañana, y las IP de centro de datos las estrangula más
         # (medido el 16/11/2026: 32 KB/s con el cliente de siempre frente a
@@ -1496,6 +1831,7 @@ def _resolver_sin_cache(ficha):
         # cliente y, si todos van mal, a la siguiente fuente (02/12/2026).
         estrangulado = False
         sin_audio = False
+        vencida = False
         for cliente in CLIENTES_YOUTUBE:
             info = _extraer_youtube(yt_dlp, referencia, cliente)
             r = _formato_de_audio(info)
@@ -1503,10 +1839,18 @@ def _resolver_sin_cache(ficha):
                 if isinstance(info, dict):
                     sin_audio = True
                 continue
+            if url_vencida(r.get("url")):
+                # Dirección caducada: el navegador recibiría 403 y el audio
+                # saldría mudo. No se devuelve — se sigue probando y, si
+                # ninguna vale, manda la cadena de respaldo (12/12/2026).
+                vencida = True
+                continue
             velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
             if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
-                print("[respaldo] YouTube va lento con el cliente %s: "
-                      "%.0f KB/s" % (cliente or "normal", velocidad))
+                print(
+                    "[respaldo] YouTube va lento con el cliente %s: "
+                    "%.0f KB/s" % (cliente or "normal", velocidad)
+                )
                 estrangulado = True
                 continue
             return r
@@ -1522,22 +1866,34 @@ def _resolver_sin_cache(ficha):
             return respaldo
         if estrangulado:
             return {"ok": False, "error": "la fuente va demasiado lenta"}
+        if vencida:
+            return {"ok": False, "error": "la dirección caducó al salir"}
         if sin_audio:
             return {"ok": False, "error": "esa página no ofrece audio"}
         return {"ok": False, "error": "no se ha podido resolver"}
     if fuente == "deezer":
         previa = ficha.get("previa") or ""
         if previa:
-            return {"ok": True, "tipo": "remoto", "url": previa,
-                    "mime": "audio/mpeg", "parcial": True,
-                    "nota": "Fragmento de 30 segundos de audición"}
+            return {
+                "ok": True,
+                "tipo": "remoto",
+                "url": previa,
+                "mime": "audio/mpeg",
+                "parcial": True,
+                "nota": "Fragmento de 30 segundos de audición",
+            }
         return {"ok": False, "error": "esta canción no tiene audición legal"}
     if fuente == "itunes":
         previa = ficha.get("previa") or ""
         if previa:
-            return {"ok": True, "tipo": "remoto", "url": previa,
-                    "mime": "audio/mp4", "parcial": True,
-                    "nota": _nota_audicion()}
+            return {
+                "ok": True,
+                "tipo": "remoto",
+                "url": previa,
+                "mime": "audio/mp4",
+                "parcial": True,
+                "nota": _nota_audicion(),
+            }
         return {"ok": False, "error": "esta canción no tiene audición legal"}
     if fuente == "podcast":
         # Episodio de pódcast: la dirección del audio viene en la ficha (se
@@ -1553,8 +1909,13 @@ def _resolver_sin_cache(ficha):
             mime = "audio/ogg"
         else:
             mime = "audio/mpeg"
-        return {"ok": True, "tipo": "remoto", "url": url, "mime": mime,
-                "parcial": False}
+        return {
+            "ok": True,
+            "tipo": "remoto",
+            "url": url,
+            "mime": mime,
+            "parcial": False,
+        }
 
     if fuente == "archive.org":
         identificador = ficha.get("referencia") or ficha.get("id_externo") or ""
@@ -1572,10 +1933,14 @@ def _resolver_sin_cache(ficha):
         archivo = ficha.get("archivo") or ""
         if not archivo:
             return {"ok": False, "error": "falta el fichero"}
-        url = ("/musica/" + archivo[len("musica/"):]) if archivo.startswith("musica/") \
+        url = (
+            ("/musica/" + archivo[len("musica/") :])
+            if archivo.startswith("musica/")
             else ("/audio/" + archivo)
+        )
         return {"ok": True, "tipo": "local", "url": url, "parcial": False}
     return {"ok": False, "error": "fuente desconocida"}
+
 
 def top10(limite=10):
     """Las 10 canciones más populares de Deezer.
@@ -1591,42 +1956,60 @@ def top10(limite=10):
     salida = []
     for r in filas[:limite]:
         album = r.get("album") or {}
-        salida.append({
-            "fuente": "deezer", "id_externo": str(r.get("id") or ""),
-            "titulo": r.get("title") or "", "artista": (r.get("artist") or {}).get("name") or "",
-            "album": album.get("title") or "", "duracion": float(r.get("duration") or 0),
-            "portada": album.get("cover_big") or "",
-            "referencia": str(r.get("id") or ""), "previa": r.get("preview") or ""})
+        salida.append(
+            {
+                "fuente": "deezer",
+                "id_externo": str(r.get("id") or ""),
+                "titulo": r.get("title") or "",
+                "artista": (r.get("artist") or {}).get("name") or "",
+                "album": album.get("title") or "",
+                "duracion": float(r.get("duration") or 0),
+                "portada": album.get("cover_big") or "",
+                "referencia": str(r.get("id") or ""),
+                "previa": r.get("preview") or "",
+            }
+        )
     return salida
+
 
 def top_albumes(limite=20):
     """Los álbumes del día en Deezer (su top público, sin clave)."""
-    d = _get_json("https://api.deezer.com/chart/0/albums?limit=%d"
-                  % max(1, min(limite, 50)))
+    d = _get_json(
+        "https://api.deezer.com/chart/0/albums?limit=%d" % max(1, min(limite, 50))
+    )
     if not isinstance(d, dict):
         return []
     salida = []
     for a in d.get("data") or []:
-        salida.append({"titulo": a.get("title") or "",
-                       "artista": (a.get("artist") or {}).get("name") or "",
-                       "portada": a.get("cover_big") or "",
-                       "enlace": a.get("link") or "",
-                       "fuente": "deezer"})
+        salida.append(
+            {
+                "titulo": a.get("title") or "",
+                "artista": (a.get("artist") or {}).get("name") or "",
+                "portada": a.get("cover_big") or "",
+                "enlace": a.get("link") or "",
+                "fuente": "deezer",
+            }
+        )
     return salida
 
 
 def top_artistas(limite=20):
     """Los artistas del día en Deezer."""
-    d = _get_json("https://api.deezer.com/chart/0/artists?limit=%d"
-                  % max(1, min(limite, 50)))
+    d = _get_json(
+        "https://api.deezer.com/chart/0/artists?limit=%d" % max(1, min(limite, 50))
+    )
     if not isinstance(d, dict):
         return []
     salida = []
     for a in d.get("data") or []:
-        salida.append({"artista": a.get("name") or "",
-                       "portada": a.get("picture_big") or "",
-                       "enlace": a.get("link") or "",
-                       "fuente": "deezer"})
+        salida.append(
+            {
+                "artista": a.get("name") or "",
+                "portada": a.get("picture_big") or "",
+                "enlace": a.get("link") or "",
+                "fuente": "deezer",
+            }
+        )
     return salida
 
 
@@ -1657,10 +2040,14 @@ def radios(limite=30):
         if not t or clave in vistas or clave not in quiero:
             continue
         vistas.add(clave)
-        salida.append({"titulo": t,
-                       "portada": r.get("picture_big") or "",
-                       "enlace": r.get("link") or "",
-                       "fuente": "deezer"})
+        salida.append(
+            {
+                "titulo": t,
+                "portada": r.get("picture_big") or "",
+                "enlace": r.get("link") or "",
+                "fuente": "deezer",
+            }
+        )
         if len(salida) >= limite:
             break
     return salida
@@ -1692,7 +2079,7 @@ def _la_siguiente_es_stream(lineas, desde):
         if not t:
             continue
         if t.startswith("#"):
-            return False        # otro metadato, no el stream
+            return False  # otro metadato, no el stream
         return _es_url_stream(t)
     return False
 
@@ -1738,7 +2125,7 @@ def _parece_cancion(nombre):
     if not all(partes):
         return False
     if any("(" in p and len(p) > 28 for p in partes):
-        return False        # una descripción de emisora, no un título
+        return False  # una descripción de emisora, no un título
     return True
 
 
@@ -1760,9 +2147,26 @@ def _texto_es_emisora(texto):
     if _es_url_stream(t):
         return True
     bajo = t.lower()
-    pistas = (" radio", "radio ", "fm ", " fm", " stream", "streaming",
-              "en directo", "en vivo", "live", "mhz", "khz", "tv ",
-              "televisión", "podcast", "cadena", "emisora", ".m3u", ".pls")
+    pistas = (
+        " radio",
+        "radio ",
+        "fm ",
+        " fm",
+        " stream",
+        "streaming",
+        "en directo",
+        "en vivo",
+        "live",
+        "mhz",
+        "khz",
+        "tv ",
+        "televisión",
+        "podcast",
+        "cadena",
+        "emisora",
+        ".m3u",
+        ".pls",
+    )
     return any(p in bajo for p in pistas)
 
 
@@ -1793,13 +2197,34 @@ def _es_url_stream(texto):
     if not (t.startswith("http://") or t.startswith("https://")):
         return False
     baja = t.lower()
-    if any(p in baja for p in ("/stream", "/live", "/listen", "/radio",
-                               "streaming", "/mp3", "/play", ";stream",
-                               ".m3u", ".pls", ".aac", "/pls/",
-                               "/get_link", "/emitir", "flumotion",
-                               "streamtheworld", "live365", "laut.fm",
-                               "securenetsystems", "digitalproserver",
-                               "kissfmradio", "cires21", "elitecomunicacion")):
+    if any(
+        p in baja
+        for p in (
+            "/stream",
+            "/live",
+            "/listen",
+            "/radio",
+            "streaming",
+            "/mp3",
+            "/play",
+            ";stream",
+            ".m3u",
+            ".pls",
+            ".aac",
+            "/pls/",
+            "/get_link",
+            "/emitir",
+            "flumotion",
+            "streamtheworld",
+            "live365",
+            "laut.fm",
+            "securenetsystems",
+            "digitalproserver",
+            "kissfmradio",
+            "cires21",
+            "elitecomunicacion",
+        )
+    ):
         return True
     # Un puerto en el host (:8080, :8048…) es la marca de un servidor de
     # radio en directo, no de un fichero.
@@ -1808,14 +2233,38 @@ def _es_url_stream(texto):
     if ":" in host:
         return True
     # El servidor que sirve el fichero también delata la emisora.
-    if any(p in host for p in ("stream", "radio", "emisora", "cope",
-                               "fm", "live", "ice", "laut", "kissfm")):
+    if any(
+        p in host
+        for p in (
+            "stream",
+            "radio",
+            "emisora",
+            "cope",
+            "fm",
+            "live",
+            "ice",
+            "laut",
+            "kissfm",
+        )
+    ):
         return True
     # Sin ninguna marca: solo es canción si el camino acaba en audio.
     camino = baja.split("?", 1)[0].split("#", 1)[0]
-    return not any(camino.endswith(ext) for ext in
-                   (".mp3", ".flac", ".m4a", ".ogg", ".wav", ".wma", ".opus",
-                    ".aac", ".aiff", ".mp4"))
+    return not any(
+        camino.endswith(ext)
+        for ext in (
+            ".mp3",
+            ".flac",
+            ".m4a",
+            ".ogg",
+            ".wav",
+            ".wma",
+            ".opus",
+            ".aac",
+            ".aiff",
+            ".mp4",
+        )
+    )
 
 
 def _numero_desde_mensaje(mensaje, clave):
@@ -1825,8 +2274,10 @@ def _numero_desde_mensaje(mensaje, clave):
     Devuelve float o 0; no inventa ni interprete nada.
     """
     import re
-    m = re.search(r"[:=]\s*([\d.]+)\s*" + re.escape(clave) + r"\b", mensaje or "",
-                  re.IGNORECASE)
+
+    m = re.search(
+        r"[:=]\s*([\d.]+)\s*" + re.escape(clave) + r"\b", mensaje or "", re.IGNORECASE
+    )
     if m:
         try:
             return float(m.group(1))
@@ -1841,8 +2292,14 @@ def _tiene_extension_audio(linea):
     Distingue una ruta o un fichero («/musica/01.mp3») de un nombre suelto
     («La Mega FM Asturias»), que en una lista de radio no es ninguna canción."""
     import re as _re
-    return bool(_re.search(r"\.(mp3|m4a|flac|ogg|oga|wav|aac|opus|wma)$",
-                           (linea or "").strip(), flags=_re.I))
+
+    return bool(
+        _re.search(
+            r"\.(mp3|m4a|flac|ogg|oga|wav|aac|opus|wma)$",
+            (linea or "").strip(),
+            flags=_re.I,
+        )
+    )
 
 
 def _nombre_desde_ruta_m3u(linea):
@@ -1851,10 +2308,12 @@ def _nombre_desde_ruta_m3u(linea):
     número de pista del principio."""
     import os
     import re as _re
+
     nombre = (linea or "").strip().strip('"').replace("\\", "/")
     nombre = nombre.rsplit("/", 1)[-1]
-    nombre = _re.sub(r"\.(mp3|m4a|flac|ogg|oga|wav|aac|opus|wma)$", "",
-                     nombre, flags=_re.I)
+    nombre = _re.sub(
+        r"\.(mp3|m4a|flac|ogg|oga|wav|aac|opus|wma)$", "", nombre, flags=_re.I
+    )
     nombre = _re.sub(r"^\s*\d+\s*[-.)]\s*", "", nombre)
     return nombre.strip()
 
@@ -1867,6 +2326,7 @@ def importar_lista_deezer(datos):
     (`link.deezer.com/s/XXXX`), que se resuelve solo.
     """
     import re as _re
+
     texto = (datos or "").strip()
     # Enlace corto de compartir: no tiene el id, hay que resolverlo.
     if "link.deezer.com" in texto or "/s/" in texto.split("?")[0]:
@@ -1881,14 +2341,18 @@ def importar_lista_deezer(datos):
     if not isinstance(d, dict):
         return []
     salida = []
-    for t in ((d.get("tracks") or {}).get("data") or []):
-        salida.append({
-            "titulo": t.get("title") or "",
-            "artista": (t.get("artist") or {}).get("name") or "",
-            "album": (t.get("album") or {}).get("title") or "",
-            "duracion": float(t.get("duration") or 0),
-            "portada": (t.get("album") or {}).get("cover_big") or "",
-            "origen": "deezer", "id_externo": str(t.get("id") or "")})
+    for t in (d.get("tracks") or {}).get("data") or []:
+        salida.append(
+            {
+                "titulo": t.get("title") or "",
+                "artista": (t.get("artist") or {}).get("name") or "",
+                "album": (t.get("album") or {}).get("title") or "",
+                "duracion": float(t.get("duration") or 0),
+                "portada": (t.get("album") or {}).get("cover_big") or "",
+                "origen": "deezer",
+                "id_externo": str(t.get("id") or ""),
+            }
+        )
     return salida
 
 
@@ -1906,9 +2370,14 @@ def importar_lista_completa(origen, datos):
     origen = (origen or "").strip()
     if origen in ("texto", "m3u", "m3u8"):
         canciones = importar_lista(origen, datos)
-        return {"nombre": "", "canciones": canciones,
-                "plataforma": origen, "aviso": None}
+        return {
+            "nombre": "",
+            "canciones": canciones,
+            "plataforma": origen,
+            "aviso": None,
+        }
     from motor import plataformas
+
     return plataformas.obtener(origen, datos)
 
 
@@ -1932,8 +2401,15 @@ def importar_lista(origen, datos):
     # Un M3U8 (UTF-8) puede traer BOM al principio: si no se quita, la
     # primera línea no empieza por «#» y se cuela como si fuera una canción.
     datos = (datos or "").lstrip("\ufeff")
-    if origen not in ("deezer", "spotify", "youtube", "youtubemusic",
-                      "texto", "m3u", "m3u8"):
+    if origen not in (
+        "deezer",
+        "spotify",
+        "youtube",
+        "youtubemusic",
+        "texto",
+        "m3u",
+        "m3u8",
+    ):
         raise ValueError("formato no admitido")
     if origen == "m3u8":
         origen = "m3u"
@@ -1943,8 +2419,9 @@ def importar_lista(origen, datos):
     if origen in ("spotify", "youtube", "youtubemusic"):
         return importar_lista_completa(origen, datos)["canciones"]
     lineas = datos.replace("\r", "").split("\n")
-    entradas = []                    # líneas crudas sin interpretar ni tirar
+    entradas = []  # líneas crudas sin interpretar ni tirar
     from motor import identificar
+
     if origen == "m3u":
         # Un M3U de verdad alterna #EXTINF (el nombre) y la ruta del fichero.
         # Se lee el nombre del EXTINF y se SALTA su ruta, para no contar la
@@ -1964,23 +2441,28 @@ def importar_lista(origen, datos):
                     # apunta a un fichero remoto, además tiene que tener forma
                     # de canción («Artista - Título»). Sin esto, una lista de
                     # radio de 1.400 emisoras se colaba entera como canciones.
-                    if _la_siguiente_es_stream(lineas, indice + 1) \
-                            or (_la_siguiente_es_url(lineas, indice + 1)
-                                and not _parece_cancion(nombre)):
-                        saltar_ruta = True   # su dirección también se aparta
+                    if _la_siguiente_es_stream(lineas, indice + 1) or (
+                        _la_siguiente_es_url(lineas, indice + 1)
+                        and not _parece_cancion(nombre)
+                    ):
+                        saltar_ruta = True  # su dirección también se aparta
                         continue
                     # Aprovechamos los metadatos que trae la línea (duración
                     # del EXTINF y otros datos que tengan).
-                    dur = _numero_desde_mensaje(l, "duration") \
-                        or _numero_desde_mensaje(l, "length") or 0
+                    dur = (
+                        _numero_desde_mensaje(l, "duration")
+                        or _numero_desde_mensaje(l, "length")
+                        or 0
+                    )
                     # Sin identificar aquí: la regla de CANCIONES no descarta
                     # nada —buscarán más adelante con identificar_linea().
-                    entradas.append({"titulo_crudo": nombre, "duracion": dur,
-                                     "cambiar": False})
-                    saltar_ruta = True   # su ruta su representa a su lado
+                    entradas.append(
+                        {"titulo_crudo": nombre, "duracion": dur, "cambiar": False}
+                    )
+                    saltar_ruta = True  # su ruta su representa a su lado
                 continue
             if saltar_ruta:
-                saltar_ruta = False      # la ruta ya la representa su EXTINF
+                saltar_ruta = False  # la ruta ya la representa su EXTINF
                 continue
             # Una lista de RADIO en directo (streams) no son canciones: si la
             # línea es una dirección http(s), es una emisora, no un tema. Se
@@ -1990,19 +2472,23 @@ def importar_lista(origen, datos):
             # Una línea que no es ni ruta ni fichero (no lleva «/» ni extensión
             # de audio) y que huele a emisora es un nombre suelto de la lista
             # de radio: no es una canción.
-            if "/" not in l and not _tiene_extension_audio(l) \
-                    and _texto_es_emisora(_nombre_desde_ruta_m3u(l)):
+            if (
+                "/" not in l
+                and not _tiene_extension_audio(l)
+                and _texto_es_emisora(_nombre_desde_ruta_m3u(l))
+            ):
                 continue
             nombre = _nombre_desde_ruta_m3u(l)
             if not nombre:
                 continue
-            entradas.append({"titulo_crudo": nombre, "duracion": 0,
-                             "cambiar": False})
+            entradas.append({"titulo_crudo": nombre, "duracion": 0, "cambiar": False})
         # Identificar: búsqueda + comparación de candidatos, probando todas
         # las interpretaciones. Véase motor/identificar.py.
         from motor import identificar
+
         return identificar.identificar_muchas(entradas, origen="m3u")
     import re as _re_num
+
     for l in lineas:
         # Las líneas con metadatos (emails, arrobas, URLs…) no son canciones
         # solas; se les descarta sin más. Lo que sí importa: no se interpreta

@@ -223,7 +223,10 @@
   border-radius: 10px;
   background: var(--fondo);
   color: var(--texto);
-  font-size: 13px;
+  /* 16 px NO es capricho: por debajo, iOS hace zoom al enfocar el campo y
+     la página se desborda (Albert, 12/12/2026: «desborde al pulsar en el
+     cuadro de texto»). Con 16 px el iPhone no hace zoom. */
+  font-size: 16px;
   font-family: inherit;
 }
 /* En el iPhone el placeholder largo empuja el input más ancho que la caja

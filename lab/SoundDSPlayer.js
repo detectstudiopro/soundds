@@ -415,8 +415,14 @@ export class SoundDSPlayer {
         if (this.currentOperation !== op || this.isDestroyed) return;
 
         if (err?.name === 'NotAllowedError') {
+          // iOS/Safari no deja arrancar el audio sin un toque del usuario
+          // (sobre todo tras un `await`: el gesto «se enfría»). Antes se
+          // quedaba en pausa SIN AVISAR y Albert veía silencio total
+          // (12/12/2026: «no arranca ni reproduce nada»). Se avisa y se
+          // queda pausada: el toque en ▶ ya funciona porque sí es gesto.
           this.intent = PlaybackIntent.WANT_PAUSE;
           this.transitionTo(SoundDSState.READY_PAUSED, op);
+          if (this.onError) this.onError(err, op.identity);
         } else if (err?.name === 'AbortError') {
           // Si fue abortado pero la intención actual sigue siendo WANT_PLAY, reintentamos cleanly tras liberar playInFlight
           if (this.intent === PlaybackIntent.WANT_PLAY) {

@@ -86,7 +86,12 @@ def _resolver_con_memoria(ficha):
     ahora = time.time()
     fila = _RESUELTOS.get(clave)
     if fila and ahora - fila[0] < _RESUELTOS_TTL:
-        return dict(fila[1])
+        guardado = dict(fila[1])
+        # Una dirección caducada NO sirve aunque esté recién guardada: el
+        # navegador recibiría 403 y la canción saldría muda (12/12/2026).
+        if not fuentes.url_vencida(guardado.get("url")):
+            return guardado
+        _RESUELTOS.pop(clave, None)
     res = fuentes.resolver(ficha)
     if res.get("ok"):
         if len(_RESUELTOS) >= _RESUELTOS_MAX:
@@ -95,8 +100,65 @@ def _resolver_con_memoria(ficha):
                 : max(1, _RESUELTOS_MAX // 4)
             ]:
                 _RESUELTOS.pop(k, None)
-        _RESUELTOS[clave] = (ahora, res)
+        _RESUELTOS[clave] = (ahora, res, ficha)
     return res
+
+
+def _invalidar_url_audio(url):
+    """De la memoria del servidor, tira toda resolución que apunte a ESTA
+    dirección y devuelve su ficha (para volver a resolverla). Lo complementa
+    a `fuentes.invalidar_por_url`: aquí vive la caché de 10 minutos."""
+    fuera = None
+    mala = str(url or "")
+    for k in list(_RESUELTOS):
+        try:
+            if _RESUELTOS[k][1].get("url") == mala:
+                if fuera is None and len(_RESUELTOS[k]) > 2:
+                    fuera = _RESUELTOS[k][2]
+                del _RESUELTOS[k]
+        except Exception:
+            pass
+    return fuera
+
+
+def _completar_fichas(lista):
+    """Rellena las fichas que llegan a medias desde el recomendador.
+
+    Las selecciones (ánimo, pedido, recomendador) se piden a la base con
+    pocas columnas: id, título, portada… pero SIN `referencia` ni `archivo`.
+    El cliente manda esos campos tal cual a /api/resolver y el resolvedor
+    contesta «falta la referencia» → la canción no arranca (cazado el
+    12/12/2026: Albert pedía «estoy cansado, ponme algo tranquilo», el
+    mensaje de ánimo salía bonito y NO sonaba NADA)."""
+    try:
+        ids = [
+            str(c.get("id") or "")
+            for c in lista
+            if isinstance(c, dict)
+            and c.get("id")
+            and not (c.get("referencia") or c.get("archivo"))
+        ]
+        if not ids:
+            return lista
+        filas = _db(
+            "SELECT id, fuente, archivo, referencia, id_externo, previa, "
+            "portada, duracion, genero, anio, album FROM canciones "
+            "WHERE id IN (%s)" % ",".join("?" * len(ids)),
+            ids,
+        )
+        por_id = {f.get("id"): f for f in filas}
+        for c in lista:
+            if not isinstance(c, dict):
+                continue
+            f = por_id.get(str(c.get("id") or ""))
+            if not f:
+                continue
+            for k, v in f.items():
+                if c.get(k) in (None, "") and v not in (None, ""):
+                    c[k] = v
+        return lista
+    except Exception:
+        return lista
 
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -7225,9 +7287,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # 403 de vez en cuando, y una sola negra dejaba la canción muda sin
         # explicación. Se reintenta un par de veces antes de darse por vencido
         # (incidencia del 29/11/2026: «Error d'audio…» y la canción no sonaba).
+        # Si el rechazo es 403, la dirección está CADUCADA (YouTube la firma
+        # con caducidad): se tira de la caché la ficha, se vuelve a resolver y
+        # se prueba con la dirección fresca (12/12/2026: «no arranca ni
+        # reproduce nada» — el navegador recibía 403 y el audio salía mudo).
         ultimo_error = None
         f = None
-        for intento in range(3):
+        for intento in range(6):
             try:
                 req = urllib.request.Request(url, headers=cab)
                 f = urllib.request.urlopen(req, timeout=30)
@@ -7235,12 +7301,29 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 ultimo_error = e
                 f = None
-                if intento < 3:
+                if "403" in str(e) and intento < 5:
+                    ficha_vieja = fuentes.rechazo_de_audio(url) or _invalidar_url_audio(
+                        url
+                    )
+                    if ficha_vieja:
+                        nueva = fuentes.resolver(ficha_vieja)
+                        if nueva.get("ok") and nueva.get("url") and nueva["url"] != url:
+                            print(
+                                "[audio-remoto] dirección caducada: "
+                                "se vuelve a resolver (%s)"
+                                % str(ficha_vieja.get("titulo") or "")[:50],
+                                flush=True,
+                            )
+                            url = nueva["url"]
+                            continue
+                    break
+                if intento < 2:
                     time.sleep(0.4 * (intento + 1))
         if f is None:
             print(
                 "[audio-remoto] la fuente ha rechazado %s…: %s"
-                % (url[:60], str(ultimo_error)[:160])
+                % (url[:60], str(ultimo_error)[:160]),
+                flush=True,
             )
             try:
                 self._json(
@@ -8478,6 +8561,22 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if not isinstance(ficha, dict):
                 self._json({"ok": False, "error": "falta la canción"}, 400)
                 return
+            # Algunas selecciones llegan A MEDIAS (sin `referencia` ni
+            # `archivo`): sin ellas no hay por dónde sacar el audio y el
+            # resolvedor contesta «falta la referencia» → la canción no
+            # arranca aunque el mensaje diga que sí (12/12/2026: «no arranca
+            # ni reproduce nada»). Si la ficha está en la base, se completa
+            # con su fila real: así arrancan igual TODOS los caminos (ánimo,
+            # listas, radar, sorpresa…), no solo uno.
+            ficha_id_antes = str(ficha.get("id") or "").strip()
+            if ficha_id_antes and not (ficha.get("referencia") or ficha.get("archivo")):
+                filas_completas = _db(
+                    "SELECT * FROM canciones WHERE id=?", (ficha_id_antes,)
+                )
+                if filas_completas:
+                    for k, v in filas_completas[0].items():
+                        if ficha.get(k) in (None, "") and v not in (None, ""):
+                            ficha[k] = v
             # Una ficha que YA está en la base solo se resuelve si la puede ver
             # esta cuenta: la música y las referencias de otro usuario son
             # privadas. Las que no están en la base (resultados de una
@@ -8798,8 +8897,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if not cid and cuerpo == {}:
                 # GET: leer el punto guardado
                 try:
-                    qs = dict(kv.split("=", 1)
-                              for kv in self.path.split("?", 1)[1].split("&"))
+                    qs = dict(
+                        kv.split("=", 1) for kv in self.path.split("?", 1)[1].split("&")
+                    )
                     cid = str(qs.get("id") or "").strip()
                 except Exception:
                     cid = ""
@@ -8820,14 +8920,21 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # FUERA DE RANGO = no es una intro creíble: se ignora. Es la
                 # red de seguridad contra falsos positivos (Albert).
                 if inicio < 2 or inicio > 25:
-                    self._json({"ok": True, "guardado": False,
-                                "motivo": "fuera de rango"})
+                    self._json(
+                        {"ok": True, "guardado": False, "motivo": "fuera de rango"}
+                    )
                     return
-                previa = _db("SELECT confianza FROM cancion_intro"
-                             " WHERE cancion_id=?", (cid,))
+                previa = _db(
+                    "SELECT confianza FROM cancion_intro WHERE cancion_id=?", (cid,)
+                )
                 if previa and (previa[0].get("confianza") or 0) >= conf:
-                    self._json({"ok": True, "guardado": False,
-                                "motivo": "había una igual o mejor"})
+                    self._json(
+                        {
+                            "ok": True,
+                            "guardado": False,
+                            "motivo": "había una igual o mejor",
+                        }
+                    )
                     return
                 _db(
                     "INSERT OR REPLACE INTO cancion_intro"
@@ -8838,11 +8945,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": True, "guardado": True})
                 return
             # GET: devolver el punto guardado (o null)
-            filas = _db("SELECT inicio FROM cancion_intro WHERE cancion_id=?",
-                        (cid,))
-            self._json({"ok": True,
-                        "inicio": (filas[0].get("inicio")
-                                   if filas else None)})
+            filas = _db("SELECT inicio FROM cancion_intro WHERE cancion_id=?", (cid,))
+            self._json(
+                {"ok": True, "inicio": (filas[0].get("inicio") if filas else None)}
+            )
             return
 
         if ruta == "/api/cancion-tempo":
@@ -10199,7 +10305,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         excluir_conocidas=excluir_conocidas,
                         intencion_ia=intencion_ia,
                     )
-                # Validar disponibilidad antes de devolver
+                # Completar las fichas a medias ANTES de juzgar la
+                # disponibilidad: sin `referencia` ni `archivo` no hay nada
+                # que reproducir (ver `_completar_fichas`).
+                lista = _completar_fichas(lista)
                 lista = rec.validar_disponible(lista)
                 # ¿Hay datos de los ÚLTIMOS 30 DÍAS? Si no, la app lo dice y
                 # no recomienda de memoria (Albert, 08/12/2026). Si el motor no
@@ -10997,6 +11106,31 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json(
                 {"ok": True, "capsulas": {f["lista_id"]: f["abre"] for f in filas}}
             )
+            return
+
+        if ruta == "/api/reporte-fallo":
+            """Lo que le pasa al aparato cuando no suena nada.
+
+            El iPhone no puede abrir una consola: sin esto, «no arranca ni
+            reproduce nada» era una suposición. El motivo REAL (resolutor,
+            permiso de reproducción, error de audio) se imprime en el log de
+            producción y se lee después de la prueba (12/12/2026)."""
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            motivo = str(cuerpo.get("motivo") or "")[:60]
+            detalle = str(cuerpo.get("detalle") or "")[:140]
+            cancion = str(cuerpo.get("cancion") or "")[:40]
+            agente = str(self.headers.get("User-Agent") or "")[:120]
+            # por stderr (como el resto de los registros): sale en el log
+            # aunque la salida esté redirigida a fichero, sin esperar a
+            # llenarse el búfer.
+            sys.stderr.write(
+                "[cliente-fallo] %s | cancion=%s | %s | %s\n"
+                % (motivo or "?", cancion or "-", detalle or "-", agente)
+            )
+            sys.stderr.flush()
+            self._json({"ok": True})
             return
 
         if ruta == "/api/musica/evento":

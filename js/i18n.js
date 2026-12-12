@@ -1320,6 +1320,7 @@ export const TEXTOS = {
     'wake.activo': 'La pantalla se mantiene encendida mientras se carga la lista.',
     'wake.noApoyo': 'Este navegador no deja mantener la pantalla encendida: tócala de vez en cuando o sube el brillo hasta que termine.',
     'err.reproducir': 'No se ha podido poner esta canción. Vuelve a darle al Play dentro de un momento.',
+    'esc.pulsaPlay': 'El iPhone no deja arrancar el audio solo: pulsa ▶ para que empiece a sonar.',
     'esc.reintentando': 'Reintentando…',
 
     /* --- ayuda: qué hace cada cosa --- */
@@ -3464,6 +3465,7 @@ export const TEXTOS = {
     'wake.activo': 'La pantalla es manté encesa mentre es carrega la llista.',
     'wake.noApoyo': 'Aquest navegador no deixa mantenir la pantalla encesa: toca-la de tant en tant o puja la brillantor fins que acabi.',
     'err.reproducir': 'No s’ha pogut posar aquesta cançó. Torna a donar-li al Play d’aquí un moment.',
+    'esc.pulsaPlay': 'L’iPhone no deixa arrencar l’àudio sol: pulsa ▶ perquè comenci a sonar.',
     'esc.reintentando': 'Reintentant…',
 
     /* --- ajuda: què fa cada cosa --- */

@@ -566,7 +566,8 @@ body {
   border: 1px solid var(--x-borde);
   border-radius: var(--x-radio-sm);
   color: var(--x-texto);
-  padding: 13px 14px; font-size: 15px; font-family: inherit;
+  /* 16 px: por debajo iOS hace zoom al enfocar y la página se desborda. */
+  padding: 13px 14px; font-size: 16px; font-family: inherit;
 }
 .lista-nueva input[type="text"]:focus {
   border-color: rgba(255, 46, 99, .5); outline: none;
@@ -691,7 +692,8 @@ select {
   flex: 1; min-width: 0; padding: 9px 12px;
   background: var(--x-superficie); color: var(--x-texto);
   border: 1px solid var(--x-borde); border-radius: var(--x-pildora);
-  font-size: 14.5px;
+  /* 16 px: por debajo iOS hace zoom al enfocar y se desborda la página. */
+  font-size: 16px;
 }
 .bib-buscar input::placeholder { color: var(--x-texto-sordo); }
 .bib-buscar input:focus { outline: none; border-color: var(--x-neon); }
