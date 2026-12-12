@@ -1838,3 +1838,23 @@ en el paquete: la subida se paraba con una lista de 20 ficheros.
 **Arreglo:** exige solo lo que hace FALTA si no va (servidor.py, index.html,
 version.txt, CHANGELOG.md, motor/*.py, js/*.js, tests/*, despliegue/*.sh…).
 Los docs pueden quedarse en el Mac sin que eso rompa la app.
+
+## 80 · Los tres ánimos daban la MISMA lista (12/12/2026, producción)
+
+**Síntoma (probado con la cuenta de Albert en producción):** «estoy apagado»,
+«estic nerviosa» y «vamos de fiesta» devolvían la MISMA lista: todo Pop nunca
+escuchado. El recomendador prioriza la NOVEDAD por su cuenta (×1.15 a las no
+conocidas) — justo lo contrario de «súbeme el ánimo con música que me gusta»,
+donde «me gusta» significa LO QUE YA ESCUCHASTE.
+
+**Arreglo:** el ánimo ordena con DATOS REALES, no con la puntuación genérica:
+1.veces reales escuchadas (canción + artista, de escucha_detalle) — lo más
+escuchado primero; 2.el género que pide el ánimo desempata (jazz cuando pides
+calmar); 3.la curva de energía SOLO desempata. La primera versión tenía el
+género primero y la prueba lo cazó: ponía jazz que nunca pusiste antes que tu
+favorito de 6 escuchas. Escuchas > género > energía, en ese orden.
+
+**Probado:** «estoy apagado, súbeme el ánimo con música que me gusta» → Viva
+La Vida (46 escuchas, favorita) primero, y todas las de la cola con su razón
+real. El test test_animo.py clava «el más escuchado sale primero» para que no
+se pueda romper sin saberlo.

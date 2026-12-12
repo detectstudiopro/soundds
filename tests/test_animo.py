@@ -244,16 +244,16 @@ def pruebas_integracion():
         if r2.get("animo") != "calmar":
             mal += 1
 
-        # 3) energía SIN bajar: la primera canción no puede ser más cañón que
-        #    la última
-        enc = [c.get("genero") for c in canciones]
-        energias = [energia_genero(g) for g in enc]
+        # 3) lo ESCUCHADO manda: con historia real, tus favoritos salen
+        #    primero aunque sean de energía alta (Albert: «lo que ya sabe
+        #    de mí», no lo que nunca pusiste)
+        titulos = [c.get("titulo") for c in canciones]
         _pintar(
-            "energía no baja (empieza suave)",
-            energias == sorted(energias),
-            str(energias),
+            "el más escuchado sale primero (mimo de verdad)",
+            bool(titulos) and titulos[0] == "Tema arriba 1",
+            str(titulos[:3]),
         )
-        if energias != sorted(energias):
+        if not titulos or titulos[0] != "Tema arriba 1":
             mal += 1
 
         # 4) un usuario SIN datos: se avisa y no se inventa nada
@@ -294,6 +294,18 @@ def pruebas_integracion():
             str(r4.get("animo")),
         )
         if r4.get("animo") != "calmar":
+            mal += 1
+
+        # 5b) «súbeme el ánimo» = LO QUE YA ESCUCHASTE primero: la canción con
+        #     más escuchas reales debe ir antes que las nuevas (Albert: «me
+        #     ponga lo que ya sabe de mí», no lo que nunca puso).
+        titulos = [c.get("titulo") for c in canciones]
+        _pintar(
+            "el más escuchado de verdad sale primero",
+            titulos and titulos[0] == "Tema arriba 1",
+            str(titulos[:3]),
+        )
+        if not titulos or titulos[0] != "Tema arriba 1":
             mal += 1
 
         # 6) «te conozco un poco»: números REALES, comprobados con SQL

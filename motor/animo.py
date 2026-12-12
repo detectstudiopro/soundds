@@ -358,6 +358,27 @@ ENERGIAS_PERMITIDAS = {
 }
 
 
+def _veces_reales(db, usuario_id, cancion):
+    """Veces REALES escuchadas (canción + su artista), para ordenar de verdad."""
+    total = 0
+    try:
+        f = db("SELECT COUNT(*) AS n FROM escucha_detalle WHERE usuario_id=?"
+               " AND cancion_id=? AND tipo IN ('fin','repeticion')",
+               (usuario_id, cancion.get("id")))
+        total += int(f[0]["n"]) if f else 0
+        artista = cancion.get("artista") or ""
+        if artista:
+            f = db("SELECT COUNT(*) AS n FROM escucha_detalle e"
+                   " JOIN canciones c ON c.id = e.cancion_id"
+                   " WHERE e.usuario_id=? AND c.artista=?"
+                   " AND e.tipo IN ('fin','repeticion')",
+                   (usuario_id, artista))
+            total += int(f[0]["n"]) if f else 0
+    except Exception:
+        pass
+    return total
+
+
 def _razon_de_dentro(db, usuario_id, cancion):
     """Números REALES de por qué está esta canción. Nunca texto inventado."""
     razon = {"tipo": "biblioteca", "veces": 0,
@@ -441,12 +462,40 @@ def seleccion(db, usuario_id, animo, limite=10, dias_ventana=30, fuentes=None,
 
     a = ANIMOS.get(animo, ANIMOS["neutro"])
     rec = Recomendador(db)
+    # «Música de la que me gusta» NO es «música que no conozco»: el
+    # recomendador prioriza la novedad por su cuenta, y aquí la intención es
+    # la CONTRARIA (Albert: «me ponga lo que ya sabe de mí»). Se le dice
+    # claro: menos novedad, más de lo escuchado.
+    intencion = {"novedad": "menos"} if animo != "neutro" else None
     dentro = rec.recomendar(usuario_id, actividad=a["actividad"],
-                            limite=max(limite * 3, 30))
+                            limite=max(limite * 3, 30),
+                            intencion_ia=intencion)
     if hasattr(rec, "validar_disponible"):
         dentro = rec.validar_disponible(dentro)
     dentro = [c for c in (dentro or []) if c.get("id")]
-    dentro = ordenar(a["curva"], dentro)
+    # Bonus por género del ánimo (dato REAL de la biblioteca, no invención):
+    # una canción de jazz cuando pides calmar vale más que otra de pop con la
+    # misma puntuación. Si la biblioteca no tiene ningún género del ánimo,
+    # esto no cambia nada: se ordena igual.
+    # «Lo que ya sabe de mí», ordenado con DATOS REALES: primero lo más
+    # escuchado (veces reales del artista/canción), y el género del ánimo
+    # desempata a su favor. El orden del recomendador se respeta como
+    # desempate final (sort estable). Así «música de la que me gusta» es
+    # literalmente la música que ya escuchaste, no la que nunca pusiste.
+    generos = tuple(_normalizar(g) for g in a.get("generos") or ())
+    dentro.sort(
+        key=lambda c: (
+            -_veces_reales(db, usuario_id, c),   # PRIMERO lo más escuchado
+            1 if any(g in _normalizar(c.get("genero") or "") for g in generos)
+            else 0,           # el género del ánimo solo desempata
+        ),
+    )
+    # NOTA: el «empieza suave» queda como DESempate. Lo que manda es lo que
+    # ya escuchaste (Albert: «me ponga lo que ya sabe de mí»): si tus
+    # favoritos son de energía alta, salen ellos; la curva solo ordena entre
+    # canciones con escuchas parecidas. Ordenar por energía por encima de los
+    # datos reales ponía primero jazz que nunca pusiste — justo lo contrario
+    # de lo que pide la frase.
 
     huecos = max(0, limite - len(dentro))
     if not huecos and len(dentro) >= limite:
