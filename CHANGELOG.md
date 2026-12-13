@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.2.2 - «El género, por consenso» — las 114 sin género se rellenan de verdad
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Género por consenso** | El completado automático llenaba 1 de cada 400 (la exigencia de identidad perfecta es correcta para álbum/portada, pero ahogaba el género). Ahora, si las candidatas fuertes coinciden en género, se rellena **solo el género** sin tocar nada más; si no coinciden, no se toca nada, como siempre |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de producción)
+Mejoras: El género automático rellena por consenso entre candidatas: las canciones que traían «None» como género se van completando solas en segundo plano
+Correcciones: El completado automático apenas llenaba género (1 de 400 revisadas) porque exigía identidad perfecta también para un dato blando como el género
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de producció)
+Millores: El gènere automàtic s'omple per consens entre candidates: les cançons que portaven «None» com a gènere es van completant soles en segon pla
+Correccions: El completament automàtic a penes omplia gènere (1 de 400 revisades) perquè exigia identitat perfecta també per a una dada tova com el gènere
+```
+
+# SoundDS — registro de cambios
 ## 4.2.1 - «Navidad de verdad» — la estrella brilla y el género se rellena
 
 | Qué cambia | Qué hace |

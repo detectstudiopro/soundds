@@ -5642,10 +5642,26 @@ def _enriquecer_biblioteca(
         campos = {}
         mejor = None
         if buenos and len(buenos) > 1:
-            # Varias candidatas que encajan igual de bien: mejor no elegir.
-            ambiguas += 1
-            continue
-        if buenos:
+            # Varias candidatas que encajan igual de bien: para la IDENTIDAD
+            # no se elige (álbum/portada serían una apuesta), pero el GÉNERO
+            # sí puede salir si todas coinciden — es un dato blando, y esta
+            # era la pared del completado automático (114 «None» rindieron
+            # 1 relleno en la primera pasada, 13/12/2026).
+            generos_ok = [
+                str(x.get("genero")).strip()[:60]
+                for x in buenos
+                if not _genero_vacio(x.get("genero"))
+            ]
+            if (
+                generos_ok
+                and len(set(generos_ok)) == 1
+                and _genero_vacio(c.get("genero"))
+            ):
+                campos["genero"] = generos_ok[0]
+            else:
+                ambiguas += 1
+                continue
+        elif buenos:
             mejor = buenos[0]
             if (
                 not (c.get("album") or "").strip()
@@ -5679,6 +5695,22 @@ def _enriquecer_biblioteca(
             gen = fuentes.genero_de_artista(c["artista"])
             if gen:
                 campos["genero"] = gen[:60]
+        # Género solo, sin identidad: candidatas con confianza aunque la
+        # duración no cuadre para fiarse de ellas — si todas dicen el mismo
+        # género, ese vale sin tocar nada más.
+        if not campos.get("genero") and _genero_vacio(c.get("genero")):
+            fuertes = [
+                x
+                for x in cands
+                if (x.get("confianza") or 0) >= fuentes.UMBRAL_CONFIANZA
+            ]
+            gs = {
+                str(x.get("genero")).strip()[:60]
+                for x in fuertes
+                if not _genero_vacio(x.get("genero"))
+            }
+            if len(gs) == 1:
+                campos["genero"] = next(iter(gs))
         if not campos:
             sin_hallar += 1
             continue

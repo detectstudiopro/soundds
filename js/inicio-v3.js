@@ -119,24 +119,6 @@ export function inicioV3Pintar(datos) {
   html += `<div class="v3-buscador" id="v3-buscador-caja">
       ${LUPA}
       <span>${T('v3.buscador', '¿Qué te apetece escuchar?')}</span>
-    </div>`;
-
-  /* la portada: la foto manda — y TOCARLA LA PONE (Albert, 12/12/2026:
-     tocaba Jenifer en el inicio y «no hace nada»: la tarjeta grande no tenía
-     ningún onclick; el botón ▶ del inicio 1.x ni se ve con la portada v3). */
-  if (foto.portada) {
-    html += `<div class="v3-hero" data-cancion="${esc(foto.id || '')}"
-        role="button" tabindex="0"
-        aria-label="${esc(T('v3.heroEscuchar', 'Escuchar'))} ${esc(foto.titulo || '')}">
-        <img src="${foto.portada}" alt="" crossorigin="anonymous"
-             onerror="this.parentElement.querySelector('.v3-h-velo').style.background='linear-gradient(115deg,#2b1b4a,#0d0a18)'">
-        <div class="v3-h-velo"></div>
-        <div class="v3-h-texto">
-          <p class="v3-h-etq">${sonandoAhora ? T('v3.sigue', 'Sigue escuchando') : T('v3.tumusica', 'Tu música')}</p>
-          <h2 class="v3-h-tit">${esc(foto.titulo || 'Tu música')}</h2>
-          <p class="v3-h-sub">${esc(foto.artista || '')}</p>
-        </div>
-        <span class="v3-h-play" aria-hidden="true">${sonandoAhora ? '⏸' : '▶'}</span>
         <div class="muneco-navidad" aria-hidden="true"><svg viewBox="0 -8 100 122">
           <ellipse cx="50" cy="113" rx="34" ry="6" fill="#ffffff" opacity="0.85"/>
           <path d="M33 66 L15 50 M19 46 l-6 -4 M21 52 l-7 -1" stroke="#7a4a21" stroke-width="3.5" fill="none" stroke-linecap="round"/>
@@ -162,6 +144,24 @@ export function inicioV3Pintar(datos) {
             <path d="M76 12 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8 z"/>
           </g>
         </svg></div>
+    </div>`;
+
+  /* la portada: la foto manda — y TOCARLA LA PONE (Albert, 12/12/2026:
+     tocaba Jenifer en el inicio y «no hace nada»: la tarjeta grande no tenía
+     ningún onclick; el botón ▶ del inicio 1.x ni se ve con la portada v3). */
+  if (foto.portada) {
+    html += `<div class="v3-hero" data-cancion="${esc(foto.id || '')}"
+        role="button" tabindex="0"
+        aria-label="${esc(T('v3.heroEscuchar', 'Escuchar'))} ${esc(foto.titulo || '')}">
+        <img src="${foto.portada}" alt="" crossorigin="anonymous"
+             onerror="this.parentElement.querySelector('.v3-h-velo').style.background='linear-gradient(115deg,#2b1b4a,#0d0a18)'">
+        <div class="v3-h-velo"></div>
+        <div class="v3-h-texto">
+          <p class="v3-h-etq">${sonandoAhora ? T('v3.sigue', 'Sigue escuchando') : T('v3.tumusica', 'Tu música')}</p>
+          <h2 class="v3-h-tit">${esc(foto.titulo || 'Tu música')}</h2>
+          <p class="v3-h-sub">${esc(foto.artista || '')}</p>
+        </div>
+        <span class="v3-h-play" aria-hidden="true">${sonandoAhora ? '⏸' : '▶'}</span>
       </div>`;
   }
 
