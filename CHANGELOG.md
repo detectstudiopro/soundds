@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.2.3 - «Los Reyes se ven» — camellos dorados sobre la nieve
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Camellos visibles** | La caravana del 1-6 de enero ahora es dorada y camina sobre una franja de nieve: en verde oscuro sobre el fondo verde casi negro no se distinguía nada (visto en producción, 13/12/2026) |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de producción)
+Mejoras: Los Reyes Magos cruzan sobre una franja de nieve y se ven desde lejos, en dorado
+Correcciones: La caravana del 1-6 de enero era invisible (silueta verde oscura sobre fondo verde oscuro)
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de producció)
+Millores: Els Reis Mags creuen sobre una franja de neu i es veuen de lluny, en daurat
+Correccions: La caravana de l'1 al 6 de gener era invisible (silueta verda fosca sobre fons verd fosc)
+```
+
+# SoundDS — registro de cambios
 ## 4.2.2 - «El género, por consenso» — las 114 sin género se rellenan de verdad
 
 | Qué cambia | Qué hace |

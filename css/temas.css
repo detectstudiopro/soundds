@@ -358,7 +358,9 @@
   display: block;
   position: absolute;
   right: 16px;
-  top: -84px;
+  /* Los pies apoyados EN la nieve (borde superior del buscador), no hundidos
+     dentro de la caja como se veía en la captura (Albert, 13/12/2026). */
+  top: -88px;
   width: 76px;
   z-index: 3;
   pointer-events: none;
@@ -419,12 +421,29 @@
 }
 .reyes-fila {
   position: absolute;
-  bottom: 0;
+  bottom: 4px;
   left: -220px;
   display: flex;
   gap: 4px;
-  color: #173d27;
+  /* Dorado, no silueta oscura: sobre el fondo verde casi negro no se veían
+     (Albert, 13/12/2026: «a ver los reyes magos?» y no aparecían). */
+  color: #d9a960;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
   animation: reyesCaminar 48s linear infinite;
+}
+/* La caminan SOBRE la nieve: franja blanca bajo sus patas. */
+:root[data-tema="nadal"] body.reyes .reyes-escena::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9px;
+  background:
+    radial-gradient(ellipse at 18% 100%, #ffffff 60%, rgba(255, 255, 255, 0) 75%),
+    radial-gradient(ellipse at 55% 100%, #ffffff 55%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(ellipse at 85% 100%, #ffffff 60%, rgba(255, 255, 255, 0) 75%);
+  pointer-events: none;
 }
 .reyes-fila svg {
   width: 66px;
