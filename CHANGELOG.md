@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.2.5 - «Pies en la nieve» — los camellos pisan de verdad y el género se normaliza
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Camellos con pies en la nieve** | Patas más largas que llegan a la franja de nieve del buscador (fuera la segunda franja duplicada, que se veía como «doble nieve»); el bote del cuerpo se reduce para que no parezca que vuelan |
+| **Géneros normalizados** | «Rock y Alternativo», «Alternative» y «Rock» cuentan como el mismo género al rellenar por consenso (antes no coincidían nunca y no se llenaba ninguno) |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de producción)
+Mejoras: Los camellos de Reyes caminan CON las patas en la nieve del buscador, sobre una única franja de nieve con bultos
+Correcciones: Los camellos parecían volar sobre la nieve y se veía doble franja; el género por consenso no llenaba nada porque cada fuente nombra el género a su manera
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de producció)
+Millores: Els camells de Reis caminen AMB les potes a la neu del cercador, sobre una única franja de neu amb bonys
+Correccions: Els camells semblaven volar sobre la neu i es veia doble franja; el gènere per consens no omplia res perquè cada font anomena el gènere a la seva manera
+```
+
+# SoundDS — registro de cambios
 ## 4.2.4 - «Los camellos andan» — la caravana cruza de verdad
 
 | Qué cambia | Qué hace |

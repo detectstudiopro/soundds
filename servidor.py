@@ -5588,6 +5588,70 @@ def _genero_vacio(valor):
     return str(valor or "").strip() in ("", "None", "null")
 
 
+def _genero_canonico(valor):
+    """El mismo género con tres nombres según la fuente (Deezer, iTunes,
+    MusicBrainz): «Rock y Alternativo», «Alternative» y «Rock» son UNO solo.
+    Sin normalizar, el consenso por género nunca coincidía y no se rellenaba
+    nada (0 de 100 en producción, 13/12/2026). Devuelve el nombre canónico
+    o el texto recortado si no cae en ningún saco conocido."""
+    import unicodedata as _ud
+
+    t = str(valor or "").strip()
+    if not t or t in ("None", "null"):
+        return ""
+    limpio = "".join(
+        ch for ch in _ud.normalize("NFD", t.lower()) if not _ud.combining(ch)
+    )
+    if "latin" in limpio:
+        return "Pop Latino" if "pop" in limpio else "Latino"
+    if "reggaeton" in limpio or "reggaet" in limpio:
+        return "Reggaetón"
+    if "rock" in limpio or "alternativ" in limpio:
+        return "Rock"
+    if "indie" in limpio:
+        return "Indie"
+    if (
+        "electr" in limpio
+        or "dance" in limpio
+        or "house" in limpio
+        or "techno" in limpio
+    ):
+        return "Electrónica"
+    if "hip" in limpio or "rap" in limpio:
+        return "Hip Hop"
+    if "r&b" in limpio or "soul" in limpio or "funk" in limpio:
+        return "R&B y Soul"
+    if "jazz" in limpio or "blues" in limpio:
+        return "Jazz y Blues"
+    if "clasic" in limpio or "classical" in limpio or "orquest" in limpio:
+        return "Clásica"
+    if "flamenco" in limpio:
+        return "Flamenco"
+    if (
+        "regional" in limpio
+        or "ranchera" in limpio
+        or "corrido" in limpio
+        or "nortena" in limpio
+    ):
+        return "Regional"
+    if "metal" in limpio:
+        return "Metal"
+    if "country" in limpio or "folk" in limpio:
+        return "Country y Folk"
+    if "reggae" in limpio:
+        return "Reggae"
+    if "pop" in limpio:
+        return "Pop"
+    if (
+        "salsa" in limpio
+        or "bachata" in limpio
+        or "merengue" in limpio
+        or "cumbia" in limpio
+    ):
+        return "Latino"
+    return t[:60]
+
+
 def _enriquecer_biblioteca(
     limite=25, seco=True, solo_estas=None, buscador=None, registradora=None
 ):
@@ -5648,7 +5712,7 @@ def _enriquecer_biblioteca(
             # era la pared del completado automático (114 «None» rindieron
             # 1 relleno en la primera pasada, 13/12/2026).
             generos_ok = [
-                str(x.get("genero")).strip()[:60]
+                _genero_canonico(x.get("genero"))
                 for x in buenos
                 if not _genero_vacio(x.get("genero"))
             ]
@@ -5678,7 +5742,7 @@ def _enriquecer_biblioteca(
             if _genero_vacio(c.get("genero")) and not _genero_vacio(
                 mejor.get("genero")
             ):
-                campos["genero"] = str(mejor["genero"]).strip()[:60]
+                campos["genero"] = _genero_canonico(mejor.get("genero"))
             if (
                 not (c.get("artista") or "").strip()
                 and (mejor.get("artista") or "").strip()
@@ -5694,7 +5758,7 @@ def _enriquecer_biblioteca(
         ):
             gen = fuentes.genero_de_artista(c["artista"])
             if gen:
-                campos["genero"] = gen[:60]
+                campos["genero"] = _genero_canonico(gen)
         # Género solo, sin identidad: candidatas con confianza aunque la
         # duración no cuadre para fiarse de ellas — si todas dicen el mismo
         # género, ese vale sin tocar nada más.
@@ -5705,7 +5769,7 @@ def _enriquecer_biblioteca(
                 if (x.get("confianza") or 0) >= fuentes.UMBRAL_CONFIANZA
             ]
             gs = {
-                str(x.get("genero")).strip()[:60]
+                _genero_canonico(x.get("genero"))
                 for x in fuertes
                 if not _genero_vacio(x.get("genero"))
             }

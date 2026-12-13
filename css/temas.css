@@ -429,7 +429,9 @@
 }
 .reyes-fila {
   position: absolute;
-  bottom: 4px;
+  /* Pies EN la nieve del buscador (justo debajo de la escena): sin aire
+     bajo las patas, que parecían volar (Albert, 13/12/2026). */
+  bottom: 0;
   left: -220px;
   display: flex;
   gap: 4px;
@@ -439,21 +441,9 @@
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
   animation: reyesCaminar 48s linear infinite;
 }
-/* La caminan SOBRE la nieve: franja blanca bajo sus patas. */
-:root[data-tema="nadal"] body.reyes .reyes-escena::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 9px;
-  background:
-    radial-gradient(ellipse 130px 16px at 14% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 75%),
-    radial-gradient(ellipse 180px 20px at 42% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 76%),
-    radial-gradient(ellipse 110px 14px at 68% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 74%),
-    radial-gradient(ellipse 160px 18px at 90% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 76%);
-  pointer-events: none;
-}
+/* Sin franja propia: caminan sobre la nieve del buscador, que está justo
+   debajo de la escena. Una segunda franja aquí se veía como «doble nieve»
+   (Albert, 13/12/2026). */
 .reyes-fila svg {
   width: 66px;
   height: auto;
@@ -467,7 +457,7 @@
 }
 @keyframes reyBob {
   from { transform: translateY(0); }
-  to { transform: translateY(-3px); }
+  to { transform: translateY(-1.5px); }
 }
 @keyframes reyesBrillo {
   from { transform: scale(1); opacity: 0.85; }

@@ -96,11 +96,11 @@ export function inicioV3Pintar(datos) {
   html += `<div class="reyes-estrella" aria-hidden="true"><svg viewBox="0 0 60 60"><polygon points="30,0 37,23 60,30 37,37 30,60 23,37 0,30 23,23" fill="#ffd970"/></svg></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <g id="rey-camello">
-      <path class="rey-pata-trasera-lejana" d="M17 50 h6 l-1 26 h-5 z" fill="currentColor"/>
-      <path class="rey-pata-delantera-lejana" d="M79 50 h6 l-1 26 h-5 z" fill="currentColor"/>
+      <path class="rey-pata-trasera-lejana" d="M17 50 h6 l-1 29 h-5 z" fill="currentColor"/>
+      <path class="rey-pata-delantera-lejana" d="M79 50 h6 l-1 29 h-5 z" fill="currentColor"/>
       <path d="M14 44 Q16 30 38 32 L58 30 Q66 16 78 28 L88 34 Q106 36 104 50 Q102 62 84 63 L34 63 Q16 62 14 44 Z" fill="currentColor"/>
-      <path class="rey-pata-trasera-cercana" d="M27 50 h7 l-1 26 h-5 z" fill="currentColor"/>
-      <path class="rey-pata-delantera-cercana" d="M88 50 h7 l-1 26 h-5 z" fill="currentColor"/>
+      <path class="rey-pata-trasera-cercana" d="M27 50 h7 l-1 29 h-5 z" fill="currentColor"/>
+      <path class="rey-pata-delantera-cercana" d="M88 50 h7 l-1 29 h-5 z" fill="currentColor"/>
       <g class="rey-cuello">
         <path d="M96 44 Q104 30 110 18" stroke="currentColor" stroke-width="9" fill="none" stroke-linecap="round"/>
         <ellipse cx="113" cy="17" rx="9" ry="6" transform="rotate(-18 113 17)" fill="currentColor"/>

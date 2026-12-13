@@ -99,8 +99,39 @@ def test_genero_solo_aunque_no_cuadre_la_duracion():
         )
         assert res["completadas"] == 1
         genero, album = _genero("test_genre_c")
-        assert genero == "Jazz"
+        assert genero == "Jazz y Blues"  # nombre canónico normalizado
         assert not (album or "").strip()
+    finally:
+        _limpiar()
+
+
+def test_canonico_normaliza_variantes():
+    f = servidor._genero_canonico
+    assert f("Rock y Alternativo") == "Rock"
+    assert f("Alternative") == "Rock"
+    assert f("Rock") == "Rock"
+    assert f("Pop Latino") == "Pop Latino"
+    assert f("Hip-Hop/Rap") == "Hip Hop"
+    assert f("None") == ""
+    assert f("R&B/Soul") == "R&B y Soul"
+
+
+def test_consenso_con_variantes_del_mismo_genero():
+    _limpiar()
+    try:
+        _fila("test_genre_d", "Cinco", "Gamma")
+        res = servidor._enriquecer_biblioteca(
+            limite=10,
+            seco=False,
+            solo_estas=["test_genre_d"],
+            buscador=lambda *a, **k: [
+                _cand("Rock y Alternativo"),
+                _cand("Alternative"),
+                _cand("Rock"),
+            ],
+        )
+        assert res["completadas"] == 1
+        assert _genero("test_genre_d")[0] == "Rock"
     finally:
         _limpiar()
 
