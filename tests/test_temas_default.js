@@ -37,6 +37,9 @@ ok('reyes: la escena cruza sobre el buscador del inicio',
    /reyes-escena/.test(INICIO) && /rey-camello/.test(INICIO) && /reyes-estrella/.test(INICIO));
 ok('reyes: el muñeco de nieve vive en la tarjeta grande',
    /muneco-navidad/.test(INICIO) && /muneco-cabeza/.test(INICIO) && /muneco-sonrisa-grande/.test(INICIO));
+ok('los camellos andan de verdad (patas con paso, no carteles)',
+   /rey-pata-delantera-cercana/.test(INICIO) && /@keyframes reyPaso/.test(TEMAS_CSS)
+   && /rey-cuello/.test(TEMAS_CSS));
 ok('el muñeco pasea y la cabeza cae al lado, sobre la nieve',
    /@keyframes munecoPaseo/.test(TEMAS_CSS) && /munecoPaseo 24s/.test(TEMAS_CSS)
    && /transform: translate\(-26px, 58px\) rotate\(-38deg\)/.test(TEMAS_CSS));

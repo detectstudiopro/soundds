@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.2.4 - «Los camellos andan» — la caravana cruza de verdad
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Marcha de camello** | Los tres camellos mueven las patas con paso lateral (las del mismo lado a la vez, como los de verdad), con el cuello y la cola en contrapeso y el jinete botando; antes eran siluetas fijas deslizándose |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de producción)
+Mejoras: La caravana de Reyes ahora camina de verdad sobre la nieve del buscador, con las patas moviéndose
+Correcciones: Los camellos se deslizaban como carteles sin mover las patas
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de producció)
+Millores: La caravana de Reis ara camina de veritat sobre la neu del cercador, amb les potes movent-se
+Correccions: Els camells lliscaven com cartells sense moure les potes
+```
+
+# SoundDS — registro de cambios
 ## 4.2.3 - «Los Reyes se ven» — camellos dorados sobre la nieve
 
 | Qué cambia | Qué hace |

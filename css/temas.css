@@ -360,16 +360,24 @@
   right: 16px;
   /* Los pies apoyados EN la nieve (borde superior del buscador), no hundidos
      dentro de la caja como se veía en la captura (Albert, 13/12/2026). */
-  top: -88px;
+  top: -94px;
   width: 76px;
   z-index: 3;
   pointer-events: none;
 }
 :root[data-tema="nadal"] .v3-buscador::before {
-  /* Nieve a todo lo ancho del borde (el muñeco se apoya en ella). */
-  left: 4%;
-  width: 92%;
-  height: 12px;
+  /* Nieve a todo lo ancho del borde (el muñeco se apoya en ella), con
+     bultos desiguales como montoncitos de verdad, no una regla recta
+     (Albert, 13/12/2026: «esa línea blanca recta no parece nieve»). */
+  left: 3%;
+  width: 94%;
+  height: 16px;
+  top: -8px;
+  background:
+    radial-gradient(ellipse 120px 17px at 10% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 170px 22px at 36% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 76%),
+    radial-gradient(ellipse 100px 15px at 62% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 150px 20px at 87% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 76%);
 }
 .muneco-navidad svg {
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
@@ -440,9 +448,10 @@
   bottom: 0;
   height: 9px;
   background:
-    radial-gradient(ellipse at 18% 100%, #ffffff 60%, rgba(255, 255, 255, 0) 75%),
-    radial-gradient(ellipse at 55% 100%, #ffffff 55%, rgba(255, 255, 255, 0) 72%),
-    radial-gradient(ellipse at 85% 100%, #ffffff 60%, rgba(255, 255, 255, 0) 75%);
+    radial-gradient(ellipse 130px 16px at 14% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 75%),
+    radial-gradient(ellipse 180px 20px at 42% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 76%),
+    radial-gradient(ellipse 110px 14px at 68% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 160px 18px at 90% 100%, #ffffff 62%, rgba(255, 255, 255, 0) 76%);
   pointer-events: none;
 }
 .reyes-fila svg {
@@ -1037,4 +1046,51 @@
     radial-gradient(70% 50% at 50% 100%, var(--globo-3, rgba(46, 230, 214, .10)),
       transparent 70%),
     var(--v3-fondo);
+}
+
+/* Marcha del camello (4.2.4): las patas se mueven de verdad — paso lateral
+   como los camellos reales (las del mismo lado a la vez, las demás en
+   contrafase) — con cuello y cola en contrapeso y el jinete botando. Antes
+   eran siluetas fijas deslizándose («cutrecillo», Albert, 13/12/2026). */
+.rey-pata-trasera-cercana, .rey-pata-delantera-cercana,
+.rey-pata-trasera-lejana, .rey-pata-delantera-lejana {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: reyPaso 1.2s ease-in-out infinite;
+}
+.rey-pata-trasera-lejana, .rey-pata-delantera-lejana {
+  animation-delay: -0.6s;
+}
+.rey-cuello {
+  transform-box: fill-box;
+  transform-origin: 10% 90%;
+  animation: reyCuello 1.2s ease-in-out infinite alternate;
+}
+.rey-cola {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: reyCola 1.2s ease-in-out infinite alternate;
+}
+.rey-jinete { animation: reyJineteBob 0.6s ease-in-out infinite alternate; }
+.reyes-fila svg { animation-duration: 0.6s; }
+@keyframes reyPaso {
+  0%, 100% { transform: rotate(13deg); }
+  50% { transform: rotate(-13deg); }
+}
+@keyframes reyCuello {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(4deg); }
+}
+@keyframes reyCola {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(7deg); }
+}
+@keyframes reyJineteBob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rey-pata-trasera-cercana, .rey-pata-delantera-cercana,
+  .rey-pata-trasera-lejana, .rey-pata-delantera-lejana,
+  .rey-cuello, .rey-cola, .rey-jinete { animation: none; }
 }
