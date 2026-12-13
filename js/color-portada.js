@@ -49,6 +49,115 @@
     return '#' + dos(r) + dos(g) + dos(b);
   }
 
+  /* ---- Contraste real (WCAG) para que el acento se LEA como texto ----
+   * Un color saturado de luminancia media (un azul o un rojo vivos de
+   * portada) sobre el fondo oscuro de la app quedaba a ~2-3:1: el texto
+   * con var(--acento) era inleíble (Albert, 13/12/2026). La solución no
+   * es quitar el color de la portada, sino mover su LUMINOSIDAD (misma
+   * tinta) hasta que contraste de verdad contra los fondos del tema. */
+  function luminancia(c) {
+    function lin(v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  }
+
+  function contraste(a, b) {
+    var x = luminancia(a), y = luminancia(b);
+    if (x < y) { var t = x; x = y; y = t; }
+    return (x + 0.05) / (y + 0.05);
+  }
+
+  function parseColor(str) {
+    if (!str) return null;
+    str = String(str).trim();
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(str);
+    if (m) {
+      var h = m[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16),
+              parseInt(h.slice(4, 6), 16)];
+    }
+    m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(str);
+    if (m) return [+m[1], +m[2], +m[3]];
+    return null;
+  }
+
+  function rgbAHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0;
+    var l = (max + min) / 2;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h: h, s: s, l: l };
+  }
+
+  function hslARgb(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    var m = l - c / 2;
+    var rgb;
+    if (h < 60) rgb = [c, x, 0];
+    else if (h < 120) rgb = [x, c, 0];
+    else if (h < 180) rgb = [0, c, x];
+    else if (h < 240) rgb = [0, x, c];
+    else if (h < 300) rgb = [x, 0, c];
+    else rgb = [c, 0, x];
+    return [Math.round((rgb[0] + m) * 255), Math.round((rgb[1] + m) * 255),
+            Math.round((rgb[2] + m) * 255)];
+  }
+
+  /* Mueve la luminosidad hasta 4,5:1 contra TODAS las superficies; elige
+     la dirección que llega con menos pasos (o el mejor contraste si el
+     4,5 no existe porque las superficies tiran a lados opuestos). */
+  function ajustarParaContraste(r, g, b, superficies) {
+    var hsl = rgbAHsl(r, g, b);
+    var mejor = null;
+    [-1, 1].forEach(function (dir) {
+      for (var paso = 0; paso <= 50; paso++) {
+        var l = Math.max(0, Math.min(1, hsl.l + dir * paso * 0.02));
+        var rgb = hslARgb(hsl.h, hsl.s, l);
+        var ratio = Math.min.apply(null, superficies.map(function (s) {
+          return contraste(rgb, s);
+        }));
+        var cand = { rgb: rgb, dir: dir, paso: paso, ratio: ratio,
+                     llega: ratio >= 4.5 };
+        if (!mejor || (cand.llega && !mejor.llega) ||
+            (cand.llega === mejor.llega &&
+             (cand.llega ? cand.paso < mejor.paso : cand.ratio > mejor.ratio))) {
+          mejor = cand;
+        }
+        if (cand.llega || l <= 0 || l >= 1) break;
+      }
+    });
+    return mejor;
+  }
+
+  /* Los fondos CONTRA los que el acento tiene que leerse en este tema. */
+  function superficiesDe(r, g, b) {
+    var tema = (document.documentElement.dataset || {}).tema;
+    if (tema === 'camaleon') {
+      var t = function (v, k, base) { return Math.round(v * k + base); };
+      return [[t(r, 0.22, 8), t(g, 0.22, 8), t(b, 0.22, 8)],
+              [t(r, 0.30, 12), t(g, 0.30, 12), t(b, 0.30, 12)]];
+    }
+    var est = getComputedStyle(document.documentElement);
+    var fondo = parseColor(est.getPropertyValue('--fondo'));
+    var alto = parseColor(est.getPropertyValue('--fondo-alto'));
+    var s = [];
+    if (fondo) s.push(fondo);
+    if (alto) s.push(alto);
+    return s.length ? s : [[18, 18, 26], [26, 26, 36]];
+  }
+
   /* ¿Es un color que sirve de acento? Se descartan los demasiado oscuros o
      claros: no se verían. */
   function sirve(r, g, b, vistos) {
@@ -94,18 +203,22 @@
     vars();
     var r = color.r, g = color.g, b = color.b;
 
-    /* Para que el texto de encima se lea, el acento se aclara u oscurece
-       hasta que contraste de verdad. */
-    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    var factor = lum > 0.6 ? 0.62 : (lum < 0.28 ? 1.55 : 1);
-    poner('--acento', aHex(r * factor, g * factor, b * factor));
+    /* Contraste REAL del acento como texto (4.3.1): se mueve su
+       luminosidad (misma tinta) hasta 4,5:1 contra los fondos del tema
+       activo. Antes los tonos medios quedaban a ~2-3:1 e inleíbles. */
+    var ajustado = ajustarParaContraste(r, g, b, superficiesDe(r, g, b));
+    poner('--acento', aHex(ajustado.rgb[0], ajustado.rgb[1], ajustado.rgb[2]));
 
-    /* El de hover: un paso más claro (u oscuro) que el acento. */
-    var f2 = lum > 0.6 ? 0.82 : 1.28;
-    poner('--acento-osc', aHex(r * f2, g * f2, b * f2));
+    /* El de hover: un paso más en la dirección que ya contrastó. */
+    var hslOsc = rgbAHsl(ajustado.rgb[0], ajustado.rgb[1], ajustado.rgb[2]);
+    hslOsc.l = Math.max(0, Math.min(1, hslOsc.l + ajustado.dir * 0.07));
+    var osc = hslARgb(hslOsc.h, hslOsc.s, hslOsc.l);
+    poner('--acento-osc', aHex(osc[0], osc[1], osc[2]));
 
-    /* Tinta: blanca sobre acentos oscuros, oscura sobre claros. */
-    poner('--acento-texto', lum > 0.55 ? '#12071a' : '#ffffff');
+    /* Tinta sobre el acento: la que más contraste dé de verdad. */
+    var tintaBlanca = contraste([255, 255, 255], ajustado.rgb);
+    var tintaOscura = contraste([18, 7, 26], ajustado.rgb);
+    poner('--acento-texto', tintaOscura > tintaBlanca ? '#12071a' : '#ffffff');
 
     /* Fondo translúcido del acento, para los sitios que ya lo usaban. */
     poner('--acento-claro', 'rgba(' + Math.round(r) + ',' + Math.round(g) + ','
@@ -114,7 +227,7 @@
     /* TEMA CAMALEÓN (de TamPlay, 10/12/2026): con esta piel, la app entera
        se tiñe con la portada, no solo el acento. Tarjetas, bordes y los tres
        globos del centro toman el color de lo que suena. */
-    if (document.documentElement.dataset.tema === 'camaleon') {
+    if ((document.documentElement.dataset || {}).tema === 'camaleon') {
       var Rc = Math.round(r), Gc = Math.round(g), Bc = Math.round(b);
       poner('--tarjeta', 'rgba(' + Rc + ',' + Gc + ',' + Bc + ',0.16)');
       poner('--tarjeta-hover', 'rgba(' + Rc + ',' + Gc + ',' + Bc + ',0.26)');

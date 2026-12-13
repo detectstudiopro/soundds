@@ -5593,7 +5593,10 @@ function suenoApagar(parar) {
   _suenoAlAcabar = false;
   volPoner(_volPuro);          /* el factor vuelve a 1: volumen restaurado */
   suenoPintarEtiqueta();
-  if (parar) { try { pausarYGuardar(); } catch (e) {} }
+  if (parar) {
+    /* Buenas noches con voz real (si el DJ está activo) y a dormir. */
+    djPizarra('sue', 1, () => { try { pausarYGuardar(); } catch (e) {} });
+  }
   else if (habia) aviso(t('esc.suenoApagado'));
 }
 /* Corre cada 250 ms desde vigiaDelFinal(): desvanecer y parar a su hora. */
@@ -8450,6 +8453,8 @@ function juegoPintarOpciones(lista) {
                              .replace('{a}', res.correcta.artista)
         : t('juego.eraLa').replace('{t}', res.correcta.titulo)
                           .replace('{a}', res.correcta.artista);
+      /* Voz real: «¡Correcto!» / «Casi…» antes del resultado. */
+      djPizarra('jueg', res.ok ? 1 : 2);
       juegoMarcador();
       juegoRonda = null;
       $('juego-otra').hidden = false;
@@ -8598,6 +8603,8 @@ function anuncioPintarOpciones(lista) {
         : t('anuncio.eraDe').replace('{m}', res.correcta.marca)
                             .replace('{p}', res.correcta.producto)
                             .replace('{a}', res.correcta.ano);
+      /* Voz real: «¡Correcto!» / «Casi…» antes del resultado. */
+      djPizarra('jueg', res.ok ? 1 : 2);
       anuncioMarcador();
       anuncioRonda = null;
       $('anuncio-otra').hidden = false;
@@ -8889,6 +8896,8 @@ async function karaokeNotaFinal(res, c) {
         <button class="mini" id="x-kar-otra">${esc(t('kar.otraVez'))}</button>
       </div>
     </div>`;
+  /* Nota final con voz real: «Tu nota es…» + el número con la del navegador. */
+  djPizarra('kar', 8, () => djDecir(String(res.nota)));
   const otra = $('x-kar-otra');
   if (otra) otra.onclick = () => { karaokeArrancar(); };
 }
@@ -8945,7 +8954,7 @@ async function karaokeArrancar() {
     lineaActiva: _karaokeLineaActiva,
     totalLineas: letraLineas ? letraLineas.length : 0,
     meToca: duoActivo() ? duoMeToca : null,
-    alPuntuar: karaokePintarEstado
+    alPuntuar: (e) => { karaokePintarEstado(e); karaokeFraseEstado(e); }
   });
   if (!r.ok) {
     karaokeActivo = false;
@@ -11908,7 +11917,8 @@ function djElegirVoz() {
          grupo[0] || null;
 }
 
-function djHablar(texto) {
+/* Dice el texto con la voz del navegador (el título y el artista). */
+function djDecir(texto) {
   if (!DJ.activo || !texto || !window.speechSynthesis) return;
   try {
     window.speechSynthesis.cancel();          // no se amontonan
@@ -11947,6 +11957,122 @@ function djHablar(texto) {
   } catch (e) { /* si el navegador no puede hablar, no pasa nada */ }
 }
 
+/* ---- Frases pregrabadas con voces reales (ElevenLabs, 4.3.1) ----
+ * Los títulos son infinitos y no se pueden pregrabar, pero las frases de
+ * presentación sí: suena una al azar (según idioma y voz elegida en
+ * Ajustes) y DESPUÉS el título/artista con la voz del navegador. Si el
+ * MP3 no está, falla o tarda más de 3,5 s, se sigue como siempre. */
+let _djFrases = null;
+let _djFrasesCargando = null;
+let _djAudio = null;
+let _djUltimaFrase = -1;
+
+function djIdiomaActual() {
+  const l = (document.documentElement.lang || '').toLowerCase();
+  return l.indexOf('ca') === 0 ? 'ca' : 'es';
+}
+
+function djVozEfectiva() {
+  let pref = 'auto';
+  try { pref = localStorage.getItem('soundds.djVoz') || 'auto'; } catch (e) {}
+  if (pref === 'sistema') return null;
+  const lang = djIdiomaActual();
+  const porIdioma = { ca: ['roger', 'eli'], es: ['bernardo', 'eli'] };
+  if (porIdioma[lang].indexOf(pref) >= 0) return pref;
+  return lang === 'ca' ? 'roger' : 'bernardo';
+}
+
+function djCargarFrases() {
+  if (_djFrases) return Promise.resolve(_djFrases);
+  if (!_djFrasesCargando) {
+    _djFrasesCargando = fetch('audio/dj/frases.json', { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => { _djFrases = j; return j; })
+      .catch(() => null);
+  }
+  return _djFrasesCargando;
+}
+
+function djFrasePrevia() {
+  const voz = djVozEfectiva();
+  if (!voz) return Promise.resolve(false);
+  return djCargarFrases().then(man => {
+    try {
+      const lista = man && man[djIdiomaActual()] &&
+        man[djIdiomaActual()][voz];
+      if (!lista || !lista.length) return false;
+      let i = Math.floor(Math.random() * lista.length);
+      if (lista.length > 1 && i === _djUltimaFrase) {
+        i = (i + 1) % lista.length;
+      }
+      _djUltimaFrase = i;
+      if (_djAudio) { try { _djAudio.pause(); } catch (e) {} }
+      _djAudio = new Audio('audio/dj/' + lista[i].archivo);
+      return new Promise(resolver => {
+        let hecho = false;
+        const fin = (ok) => { if (!hecho) { hecho = true; resolver(ok); } };
+        _djAudio.onended = () => fin(true);
+        _djAudio.onerror = () => fin(false);
+        setTimeout(() => {
+          try { _djAudio.pause(); } catch (e) {}
+          fin(false);
+        }, 3500);
+        const p = _djAudio.play();
+        if (p && p.catch) p.catch(() => fin(false));
+      });
+    } catch (e) { return false; }
+  }).catch(() => false);
+}
+
+function djHablar(texto) {
+  if (!DJ.activo || !texto) return;
+  /* Primero la frase con voz real; termine como termine (acaba, falla o
+     tarda), después el título/artista con la voz del navegador. */
+  djFrasePrevia().then(() => djDecir(texto)).catch(() => djDecir(texto));
+}
+
+/* Frases cortas de otros sitios (karaoke, juegos, sueño): misma mecánica
+   que la de presentación — MP3 pregrabado y degradación limpia. */
+function djPizarra(tipo, indice, alAcabar) {
+  if (!DJ.activo) return;
+  const voz = djVozEfectiva();
+  if (!voz) { if (alAcabar) alAcabar(); return; }
+  djCargarFrases().then(man => {
+    try {
+      const lista = man && man[tipo] && man[tipo][djIdiomaActual()] &&
+        man[tipo][djIdiomaActual()][voz];
+      if (!lista || !lista.length) { if (alAcabar) alAcabar(); return; }
+      const f = lista[(indice - 1 + lista.length) % lista.length];
+      if (_djAudio) { try { _djAudio.pause(); } catch (e) {} }
+      _djAudio = new Audio('audio/dj/' + f.archivo);
+      let hecho = false;
+      const fin = () => { if (!hecho) { hecho = true; if (alAcabar) alAcabar(); } };
+      _djAudio.onended = fin;
+      _djAudio.onerror = fin;
+      setTimeout(() => { try { _djAudio.pause(); } catch (e) {} fin(); }, 3500);
+      const p = _djAudio.play();
+      if (p && p.catch) p.catch(fin);
+    } catch (e) { if (alAcabar) alAcabar(); }
+  }).catch(() => { if (alAcabar) alAcabar(); });
+}
+
+/* Estado del karaoke → qué frase toca: se dice al CAMBIAR de estado y
+   con racha >= 5 (no a cada nota, sería un agobio). */
+let _karUltimaFrase = '';
+function karaokeFraseEstado(e) {
+  if (!DJ.activo || !e || !e.estado) return;
+  const mapa = { perfecto: 1, bien: 2, regular: 3, desafinado: 4 };
+  let indice = null;
+  if (e.estado === 'bajo' || e.estado === 'alto') indice = 5;
+  else if (mapa[e.estado] && e.racha > 0 && e.racha % 5 === 0) indice = 7;
+  else if (mapa[e.estado] && e.estado !== _karUltimaFrase &&
+           (e.estado === 'perfecto' || e.estado === 'desafinado')) {
+    indice = mapa[e.estado];
+  }
+  _karUltimaFrase = e.estado || '';
+  if (indice) djPizarra('kar', indice);
+}
+
 /* El texto que dice el DJ, con lo que sabemos de verdad. */
 function djTextoPara(c) {
   if (!c) return '';
@@ -11979,7 +12105,17 @@ function djConmutar() {
   if (!DJ.activo && window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
+  if (!DJ.activo && _djAudio) {
+    try { _djAudio.pause(); } catch (e) {}
+  }
   aviso(DJ.activo ? t('dj.activado') : t('dj.desactivado'));
+  /* Saludo según la hora, con su propia pizarra (sal): 1 buenos días
+     (6-13), 2 buenas tardes (13-20), y la de sueño para la noche. */
+  if (DJ.activo) {
+    const h = new Date().getHours();
+    djPizarra(h >= 6 && h < 13 ? 'sal' : (h >= 13 && h < 20 ? 'sal' : 'sue'),
+              h >= 6 && h < 13 ? 1 : (h >= 13 && h < 20 ? 2 : 1));
+  }
   /* Al encenderlo, presenta YA lo que está sonando: si no, el usuario cree
      que el botón no hace nada hasta que entre la siguiente canción. */
   if (DJ.activo && typeof cancionSonando === 'function') {
@@ -12000,6 +12136,16 @@ function djArrancar() {
   if (window.speechSynthesis) {
     // las voces llegan tarde en algunos navegadores
     window.speechSynthesis.onvoiceschanged = () => { DJ.voz = djElegirVoz(); };
+  }
+  djCargarFrases();   // calienta el manifiesto sin esperar a la primera canción
+  const sel = document.getElementById('perfil-dj-voz');
+  if (sel) {
+    try { sel.value = localStorage.getItem('soundds.djVoz') || 'auto'; }
+    catch (e) {}
+    sel.onchange = () => {
+      try { localStorage.setItem('soundds.djVoz', sel.value); } catch (e) {}
+      aviso(t('djVoz.guardada'));
+    };
   }
 }
 djArrancar();

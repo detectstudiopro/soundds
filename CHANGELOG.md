@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.1 - «Voz de verdad» — el DJ de casa presenta con voces reales pregrabadas
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Frases del DJ con voces reales** | 100 frases de presentación pregrabadas con ElevenLabs (Roger y Eli en catalán; Bernardo y Eli en castellano): suena una frase al azar y después el título/artista con la voz del navegador, como siempre. Si un MP3 falla, la presentación sigue igual que antes |
+| **Selector de voz del DJ** | En Ajustes: automática por idioma, Roger, Bernardo, Eli o solo la del navegador; se guarda en cada aparato |
+| **Voz real en karaoke, juegos y sueño** | «¡Vas perfecto!», «¡A cantar!», «¡Correcto!», «Casi…», «Buenas noches, hasta mañana» y el saludo por hora del DJ, con la misma voz elegida |
+
+```novedades-es
+Funciones: El DJ de casa presenta las canciones con frases pregrabadas con voces reales en catalán y castellano, con selector de voz en Ajustes; el karaoke, los juegos y el temporizador de sueño también hablan con voz real
+Mejoras: La presentación suena natural (Roger, Bernardo y Eli) manteniendo la voz del navegador para los títulos infinitos; si un MP3 falla, la presentación continúa como antes
+Correcciones: Ninguna (función nueva; el comportamiento anterior se conserva como respaldo)
+```
+
+```novedades-ca
+Funcions: El DJ de casa presenta les cançons amb frases pregravades amb veus reals en català i castellà, amb selector de veu als ajustos; el karaoke, els jocs i el temporitzador de son també parlen amb veu real
+Millores: La presentació sona natural (Roger, Bernardo i Eli) mantenint la veu del navegador per als títols infinits; si un MP3 falla, la presentació continua com abans
+Correccions: Cap (funció nova; el comportament anterior es conserva com a recurs)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.0 - «A jugar a lo grande» — sección Juegos a pantalla completa y el juego de los anuncios
 
 | Qué cambia | Qué hace |
