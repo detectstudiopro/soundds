@@ -15,6 +15,7 @@ const BASE = path.dirname(path.dirname(__filename));
 const APP = fs.readFileSync(path.join(BASE, 'js', 'app.js'), 'utf8');
 const CIELO = fs.readFileSync(path.join(BASE, 'js', 'cielo.js'), 'utf8');
 const INICIO = fs.readFileSync(path.join(BASE, 'js', 'inicio-v3.js'), 'utf8');
+const TEMAS_CSS = fs.readFileSync(path.join(BASE, 'css', 'temas.css'), 'utf8');
 
 let fallos = 0;
 const ok = (n, c, x) => {
@@ -25,8 +26,8 @@ const ok = (n, c, x) => {
 
 /* 1. el por defecto: la elección guardada manda; sin elección, en diciembre
       se pone «nadal» solo y el resto del año «original» (Albert, 12/12/2026). */
-ok('temaActual(): la elección guardada manda',
-   /const elegido = usuario && usuario\.pref && usuario\.pref\.tema;\s*\n\s*if \(elegido\) return elegido;/.test(APP));
+ok('temaActual(): una elección de verdad manda; «original»/«oscuro» son defecto',
+   /const esDefecto = !elegido \|\| elegido === 'original' \|\| elegido === 'oscuro';\s*\n\s*if \(!esDefecto\) return elegido;/.test(APP));
 ok('sin elección en diciembre: «nadal» automático',
    /hoy\.getMonth\(\) === 11 \|\| \(hoy\.getMonth\(\) === 0 && hoy\.getDate\(\) <= 6\)/.test(APP));
 ok('reyes: clase en el body del 1 al 6 de enero',
@@ -34,8 +35,13 @@ ok('reyes: clase en el body del 1 al 6 de enero',
    && /classList\.toggle\('reyes', esTemporadaReyes\(\)\)/.test(APP));
 ok('reyes: la escena cruza sobre el buscador del inicio',
    /reyes-escena/.test(INICIO) && /rey-camello/.test(INICIO) && /reyes-estrella/.test(INICIO));
+ok('reyes: el muñeco de nieve vive en la tarjeta grande',
+   /muneco-navidad/.test(INICIO) && /muneco-cabeza/.test(INICIO) && /muneco-sonrisa-grande/.test(INICIO));
+ok('la estrella luce con todo el tema Navidad (no solo del 1 al 6)',
+   /\[data-tema="nadal"\] \.reyes-estrella \{/.test(TEMAS_CSS)
+   && !/body\.reyes \.reyes-estrella/.test(TEMAS_CSS));
 ok('sin elección fuera de diciembre: «original»',
-   /return 'original';/.test(APP));
+   /return elegido \|\| 'original';/.test(APP));
 ok('«original» es el PRIMER tema del catálogo',
    /\{ clave: 'original' \}/.test(APP));
 

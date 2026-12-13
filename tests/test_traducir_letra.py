@@ -125,10 +125,13 @@ def test_nadal_se_activa_solo_en_diciembre():
     ).read()
     assert "getMonth() === 11" in app
     assert "return 'nadal'" in app
-    # Quien eligió tema lo conserva: la elección manda sobre el mes.
-    i_elegido = app.index("if (elegido) return elegido;")
+    # Quien eligió un tema de verdad lo conserva (manda sobre el mes);
+    # «original»/«oscuro» son defectos de cuenta sin elección, no eligen.
+    assert "if (!esDefecto) return elegido;" in app
+    assert "elegido === 'original'" in app
+    i_defecto = app.index("const esDefecto = !elegido")
     i_nadal = app.index("return 'nadal'")
-    assert i_elegido < i_nadal
+    assert i_defecto < i_nadal
 
 
 def test_genero_automatico_en_arranque():

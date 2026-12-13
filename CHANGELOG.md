@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.2.1 - «Navidad de verdad» — la estrella brilla y el género se rellena
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La Navidad sí se pone sola** | «Original» y «oscuro» cuentan como tema por defecto, no como elección: en diciembre (y 1-6 de enero) se activa Navidad aunque tu cuenta trajera el defecto guardado. Tu tema elegido de verdad se respeta siempre |
+| **Estrella de Oriente todo diciembre** | La estrella luce durante todo el tema Navidad (no solo del 1 al 6), más grande y con halo; los camellos cruzan como antes del 1 al 6 |
+| **Muñeco de nieve** | En la tarjeta grande del inicio: se le cae la cabeza, la busca, la recoge, se la pone y sonríe a cámara, en bucle |
+| **Género de verdad automático** | Las canciones con «None» guardado como género (114 de 139) cuentan ahora como sin género y se rellenan en segundo plano |
+
+```novedades-es
+Funciones: La Navidad se pone sola también en las cuentas con el tema por defecto, la estrella de Oriente brilla todo diciembre y un muñeco de nieve saluda desde la tarjeta grande del inicio
+Mejoras: El género automático rellena también las canciones que traían «None» como género guardado
+Correcciones: La Navidad automática no se activaba en las cuentas con el tema por defecto guardado, y la estrella solo salía del 1 al 6 de enero
+```
+
+```novedades-ca
+Funcions: El Nadal es posa sol també als comptes amb el tema per defecte, l'estrella d'Orient brilla tot el desembre i un ninot de neu saluda des de la targeta gran de l'inici
+Millores: El gènere automàtic omple també les cançons que portaven «None» com a gènere desat
+Correccions: El Nadal automàtic no s'activava als comptes amb el tema per defecte desat, i l'estrella només sortia de l'1 al 6 de gener
+```
+
+# SoundDS — registro de cambios
 ## 4.2.0 - «En tu idioma» — letra traducida, género automático y pódcasts en cola
 
 | Qué cambia | Qué hace |
@@ -6,7 +28,7 @@
 | **🌐 Traducir la letra** | Botón en la vista de letra: la IA de la casa traduce línea a línea a tu idioma (español/catalán) y se intercambia al momento; «Ver original» vuelve atrás. Solo se llama a la IA al pulsarlo |
 | **Género automático** | Lo que falte (género, álbum, portada, duración) se rellena solo en segundo plano al arrancar el servidor y cada 6 horas, sin tener que ir a Admin |
 | **Pódcasts en cola** | Al tocar un episodio, la lista del pódcast queda en cola en su orden: al acabar uno suena el siguiente solo (y si está descargado, desde el aparato) |
-| **Navidad automática** | En diciembre (y hasta el 6 de enero), si no has elegido ningún tema, se pone solo el tema Navidad: verde, oro y nieve cayendo, con nieve sobre los botones principales y el buscador; del 1 al 6 de enero cruzan los Reyes Magos en camello sobre el buscador hacia la estrella de Oriente. Tu tema elegido no se toca nunca |
+| **Navidad automática** | En diciembre (y hasta el 6 de enero), si no has elegido un tema de verdad, se pone solo el tema Navidad: verde, oro y nieve cayendo, nieve sobre los botones principales y el buscador y la estrella de Oriente brillando; un muñeco de nieve en la tarjeta grande al que se le cae la cabeza, la busca, la recoge y sonríe a cámara; y del 1 al 6 de enero cruzan los Reyes Magos en camello sobre el buscador hacia la estrella. Tu tema elegido no se toca nunca |
 
 ```novedades-es
 Funciones: Botón para traducir la letra al instante en la vista de letra (con «Ver original» para volver), género y metadatos automáticos en segundo plano sin pasar por Admin, pódcasts en cola (al acabar un episodio suena el siguiente de la lista) y tema Navidad automático en diciembre si no has elegido otro tema

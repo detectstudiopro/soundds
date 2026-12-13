@@ -93,7 +93,7 @@ export function inicioV3Pintar(datos) {
   /* Reyes (1-6 de enero, con el tema Navidad): la estrella de Oriente arriba
      y la caravana caminando sobre el buscador (Albert, 12/12/2026). Solo se
      ve con body.reyes (lo pone temaAlEntrar según la fecha). */
-  html += `<div class="reyes-estrella" aria-hidden="true"><svg viewBox="0 0 60 60"><polygon points="30,2 36,22 57,22 40,35 47,56 30,43 13,56 20,35 3,22 24,22" fill="#ffd970"/></svg></div>
+  html += `<div class="reyes-estrella" aria-hidden="true"><svg viewBox="0 0 60 60"><polygon points="30,0 37,23 60,30 37,37 30,60 23,37 0,30 23,23" fill="#ffd970"/></svg></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <g id="rey-camello">
       <path d="M22 50 h6 v26 h-6 zM34 50 h6 v26 h-6 zM78 50 h6 v26 h-6 zM90 50 h6 v26 h-6 z" fill="currentColor"/>
@@ -137,6 +137,31 @@ export function inicioV3Pintar(datos) {
           <p class="v3-h-sub">${esc(foto.artista || '')}</p>
         </div>
         <span class="v3-h-play" aria-hidden="true">${sonandoAhora ? '⏸' : '▶'}</span>
+        <div class="muneco-navidad" aria-hidden="true"><svg viewBox="0 -8 100 122">
+          <ellipse cx="50" cy="113" rx="34" ry="6" fill="#ffffff" opacity="0.85"/>
+          <path d="M33 66 L15 50 M19 46 l-6 -4 M21 52 l-7 -1" stroke="#7a4a21" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M67 66 L85 52 M81 48 l6 -5 M79 55 l7 -2" stroke="#7a4a21" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <circle cx="50" cy="88" r="25" fill="#ffffff"/>
+          <circle cx="50" cy="57" r="18" fill="#ffffff"/>
+          <circle cx="50" cy="52" r="1.8" fill="#222"/>
+          <circle cx="50" cy="62" r="1.8" fill="#222"/>
+          <rect x="37" y="37" width="26" height="8" rx="4" fill="#c0392b"/>
+          <rect x="58" y="41" width="8" height="16" rx="3" fill="#c0392b" transform="rotate(8 62 49)"/>
+          <g id="muneco-cabeza">
+            <circle cx="50" cy="24" r="13" fill="#ffffff"/>
+            <circle cx="45.5" cy="22" r="1.8" fill="#222"/>
+            <circle cx="54.5" cy="22" r="1.8" fill="#222"/>
+            <polygon points="50,24 50,29.5 59,27" fill="#e67e22"/>
+            <path id="muneco-sonrisa" d="M44 28 Q50 33 56 28" stroke="#222" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <path id="muneco-sonrisa-grande" d="M42 27 Q50 36 58 27" stroke="#222" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <rect x="42" y="1" width="16" height="10" rx="2" fill="#222"/>
+            <rect x="38" y="10" width="24" height="3.5" rx="1.7" fill="#222"/>
+          </g>
+          <g class="muneco-chispas" fill="#ffd970">
+            <path d="M20 4 l2.2 5 5 2.2 -5 2.2 -2.2 5 -2.2 -5 -5 -2.2 5 -2.2 z"/>
+            <path d="M76 12 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8 z"/>
+          </g>
+        </svg></div>
       </div>`;
   }
 

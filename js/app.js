@@ -9881,16 +9881,19 @@ function temaAplicar(clave) {
 
 function temaActual() {
   const elegido = usuario && usuario.pref && usuario.pref.tema;
-  if (elegido) return elegido;
-  /* Diciembre (y 1-6 de enero) sin elección guardada: la Navidad se pone
-     sola (el tema ya existía desde 4.0.x; Albert, 12/12/2026: «estamos en
-     diciembre»). Quien eligió otro tema —o «original» a propósito— lo
-     conserva. */
+  /* OJO: «original»/«oscuro» son los valores POR DEFECTO (cuentas sin tema
+     elegido los traen guardados), no una elección: si mandaran siempre, la
+     Navidad automática nunca se pondría (cazado en producción 13/12/2026:
+     Albert tenía «original» sin haberlo elegido nunca). */
+  const esDefecto = !elegido || elegido === 'original' || elegido === 'oscuro';
+  if (!esDefecto) return elegido;
+  /* Diciembre (y 1-6 de enero) sin elección de verdad: la Navidad se pone
+     sola. Quien eligió otro tema lo conserva todo el año. */
   const hoy = new Date();
   if (hoy.getMonth() === 11 || (hoy.getMonth() === 0 && hoy.getDate() <= 6)) {
     return 'nadal';
   }
-  return 'original';
+  return elegido || 'original';
 }
 
 function temasPintar() {
