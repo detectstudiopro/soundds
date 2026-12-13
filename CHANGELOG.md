@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.2 - «El DJ no calla» — presentación por todos los caminos y voz en cada rincón
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Presentación siempre** | Lanzar una canción por cualquier camino (API, paneles, atajos) sin abrir la pantalla de escucha ya presenta la canción con el DJ: antes solo sonaba al abrir el reproductor |
+| **Voz real en los juegos** | Al empezar: «Suena el anuncio…» / «Escucha…»; con racha de 3 y 5: «¡Llevas tres seguidas!» / «¡Cinco de cinco!»; al revelar el anuncio: «Y era de…» |
+| **Karaoke y sueño** | En el dúo: «Empiezas tú» / «Ahora te toca a ti» en cada cambio de turno; el temporizador de sueño avisa con voz «Quedan cinco minutos» |
+
+```novedades-es
+Funciones: El DJ de casa presenta las canciones por cualquier camino, y el karaoke, los juegos y el sueño hablan con voz real en más momentos (rondas, rachas, revelación, turnos del dúo y aviso de 5 minutos)
+Mejoras: La presentación ya no depende de estar en la pantalla de escucha
+Correcciones: Lanzar una canción por API sin abrir el reproductor dejaba al DJ callado
+```
+
+```novedades-ca
+Funcions: El DJ de casa presenta les cançons per qualsevol camí, i el karaoke, els jocs i el son parlen amb veu real en més moments ( rondes, ratxa, revelació, torns del dúo i avís de 5 minuts)
+Millores: La presentació ja no depèn d’estar a la pantalla d’escolta
+Correccions: Llançar una cançó per API sense obrir el reproductor deixava el DJ mut
+```
+
+# SoundDS — registro de cambios
 ## 4.3.1 - «Voz de verdad» — el DJ de casa presenta con voces reales pregrabadas
 
 | Qué cambia | Qué hace |

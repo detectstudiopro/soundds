@@ -5198,6 +5198,9 @@ async function sonarFicha(ficha, opciones) {
       programarGuardado();
       pintarSiguiente();
       vigiaArrancar();
+      djPresentarSiToca(ficha);   /* el DJ presenta AQUÍ también: sin esto,
+                                     lanzar por API sin abrir la escucha
+                                     callaba la presentación (22:45) */
       return true;              // suena desde el aparato: todo en orden
     }
   }
@@ -5271,6 +5274,9 @@ async function sonarFicha(ficha, opciones) {
   pintarSiguiente();
   vigiaArrancar();
   precargarSiguiente();          // la que viene, resuelta ya
+  djPresentarSiToca(ficha);      /* el DJ presenta AQUÍ también: sin esto,
+                                    lanzar por API sin abrir la escucha
+                                    callaba la presentación (22:45) */
   return true;                   // resuelta y en marcha
 }
 
@@ -5385,6 +5391,7 @@ async function siguienteAutomatico() {
   /* Temporizador de sueño «al terminar esta canción»: se para AQUÍ, antes
      de saltar a la siguiente (y antes que la repetición de una). */
   if (_suenoAlAcabar) { suenoApagar(true); return; }
+  _suenoAviso5 = false;     /* al terminar la canción, el aviso se resetea */
   /* Si la cola se perdió por el camino (algo la sustituyó), se vuelve a la
      lista con la que se empezó: es lo que el usuario espera oír. */
   if (colaOrigen && colaOrigen.canciones.length && estado.cola !== colaOrigen.canciones) {
@@ -5574,9 +5581,11 @@ function suenoPintarEtiqueta() {
   else if (r !== null && r > 0) texto += ' · ' + Math.ceil(r / 60) + ' min';
   if (texto !== _suenoEtiqueta) { fila.textContent = texto; _suenoEtiqueta = texto; }
 }
+let _suenoAviso5 = false;   /* el aviso «quedan cinco minutos» suena UNA vez */
 function suenoPoner(minutos) {
   _suenoHasta = Date.now() + minutos * 60000;
   _suenoAlAcabar = false;
+  _suenoAviso5 = false;
   volPoner(_volPuro);
   suenoPintarEtiqueta();
   aviso(t('esc.suenoPuesto', { n: minutos }));
@@ -5604,6 +5613,11 @@ function suenoTick() {
   if (!_suenoHasta && !_suenoAlAcabar) return;
   const r = suenoRestan();
   if (r !== null && r <= 0) { suenoApagar(true); return; }
+  /* Aviso con voz real a los 5 minutos, UNA sola vez. */
+  if (r !== null && r <= 305 && r > 295 && !_suenoAviso5) {
+    _suenoAviso5 = true;
+    djPizarra('sueno5', 1);
+  }
   if (r !== null && r < 30) volPoner(_volPuro);   /* reaplica el factor cayendo */
   suenoPintarEtiqueta();
 }
@@ -8455,6 +8469,7 @@ function juegoPintarOpciones(lista) {
                           .replace('{a}', res.correcta.artista);
       /* Voz real: «¡Correcto!» / «Casi…» antes del resultado. */
       djPizarra('jueg', res.ok ? 1 : 2);
+      juegoFraseRacha(res.racha);
       juegoMarcador();
       juegoRonda = null;
       $('juego-otra').hidden = false;
@@ -8483,6 +8498,8 @@ async function juegoNuevaRonda() {
   if (caja) caja.innerHTML = '';
   $('juego-otra').hidden = true;
   $('juego-estado').textContent = t('juego.buscando');
+  /* «Escucha: ¿qué canción es?» con voz real. */
+  djPizarra('rondaCan', 1);
   const r = window.JuegoAdivina.nuevaRonda(
     null,
     (ops) => juegoPintarOpciones(ops),
@@ -8605,6 +8622,7 @@ function anuncioPintarOpciones(lista) {
                             .replace('{a}', res.correcta.ano);
       /* Voz real: «¡Correcto!» / «Casi…» antes del resultado. */
       djPizarra('jueg', res.ok ? 1 : 2);
+      juegoFraseRacha(res.racha);
       anuncioMarcador();
       anuncioRonda = null;
       $('anuncio-otra').hidden = false;
@@ -8612,9 +8630,10 @@ function anuncioPintarOpciones(lista) {
       anuncioTemporizador = 0;
       juegoFundidoPoner(1);
       try { audio.pause(); } catch (e) {}
-      /* Revelación: fotograma nítido y el anuncio en vídeo. */
+      /* Revelación: fotograma nítido y el anuncio en vídeo, con «Y era de…» */
       const img = $('anuncio-pista-img');
       if (img) { img.classList.remove('difuminada'); img.style.filter = ''; }
+      djPizarra('revela', 1);
       const cajaV = $('anuncio-video');
       cajaV.hidden = false;
       cajaV.innerHTML =
@@ -8639,6 +8658,8 @@ async function anuncioNuevaRonda() {
   $('anuncio-pista').hidden = true;
   $('anuncio-otra').hidden = true;
   $('anuncio-estado').textContent = t('anuncio.buscando');
+  /* «Suena el anuncio: ¿qué marca era?» con voz real. */
+  djPizarra('rondaAn', 1);
   const r = window.JuegoAnuncios.nuevaRonda((ops) => anuncioPintarOpciones(ops));
   if (!r) {
     $('anuncio-estado').textContent = t('anuncio.pocas');
@@ -8954,7 +8975,8 @@ async function karaokeArrancar() {
     lineaActiva: _karaokeLineaActiva,
     totalLineas: letraLineas ? letraLineas.length : 0,
     meToca: duoActivo() ? duoMeToca : null,
-    alPuntuar: (e) => { karaokePintarEstado(e); karaokeFraseEstado(e); }
+    alPuntuar: (e) => { karaokePintarEstado(e); karaokeFraseEstado(e);
+                        if (e && typeof e.linea === 'number') duoFraseTurno(e.linea); }
   });
   if (!r.ok) {
     karaokeActivo = false;
@@ -9027,6 +9049,18 @@ function duoActivo() { return !!DUO.sala; }
 /* ¿Esta frase de letra me toca a mí? Las pares a una mitad, las impares a
    la otra. Sin dúo, todo es tuyo (karaoke normal). */
 function duoMeToca(i) { return !duoActivo() || (i % 2) === DUO.mitad; }
+
+/* El turno cambia frase a frase en el dúo: se avisa con voz real al pasar
+   de «no me toca» a «me toca» (empiezas tú / ahora te toca a ti). */
+let _duoUltimoTurnoMio = null;
+function duoFraseTurno(linea) {
+  if (!duoActivo() || linea < 0) return;
+  const mio = duoMeToca(linea);
+  if (_duoUltimoTurnoMio !== null && mio !== _duoUltimoTurnoMio) {
+    djPizarra(mio ? 'duo1' : 'duo2', 1);
+  }
+  _duoUltimoTurnoMio = mio;
+}
 
 async function duoCrear() {
   if (!usuario) { aviso(t('err.sesion')); return; }
@@ -12071,6 +12105,15 @@ function karaokeFraseEstado(e) {
   }
   _karUltimaFrase = e.estado || '';
   if (indice) djPizarra('kar', indice);
+}
+
+/* Los juegos avisan de la racha: 3 y 5 seguidas, no cada punto. */
+let _juegoRachaDicha = 0;
+function juegoFraseRacha(racha) {
+  if (!DJ.activo) return;
+  if (racha === 3 && _juegoRachaDicha < 3) { _juegoRachaDicha = 3; djPizarra('racha3', 1); }
+  else if (racha >= 5 && _juegoRachaDicha < 5) { _juegoRachaDicha = 5; djPizarra('racha5', 1); }
+  else if (racha === 0) _juegoRachaDicha = 0;
 }
 
 /* El texto que dice el DJ, con lo que sabemos de verdad. */

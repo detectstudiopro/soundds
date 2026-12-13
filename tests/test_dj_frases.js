@@ -22,7 +22,9 @@ try { man = JSON.parse(fs.readFileSync(rutaManifiesto, 'utf8')); }
 catch (e) { bien('el manifiesto es JSON válido', false, String(e).slice(0, 80)); }
 
 const COMBOS = [['ca', 'roger'], ['ca', 'eli'], ['es', 'bernardo'], ['es', 'eli']];
-const PIZARRAS = { kar: 8, jueg: 4, sue: 1, sal: 2 };
+const PIZARRAS = { kar: 8, jueg: 4, sue: 1, sal: 2,
+                   rondaAn: 1, rondaCan: 1, racha3: 1, racha5: 1,
+                   revela: 1, sueno5: 1, duo1: 1, duo2: 1 };
 let caracteres = 0;
 if (man) {
   for (const [lang, voz] of COMBOS) {
