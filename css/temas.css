@@ -357,7 +357,11 @@
 :root[data-tema="nadal"] .muneco-navidad {
   display: block;
   position: absolute;
-  right: 16px;
+  /* A la IZQUIERDA: a la derecha se amontonaba con los camellos al llegar a
+     la estrella («sale todo a la vez», Albert, 13/12/2026). Así los despide
+     al salir y el resto del cruce va despejado. */
+  left: 14px;
+  right: auto;
   /* Los pies apoyados EN la nieve (borde superior del buscador), no hundidos
      dentro de la caja como se veía en la captura (Albert, 13/12/2026). */
   top: -94px;

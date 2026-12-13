@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.2.6 - «Cada uno en su sitio» — el muñeco despide a los Reyes desde la izquierda
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El muñeco, a la izquierda** | En la nieve del buscador pero en el extremo izquierdo: los camellos salen junto a él y cruzan despejados hacia la estrella, sin amontonarse los tres camellos y el muñeco en la esquina al final del recorrido |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de producción)
+Mejoras: El muñeco de nieve despide a los Reyes Magos desde la izquierda del buscador: la caravana cruza despejada hacia la estrella
+Correcciones: Al final del recorrido se amontonaban los tres camellos y el muñeco en la misma esquina
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de producció)
+Millores: El ninot de neu acomiada els Reis Mags des de l'esquerra del cercador: la caravana creua despejada cap a l'estrella
+Correccions: Al final del recorregut s'amuntegaven els tres camells i el ninot a la mateixa cantonada
+```
+
+# SoundDS — registro de cambios
 ## 4.2.5 - «Pies en la nieve» — los camellos pisan de verdad y el género se normaliza
 
 | Qué cambia | Qué hace |
