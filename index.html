@@ -1386,7 +1386,32 @@
       <div id="pod-mios" class="v3-pods"></div>
     </section>
 
-        <section class="vista v3-pantalla" data-vista="junts">
+        <!-- ============ JUEGOS (4.3.0): pantalla completa, modo fiesta ============ -->
+    <section class="vista v3-pantalla" data-vista="juegos">
+      <p class="vista-sub" data-i18n="juegos.sub">Tres juegos con música, a pantalla completa. Sal con ✕ y vuelves a la app.</p>
+      <div class="juegos-rejilla">
+        <article class="juego-tarjeta">
+          <div class="juego-tarjeta-ico" aria-hidden="true">🎵</div>
+          <h3 data-i18n="juegos.cancionTitulo">Adivina la canción</h3>
+          <p class="ayuda" data-i18n="juegos.cancionSub">Suenan 6 segundos de un éxito hiperconocido. ¿Cuál es?</p>
+          <button class="primario" id="juegos-cancion-abrir" data-i18n="juegos.jugar">A pantalla completa</button>
+        </article>
+        <article class="juego-tarjeta">
+          <div class="juego-tarjeta-ico" aria-hidden="true">📺</div>
+          <h3 data-i18n="juegos.anuncioTitulo">Adivina el anuncio</h3>
+          <p class="ayuda" data-i18n="juegos.anuncioSub">Suena el jingle de un anuncio de verdad. ¿Qué marca era?</p>
+          <button class="primario" id="juegos-anuncio-abrir" data-i18n="juegos.jugar">A pantalla completa</button>
+        </article>
+        <article class="juego-tarjeta">
+          <div class="juego-tarjeta-ico" aria-hidden="true">🎤</div>
+          <h3 data-i18n="juegos.karaokeTitulo">Karaoke puntuado</h3>
+          <p class="ayuda" data-i18n="juegos.karaokeSub">Elige una canción con letra, abre Karaoke en la escucha y canta: te puntúa afinación, frases y racha.</p>
+          <button class="primario" id="juegos-karaoke-ir" data-i18n="juegos.karaokeIr">Elegir canción</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="vista v3-pantalla" data-vista="junts">
       <h2 data-i18n="junts.titulo">Amb els teus</h2>
       <p class="ayuda" data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil. Uno lleva la voz y los dem&aacute;s la siguen.</p>
 
@@ -1523,13 +1548,37 @@
       </header>
 
       <div class="mas-lista">
-        <button class="mas-fila" data-ir="junts">
-          <span class="mas-ico">&#129309;</span>
-          <span class="mas-txt"><strong data-i18n="nav.junts">Amb els teus</strong><em data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil.</em></span>
+        <button class="mas-fila" data-ir="juegos">
+          <span class="mas-ico" aria-hidden="true">🎮</span>
+          <span class="mas-txt"><strong data-i18n="nav.juegos">Juegos</strong><em data-i18n="ayuda.masJuegos">Adivina canciones y anuncios, y canta karaoke puntuado.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="podcasts">
+          <span class="mas-ico" aria-hidden="true">🎙️</span>
+          <span class="mas-txt"><strong data-i18n="nav.podcasts">Pódcasts</strong><em data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="radios">
+          <span class="mas-ico" aria-hidden="true">📻</span>
+          <span class="mas-txt"><strong data-i18n="nav.radios">Radios</strong><em data-i18n="ayuda.masRadios">Emisoras de España y del mundo.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="listas">
+          <span class="mas-ico">≡</span>
+          <span class="mas-txt"><strong data-i18n="nav.listas">Listas</strong><em data-i18n="ayuda.listas">Tus listas y las de casa. Guardan canciones, nunca el audio.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="favoritos" id="mas-favoritos" hidden>
+          <span class="mas-ico">♥</span>
+          <span class="mas-txt"><strong data-i18n="nav.fav">Favoritos</strong><em data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="novedades">
+          <span class="mas-ico" aria-hidden="true">🆕</span>
+          <span class="mas-txt"><strong data-i18n="nav.novedades">Novedades</strong><em data-i18n="ayuda.masNovedades">Lo nuevo que suena hoy, para descubrir.</em></span>
         </button>
         <button class="mas-fila" data-ir="experience">
           <span class="mas-ico">✦</span>
           <span class="mas-txt"><strong data-i18n="nav.experience">Experience</strong><em data-i18n="ayuda.experience">Elige lo que estás haciendo y SoundDS lo tendrá en cuenta con la música que suene.</em></span>
+        </button>
+        <button class="mas-fila" data-ir="junts">
+          <span class="mas-ico">&#129309;</span>
+          <span class="mas-txt"><strong data-i18n="nav.junts">Amb els teus</strong><em data-i18n="ayuda.junts">Escuchad la misma canci&oacute;n al mismo tiempo, cada uno con su m&oacute;vil.</em></span>
         </button>
         <button class="mas-fila" data-ir="resumen-musical">
           <span class="mas-ico"><svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13.2" stroke="currentColor" stroke-width="2.1" opacity=".55"/><circle cx="16" cy="16" r="5.6" fill="currentColor" opacity=".18"/><circle cx="13.1" cy="20.6" r="3.5" fill="currentColor"/><path d="M16.6 20.6V8.6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M16.6 8.6c2.9.7 5 2.4 5.2 5.2-1.6-1.9-3.2-2.6-5.2-2.7" fill="currentColor"/></svg></span>
@@ -1538,18 +1587,6 @@
         <button class="mas-fila" data-ir="hitos">
           <span class="mas-ico">🏆</span>
           <span class="mas-txt"><strong data-i18n="nav.hitos">Hitos</strong><em data-i18n="ayuda.hitos">Tus logros y tu calendario musical. Solo lo que se puede afirmar con lo que has escuchado.</em></span>
-        </button>
-        <button class="mas-fila" data-ir="listas">
-          <span class="mas-ico">≡</span>
-          <span class="mas-txt"><strong data-i18n="nav.listas">Listas</strong><em data-i18n="ayuda.listas">Tus listas y las de casa. Guardan canciones, nunca el audio.</em></span>
-        </button>
-        <button class="mas-fila" data-ir="podcasts">
-          <span class="mas-ico" aria-hidden="true">🎙️</span>
-          <span class="mas-txt"><strong data-i18n="nav.podcasts">Pódcasts</strong><em data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</em></span>
-        </button>
-        <button class="mas-fila" data-ir="favoritos" id="mas-favoritos" hidden>
-          <span class="mas-ico">♥</span>
-          <span class="mas-txt"><strong data-i18n="nav.fav">Favoritos</strong><em data-i18n="ayuda.favoritos">Solo tú ves esta lista. Toca el corazón para quitarlo de aquí.</em></span>
         </button>
         <!-- Solo para administradores: igual que el botón de la cabecera. -->
         <button class="mas-fila mas-admin" data-ir="admin" id="mas-admin" hidden>
@@ -2027,8 +2064,8 @@
 
   <!-- ============ AYUDA ============ -->
   <!-- ============ JUEGO: ADIVINA LA CANCIÓN ============ -->
-  <div id="juego" class="capa" hidden>
-    <div class="caja-admin">
+  <div id="juego" class="capa juego-plano" hidden>
+    <div class="caja-admin juego-caja">
       <header class="caja-cab">
         <div class="caja-cab-tit">
           <h2 data-i18n="juego.titulo">Adivina la canción</h2>
@@ -2051,6 +2088,41 @@
           <button class="primario" id="juego-empezar" data-i18n="juego.empezar">Jugar</button>
           <button class="mini" id="juego-otra" data-i18n="juego.otra" hidden>Otra ronda</button>
           <button class="mini peligro" id="juego-reiniciar" data-i18n="juego.reiniciar" hidden>Empezar de cero</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ JUEGO: ADIVINA EL ANUNCIO (pantalla completa) ============ -->
+  <div id="anuncio-juego" class="capa juego-plano" hidden>
+    <div class="caja-admin juego-caja">
+      <header class="caja-cab">
+        <div class="caja-cab-tit">
+          <h2 data-i18n="anuncio.titulo">Adivina el anuncio</h2>
+          <p class="ayuda" data-i18n="anuncio.sub">Suena el jingle 8 segundos. ¿Qué marca era?</p>
+        </div>
+        <button class="cerrar" id="anuncio-cerrar" data-i18n-title="ayuda.cerrar" aria-label="Cerrar">✕<span data-i18n="comun.cerrar">Cerrar</span></button>
+      </header>
+      <div class="admin-form">
+        <div class="x-kar-marcador" id="anuncio-marcador">
+          <div class="x-kar-puntos"><span id="anuncio-puntos">0</span>
+            <small data-i18n="juego.puntos">puntos</small></div>
+          <div class="x-kar-datos">
+            <span><b id="anuncio-racha">0</b><small data-i18n="juego.racha">racha</small></span>
+            <span><b id="anuncio-aciertos">0/0</b><small data-i18n="juego.aciertos">aciertos</small></span>
+          </div>
+        </div>
+        <p class="ayuda" id="anuncio-estado" data-i18n="anuncio.estadoListo">Dale a Jugar cuando quieras.</p>
+        <figure class="anuncio-pista" id="anuncio-pista" hidden>
+          <img id="anuncio-pista-img" class="difuminada" alt="">
+          <figcaption data-i18n="anuncio.pista">Fotograma del anuncio</figcaption>
+        </figure>
+        <div class="juego-opciones" id="anuncio-opciones"></div>
+        <div class="anuncio-video" id="anuncio-video" hidden></div>
+        <div class="juego-botones">
+          <button class="primario" id="anuncio-empezar" data-i18n="juego.empezar">Jugar</button>
+          <button class="mini" id="anuncio-otra" data-i18n="juego.otra" hidden>Otra ronda</button>
+          <button class="mini peligro" id="anuncio-reiniciar" data-i18n="juego.reiniciar" hidden>Empezar de cero</button>
         </div>
       </div>
     </div>
@@ -2640,6 +2712,9 @@ if ('serviceWorker' in navigator) {
 <script src="js/ecualizador.js?v=__VERSION__"></script>
 <script src="js/color-portada.js?v=__VERSION__"></script>
 <script src="js/juego-adivina.js?v=__VERSION__"></script>
+<script src="js/anuncios-data.js?v=__VERSION__"></script>
+<script src="js/famosas-data.js?v=__VERSION__"></script>
+<script src="js/juego-anuncios.js?v=__VERSION__"></script>
 <!-- La carátula que se deshace (modo Dalí): canvas 2D, sin librerías. -->
 <script src="js/derretir.js?v=__VERSION__"></script>
 

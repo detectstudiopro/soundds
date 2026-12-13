@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.0 - «A jugar a lo grande» — sección Juegos a pantalla completa y el juego de los anuncios
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Adivina el anuncio** | Juego nuevo con 47 marcas reales buscadas al revés (campaña → vídeo verificado): suena el jingle 8 segundos, eliges la marca entre cuatro del mismo sector, con fotograma borroso de pista, y al responder se revela el anuncio en vídeo |
+| **Sección Juegos en el «+»** | El menú «+» pasa a rejilla compacta de tarjetas (todo visible de una vez) con una sección Juegos que reúne los tres juegos; en ordenador o proyector se ven en grande |
+| **Adivina la canción, corregida** | Juega con 36 éxitos hiperconocidos en vez de tu biblioteca y CORTA el audio a los 6 segundos (antes seguía sonando la canción entera mientras elegías) |
+| **Pantalla completa en los juegos** | Adivina la canción, Adivina el anuncio y el karaoke puntuado ocupan toda la pantalla sin barra ni distracciones, con botón para salir y volver a la app normal |
+
+```novedades-es
+Funciones: Juego «Adivina el anuncio» con 47 marcas y revelación en vídeo tras responder; sección Juegos en el menú + con pantalla completa en móvil y ordenador para los tres juegos
+Mejoras: El menú + es una rejilla compacta de tarjetas con todo visible de una vez, y los juegos se ven grandes en TV o proyector
+Correcciones: «Adivina la canción» cortaba solo el texto y dejaba sonar la canción entera; ahora corta a los 6 segundos y usa éxitos hiperconocidos
+```
+
+```novedades-ca
+Funcions: Joc «Endevina l’anunci» amb 47 marques i revelació en vídeo després de respondre; secció Jocs al menú + amb pantalla completa al mòbil i a l’ordinador per als tres jocs
+Millores: El menú + és una graella compacta de targetes amb tot visible d’una vegada, i els jocs es veuen grans a la TV o al projector
+Correccions: «Endevina la cançó» tallava només el text i deixava sonar la cançó sencera; ara talla als 6 segons i fa servir èxits hiperconeguts
+```
+
+# SoundDS — registro de cambios
 ## 4.2.7 - «Pies en la nieve» — los camellos pisan y el género se rellena
 
 | Qué cambia | Qué hace |

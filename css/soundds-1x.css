@@ -1097,6 +1097,92 @@ select {
 #juego .juego-botones #juego-empezar:active { filter: brightness(.94); }
 #juego .juego-botones #juego-empezar[hidden] { display: none; }
 
+/* ---- JUEGOS a pantalla completa (4.3.0): modo fiesta/proyector ----
+   Los tres juegos se abren ocupando TODO el hueco (móvil y ordenador),
+   sin barra ni reproductor encima: solo el juego y su botón ✕ para salir.
+   En pantallas anchas (proyector/TV) las opciones y textos crecen. */
+.juego-plano { padding: 0; place-items: stretch; }
+.juego-plano .juego-caja {
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  border: 0; border-radius: 0;
+}
+.juegos-rejilla {
+  display: grid; gap: 12px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 700px) {
+  .juegos-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.juego-tarjeta {
+  border: 1px solid var(--x-borde, var(--borde));
+  border-radius: 16px;
+  background: var(--x-superficie, var(--fondo-alto));
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+.juego-tarjeta h3 { margin: 0; font-size: 20px; }
+.juego-tarjeta-ico { font-size: 34px; line-height: 1; }
+.juego-tarjeta .ayuda { flex: 1; }
+.juego-tarjeta button { align-self: stretch; min-height: 48px; }
+
+/* Opciones y botones del juego de anuncios: mismo lenguaje que #juego. */
+#anuncio-juego .juego-opciones { display: flex; flex-direction: column; gap: 8px;
+                                 margin: 4px 0 10px; }
+#anuncio-juego .juego-opciones button {
+  display: flex; align-items: center;
+  width: 100%; min-height: 56px; padding: 12px 16px; text-align: left;
+  font: 800 17px/1.25 inherit; cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--x-borde); border-radius: 12px;
+  background: var(--x-superficie); color: var(--x-texto);
+}
+#anuncio-juego .juego-opciones button:active { background: var(--x-superficie-2); }
+#anuncio-juego .juego-opciones button.acierto { border-color: var(--x-exito, #3ddc97); }
+#anuncio-juego .juego-opciones button.fallo { border-color: var(--x-peligro, #ff4d6d);
+                                              opacity: .6; }
+#anuncio-juego .juego-opciones button:disabled { opacity: .55; }
+#anuncio-juego .juego-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#anuncio-juego .juego-botones #anuncio-empezar {
+  flex: 1 1 auto; min-height: 52px; padding: 12px 18px;
+  font: 800 16px/1.2 inherit; cursor: pointer; touch-action: manipulation;
+  color: #fff; background: var(--x-degradado);
+  border: 0; border-radius: 999px; box-shadow: var(--x-brillo);
+}
+#anuncio-juego .juego-botones #anuncio-empezar[hidden] { display: none; }
+
+/* Fotograma-pista: borroso mientras se juega, nítido al revelar. */
+.anuncio-pista { margin: 4px 0 10px; }
+.anuncio-pista img {
+  width: 100%; max-height: 240px; object-fit: cover;
+  border-radius: 12px; display: block;
+  transition: filter .6s ease, opacity .6s ease;
+}
+.anuncio-pista img.difuminada { filter: blur(18px) saturate(.7); opacity: .85; }
+.anuncio-pista figcaption { font-size: 12px; color: var(--x-texto-suave); margin-top: 4px; }
+.anuncio-video { margin: 4px 0 10px; }
+.anuncio-video iframe {
+  width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px;
+  background: #000; display: block;
+}
+
+/* Karaoke a pantalla completa: fuera barra inferior y mini-reproductor. */
+body.jugando-karaoke #nav { display: none !important; }
+body.jugando-karaoke .miniplayer { display: none !important; }
+
+/* Proyector/TV/pantalla grande: que se lea y se toque desde el sofá. */
+@media (min-width: 1000px) {
+  .juego-plano .juego-caja { padding: 28px 40px; }
+  .juego-plano h2 { font-size: 34px; }
+  #juego .juego-opciones button,
+  #anuncio-juego .juego-opciones button {
+    min-height: 76px; padding: 18px 22px; font-size: 23px;
+  }
+  #juego-estado, #anuncio-estado { font-size: 22px; }
+  .juego-plano .juego-botones .primario,
+  .juego-plano .juego-botones .mini { min-height: 60px; font-size: 19px; }
+  .anuncio-pista img { max-height: 44vh; }
+  body.jugando-karaoke .letra { font-size: 26px; }
+}
+
 /* ---- la carátula DERRITIÉNDOSE (fondo del modo disco) ----
    No es una pestaña aparte: es lo que se ve en el modo Disco. El lienzo ocupa
    todo el panel y el anillo con la carátula va encima, así la carátula se

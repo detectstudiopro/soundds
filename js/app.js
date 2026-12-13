@@ -5548,6 +5548,8 @@ const EQ_CACHE = 'soundds-equilibrio-v1';
 let _suenoHasta = 0;          /* momento (Date.now) en que toca parar */
 let _suenoAlAcabar = false;   /* parar al acabar la canción actual */
 let _suenoEtiqueta = '';      /* último texto puesto en la fila del menú */
+let _juegoFundido = 1;        /* fundido del fragmento de juego (4.3.0):
+                                 factor 1 = normal, 0 = mudo al cortar */
 
 /* Factor según los segundos que quedan: 1 hasta los 30 últimos, 0 al llegar. */
 function suenoFactor(restanSeg) {
@@ -5607,7 +5609,7 @@ function suenoTick() {
 function volPoner(v) {
   _volPuro = Math.max(0, Math.min(1, Number(v) || 0));
   const total = (_eqActivado ? _volPuro * _equilibrio : _volPuro)
-    * suenoFactorActual();
+    * suenoFactorActual() * _juegoFundido;
   try { audio.volume = Math.max(0, Math.min(1, total)); } catch (e) {}
 }
 
@@ -7100,6 +7102,8 @@ function irA(v) {
     tumusica: t('nav.tumusica'), favoritos: t('nav.fav'),
     experience: t('nav.experience'), hitos: t('nav.hitos'),
     'resumen-musical': t('nav.resumen'), admin: t('admin.tituloAmplia'),
+    juegos: t('nav.juegos'), radios: t('nav.radios'),
+    novedades: t('nav.novedades'), podcasts: t('nav.podcasts'),
   };
   /* Las fichas de artista y álbum tienen su propio título grande: el de la
      sección ahí estorba (salen dos títulos, uno encima de otro). */
@@ -8372,8 +8376,48 @@ $('eq-activo').onchange = () => {
  * Suena un trozo de una canción de la biblioteca y hay que acertarla entre
  * cuatro. Con tu música, no con un catálogo: es lo que ninguna app de
  * música permite hacer hoy. */
+/* Pantalla completa de juego (4.3.0): los juegos se abren ocupando todo
+   (proyector/TV incluidos) y se sale con su botón ✕ o con salirPantallaJuego.
+   El Fullscreen API es un extra: donde no exista o lo nieguen (iOS), la capa
+   fija ya ocupa el 100 % igual. Wake Lock para que no se apague la pantalla
+   en plena partida. */
+let _pantallaJuego = false;
+function entrarPantallaJuego(el) {
+  if (!_pantallaJuego) { _pantallaJuego = true; pantallaDespierta(); }
+  if (el && el.requestFullscreen) {
+    try {
+      const p = el.requestFullscreen();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* sin más: manda la capa fija */ }
+  }
+}
+function salirPantallaJuego() {
+  document.body.classList.remove('jugando-karaoke');
+  if (_pantallaJuego) { _pantallaJuego = false; pantallaDormir(); }
+  if (document.fullscreenElement) {
+    try {
+      const p = document.exitFullscreen();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+}
+/* Factor de fundido de juego: compone dentro de volPoner() con el volumen
+   de la persona, el equilibrado y el del sueño. Al cortar el fragmento se
+   deja otra vez a 1 para no tocar el volumen del resto de la app. */
+function juegoFundidoPoner(f) {
+  _juegoFundido = Math.max(0, Math.min(1, Number(f) || 0));
+  volPoner(_volPuro);
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    document.body.classList.remove('jugando-karaoke');
+  }
+});
+
 let juegoRonda = null;
 let juegoOpciones = [];
+let juegoFundidoTimer = 0;   // intervalo del desvanecimiento de la pista
 
 function juegoMarcador() {
   const m = window.JuegoAdivina ? window.JuegoAdivina.marcador() : null;
@@ -8410,6 +8454,9 @@ function juegoPintarOpciones(lista) {
       juegoRonda = null;
       $('juego-otra').hidden = false;
       window.JuegoAdivina.pararTemporizador();
+      clearInterval(juegoFundidoTimer);
+      juegoFundidoTimer = 0;
+      juegoFundidoPoner(1);
       audio.pause();
     };
   });
@@ -8417,8 +8464,13 @@ function juegoPintarOpciones(lista) {
 
 async function juegoNuevaRonda() {
   if (!window.JuegoAdivina) return;
-  if (!window.JuegoAdivina.preparar(biblioteca) >= 4
-      && biblioteca.length < 4) {
+  /* Éxitos hiperconocidos (4.3.0): el juego va de reconocer canciones que
+     todo el mundo conoce, no de adivinar la propia biblioteca. Si faltara
+     el catálogo de famosas, se juega con la biblioteca de siempre. */
+  const fuenteCanciones =
+    (window.FAMOSAS_CANCIONES && window.FAMOSAS_CANCIONES.length >= 4)
+      ? window.FAMOSAS_CANCIONES : biblioteca;
+  if (window.JuegoAdivina.preparar(fuenteCanciones) < 4) {
     $('juego-estado').textContent = t('juego.pocas');
     return;
   }
@@ -8432,14 +8484,40 @@ async function juegoNuevaRonda() {
     async (cancion, segundos) => {
       // Suena la pista desde un punto que no es el principio.
       try {
-        await sonarFicha(cancion);
+        const okSonido = await sonarFicha(cancion);
+        if (okSonido === false) {
+          $('juego-estado').textContent = t('err.red');
+          return;
+        }
         const dur = audio.duration;
         const desde = window.JuegoAdivina.puntoDePartida(
           dur && isFinite(dur) ? dur : 0);
-        audio.currentTime = desde;
+        const saltarAlPunto = () => {
+          try { audio.currentTime = desde; } catch (e) {}
+        };
+        saltarAlPunto();
+        audio.addEventListener('loadedmetadata', saltarAlPunto, { once: true });
         audio.muted = false;
         $('juego-estado').textContent = t('juego.escuchando');
+        /* Desvanecimiento en los últimos 1,5 s y corte al llegar: antes
+           solo cambiaba el texto y la canción seguía entera mientras
+           elegías (Albert, 13/12/2026). */
+        clearInterval(juegoFundidoTimer);
+        const durMsJuego = window.JuegoAdivina.SEGUNDOS_PISTA * 1000;
+        const t0Juego = Date.now();
+        juegoFundidoTimer = setInterval(() => {
+          const quedan = durMsJuego - (Date.now() - t0Juego);
+          juegoFundidoPoner(window.JuegoAnuncios
+            ? window.JuegoAnuncios.factorFundido(quedan)
+            : (quedan > 1500 ? 1 : Math.max(0, quedan / 1500)));
+          if (quedan <= 0) {
+            clearInterval(juegoFundidoTimer);
+            juegoFundidoTimer = 0;
+          }
+        }, 100);
         window.JuegoAdivina.escuchar(dur, () => {
+          try { audio.pause(); } catch (e) {}
+          juegoFundidoPoner(1);
           $('juego-estado').textContent = t('juego.toca');
         });
       } catch (e) {
@@ -8452,6 +8530,7 @@ async function juegoNuevaRonda() {
 
 function juegoAbrir() {
   $('juego').hidden = false;
+  entrarPantallaJuego($('juego'));
   if (window.JuegoAdivina) window.JuegoAdivina.reiniciar();
   juegoMarcador();
   $('juego-opciones').innerHTML = '';
@@ -8460,17 +8539,196 @@ function juegoAbrir() {
 }
 
 $('juego-cerrar').onclick = () => {
+  salirPantallaJuego();
   $('juego').hidden = true;
   if (window.JuegoAdivina) window.JuegoAdivina.pararTemporizador();
+  clearInterval(juegoFundidoTimer);
+  juegoFundidoTimer = 0;
+  juegoFundidoPoner(1);
   juegoRonda = null;
   audio.pause();
 };
 $('juego-empezar').onclick = () => juegoNuevaRonda();
 $('juego-otra').onclick = () => juegoNuevaRonda();
 $('juego-reiniciar').onclick = () => {
+  if (window.JuegoAdivina) window.JuegoAdivina.pararTemporizador();
+  clearInterval(juegoFundidoTimer);
+  juegoFundidoTimer = 0;
+  juegoFundidoPoner(1);
   if (window.JuegoAdivina) window.JuegoAdivina.reiniciar();
   juegoMarcador();
   $('juego-otra').hidden = true;
+};
+
+/* ================= JUEGO: ADIVINA EL ANUNCIO =================
+ * Suena el jingle 8 segundos (y se corta), eliges la marca entre cuatro y
+ * se revela el anuncio en VÍDEO. Marcador en grupo: una pantalla, todos
+ * juegan (TV/proyector). El catálogo es inverso: marca/año → anuncio. */
+let anuncioRonda = null;
+let anuncioTemporizador = 0;
+
+function anuncioMarcador() {
+  const m = window.JuegoAnuncios ? window.JuegoAnuncios.marcador() : null;
+  if (!m) return;
+  $('anuncio-puntos').textContent = String(m.puntos);
+  $('anuncio-racha').textContent = String(m.racha);
+  $('anuncio-aciertos').textContent = m.aciertos + '/' + m.rondas;
+}
+
+function anuncioPintarOpciones(lista) {
+  const caja = $('anuncio-opciones');
+  if (!caja) return;
+  caja.innerHTML = lista.map(o => `
+    <button data-anuncio-op="${esc(o.id)}">
+      <span>${esc(o.marca || '')}</span>
+    </button>`).join('');
+  caja.querySelectorAll('[data-anuncio-op]').forEach(b => {
+    b.onclick = () => {
+      if (!anuncioRonda) return;
+      const res = window.JuegoAnuncios.responder(b.dataset.anuncioOp);
+      caja.querySelectorAll('button').forEach(x => {
+        x.disabled = true;
+        if (x.dataset.anuncioOp === res.correcta.id) x.classList.add('acierto');
+        else if (x === b) x.classList.add('fallo');
+      });
+      $('anuncio-estado').textContent = res.ok
+        ? t('anuncio.acertada').replace('{m}', res.correcta.marca)
+                                .replace('{p}', res.correcta.producto)
+                                .replace('{a}', res.correcta.ano)
+        : t('anuncio.eraDe').replace('{m}', res.correcta.marca)
+                            .replace('{p}', res.correcta.producto)
+                            .replace('{a}', res.correcta.ano);
+      anuncioMarcador();
+      anuncioRonda = null;
+      $('anuncio-otra').hidden = false;
+      clearInterval(anuncioTemporizador);
+      anuncioTemporizador = 0;
+      juegoFundidoPoner(1);
+      try { audio.pause(); } catch (e) {}
+      /* Revelación: fotograma nítido y el anuncio en vídeo. */
+      const img = $('anuncio-pista-img');
+      if (img) { img.classList.remove('difuminada'); img.style.filter = ''; }
+      const cajaV = $('anuncio-video');
+      cajaV.hidden = false;
+      cajaV.innerHTML =
+        '<iframe src="' + esc(window.JuegoAnuncios.embedUrl(res.correcta)) +
+        '" title="Anuncio" loading="lazy"' +
+        ' allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
+    };
+  });
+}
+
+async function anuncioNuevaRonda() {
+  if (!window.JuegoAnuncios) return;
+  if (window.JuegoAnuncios.preparar(window.ANUNCIOS_DATA || []) < 4) {
+    $('anuncio-estado').textContent = t('anuncio.pocas');
+    return;
+  }
+  const caja = $('anuncio-opciones');
+  if (caja) caja.innerHTML = '';
+  const cajaV = $('anuncio-video');
+  cajaV.innerHTML = '';
+  cajaV.hidden = true;
+  $('anuncio-pista').hidden = true;
+  $('anuncio-otra').hidden = true;
+  $('anuncio-estado').textContent = t('anuncio.buscando');
+  const r = window.JuegoAnuncios.nuevaRonda((ops) => anuncioPintarOpciones(ops));
+  if (!r) {
+    $('anuncio-estado').textContent = t('anuncio.pocas');
+    return;
+  }
+  anuncioRonda = r;
+  /* La pista se ve borrosa desde ya, mientras el anuncio se busca. */
+  const imgPista = $('anuncio-pista-img');
+  imgPista.src = window.JuegoAnuncios.pistaUrl(r.anuncio);
+  imgPista.classList.add('difuminada');
+  imgPista.style.filter = '';
+  $('anuncio-pista').hidden = false;
+  try {
+    const ok = await sonarFicha(window.JuegoAnuncios.ficha(r.anuncio));
+    if (ok === false) throw new Error('sin audio');
+    const saltarAlJingle = () => {
+      try { audio.currentTime = r.anuncio.inicio || 0; } catch (e) {}
+    };
+    saltarAlJingle();
+    audio.addEventListener('loadedmetadata', saltarAlJingle, { once: true });
+    audio.muted = false;
+    const img = $('anuncio-pista-img');
+    img.src = window.JuegoAnuncios.pistaUrl(r.anuncio);
+    img.classList.add('difuminada');
+    $('anuncio-pista').hidden = false;
+    $('anuncio-estado').textContent = t('anuncio.escuchando');
+    /* Fundido final + fotograma que se aclara (18→6 px) durante la pista:
+       al llegar a los 8 s se pausa con el volumen ya en cero y se restaura. */
+    clearInterval(anuncioTemporizador);
+    juegoFundidoPoner(1);
+    const durMsAnuncio = window.JuegoAnuncios.SEGUNDOS_PISTA * 1000;
+    const t0Anuncio = Date.now();
+    anuncioTemporizador = setInterval(() => {
+      const hechos = Date.now() - t0Anuncio;
+      const quedan = durMsAnuncio - hechos;
+      juegoFundidoPoner(window.JuegoAnuncios.factorFundido(quedan));
+      img.style.filter = 'blur(' +
+        window.JuegoAnuncios.blurPista(hechos / durMsAnuncio) +
+        'px) saturate(.7)';
+      if (quedan <= 0) {
+        clearInterval(anuncioTemporizador);
+        anuncioTemporizador = 0;
+        try { audio.pause(); } catch (e) {}
+        juegoFundidoPoner(1);
+        $('anuncio-estado').textContent = t('anuncio.toca');
+      }
+    }, 100);
+  } catch (e) {
+    $('anuncio-estado').textContent = t('err.red');
+  }
+}
+
+function anuncioAbrir() {
+  $('anuncio-juego').hidden = false;
+  entrarPantallaJuego($('anuncio-juego'));
+  if (window.JuegoAnuncios) window.JuegoAnuncios.reiniciar();
+  anuncioMarcador();
+  $('anuncio-opciones').innerHTML = '';
+  $('anuncio-video').innerHTML = '';
+  $('anuncio-video').hidden = true;
+  $('anuncio-pista').hidden = true;
+  $('anuncio-estado').textContent = t('anuncio.estadoListo');
+  $('anuncio-otra').hidden = true;
+}
+
+function anuncioCerrar() {
+  salirPantallaJuego();
+  $('anuncio-juego').hidden = true;
+  clearInterval(anuncioTemporizador);
+  anuncioTemporizador = 0;
+  juegoFundidoPoner(1);
+  anuncioRonda = null;
+  try { audio.pause(); } catch (e) {}
+  const cajaV = $('anuncio-video');
+  if (cajaV) cajaV.innerHTML = '';
+}
+
+$('anuncio-cerrar').onclick = () => anuncioCerrar();
+$('anuncio-empezar').onclick = () => anuncioNuevaRonda();
+$('anuncio-otra').onclick = () => anuncioNuevaRonda();
+$('anuncio-reiniciar').onclick = () => {
+  clearInterval(anuncioTemporizador);
+  anuncioTemporizador = 0;
+  juegoFundidoPoner(1);
+  if (window.JuegoAnuncios) window.JuegoAnuncios.reiniciar();
+  anuncioMarcador();
+  $('anuncio-otra').hidden = true;
+};
+
+/* Las tres tarjetas de la sección Juegos. */
+const _btnJuegosCancion = $('juegos-cancion-abrir');
+if (_btnJuegosCancion) _btnJuegosCancion.onclick = () => juegoAbrir();
+const _btnJuegosAnuncio = $('juegos-anuncio-abrir');
+if (_btnJuegosAnuncio) _btnJuegosAnuncio.onclick = () => anuncioAbrir();
+const _btnJuegosKaraoke = $('juegos-karaoke-ir');
+if (_btnJuegosKaraoke) _btnJuegosKaraoke.onclick = () => {
+  irA('biblioteca');
 };
 
 $('esc-poner-letra').onclick = async () => {
@@ -8672,8 +8930,10 @@ async function karaokeArrancar() {
     </div>
     <div class="x-kar-botones">
       <button class="mini peligro" id="x-kar-parar">${esc(t('kar.parar'))}</button>
+      <button class="mini" id="x-kar-salir">${esc(t('juegos.salir'))}</button>
     </div>`;
   $('x-kar-parar').onclick = () => karaokeTerminar();
+  $('x-kar-salir').onclick = () => { karaokeTerminar(); salirPantallaJuego(); };
 
   // El analizador de la canción: el mismo que ya usa el ecualizador. Si aún
   // no está puesto, se pone ahora (hace falta que suene algo).
@@ -8691,6 +8951,7 @@ async function karaokeArrancar() {
     karaokeActivo = false;
     caja.hidden = true;
     aviso(r.error === 'permiso' ? t('kar.sinPermiso') : t('kar.sinMicro'), true);
+    salirPantallaJuego();
     /* En DÚO hay que avisar igualmente: sin micro no se puede cantar, y si
        no se manda nada la otra mitad se quedaría esperando para siempre. */
     if (duoActivo()) {
@@ -8698,10 +8959,15 @@ async function karaokeArrancar() {
                       puntos: 0, frases: 0 });
     }
   }
+  /* Cantando = a pantalla completa (4.3.0): fuera barra y distracciones,
+     también en el proyector. Se sale con «Salir del juego» o al terminar. */
+  document.body.classList.add('jugando-karaoke');
+  entrarPantallaJuego($('escucha'));
 }
 
 function karaokeTerminar() {
   if (!karaokeActivo) return;
+  salirPantallaJuego();
   KaraokePuntos.parar();
   karaokeActivo = false;
   const res = KaraokePuntos.resultado();
