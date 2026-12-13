@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.2.7 - «Pies en la nieve» — los camellos pisan y el género se rellena
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Camellos con pies en la nieve** | Patas más largas que llegan a la franja del buscador y fuera la segunda franja duplicada: antes flotaban y se veía «doble nieve» |
+| **Géneros normalizados + rotación** | «Rock y Alternativo», «Alternative» y «Rock» cuentan como el mismo género para el consenso, y el completado automático rota por toda la biblioteca en trozos en vez de atascarse siempre en las 100 más recientes |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería de producción)
+Mejoras: Los camellos caminan con las patas en la nieve del buscador, sobre una única franja con bultos
+Correcciones: Los camellos flotaban sobre la nieve y se veía doble franja; el género por consenso no llenaba nada porque cada fuente nombra el género a su manera y el hilo se atascaba siempre en las mismas canciones
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria de producció)
+Millores: Els camells caminen amb les potes a la neu del cercador, sobre una única franja amb bonys
+Correccions: Els camells flotaven sobre la neu i es veia doble franja; el gènere per consens no omplia res perquè cada font anomena el gènere a la seva manera i el fil s'encallava sempre a les mateixes cançons
+```
+
+# SoundDS — registro de cambios
 ## 4.2.6 - «Cada uno en su sitio» — el muñeco despide a los Reyes desde la izquierda
 
 | Qué cambia | Qué hace |
