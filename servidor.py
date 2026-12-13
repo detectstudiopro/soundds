@@ -5860,16 +5860,33 @@ def _metadatos_en_segundo_plano():
             }
         )
     try:
-        while True:
-            tanda = _enriquecer_biblioteca(limite=100, seco=False)
+        # La foto de pendientes se trocea una vez: sin esto, cada tanda
+        # volvía a pillar las mismas 100 más recientes (las duras, que no
+        # se llenan) y el resto de la biblioteca nunca se probaba —
+        # «quedan» clavado en 352 (13/12/2026).
+        ids_pendientes = [
+            f["id"]
+            for f in _db(
+                "SELECT id FROM canciones WHERE "
+                "coalesce(genero,'') IN ('','None','null') "
+                "OR coalesce(album,'')='' OR coalesce(portada,'')='' "
+                "OR coalesce(duracion,0)=0 ORDER BY anadido DESC"
+            )
+        ]
+        por = 0
+        while por < len(ids_pendientes):
+            tanda = _enriquecer_biblioteca(
+                limite=100, seco=False, solo_estas=ids_pendientes[por : por + 100]
+            )
+            por += tanda.get("revisadas") or 0
             with _TRABAJO_CANDADO:
                 _TRABAJO_METADATOS["revisadas"] += tanda.get("revisadas") or 0
                 _TRABAJO_METADATOS["completadas"] += tanda.get("completadas") or 0
                 _TRABAJO_METADATOS["ambiguas"] += tanda.get("ambiguas") or 0
                 _TRABAJO_METADATOS["sinHallar"] += tanda.get("sinCoincidencia") or 0
-                _TRABAJO_METADATOS["quedan"] = tanda.get("quedaban") or 0
+                _TRABAJO_METADATOS["quedan"] = max(0, len(ids_pendientes) - por)
                 _TRABAJO_METADATOS["cuando"] = time.strftime("%Y-%m-%d %H:%M:%S")
-            if not tanda.get("quedaban"):
+            if por >= len(ids_pendientes):
                 break
             if _TRABAJO_METADATOS["parar"]:
                 break

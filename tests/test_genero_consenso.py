@@ -15,7 +15,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import servidor  # noqa: E402
 
-IDS = ["test_genre_a", "test_genre_b", "test_genre_c", "test_genre_d"]
+IDS = [
+    "test_genre_a",
+    "test_genre_b",
+    "test_genre_c",
+    "test_genre_d",
+    "test_genre_r1",
+    "test_genre_r2",
+    "test_genre_r3",
+]
 
 
 def _fila(cid, titulo, artista, genero="None"):
@@ -132,6 +140,44 @@ def test_consenso_con_variantes_del_mismo_genero():
         )
         assert res["completadas"] == 1
         assert _genero("test_genre_d")[0] == "Rock"
+    finally:
+        _limpiar()
+
+
+def test_rotacion_por_tandas_cubre_toda_la_lista():
+    """Sin rotación, las tandas siempre pillaban las mismas 100 más
+    recientes y el resto nunca se probaba (quedan clavado en 352)."""
+    _limpiar()
+    try:
+        for cid, cuando in (
+            ("test_genre_r1", "2026-01-04 00:00:00"),
+            ("test_genre_r2", "2026-01-03 00:00:00"),
+            ("test_genre_r3", "2026-01-02 00:00:00"),
+        ):
+            servidor._db(
+                "INSERT OR REPLACE INTO canciones "
+                "(id,titulo,artista,album,duracion,portada,anadido,genero) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (cid, "Cinco", "Gamma", "", 175.0, "", cuando, "None"),
+            )
+        fake = lambda *a, **k: [_cand("Rock")]  # noqa: E731
+        # Como hace el bucle de fondo: trozos fijos de la lista de pendientes.
+        r1 = servidor._enriquecer_biblioteca(
+            limite=2,
+            seco=False,
+            solo_estas=["test_genre_r1", "test_genre_r2"],
+            buscador=fake,
+        )
+        assert r1["completadas"] == 2
+        assert _genero("test_genre_r3")[0] == "None"  # aún no le toca
+        r2 = servidor._enriquecer_biblioteca(
+            limite=2,
+            seco=False,
+            solo_estas=["test_genre_r3"],
+            buscador=fake,
+        )
+        assert r2["completadas"] == 1
+        assert _genero("test_genre_r3")[0] == "Rock"
     finally:
         _limpiar()
 
