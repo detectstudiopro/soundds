@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.3 - «Que se lea y se entienda» — catalán correcto, letra legible, micro robusto y bucle de trozo claro
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Catalán correcto** | «Cançons semblants» (antes «paregudes», que no existe) y «aquest punt» en la ayuda de la escucha |
+| **Letra del karaoke legible** | Velo más oscuro tras la letra, foto de fondo más difuminada y líneas pasadas/ajenas con más contraste: en el móvil ya no desaparecen |
+| **Micrófono que no se rinde** | El micro se pide en la cadena del gesto del botón (en iPhone, esperar rompía el permiso), con reintento de audio simple si iOS rechaza los ajustes finos, contexto de audio reanudado y mensajes según la causa: permiso en Safari («aA») o micro ocupado en otra app |
+| **Bucle de trozo que se entiende** | «Marcar inicio/fin del trozo» y «Repetir este trozo» con su frase de ayuda, en vez del A/B sin explicar |
+
+```novedades-es
+Funciones: Ninguna nueva (ronda de correcciones tras la batería en producción)
+Mejoras: La letra del karaoke se lee en el móvil incluso con portadas claras, y el aviso sin permiso de micro dice dónde tocar en Safari
+Correcciones: Catalán «paregudes/eixe punto» corregido a «semblants/aquest punt»; en iPhone el karaoke podía quedarse en pantalla completa sin panel cuando el micro fallaba, y el permiso se perdía al esperar a que la canción arrancara
+```
+
+```novedades-ca
+Funcions: Cap de nova (ronda de correccions després de la bateria en producció)
+Millores: La lletra del karaoke es llegeix al mòbil fins i tot amb portades clares, i l’avís sense permís de micro diu on tocar a Safari
+Correccions: Català «paregudes/eixe punto» corregit a «semblants/aquest punt»; a l’iPhone el karaoke es podia quedar a pantalla completa sense panell quan el micro fallava, i el permís es perdia en esperar que la cançó comencés
+```
+
+# SoundDS — registro de cambios
 ## 4.3.2 - «El DJ no calla» — presentación por todos los caminos y voz en cada rincón
 
 | Qué cambia | Qué hace |

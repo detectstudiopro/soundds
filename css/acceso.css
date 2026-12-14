@@ -547,13 +547,15 @@ body:has(#escucha:not([hidden])) .aviso {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-position: center; background-size: cover;
   background-repeat: no-repeat;
-  opacity: .22; filter: blur(3px) saturate(.85);
+  opacity: .22; filter: blur(6px) saturate(.85);
 }
-/* El velo: sin él, una portada clara se come el texto. */
+/* El velo: sin él, una portada clara se come el texto. En móvil con tema
+   claro la letra con velo suave desaparecía (Albert, 13/12/2026): se
+   oscurece más por donde va el texto. */
 .esc-panel[data-modo="karaoke"]::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg,
-    rgba(8,8,14,.62) 0%, rgba(8,8,14,.5) 40%, rgba(8,8,14,.72) 100%);
+    rgba(8,8,14,.72) 0%, rgba(8,8,14,.65) 40%, rgba(8,8,14,.82) 100%);
 }
 /* La letra va por encima de las dos capas y con sombra suave, por si la
    portada aún asoma por un hueco. */
@@ -701,7 +703,7 @@ body:has(#escucha:not([hidden])) .aviso {
   font-weight: 750; font-size: 19.5px;
   box-shadow: 0 2px 14px rgba(0,0,0,.45);
 }
-.letra p.pasada { opacity: .5; }
+.letra p.pasada { opacity: .68; }
 .letra .vacio { text-align: center; padding: 30px 10px; }
 
 /* ============ MÓVIL: PANTALLAS ESTRECHAS Y APARTADAS ============ */

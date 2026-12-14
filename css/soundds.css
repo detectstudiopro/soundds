@@ -844,7 +844,12 @@ button.fila:active { background: var(--fondo-alto); }
   color: var(--acento); font-weight: 700; font-size: 17.5px;
   opacity: 1; transform: scale(1.03); transform-origin: left center;
 }
-.letra p.pasada { color: var(--texto-suave); opacity: .35; }
+/* Las ya pasadas y las ajenas (en dúo): tenues, pero LEGIBLES sobre la
+   foto difuminada. Antes .pasada iba al 35-50 % y .ajena al 28 % y en el
+   móvil con tema claro no se leía nada (Albert, 13/12/2026). */
+.letra p.pasada { color: var(--texto-suave); opacity: .68; }
+.letra p.ajena { opacity: .45; }
+.letra p.ajena.on { opacity: .62; }
 /* En el dúo de karaoke, las frases que le tocan a la OTRA mitad se
    apartan: así se ve de un vistazo qué línea te toca cantar a ti. */
 .letra p.ajena { opacity: .28; }

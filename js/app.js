@@ -8932,9 +8932,9 @@ async function karaokeArrancar() {
     aviso(t('radio.sinCancion'), true);
     return;
   }
-  /* Si la canción está parada, se pone en marcha: el karaoke se canta
-     JUNTO a la música, no en silencio. */
-  if (audio.paused) { try { await player.resume(); } catch (e) {} }
+  /* La canción se pone en marcha MÁS ABAJO: el micro se pide primero, en
+     la cadena del gesto del botón (en iOS, esperar a que suene rompe la
+     activación y Safari deniega aunque el permiso esté en Permitir). */
   karaokeRecord = _karaokeRecordDe(c);
   // Con letra sin tiempos no se puede puntuar frase a frase: se avisa y se
   // sigue (se puntúa la afinación igual, que es lo que más se nota).
@@ -8968,7 +8968,7 @@ async function karaokeArrancar() {
   // El analizador de la canción: el mismo que ya usa el ecualizador. Si aún
   // no está puesto, se pone ahora (hace falta que suene algo).
   asegurarAnalizador(true);          // «Canta y puntúa» se pulsa a mano
-  const r = await KaraokePuntos.arrancar({
+  const promesaArranque = KaraokePuntos.arrancar({
     audioCtx: audioCtx,
     analizadorCancion: analizador,
     sampleRate: audioCtx ? audioCtx.sampleRate : 44100,
@@ -8978,10 +8978,15 @@ async function karaokeArrancar() {
     alPuntuar: (e) => { karaokePintarEstado(e); karaokeFraseEstado(e);
                         if (e && typeof e.linea === 'number') duoFraseTurno(e.linea); }
   });
+  /* Si la canción está parada, se pone en marcha: el karaoke se canta
+     JUNTO a la música, no en silencio. */
+  if (audio.paused) { try { await player.resume(); } catch (e) {} }
+  const r = await promesaArranque;
   if (!r.ok) {
     karaokeActivo = false;
     caja.hidden = true;
-    aviso(r.error === 'permiso' ? t('kar.sinPermiso') : t('kar.sinMicro'), true);
+    aviso(r.error === 'NotReadableError' ? t('kar.microOcupado')
+        : (r.error === 'sinMicro' ? t('kar.sinMicro') : t('kar.sinPermiso')), true);
     salirPantallaJuego();
     /* En DÚO hay que avisar igualmente: sin micro no se puede cantar, y si
        no se manda nada la otra mitad se quedaría esperando para siempre. */
@@ -8989,6 +8994,7 @@ async function karaokeArrancar() {
       await duoNota({ nota: 0, afinacion: 0, precision: 0,
                       puntos: 0, frases: 0 });
     }
+    return;   /* CLAVE: sin micro NO se entra en pantalla completa */
   }
   /* Cantando = a pantalla completa (4.3.0): fuera barra y distracciones,
      también en el proyector. Se sale con «Salir del juego» o al terminar. */

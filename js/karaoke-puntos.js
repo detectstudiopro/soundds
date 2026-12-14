@@ -176,20 +176,36 @@ const KaraokePuntos = (() => {
 
     if (corriendo) return { ok: false, error: 'ya está' };
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return { ok: false, error: 'sin micro' };
+      return { ok: false, error: 'sinMicro' };
     }
     try {
       micro = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false,
                  autoGainControl: false }
       });
-    } catch (e) {
-      return { ok: false, error: 'permiso' };
+    } catch (e1) {
+      /* iOS puede rechazar los ajustes finos: antes de rendirnos se prueba
+         con el audio a secas. Y si también falla, se devuelve el nombre
+         real del error (NotAllowedError, NotReadableError…) para que la
+         app enseñe el remedio correcto y no un genérico. */
+      if (e1 && (e1.name === 'OverconstrainedError' ||
+                 e1.name === 'NotSupportedError')) {
+        try {
+          micro = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (e2) {
+          return { ok: false, error: (e2 && e2.name) || 'permiso' };
+        }
+      } else {
+        return { ok: false, error: (e1 && e1.name) || 'permiso' };
+      }
     }
 
     // El contexto del micro: se crea uno propio para no tocar el de la música.
     const Ctx = window.AudioContext || window.webkitAudioContext;
     ctxMicro = new Ctx();
+    /* En iOS el contexto nace suspendido si no se reanuda en el gesto:
+       sin esto el analizador no mueve nada y la nota sale 0. */
+    if (ctxMicro.state === 'suspended') ctxMicro.resume().catch(() => {});
     const fuente = ctxMicro.createMediaStreamSource(micro);
     analizadorMicro = ctxMicro.createAnalyser();
     analizadorMicro.fftSize = 2048;
