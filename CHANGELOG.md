@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.4 - «El micro en Safari 26» — se pide antes de tocar el audio de la canción
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Micrófono en iPhone** | El micro se pide AL PRINCIPIO del gesto, antes de montar el contexto de audio de la canción: en Safari 26 (iOS 26), montarlo antes denegaba la petición en silencio aunque el permiso estuviera en Permitir |
+
+```novedades-es
+Funciones: Ninguna nueva (corrección del karaoke puntuado en iPhone)
+Mejoras: El karaoke puntuado vuelve a pedir el micrófono en Safari 26 de iOS, donde dejaba de funcionar
+Correcciones: Al pulsar «Canta i puntua» se pedía el micro después de montar el audio de la canción y Safari lo denegaba sin preguntar; ahora se pide primero, dentro del gesto
+```
+
+```novedades-ca
+Funcions: Cap de nova (correcció del karaoke puntuat a l’iPhone)
+Millores: El karaoke puntuat torna a demanar el micròfon a Safari 26 d’iOS, on deixava de funcionar
+Correccions: En prémer «Canta i puntua» es demanava el micro després de muntar l’àudio de la cançó i Safari el denegava sense preguntar; ara es demana primer, dins del gest
+```
+
+# SoundDS — registro de cambios
 ## 4.3.3 - «Que se lea y se entienda» — catalán correcto, letra legible, micro robusto y bucle de trozo claro
 
 | Qué cambia | Qué hace |

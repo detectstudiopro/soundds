@@ -164,17 +164,12 @@ const KaraokePuntos = (() => {
     return [0, 'desafinado'];
   }
 
-  async function arrancar(opciones) {
-    const op = opciones || {};
-    const audioCtx = op.audioCtx;
-    const analizadorCancion = op.analizadorCancion;
-    const sampleRateCancion = op.sampleRate;
-    const lineaActiva = op.lineaActiva;         // () => índice de la línea de letra
-    const totalLineas = op.totalLineas;
-    const meToca = op.meToca;                   // (i) => ¿esa frase es mía?
-    const alPuntuar = op.alPuntuar;             // (estado) => void
-
-    if (corriendo) return { ok: false, error: 'ya está' };
+  async function pedirMicro() {
+    /* El micro se pide SOLO (nada de AudioContext antes): en Safari 26,
+       si la página monta su contexto de audio de la canción antes de pedir
+       el micro, la petición se deniega en silencio (sin preguntar). Todo
+       dentro del gesto del botón. */
+    if (micro && micro.active) return { ok: true };
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return { ok: false, error: 'sinMicro' };
     }
@@ -199,6 +194,24 @@ const KaraokePuntos = (() => {
         return { ok: false, error: (e1 && e1.name) || 'permiso' };
       }
     }
+    return { ok: true };
+  }
+
+  async function arrancar(opciones) {
+    const op = opciones || {};
+    const audioCtx = op.audioCtx;
+    const analizadorCancion = op.analizadorCancion;
+    const sampleRateCancion = op.sampleRate;
+    const lineaActiva = op.lineaActiva;         // () => índice de la línea de letra
+    const totalLineas = op.totalLineas;
+    const meToca = op.meToca;                   // (i) => ¿esa frase es mía?
+    const alPuntuar = op.alPuntuar;             // (estado) => void
+
+    if (corriendo) return { ok: false, error: 'ya está' };
+    /* EL MICRO PRIMERO, con el gesto fresco: pedirlo después de montar el
+       contexto de la canción hacía que Safari 26 lo denegara en silencio. */
+    const rMicro = await pedirMicro();
+    if (!rMicro.ok) return rMicro;
 
     // El contexto del micro: se crea uno propio para no tocar el de la música.
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -298,7 +311,7 @@ const KaraokePuntos = (() => {
   function activo() { return corriendo; }
 
   return { arrancar, parar, resultado, activo, frecuenciaDeOnda,
-           frecuenciaDeEspectro, cientos };
+           frecuenciaDeEspectro, cientos, pedirMicro };
 })();
 
 /* Se exporta como módulo (lo importa js/app.js) y a la vez se puede cargar

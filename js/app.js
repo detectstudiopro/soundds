@@ -8932,6 +8932,23 @@ async function karaokeArrancar() {
     aviso(t('radio.sinCancion'), true);
     return;
   }
+  /* Cantando = a pantalla completa (4.3.0): fuera barra y distracciones,
+     también en el proyector. Se sale con «Salir del juego» o al terminar. */
+  document.body.classList.add('jugando-karaoke');
+  entrarPantallaJuego($('escucha'));
+  /* El micro se pide AQUÍ, lo primero: con la 4.3.3 debe saltar el aviso
+     de Safari. Si falla, el aviso dirá la causa y NO entramos al modo. */
+  const rMicro = await KaraokePuntos.pedirMicro();
+  if (!rMicro.ok) {
+    aviso(rMicro.error === 'NotReadableError' ? t('kar.microOcupado')
+        : (rMicro.error === 'sinMicro' ? t('kar.sinMicro') : t('kar.sinPermiso')), true);
+    salirPantallaJuego();
+    if (duoActivo()) {
+      await duoNota({ nota: 0, afinacion: 0, precision: 0,
+                      puntos: 0, frases: 0 });
+    }
+    return;
+  }
   /* La canción se pone en marcha MÁS ABAJO: el micro se pide primero, en
      la cadena del gesto del botón (en iOS, esperar a que suene rompe la
      activación y Safari deniega aunque el permiso esté en Permitir). */
@@ -8983,6 +9000,7 @@ async function karaokeArrancar() {
   if (audio.paused) { try { await player.resume(); } catch (e) {} }
   const r = await promesaArranque;
   if (!r.ok) {
+    /* El micro ya se pidió al principio (rMicro); esto cubre fallos tardíos. */
     karaokeActivo = false;
     caja.hidden = true;
     aviso(r.error === 'NotReadableError' ? t('kar.microOcupado')
@@ -8994,7 +9012,7 @@ async function karaokeArrancar() {
       await duoNota({ nota: 0, afinacion: 0, precision: 0,
                       puntos: 0, frases: 0 });
     }
-    return;   /* CLAVE: sin micro NO se entra en pantalla completa */
+    return;   /* sin micro NO se entra en pantalla completa */
   }
   /* Cantando = a pantalla completa (4.3.0): fuera barra y distracciones,
      también en el proyector. Se sale con «Salir del juego» o al terminar. */
