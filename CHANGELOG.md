@@ -3,18 +3,22 @@
 
 | Qué cambia | Qué hace |
 |---|---|
-| **Micrófono en iPhone robusto** | Antes de pedir el micro se intenta la sesión de audio «spoken-audio» si Safari la expone; si los ajustes finos se rechazan (con cualquier nombre de error), se reintenta con audio simple; y si aun así falla, el aviso enseña el nombre exacto del error para diagnosticarlo sin dar vueltas |
+| **Micrófono en iPhone robusto** | Antes de pedir el micro se intenta la sesión de audio «spoken-audio» si Safari la expone, se espera a que el contexto de la canción esté corriendo (sin eso, Safari 26 responde InvalidStateError sin ni preguntar), y si los ajustes finos se rechazan se reintenta con audio simple; y si aun así falla, el aviso enseña el nombre exacto del error para diagnosticarlo sin dar vueltas |
+| **El iPhone vuelve a sonar solo al tocar** | Al tocar una canción se desbloquea el audio en el mismo gesto: antes, al tardar el resolvedor unos segundos, iOS rechazaba el arranque y había que pulsar ▶ |
+| **Al volver la cobertura, sigue donde iba** | Si se pierde la red sonando, al recuperarla la canción se reanuda en el mismo segundo (con URL recién resuelta, porque la anterior caduca) |
+| **Saltos de silencio** | Con el analizador montado (ecualizador/karaoke), si no se oye nada durante 6 segundos se avanza hasta encontrar música: adiós huecos de minutos entre temas en directo |
+| **Motor yt-dlp 2026.12.12** | Actualizado el motor de resolución (con los parches locales reaplicados: sin extractor Shahid y con red de seguridad en el registro) |
 
 ```novedades-es
-Funciones: Ninguna nueva (corrección del karaoke puntuado en iPhone)
-Mejoras: En Safari 26 (iOS 26) el karaoke pide el micro con la sesión de grabación preparada y con reintento automático
-Correcciones: En iPhone el karaoke podía quedarse siempre con «sin permiso» aunque el sitio tuviera Micrófono en Permitir
+Funciones: Ninguna nueva (ronda de correcciones tras la batería en producción)
+Mejoras: En iPhone el karaoke pide el micro con la sesión preparada y reintento automático; al tocar una canción vuelve a sonar sola; al recuperar cobertura la canción continúa donde iba; los silencios largos entre temas se saltan solos
+Correcciones: En Safari 26 el karaoke se quedaba siempre con «sin permiso» aunque el sitio tuviera Micrófono en Permitir; el iPhone no arrancaba solo tras resolver; sin cobertura la canción no volvía nunca; yt-dlp estaba en la 2026.12.06
 ```
 
 ```novedades-ca
-Funcions: Cap de nova (correcció del karaoke puntuat a l’iPhone)
-Millores: A Safari 26 (iOS 26) el karaoke demana el micro amb la sessió d’enregistrament preparada i amb reintent automàtic
-Correccions: A l’iPhone el karaoke es podia quedar sempre amb «sense permís» tot i que el lloc tingués el Micròfon en Permet
+Funcions: Cap de nova (ronda de correccions després de la bateria en producció)
+Millores: A l’iPhone el karaoke demana el micro amb la sessió preparada i reintent automàtic; en tocar una cançó torna a sonar sola; en recuperar la cobertura la cançó continua on era; els silencis llargs entre temes se salten sols
+Correccions: A Safari 26 el karaoke es quedava sempre amb «sense permís» tot i que el lloc tingués el Micròfon en Permet; l’iPhone no arrencava sol després de resoldre; sense cobertura la cançó no tornava mai; yt-dlp era a la 2026.12.06
 ```
 
 # SoundDS — registro de cambios

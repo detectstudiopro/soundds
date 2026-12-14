@@ -5145,6 +5145,15 @@ function volverAPrevia(previa) {
 }
 
 async function sonarFicha(ficha, opciones) {
+  /* Desbloqueo iOS en el MISMO gesto: el resolver tarda segundos y el gesto
+     caduca; si el <audio> suena (o suena el silencio) justo al tocar, queda
+     desbloqueado y el play() tras resolver ya no lo rechaza. Sin esto,
+     desde la 4.0.8 el iPhone enseñaba «pulsa ▶» en vez de sonar solo. */
+  try {
+    if (!audio.src) audio.src = 'data:audio/wav;base64,' + SILENCIO_WAV;
+    const pUnlock = audio.play();
+    if (pUnlock && pUnlock.catch) pUnlock.catch(() => {});
+  } catch (e) {}
   callejonAnotar(ficha);      // para el callejón sin salida
   /* Se anota YA, antes de resolver: si el disco o la lava preguntan mientras
      se busca la dirección de audio, tienen la canción buena. */
@@ -5201,6 +5210,7 @@ async function sonarFicha(ficha, opciones) {
       djPresentarSiToca(ficha);   /* el DJ presenta AQUÍ también: sin esto,
                                      lanzar por API sin abrir la escucha
                                      callaba la presentación (22:45) */
+      _quiereSonar = true;
       return true;              // suena desde el aparato: todo en orden
     }
   }
@@ -5277,6 +5287,7 @@ async function sonarFicha(ficha, opciones) {
   djPresentarSiToca(ficha);      /* el DJ presenta AQUÍ también: sin esto,
                                     lanzar por API sin abrir la escucha
                                     callaba la presentación (22:45) */
+  _quiereSonar = true;
   return true;                   // resuelta y en marcha
 }
 
@@ -8936,9 +8947,19 @@ async function karaokeArrancar() {
      también en el proyector. Se sale con «Salir del juego» o al terminar. */
   document.body.classList.add('jugando-karaoke');
   entrarPantallaJuego($('escucha'));
-  /* El micro se pide AQUÍ, lo primero: con la 4.3.3 debe saltar el aviso
-     de Safari. Si falla, el aviso dirá la causa y NO entramos al modo. */
-  const rMicro = await KaraokePuntos.pedirMicro();
+  /* Safari 26 (InvalidStateError diagnosticado): el contexto de la canción
+     tiene que estar CORRIENDO antes de pedir el micro, o la sesión aún en
+     activación asíncrona lo deniega sin preguntar. Se crea/reanuda y se
+     espera a 'running' (máx. 800 ms) ANTES de pedir el micro. */
+  asegurarAnalizador(true);
+  if (audioCtx) {
+    try { await audioCtx.resume(); } catch (e) {}
+    const t0Ctx = Date.now();
+    while (audioCtx.state !== 'running' && Date.now() - t0Ctx < 800) {
+      await new Promise(r => setTimeout(r, 50));
+    }
+  }
+  const rMicro = await KaraokePuntos.pedirMicro(audioCtx);
   if (!rMicro.ok) {
     aviso(rMicro.error === 'NotReadableError' ? t('kar.microOcupado')
         : (rMicro.error === 'sinMicro' ? t('kar.sinMicro')
@@ -9897,6 +9918,7 @@ $('form-restablecer').onsubmit = async (ev) => {
 /* Pausar guarda el punto exacto (después de pausar ya no se puede leer
  * currentTime con garantía de que sea el último). */
 function pausarYGuardar() {
+  _quiereSonar = false;   /* pausa a mano: el vigilante de cobertura no debe resucitarla */
   const seg = audio.currentTime;
   player.pause();
   const c = cancionSonando();
@@ -16485,6 +16507,24 @@ audio.addEventListener('error', () => {
 });
 
 /* ================= ARRANQUE ================= */
+/* Estado para los vigilantes de cobertura y silencio (4.3.6). */
+let _quiereSonar = false;      /* queríamos sonar (no pausa manual) */
+let _ultimoReintentoRed = 0;   /* último reintento tras perder cobertura */
+let _ultimoPos = 0;            /* última posición conocida del audio */
+let _posDesde = 0;             /* desde cuándo no avanza */
+let _silDesde = 0;             /* desde cuándo no se oye nada (0 = se oye) */
+let _silBuf = null;            /* búfer del analizador para medir silencios */
+
+function reanudarEnPosicionSiFalta() {
+  if (!_quiereSonar || !sonandoAhora || !navigator.onLine) return;
+  if (Date.now() - _ultimoReintentoRed < 8000) return;
+  _ultimoReintentoRed = Date.now();
+  const pos = audio.currentTime || 0;
+  sonarFicha(sonandoAhora, { reintento: true }).then(ok => {
+    if (ok && pos > 2) { try { audio.currentTime = pos; } catch (e) {} }
+  }).catch(() => {});
+}
+
 /* ================= LA VIGÍA DEL FINAL =================
    Con el móvil bloqueado, el navegador deja de mandar «timeupdate» a menudo:
    llega a saltos, una vez por segundo o peor. El fundido y el salto
@@ -16493,6 +16533,52 @@ audio.addEventListener('error', () => {
    cuenta, así que no depende de que el navegador avise. */
 function vigiaDelFinal() {
   suenoTick();                  /* sueño: desvanecer y parar a su hora */
+  /* Cobertura que vuelve: si queríamos sonar y el audio se quedó parado
+     (o lleva 8 s sin avanzar habiendo red), se re-resuelve y se sigue en
+     el mismo segundo. La URL de la canción caduca sin red y el <audio>
+     solo no vuelve nunca (Albert, 14/12/2026). */
+  if (_quiereSonar && sonandoAhora && navigator.onLine) {
+    const ahoraRed = Date.now();
+    if (!audio.paused && audio.currentTime !== _ultimoPos) {
+      _ultimoPos = audio.currentTime;
+      _posDesde = ahoraRed;
+    }
+    if ((audio.paused || ahoraRed - _posDesde > 8000) &&
+        ahoraRed - _ultimoReintentoRed > 8000) {
+      reanudarEnPosicionSiFalta();
+    }
+  }
+  /* Salto de silencios largos con el analizador ya montado: si no se oye
+     nada durante 6 s seguidos, se avanza de 10 en 10 hasta encontrar
+     música (huecos entre temas en directo, intros mudas…). Sin analizador
+     no se toca nada: en iPhone el grafo solo se crea a mano (EQ/karaoke). */
+  if (!audio.paused && analizador && audioCtx &&
+      audioCtx.state === 'running' && audio.duration > 20) {
+    if (!_silBuf || _silBuf.length !== analizador.fftSize) {
+      _silBuf = new Float32Array(analizador.fftSize);
+    }
+    analizador.getFloatTimeDomainData(_silBuf);
+    let sumaSil = 0;
+    for (let i = 0; i < _silBuf.length; i++) sumaSil += _silBuf[i] * _silBuf[i];
+    const rmsSil = Math.sqrt(sumaSil / _silBuf.length);
+    const ahoraSil = Date.now();
+    if (rmsSil < 0.01) {
+      if (!_silDesde) _silDesde = ahoraSil;
+      else if (ahoraSil - _silDesde >= 6000) {
+        const destinoSil = audio.currentTime + 10;
+        if (destinoSil < audio.duration - 6) {
+          try { audio.currentTime = destinoSil; } catch (e) {}
+          _silDesde = ahoraSil - 3000;   /* si sigue mudo, reintenta en 3 s */
+        } else {
+          _silDesde = 0;                 /* al final: manda el salto normal */
+        }
+      }
+    } else {
+      _silDesde = 0;
+    }
+  } else {
+    _silDesde = 0;
+  }
   if (_enFundido && audio.paused) {
     /* si se pausa a mitad del fundido, el volumen vuelve a su sitio */
     _enFundido = false;
@@ -16513,6 +16599,7 @@ function vigiaDelFinal() {
   }
 }
 setInterval(vigiaDelFinal, 250);
+window.addEventListener('online', () => reanudarEnPosicionSiFalta());
 
 /* ================= EL SILENCIO QUE MANTIENE EL AUDIO =================
    En el iPhone, si pasa un rato sin que suene NADA, iOS le retira al navegador

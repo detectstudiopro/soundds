@@ -13,11 +13,9 @@ else:
         LAZY_EXTRACTORS.value = True
     except Exception:
         # No solo ImportError. El yt-dlp vendido está parcheado (extractores
-        # borrados) y su «lazy_extractors» quedó con referencias a clases que
-        # ya no existen: petaba con NameError al primer uso y TODA resolución
-        # de YouTube se caía (Albert, 08/12/2026: «no se ha podido resolver»).
-        # Con cualquier error, se sigue con el registro completo, que es el
-        # que funciona: se tarda un poco más en arrancar y la música suena.
+        # borrados, sin lazy_extractors): petaba con NameError al primer uso
+        # y TODA resolución de YouTube se caía (Albert, 08/12/2026). Con
+        # cualquier error, se sigue con el registro completo.
         LAZY_EXTRACTORS.value = None
 
 if not _CLASS_LOOKUP:

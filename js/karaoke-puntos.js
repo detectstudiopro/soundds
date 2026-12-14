@@ -164,7 +164,7 @@ const KaraokePuntos = (() => {
     return [0, 'desafinado'];
   }
 
-  async function pedirMicro() {
+  async function pedirMicro(ctxCancion) {
     /* El micro se pide SOLO (nada de AudioContext antes): en Safari 26,
        si la página monta su contexto de audio de la canción antes de pedir
        el micro, la petición se deniega en silencio (sin preguntar). Todo
@@ -187,11 +187,25 @@ const KaraokePuntos = (() => {
     } catch (e1) {
       /* iOS puede rechazar los ajustes finos con CUALQUIER nombre de error
          (incluso NotAllowedError, sin ni preguntar): antes de rendirnos se
-         prueba con el audio a secas. Si también falla, el nombre real del
-         error llega a la app para enseñar la causa exacta. */
+         prueba con el audio a secas. */
       try {
         micro = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e2) {
+        /* InvalidStateError en Safari 26: la sesión de audio aún no estaba
+           activa (diagnosticado en el iPhone de Albert, 14/12/2026). Se
+           suspende el contexto de la canción, se pide el micro con la
+           sesión libre y se reanuda. */
+        if (e2 && e2.name === 'InvalidStateError' && ctxCancion) {
+          try {
+            await ctxCancion.suspend();
+            micro = await navigator.mediaDevices.getUserMedia({ audio: true });
+            ctxCancion.resume().catch(() => {});
+            return { ok: true };
+          } catch (e3) {
+            try { ctxCancion.resume().catch(() => {}); } catch (e4) {}
+            return { ok: false, error: (e3 && e3.name) || 'permiso' };
+          }
+        }
         return { ok: false, error: (e2 && e2.name) || 'permiso' };
       }
     }
@@ -211,7 +225,7 @@ const KaraokePuntos = (() => {
     if (corriendo) return { ok: false, error: 'ya está' };
     /* EL MICRO PRIMERO, con el gesto fresco: pedirlo después de montar el
        contexto de la canción hacía que Safari 26 lo denegara en silencio. */
-    const rMicro = await pedirMicro();
+    const rMicro = await pedirMicro(op.audioCtx);
     if (!rMicro.ok) return rMicro;
 
     // El contexto del micro: se crea uno propio para no tocar el de la música.
