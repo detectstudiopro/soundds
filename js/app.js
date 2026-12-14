@@ -1661,7 +1661,7 @@ async function enviarPeticionIA() {
   // Desactivar el botón mientras se procesa, y decirlo BONITO: la IA puede
   // tardar (el router prueba modelos) y un «cargando» pelado asusta.
   const btn = $('experience-peticion-enviar');
-  if (btn) { btn.disabled = true; btn.textContent = t('esc.cargando'); }
+  if (btn) { btn.disabled = true; btn.textContent = t('esc.cargandoCanciones'); }
   const estadoEspera = $('experience-ia-estado');
   if (estadoEspera) {
     estadoEspera.textContent = t('ia.esperando');
@@ -5060,6 +5060,7 @@ function reproducir(i, opciones) {
   if (enMuestras()) pararMuestras();
   if (i < 0 || i >= biblioteca.length) return;
   _reintentosAudio = 0;           // canción nueva: reintentos desde cero
+  _reintentosRedSeguidos = 0;     // y la vigía de cobertura también empieza de cero
   const c = biblioteca[i];
   /* La canción que suena, apuntada aquí también: este camino (canciones con
      audio propio) no pasa por sonarFicha y el disco y la tarjeta de «Suena
@@ -8943,6 +8944,10 @@ async function karaokeArrancar() {
     aviso(t('radio.sinCancion'), true);
     return;
   }
+  /* Segundo toque con el karaoke ya en marcha (o arrancando): fuera. Sin
+     esta guarda, el segundo arranque moría con «ya está» y tumbaba la
+     sesión buena dejando el micro abierto sin puntuar (14/12/2026). */
+  if (karaokeActivo) return;
   /* Cantando = a pantalla completa (4.3.0): fuera barra y distracciones,
      también en el proyector. Se sale con «Salir del juego» o al terminar. */
   document.body.classList.add('jugando-karaoke');
@@ -9004,8 +9009,8 @@ async function karaokeArrancar() {
     <div class="x-kar-afinador" id="x-kar-afinador" data-estado="silencio">
       <span class="x-kar-aguja" id="x-kar-aguja"></span>
       <span class="x-kar-centro"></span>
-      <p class="x-kar-pista" id="x-kar-pista">${esc(t('kar.canta'))}</p>
     </div>
+    <p class="x-kar-pista" id="x-kar-pista">${esc(t('kar.canta'))}</p>
     <div class="x-kar-botones">
       <button class="mini peligro" id="x-kar-parar">${esc(t('kar.parar'))}</button>
       <button class="mini" id="x-kar-salir">${esc(t('juegos.salir'))}</button>
@@ -16522,11 +16527,23 @@ let _ultimoPos = 0;            /* última posición conocida del audio */
 let _posDesde = 0;             /* desde cuándo no avanza */
 let _silDesde = 0;             /* desde cuándo no se oye nada (0 = se oye) */
 let _silBuf = null;            /* búfer del analizador para medir silencios */
+let _reintentosRedSeguidos = 0; /* reintentos de cobertura sin avanzar: tope 3 (sin bucle) */
 
 function reanudarEnPosicionSiFalta() {
   if (!_quiereSonar || _micPidiendo || !sonandoAhora || !navigator.onLine) return;
   if (Date.now() - _ultimoReintentoRed < 8000) return;
+  /* Tope: si la canción sigue sin sonar tras 3 reintentos (p. ej. la
+     dirección caduca en cada intento), se desiste con el error a la vista.
+     Sin esto, la vigía entraba en un bucle infinito de «Reintentant…»
+     (Albert, 14/12/2026: «error y reintentos constantes y no me reproduce»).
+     El contador se pone a cero cuando la posición avanza de verdad o al
+     elegir una canción a mano. */
+  if (_reintentosRedSeguidos >= 3) {
+    _quiereSonar = false;
+    return;
+  }
   _ultimoReintentoRed = Date.now();
+  _reintentosRedSeguidos++;
   const pos = audio.currentTime || 0;
   sonarFicha(sonandoAhora, { reintento: true }).then(ok => {
     if (ok && pos > 2) { try { audio.currentTime = pos; } catch (e) {} }
@@ -16550,6 +16567,7 @@ function vigiaDelFinal() {
     if (!audio.paused && audio.currentTime !== _ultimoPos) {
       _ultimoPos = audio.currentTime;
       _posDesde = ahoraRed;
+      _reintentosRedSeguidos = 0;   /* suena y avanza: la red ya no es el problema */
     }
     if ((audio.paused || ahoraRed - _posDesde > 8000) &&
         ahoraRed - _ultimoReintentoRed > 8000) {

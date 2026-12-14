@@ -7494,11 +7494,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 ultimo_error = e
                 f = None
                 if "403" in str(e) and intento < 5:
-                    ficha_vieja = fuentes.rechazo_de_audio(url) or _invalidar_url_audio(
-                        url
-                    )
+                    # Las DOS cachés fuera (la de fuentes y la del servidor):
+                    # si solo cae una, la otra sigue sirviendo la dirección
+                    # mala en la siguiente petición.
+                    ficha_vieja = fuentes.rechazo_de_audio(url)
+                    ficha_srv = _invalidar_url_audio(url)
+                    ficha_vieja = ficha_vieja or ficha_srv
                     if ficha_vieja:
-                        nueva = fuentes.resolver(ficha_vieja)
+                        # sin_casa: la dirección fresca tiene que ser pedible
+                        # desde ESTE servidor. Las de la casa vienen firmadas
+                        # para la IP de casa y aquí dan 403 siempre (medido
+                        # el 14/12/2026: «solo reproduce la del karaoke»).
+                        nueva = fuentes.resolver(ficha_vieja, sin_casa=True)
                         if nueva.get("ok") and nueva.get("url") and nueva["url"] != url:
                             print(
                                 "[audio-remoto] dirección caducada: "

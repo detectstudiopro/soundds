@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 4.3.7 - «La pista del afinador, visible» — sin recorte y app instalada al día
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Texto del afinador visible** | El mensaje de pista («Canta…», «Et falta avisar»…) vivía dentro de la barrita del afinador (12 px con recorte) y se veía cortado detrás de los botones; ahora va debajo de la barra, entero |
+| **App instalada al día** | Revisión de caché del service worker renovada (r13): la app del icono vacía su caché y se baja el código nuevo, incluido el arreglo del micro de la 4.3.6 |
+| **Reintentos con tope** | Si una canción no arranca (dirección caducada…), se reintenta unas veces y se para con el error a la vista; antes la vigía de cobertura insistía para siempre («Reintentant…» sin fin y sin sonar nunca) |
+| **▶ tras un error** | Después de un fallo de audio, el botón de play vuelve a intentarlo en vez de no hacer nada |
+| **«Carregant cançons…»** | El botón de petición decía «Carregant lletra…» mientras cargaba la selección de canciones; ahora dice lo que carga |
+| **Karaoke que no se atasca** | Un segundo toque en «Canta i puntúa» (o una sesión anterior sin cerrar) ya no falla con «ya está» dejando el micro abierto sin puntuar: se para la sesión anterior y se arranca limpio |
+| **El proxy resuelve en el servidor** | Cuando la fuente rechaza una dirección (403), el paso de audio la vuelve a resolver en el propio servidor y sin pasar por la Pi: sus direcciones vienen firmadas para la IP de casa y el servidor no las puede pedir. Además, esos 403 ya no marcan la IP del servidor como estrangulada (antes todo acababa yendo a la Pi en círculo) |
+
+```novedades-es
+Funciones: Ninguna nueva (pulido visual y de caché tras la batería en iPhone)
+Mejoras: En el karaoke el texto de pista del afinador se lee entero, sin quedar tapado por los botones
+Correcciones: El texto del afinador salía recortado; la app instalada podía quedarse con el código viejo en su caché mientras el navegador ya tenía el nuevo; con una dirección caduca los reintentos eran infinitos y el ▶ no respondía tras el error; el botón de petición anunciaba «Cargando letra» cargando canciones; un segundo toque al cantar fallaba con «ya está» y dejaba el micro abierto sin puntuar; casi ninguna canción sonaba (403 en cadena) porque las direcciones de la Pi no se pueden pedir desde el servidor
+```
+
+```novedades-ca
+Funcions: Cap de nova (polit visual i de memòria cau després de la bateria a l’iPhone)
+Millores: Al karaoke el text de pista de l’afinador es llegeix sencer, sense quedar tapat pels botons
+Correccions: El text de l’afinador sortia retallat; l’app instal·lada es podia quedar amb el codi vell a la seva memòria cau mentre el navegador ja tenia el nou; amb una adreça caducada els reintents eren infinits i el ▶ no responia després de l’error; el botó de petició anunciava «Carregant lletra» carregant cançons; un segon toc en cantar fallava amb «ya está» i deixava el micro obert sense puntuar; gairebé cap cançó sonava (403 en cadena) perquè les adreces de la Pi no es poden demanar des del servidor
+```
+
 ## 4.3.6 - «El micro, con la canción en pausa» — Safari 26 libera la sesión y pregunta
 
 | Qué cambia | Qué hace |

@@ -458,12 +458,21 @@ export class SoundDSPlayer {
 
   async resume() {
     if (this.isDestroyed || !this.currentOperation) return;
-    if (this.state === SoundDSState.ENDED || this.state === SoundDSState.ERROR) return;
+    if (this.state === SoundDSState.ENDED) return;
 
     const op = this.currentOperation;
     this.intent = PlaybackIntent.WANT_PLAY;
 
-    if (!op.runtime.hasStarted && this.state === SoundDSState.READY_PAUSED) {
+    if (this.state === SoundDSState.ERROR) {
+      /* Tras un error (dirección caducada, corte de red…) el ▶ no hacía
+         NADA: el estado ERROR era terminal hasta elegir otra canción
+         (Albert, 14/12/2026: «no me reproduce»). Se sale del estado, se
+         recarga el medio para limpiar su error y se reintenta el play;
+         si vuelve a fallar, executePlayForOperation lo devuelve a ERROR
+         y avisa una vez por toque. */
+      try { this.player.load(); } catch (e) {}
+      this.transitionTo(SoundDSState.LOADING, op);
+    } else if (!op.runtime.hasStarted && this.state === SoundDSState.READY_PAUSED) {
       this.transitionTo(SoundDSState.LOADING, op);
     } else {
       this.syncMediaSessionPlaybackState();

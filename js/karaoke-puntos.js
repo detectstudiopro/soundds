@@ -231,7 +231,13 @@ const KaraokePuntos = (() => {
     const meToca = op.meToca;                   // (i) => ¿esa frase es mía?
     const alPuntuar = op.alPuntuar;             // (estado) => void
 
-    if (corriendo) return { ok: false, error: 'ya está' };
+    if (corriendo) {
+      /* Segundo toque (o sesión anterior sin cerrar: el micro quedaba
+         abierto con la caja ya cerrada y el toast decía «ya está» —
+         Albert en la app, 14/12/2026). No se falla: se para lo anterior
+         y se arranca limpio pidiendo el micro de nuevo. */
+      parar();
+    }
     /* EL MICRO PRIMERO, con el gesto fresco: pedirlo después de montar el
        contexto de la canción hacía que Safari 26 lo denegara en silencio. */
     const rMicro = await pedirMicro(op.audioCtx);

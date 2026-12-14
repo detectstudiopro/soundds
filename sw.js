@@ -27,7 +27,7 @@ const VERSION = '__VERSION__';
    reinicio seguiría valiendo la versión vieja; con esta revisión el
    navegador reinstala el worker, borra la caché anterior y vuelve a bajar el
    esqueleto desde la red. */
-const REV = 'r12';
+const REV = 'r13';
 const CACHE = VERSION + '.' + REV;
 /* Las URLs llevan el MISMO ?v=__VERSION__ que usan index.html y los imports
    de app.js: la caché guarda lo que la página pide. Sin el parámetro, en

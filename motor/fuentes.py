@@ -930,17 +930,26 @@ def invalidar_por_url(url):
 def rechazo_de_audio(url):
     """El proxy de audio ha recibido 403 de la fuente.
 
-    Son dos las cosas a la vez: se apunta el fallo (con varios seguidos la IP
-    queda ESTRANGULADA y las próximas resoluciones van directas a la cadena
-    de respaldo — SoundCloud / archive.org / 30 s — en vez de volver a dar con
-    YouTube), y se tira de la caché la ficha para poder resolver otra vez
-    (12/12/2026: «no arranca ni reproduce nada»)."""
-    _anotar_fallo_youtube()
+    Se tira de la caché la ficha para poder resolver otra vez
+    (12/12/2026: «no arranca ni reproduce nada»).
+
+    OJO (14/12/2026): estos 403 ya NO se apuntan como estrangulamiento de
+    la IP del servidor. Medido en producción: casi siempre son direcciones
+    firmadas para la IP de la Pi (resolvedor de casa) que el proxy pide
+    desde la IP del servidor, y contarlos estrangulaba al servidor en
+    minutos entrando en un círculo vicioso (todo iba directo a la Pi y
+    todo volvía 403: «solo reproduce la del karaoke»). El estrangulamiento
+    de verdad ya se anota cuando la extracción local falla."""
     return invalidar_por_url(url)
 
 
-def resolver(ficha):
-    """Envoltorio con caché de _resolver_sin_cache()."""
+def resolver(ficha, sin_casa=False):
+    """Envoltorio con caché de _resolver_sin_cache().
+
+    sin_casa=True (lo usa el proxy de audio tras un 403): NO se lee la
+    caché — puede guardar una dirección de la casa, firmada para su IP e
+    impidible desde el servidor — y la cadena de respaldo salta el paso
+    de casa. El resultado SÍ se guarda: cura la caché para todos."""
     clave = "|".join(
         [
             str((ficha or {}).get(k) or "")
@@ -950,14 +959,15 @@ def resolver(ficha):
     if "".join(clave.split("|")):
         guadado = _CACHE_RESOLUCION.get(clave)
         if (
-            guadado
+            not sin_casa
+            and guadado
             and time.time() - guadado[0] < CACHE_RESOLUCION_SEGUNDOS
             and not url_vencida(guadado[1].get("url"))
         ):
             return guadado[1]
         if guadado:
             del _CACHE_RESOLUCION[clave]
-    resultado = _resolver_sin_cache(ficha)
+    resultado = _resolver_sin_cache(ficha, sin_casa=sin_casa)
     if (
         resultado.get("ok")
         and "".join(clave.split("|"))
@@ -1515,7 +1525,7 @@ def _archive_de_respaldo(ficha):
     return None
 
 
-def _cadena_de_respaldo(ficha):
+def _cadena_de_respaldo(ficha, sin_casa=False):
     """Cuando YouTube no deja (o va lento), la canción suena IGUAL.
 
     SoundCloud y archive.org dan audio COMPLETO; la audición de 30 segundos
@@ -1536,7 +1546,10 @@ def _cadena_de_respaldo(ficha):
     # (Albert, 08/12/2026: «el resolvedor debería saltar sin llegar al
     # estrangulamiento»).
     pasos = []
-    if CASA_DISPONIBLE:
+    # sin_casa (proxy tras un 403): las direcciones de la casa vienen
+    # firmadas para la IP de casa y el servidor no las puede pedir
+    # (403 garantizado; medido el 14/12/2026).
+    if CASA_DISPONIBLE and not sin_casa:
         pasos.append(lambda ficha: CASA_DISPONIBLE(ficha))
     pasos += [
         _soundcloud_api_de_respaldo,
@@ -1559,6 +1572,15 @@ def _cadena_de_respaldo(ficha):
         if r and r.get("ok"):
             return r
     return None
+
+
+def _con_respaldo(ficha, sin_casa=False):
+    """Llama a la cadena de respaldo. Con sin_casa se le pasa el flag; sin
+    él, la llamada de siempre (los dobles de prueba definen la firma
+    antigua de _cadena_de_respaldo y no deben romperse)."""
+    if sin_casa:
+        return _cadena_de_respaldo(ficha, sin_casa=True)
+    return _cadena_de_respaldo(ficha)
 
 
 # ================= MOTORES DE RESPALDO (03/12/2026) =================
@@ -1784,7 +1806,7 @@ def _sys_executable():
     return _s.executable
 
 
-def _resolver_sin_cache(ficha):
+def _resolver_sin_cache(ficha, sin_casa=False):
     """Devuelve de dónde sacar el audio para reproducir ESTA ficha.
 
     Devuelve ok=False si la fuente no permite obtener audio por sí sola: la
@@ -1815,8 +1837,11 @@ def _resolver_sin_cache(ficha):
         # IP estrangulada (mediado): se va DIRECTO al respaldo. Intentarlo otra
         # vez sería perder decenas de segundos para nada. Va DESPUÉS de saber
         # que hay referencia: sin ella no hay nada que resolver.
-        if youtube_estrangulado():
-            respaldo = _cadena_de_respaldo(ficha)
+        # Con sin_casa (proxy tras un 403) NO se salta a la cadena: el proxy
+        # necesita una dirección pedible desde ESTE servidor y, aunque la
+        # IP figure estrangulada, se intenta en local (14/12/2026).
+        if youtube_estrangulado() and not sin_casa:
+            respaldo = _con_respaldo(ficha)
             if respaldo:
                 return respaldo
             return {
@@ -1861,7 +1886,7 @@ def _resolver_sin_cache(ficha):
         # Y se apunta el fallo: con varios seguidos, la IP está estrangulada y
         # las próximas van directas al respaldo (no se gastan 30 s en balde).
         _anotar_fallo_youtube()
-        respaldo = _cadena_de_respaldo(ficha)
+        respaldo = _con_respaldo(ficha, sin_casa=sin_casa)
         if respaldo:
             return respaldo
         if estrangulado:
