@@ -165,51 +165,60 @@ const KaraokePuntos = (() => {
   }
 
   async function pedirMicro(ctxCancion) {
-    /* El micro se pide SOLO (nada de AudioContext antes): en Safari 26,
-       si la página monta su contexto de audio de la canción antes de pedir
-       el micro, la petición se deniega en silencio (sin preguntar). Todo
-       dentro del gesto del botón. */
+    /* El micro en iPhone (Safari 26) da InvalidStateError si la página
+       tiene la canción sonando con su grafo de audio activo: la sesión
+       queda en «solo reproducción» y la petición se deniega sin ni
+       preguntar, aunque el sitio tenga el micro en Permitir (diagnóstico
+       de Albert, 14/12/2026: el toast enseña el nombre exacto). Por eso la
+       app pausa la canción y suspende su contexto ANTES de llamar aquí
+       (karaokeArrancar), y aquí se declara la sesión que graba y reproduce
+       a la vez («play-and-record», el tipo estándar; en algunos Safari
+       existe además «spoken-audio»). Escalera de intentos: cada peldaño
+       cambia UNA cosa, y el último error llega a la app con su nombre. */
     if (micro && micro.active) return { ok: true };
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return { ok: false, error: 'sinMicro' };
     }
-    /* Safari 26: con un <audio> sonando, la sesión por defecto es solo
-       reproducción y el micro se deniega. Si la API de sesión existe, se
-       pide antes una que permite grabar (spoken-audio). */
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = 'spoken-audio';
-    } catch (e) {}
-    try {
-      micro = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false,
-                 autoGainControl: false }
-      });
-    } catch (e1) {
-      /* iOS puede rechazar los ajustes finos con CUALQUIER nombre de error
-         (incluso NotAllowedError, sin ni preguntar): antes de rendirnos se
-         prueba con el audio a secas. */
+    const ponerSesion = (tipo) => {
       try {
-        micro = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch (e2) {
-        /* InvalidStateError en Safari 26: la sesión de audio aún no estaba
-           activa (diagnosticado en el iPhone de Albert, 14/12/2026). Se
-           suspende el contexto de la canción, se pide el micro con la
-           sesión libre y se reanuda. */
-        if (e2 && e2.name === 'InvalidStateError' && ctxCancion) {
-          try {
-            await ctxCancion.suspend();
-            micro = await navigator.mediaDevices.getUserMedia({ audio: true });
-            ctxCancion.resume().catch(() => {});
-            return { ok: true };
-          } catch (e3) {
-            try { ctxCancion.resume().catch(() => {}); } catch (e4) {}
-            return { ok: false, error: (e3 && e3.name) || 'permiso' };
-          }
-        }
-        return { ok: false, error: (e2 && e2.name) || 'permiso' };
+        if (!navigator.audioSession) return false;
+        navigator.audioSession.type = tipo;
+        return true;
+      } catch (e) { return false; }   /* tipo que este Safari no conoce */
+    };
+    const simple = () => navigator.mediaDevices.getUserMedia({ audio: true });
+    const fino = () => navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false,
+               autoGainControl: false }
+    });
+    let ultimo = null;
+    /* 1) Sesión play-and-record + ajustes finos (el camino bueno). */
+    ponerSesion('play-and-record');
+    try { micro = await fino(); return { ok: true }; }
+    catch (e1) { ultimo = e1; }
+    /* 2) La misma sesión, audio a secas: iOS puede rechazar los ajustes
+       finos con cualquier nombre de error (incluso sin preguntar). */
+    try { micro = await simple(); return { ok: true }; }
+    catch (e2) { ultimo = e2; }
+    /* 3) Sesión «spoken-audio» si este Safari la conoce, audio a secas. */
+    if (ponerSesion('spoken-audio')) {
+      try { micro = await simple(); return { ok: true }; }
+      catch (e3) { ultimo = e3; }
+    }
+    /* 4) InvalidStateError: con el contexto de la canción suspendido se
+       reintenta una última vez con la sesión libre. */
+    if (ultimo && ultimo.name === 'InvalidStateError' && ctxCancion) {
+      try {
+        await ctxCancion.suspend();
+        micro = await simple();
+        ctxCancion.resume().catch(() => {});
+        return { ok: true };
+      } catch (e4) {
+        try { ctxCancion.resume().catch(() => {}); } catch (e5) {}
+        ultimo = e4;
       }
     }
-    return { ok: true };
+    return { ok: false, error: (ultimo && ultimo.name) || 'permiso' };
   }
 
   async function arrancar(opciones) {

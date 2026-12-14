@@ -1,4 +1,22 @@
 # SoundDS — registro de cambios
+## 4.3.6 - «El micro, con la canción en pausa» — Safari 26 libera la sesión y pregunta
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Micrófono en iPhone (InvalidStateError)** | La canción se pausa y su contexto de audio se suspende antes de pedir el micro, y la sesión se declara «play-and-record» (grabar y sonar a la vez): con la música sonando, Safari 26 dejaba la sesión en solo reproducción y denegaba el micro sin ni preguntar, aunque el sitio tuviera el permiso en Permitir. Si el micro no llega, la canción vuelve sola |
+
+```novedades-es
+Funciones: Ninguna nueva (corrección del karaoke puntuado en iPhone)
+Mejoras: Al pulsar «Canta y puntúa» la canción se pausa un instante mientras el micro se pide con la sesión de grabación preparada, y vuelve sola al terminar
+Correcciones: En iPhone el karaoke fallaba con InvalidStateError aunque el sitio tuviera Micrófono en Permitir; ahora la petición llega con la sesión libre
+```
+
+```novedades-ca
+Funcions: Cap de nova (correcció del karaoke puntuat a l’iPhone)
+Millores: En prémer «Canta i puntua» la cançó es pausa una estona mentre el micro es demana amb la sessió d’enregistrament preparada, i torna sola en acabar
+Correccions: A l’iPhone el karaoke fallava amb InvalidStateError tot i que el lloc tingués el Micròfon en Permet; ara la petició arriba amb la sessió lliure
+```
+
 ## 4.3.5 - «El micro, a la primera» — Safari 26 ya no lo deniega en silencio
 
 | Qué cambia | Qué hace |

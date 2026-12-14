@@ -8947,25 +8947,32 @@ async function karaokeArrancar() {
      también en el proyector. Se sale con «Salir del juego» o al terminar. */
   document.body.classList.add('jugando-karaoke');
   entrarPantallaJuego($('escucha'));
-  /* Safari 26 (InvalidStateError diagnosticado): el contexto de la canción
-     tiene que estar CORRIENDO antes de pedir el micro, o la sesión aún en
-     activación asíncrona lo deniega sin preguntar. Se crea/reanuda y se
-     espera a 'running' (máx. 800 ms) ANTES de pedir el micro. */
-  asegurarAnalizador(true);
-  if (audioCtx) {
-    try { await audioCtx.resume(); } catch (e) {}
-    const t0Ctx = Date.now();
-    while (audioCtx.state !== 'running' && Date.now() - t0Ctx < 800) {
-      await new Promise(r => setTimeout(r, 50));
-    }
-  }
+  /* 4.3.6 — InvalidStateError en iPhone pese a tener el contexto corriendo
+     (captura de Albert, 14/12/2026): con la canción sonando, la sesión de
+     audio queda en «solo reproducción» y Safari 26 deniega el micro sin ni
+     preguntar. Secuencia que lo libera: se pausa la canción y se suspende
+     el contexto de su análisis ANTES de pedir el micro (adentro,
+     pedirMicro declara la sesión «play-and-record»). En cuanto llega el
+     micro se reanuda el contexto; la canción vuelve más abajo, por el
+     camino normal de siempre. _micPidiendo impide que la vigía de
+     cobertura resucite la canción mientras el sistema pregunta. */
+  const estabaSonandoKar = !!audio && !audio.paused;
+  _micPidiendo = true;
+  _ultimoReintentoRed = Date.now();
+  if (audio) { try { audio.pause(); } catch (e) {} }
+  if (audioCtx) { try { await audioCtx.suspend(); } catch (e) {} }
   const rMicro = await KaraokePuntos.pedirMicro(audioCtx);
+  _micPidiendo = false;
+  _ultimoReintentoRed = Date.now();
+  if (audioCtx) { try { audioCtx.resume().catch(() => {}); } catch (e) {} }
   if (!rMicro.ok) {
     aviso(rMicro.error === 'NotReadableError' ? t('kar.microOcupado')
         : (rMicro.error === 'sinMicro' ? t('kar.sinMicro')
         : (rMicro.error === 'NotAllowedError' || rMicro.error === 'permiso'
            ? t('kar.sinPermiso')
            : t('kar.microError', { n: rMicro.error }))), true);
+    /* La canción estaba sonando: vuelve lo que la petición del micro pausó. */
+    if (estabaSonandoKar) { try { await player.resume(); } catch (e) {} }
     salirPantallaJuego();
     if (duoActivo()) {
       await duoNota({ nota: 0, afinacion: 0, precision: 0,
@@ -16509,6 +16516,7 @@ audio.addEventListener('error', () => {
 /* ================= ARRANQUE ================= */
 /* Estado para los vigilantes de cobertura y silencio (4.3.6). */
 let _quiereSonar = false;      /* queríamos sonar (no pausa manual) */
+let _micPidiendo = false;      /* karaoke: micro en petición, no resucitar la canción */
 let _ultimoReintentoRed = 0;   /* último reintento tras perder cobertura */
 let _ultimoPos = 0;            /* última posición conocida del audio */
 let _posDesde = 0;             /* desde cuándo no avanza */
@@ -16516,7 +16524,7 @@ let _silDesde = 0;             /* desde cuándo no se oye nada (0 = se oye) */
 let _silBuf = null;            /* búfer del analizador para medir silencios */
 
 function reanudarEnPosicionSiFalta() {
-  if (!_quiereSonar || !sonandoAhora || !navigator.onLine) return;
+  if (!_quiereSonar || _micPidiendo || !sonandoAhora || !navigator.onLine) return;
   if (Date.now() - _ultimoReintentoRed < 8000) return;
   _ultimoReintentoRed = Date.now();
   const pos = audio.currentTime || 0;
@@ -16537,7 +16545,7 @@ function vigiaDelFinal() {
      (o lleva 8 s sin avanzar habiendo red), se re-resuelve y se sigue en
      el mismo segundo. La URL de la canción caduca sin red y el <audio>
      solo no vuelve nunca (Albert, 14/12/2026). */
-  if (_quiereSonar && sonandoAhora && navigator.onLine) {
+  if (_quiereSonar && !_micPidiendo && sonandoAhora && navigator.onLine) {
     const ahoraRed = Date.now();
     if (!audio.paused && audio.currentTime !== _ultimoPos) {
       _ultimoPos = audio.currentTime;
