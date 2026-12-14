@@ -173,25 +173,26 @@ const KaraokePuntos = (() => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return { ok: false, error: 'sinMicro' };
     }
+    /* Safari 26: con un <audio> sonando, la sesión por defecto es solo
+       reproducción y el micro se deniega. Si la API de sesión existe, se
+       pide antes una que permite grabar (spoken-audio). */
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'spoken-audio';
+    } catch (e) {}
     try {
       micro = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false,
                  autoGainControl: false }
       });
     } catch (e1) {
-      /* iOS puede rechazar los ajustes finos: antes de rendirnos se prueba
-         con el audio a secas. Y si también falla, se devuelve el nombre
-         real del error (NotAllowedError, NotReadableError…) para que la
-         app enseñe el remedio correcto y no un genérico. */
-      if (e1 && (e1.name === 'OverconstrainedError' ||
-                 e1.name === 'NotSupportedError')) {
-        try {
-          micro = await navigator.mediaDevices.getUserMedia({ audio: true });
-        } catch (e2) {
-          return { ok: false, error: (e2 && e2.name) || 'permiso' };
-        }
-      } else {
-        return { ok: false, error: (e1 && e1.name) || 'permiso' };
+      /* iOS puede rechazar los ajustes finos con CUALQUIER nombre de error
+         (incluso NotAllowedError, sin ni preguntar): antes de rendirnos se
+         prueba con el audio a secas. Si también falla, el nombre real del
+         error llega a la app para enseñar la causa exacta. */
+      try {
+        micro = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e2) {
+        return { ok: false, error: (e2 && e2.name) || 'permiso' };
       }
     }
     return { ok: true };

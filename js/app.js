@@ -8941,7 +8941,10 @@ async function karaokeArrancar() {
   const rMicro = await KaraokePuntos.pedirMicro();
   if (!rMicro.ok) {
     aviso(rMicro.error === 'NotReadableError' ? t('kar.microOcupado')
-        : (rMicro.error === 'sinMicro' ? t('kar.sinMicro') : t('kar.sinPermiso')), true);
+        : (rMicro.error === 'sinMicro' ? t('kar.sinMicro')
+        : (rMicro.error === 'NotAllowedError' || rMicro.error === 'permiso'
+           ? t('kar.sinPermiso')
+           : t('kar.microError', { n: rMicro.error }))), true);
     salirPantallaJuego();
     if (duoActivo()) {
       await duoNota({ nota: 0, afinacion: 0, precision: 0,
@@ -9004,7 +9007,10 @@ async function karaokeArrancar() {
     karaokeActivo = false;
     caja.hidden = true;
     aviso(r.error === 'NotReadableError' ? t('kar.microOcupado')
-        : (r.error === 'sinMicro' ? t('kar.sinMicro') : t('kar.sinPermiso')), true);
+        : (r.error === 'sinMicro' ? t('kar.sinMicro')
+        : (r.error === 'NotAllowedError' || r.error === 'permiso'
+           ? t('kar.sinPermiso')
+           : t('kar.microError', { n: r.error }))), true);
     salirPantallaJuego();
     /* En DÚO hay que avisar igualmente: sin micro no se puede cantar, y si
        no se manda nada la otra mitad se quedaría esperando para siempre. */

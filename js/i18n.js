@@ -113,6 +113,7 @@ export const TEXTOS = {
     'kar.sinTiempos': 'Esta letra no lleva los tiempos: se puntúa la afinación igual.',
     'kar.sinPermiso': 'Hace falta dar permiso al micrófono para puntuarte. En Safari: botón «aA» → Ajustes del sitio web → Micrófono: Permitir.',
     'kar.microOcupado': 'El micrófono está ocupado en otra app (llamada, WhatsApp…). Ciérrala y vuelve a intentarlo.',
+    'kar.microError': 'Error del micrófono: {n}. Dime este nombre tal cual.',
     'kar.sinMicro': 'Este navegador no deja usar el micrófono.',
     'kar.sinCantar': 'No he llegado a oírte: prueba con la música más bajita.',
     /* Dúo de karaoke: dos móviles, la misma canción, cada uno con su mitad. */
@@ -2277,6 +2278,7 @@ export const TEXTOS = {
     'kar.sinTiempos': 'Aquesta lletra no porta els temps: es puntua l’afinació igual.',
     'kar.sinPermiso': 'Cal donar permís al micròfon per puntuar-te. A Safari: botó «aA» → Ajustos del lloc web → Micròfon: Permet.',
     'kar.microOcupado': 'El micròfon està ocupat en una altra app (truada, WhatsApp…). Tanca-la i torna-ho a provar.',
+    'kar.microError': 'Error del micròfon: {n}. Digues-me aquest nom tal com és.',
     'kar.sinMicro': 'Aquest navegador no deixa usar el micròfon.',
     'kar.sinCantar': 'No t’he arribat a sentir: prova amb la música més baixeta.',
     /* Dúo de karaoke: dos mòbils, la mateixa cançó, cadascú amb la seva meitat. */

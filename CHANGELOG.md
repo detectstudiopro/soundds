@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.5 - «El micro, a la primera» — Safari 26 ya no lo deniega en silencio
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Micrófono en iPhone robusto** | Antes de pedir el micro se intenta la sesión de audio «spoken-audio» si Safari la expone; si los ajustes finos se rechazan (con cualquier nombre de error), se reintenta con audio simple; y si aun así falla, el aviso enseña el nombre exacto del error para diagnosticarlo sin dar vueltas |
+
+```novedades-es
+Funciones: Ninguna nueva (corrección del karaoke puntuado en iPhone)
+Mejoras: En Safari 26 (iOS 26) el karaoke pide el micro con la sesión de grabación preparada y con reintento automático
+Correcciones: En iPhone el karaoke podía quedarse siempre con «sin permiso» aunque el sitio tuviera Micrófono en Permitir
+```
+
+```novedades-ca
+Funcions: Cap de nova (correcció del karaoke puntuat a l’iPhone)
+Millores: A Safari 26 (iOS 26) el karaoke demana el micro amb la sessió d’enregistrament preparada i amb reintent automàtic
+Correccions: A l’iPhone el karaoke es podia quedar sempre amb «sense permís» tot i que el lloc tingués el Micròfon en Permet
+```
+
+# SoundDS — registro de cambios
 ## 4.3.4 - «El micro en Safari 26» — se pide antes de tocar el audio de la canción
 
 | Qué cambia | Qué hace |
