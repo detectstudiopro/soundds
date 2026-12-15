@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.13 - «Que parezca un espectáculo» — /tv con diseño de salón
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Diseño general** | Fondo con profundidad (gradientes cálidos), títulos en dorado degradado, pestañas en pastilla dorada, foco del mando con halo y las filas de resultados con carátulas grandes con sombra |
+| **Reproductor y karaoke** | Carátula gigante con sombra profunda, barra de progreso dorada, letra activa en degradado dorado; login en tarjeta propia |
+
+```novedades-es
+Funciones: Ninguna nueva (pulido visual completo de la tele)
+Mejoras: La página de la tele tiene diseño propio de salón: fondos con profundidad, dorado protagonista, foco del mando con halo; el reproductor grande gana sombras y barra dorada
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova (polit visual complet de la tele)
+Millores: La pàgina de la tele té disseny propi de saló: fons amb profunditat, daurat protagonista, focus del comandament amb halo; el reproductor gran guanya ombres i barra daurada
+Correccions: Cap d'addicional
+```
+
 ## 4.3.12 - «Reproductor de salón» — carátula grande estilo Spotify en /tv
 
 | Qué cambia | Qué hace |

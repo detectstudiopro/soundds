@@ -9,70 +9,98 @@
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; background: #0b0f0c; color: #e8f0e9;
+    margin: 0; min-height: 100vh;
+    /* Fondo con vida: gradiente profundo + halo cálido arriba. Coste
+       cero de render (no anima nada). */
+    background:
+      radial-gradient(1200px 500px at 50% -12%, rgba(232,181,77,.14), transparent 60%),
+      radial-gradient(900px 420px at 85% 110%, rgba(53,199,232,.08), transparent 55%),
+      linear-gradient(160deg, #0d1410 0%, #0b0f0c 55%, #10160f 100%);
+    background-attachment: fixed;
+    color: #eef2ee;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 22px;
   }
-  /* EL borde de foco: MUY visible, es la única guía del mando. */
+  /* EL borde de foco: halo dorado, la guía del mando que se ve de lejos. */
   button, input {
-    font: inherit; color: inherit; background: #131a15;
-    border: 3px solid transparent; border-radius: 14px;
+    font: inherit; color: inherit; background: rgba(255,255,255,.05);
+    border: 3px solid rgba(255,255,255,.12); border-radius: 16px;
+    transition: border-color .15s, background .15s, transform .15s;
   }
   button:focus, input:focus {
     outline: none; border-color: #e8b54d;
-    background: #1a241c;
+    background: rgba(232,181,77,.12);
+    box-shadow: 0 0 0 6px rgba(232,181,77,.18), 0 10px 34px rgba(232,181,77,.10);
+    transform: scale(1.02);
   }
   button { cursor: pointer; text-align: left; }
 
   header {
     display: flex; align-items: center; gap: 18px;
-    padding: 18px 28px; border-bottom: 2px solid #1c241e;
+    padding: 20px 34px;
+    background: linear-gradient(180deg, rgba(255,255,255,.045), transparent);
+    border-bottom: 1px solid rgba(255,255,255,.09);
   }
-  header .logo { font-size: 34px; }
-  header h1 { font-size: 26px; margin: 0; color: #e8b54d; }
-  #nav { display: flex; gap: 12px; margin-left: auto; }
-  #nav button { padding: 10px 26px; font-size: 22px; }
-  #nav button.activo { background: #232f25; }
+  header .logo { font-size: 36px; filter: drop-shadow(0 2px 8px rgba(232,181,77,.3)); }
+  header h1 {
+    font-size: 28px; margin: 0; letter-spacing: .5px;
+    background: linear-gradient(90deg, #e8b54d, #f5d98a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #nav { display: flex; gap: 14px; margin-left: auto; }
+  #nav button { padding: 12px 30px; font-size: 22px; border-radius: 999px; }
+  #nav button.activo {
+    background: linear-gradient(90deg, #e8b54d, #d9a53d);
+    color: #20180a; border-color: transparent; font-weight: 800;
+    box-shadow: 0 6px 22px rgba(232,181,77,.28);
+  }
 
-  main { padding: 20px 28px; max-width: 1400px; margin: 0 auto; }
+  main { padding: 26px 34px; max-width: 1500px; margin: 0 auto; }
   #buscador {
-    width: min(680px, 90%); padding: 14px 18px; font-size: 24px;
-    margin-bottom: 16px; display: block;
+    width: min(760px, 92%); padding: 18px 24px; font-size: 26px;
+    margin-bottom: 20px; display: block;
+    background: rgba(255,255,255,.06); border-radius: 999px;
   }
   .fila {
-    display: flex; align-items: center; gap: 16px;
-    width: min(860px, 96%); padding: 10px 16px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 18px;
+    width: 100%; max-width: 980px; padding: 12px 18px; margin-bottom: 12px;
+    border-radius: 18px;
   }
-  .fila b { display: block; }
-  .fila small { color: #93a194; }
-  .fila .duracion { margin-left: auto; color: #93a194; }
+  .fila:focus { transform: none; }  /* las filas no crecen: se iluminan */
+  .fila b { display: block; font-size: 23px; }
+  .fila small { color: #9aaca0; }
+  .fila .duracion { margin-left: auto; color: #9aaca0; font-size: 18px; }
   .portada-mini {
-    width: 56px; height: 56px; border-radius: 10px; flex: none;
+    width: 64px; height: 64px; border-radius: 14px; flex: none;
     background-size: cover; background-position: center;
     background-color: #1c241e;
+    box-shadow: 0 6px 18px rgba(0,0,0,.4);
   }
-  .vacio { color: #93a194; padding: 20px 4px; }
+  .vacio { color: #9aaca0; padding: 26px 6px; font-size: 24px; }
   .lista-caja { margin-top: 10px; }
 
+  /* Tarjetas de JUEGOS: grandes, con icono y color propio. */
+  #pan-juegos { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; }
   .juego-boton {
-    width: 100%; max-width: 620px; min-height: 130px;
-    padding: 26px 30px; margin: 0 auto 20px;
-    display: flex; align-items: center; gap: 24px;
-    font-size: 30px; font-weight: 800; text-align: left;
-    border-radius: 22px;
+    width: 420px; max-width: 94vw; min-height: 210px;
+    padding: 30px 32px; margin: 0;
+    display: flex; flex-direction: column; gap: 14px;
+    font-size: 32px; font-weight: 800; text-align: left;
+    border-radius: 26px;
   }
   .juego-boton .j-ico {
-    font-size: 52px; line-height: 1; flex: none;
-    width: 96px; height: 96px; display: flex; align-items: center;
-    justify-content: center; border-radius: 20px; background: rgba(255,255,255,.08);
+    font-size: 64px; line-height: 1; width: 110px; height: 110px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 24px; background: rgba(255,255,255,.10);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
   }
-  .juego-boton small { display: block; font-weight: 400; color: #93a194; font-size: 19px; margin-top: 6px; }
-  .juego-boton[data-juego="adivina"]  { background: linear-gradient(135deg, #143a4d, #0e2533); }
-  .juego-boton[data-juego="adivina"]:focus { border-color: #35c7e8; background: linear-gradient(135deg, #1a4d68, #123244); }
-  .juego-boton[data-juego="anuncio"]  { background: linear-gradient(135deg, #4d1430, #33101f); }
-  .juego-boton[data-juego="anuncio"]:focus { border-color: #ff4d8d; background: linear-gradient(135deg, #681a41, #45152a); }
-  .juego-boton[data-juego="karaoke"]  { background: linear-gradient(135deg, #3d3510, #2a2408); }
-  .juego-boton[data-juego="karaoke"]:focus { border-color: #e8b54d; background: linear-gradient(135deg, #524812, #38300c); }
+  .juego-boton small { font-weight: 500; color: rgba(255,255,255,.75); font-size: 20px; margin-top: 8px; line-height: 1.4; }
+  .juego-boton[data-juego="adivina"] { background: linear-gradient(150deg, #1a5c7d, #0d2c3d 70%); border-color: rgba(53,199,232,.25); }
+  .juego-boton[data-juego="adivina"]:focus { border-color: #35c7e8; box-shadow: 0 0 0 8px rgba(53,199,232,.22), 0 16px 50px rgba(53,199,232,.25); }
+  .juego-boton[data-juego="anuncio"] { background: linear-gradient(150deg, #7d1a4f, #3d0d24 70%); border-color: rgba(255,77,141,.25); }
+  .juego-boton[data-juego="anuncio"]:focus { border-color: #ff4d8d; box-shadow: 0 0 0 8px rgba(255,77,141,.22), 0 16px 50px rgba(255,77,141,.25); }
+  .juego-boton[data-juego="karaoke"] { background: linear-gradient(150deg, #8a6a14, #3d2f06 70%); border-color: rgba(232,181,77,.3); }
+  .juego-boton[data-juego="karaoke"]:focus { border-color: #e8b54d; box-shadow: 0 0 0 8px rgba(232,181,77,.25), 0 16px 50px rgba(232,181,77,.25); }
 
   #juego-tv {
     position: fixed; inset: 0; background: #0b0f0c;
@@ -97,29 +125,36 @@
   #juego-tv .siguiente { margin-top: 20px; padding: 16px 40px; font-size: 24px; }
   #juego-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
 
-  /* Karaoke TV: letra sincronizada GIGANTE, sin micro (el micro se lleva
-     en el móvil). Tres líneas: la activa enorme, contexto arriba/abajo. */
+  /* Karaoke TV: letra sincronizada GIGANTE, sin micro. */
   #karaoke-tv {
-    position: fixed; inset: 0; background: #0b0f0c;
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(1000px 500px at 50% 20%, rgba(232,181,77,.08), transparent 60%),
+      #0b0f0c;
     display: flex; flex-direction: column; align-items: center;
     justify-content: center; padding: 40px; text-align: center;
   }
   #karaoke-tv[hidden] { display: none; }
-  #karaoke-tv .k-linea { color: #5a6a5c; font-size: 44px; font-weight: 800;
-    line-height: 1.25; max-width: 90vw; margin: 10px 0; }
-  #karaoke-tv .k-linea.activa { color: #e8b54d; font-size: 72px;
-    text-shadow: 0 2px 24px rgba(232,181,77,.25); }
-  #karaoke-tv .k-vacia { color: #5a6a5c; font-size: 34px; }
-  #karaoke-tv .k-sin { color: #93a194; font-size: 26px; }
+  #karaoke-tv .k-linea { color: #5f6f61; font-size: 46px; font-weight: 800;
+    line-height: 1.3; max-width: 90vw; margin: 12px 0;
+    transition: color .25s, text-shadow .25s; }
+  #karaoke-tv .k-linea.activa {
+    background: linear-gradient(90deg, #f5d98a, #e8b54d);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-size: 78px; filter: drop-shadow(0 4px 30px rgba(232,181,77,.25));
+  }
+  #karaoke-tv .k-vacia { color: #5f6f61; font-size: 34px; }
+  #karaoke-tv .k-sin { color: #9aaca0; font-size: 26px; }
   #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
 
-  /* Sonando ahora: barra fija abajo con carátula, título y controles.
-     Clic/OK en la carátula o el título abre la vista GRANDE estilo
-     Spotify: carátula enorme, barra de progreso y tiempos. */
+  /* Sonando ahora: barra fija abajo con carátula, título y controles. */
   #sonando {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
     display: flex; align-items: center; gap: 16px;
-    padding: 12px 28px; background: #10160f; border-top: 2px solid #1c241e;
+    padding: 14px 34px;
+    background: linear-gradient(180deg, rgba(16,22,15,.92), rgba(11,15,12,.97));
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(255,255,255,.10);
   }
   #sonando[hidden] { display: none; }
   #sonando-img { width: 64px; height: 64px; border-radius: 10px; }
@@ -130,38 +165,50 @@
   #sonando .controles { display: flex; gap: 10px; margin-left: auto; }
   #sonando .controles button { padding: 10px 18px; font-size: 20px; }
 
-  /* Vista grande (estilo Amazon Music): carátula centrada enorme. */
+  /* Vista grande (estilo Amazon Music): carátula gigante con profundidad. */
   #reproduciendo {
-    position: fixed; inset: 0; background: #0b0f0c; z-index: 6;
+    position: fixed; inset: 0; z-index: 6;
     display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 26px; padding: 40px;
+    background:
+      radial-gradient(900px 600px at 50% 30%, rgba(232,181,77,.10), transparent 60%),
+      linear-gradient(165deg, #101812 0%, #0b0f0c 60%, #0d1310 100%);
   }
   #reproduciendo[hidden] { display: none; }
   #rep-img {
-    width: min(52vh, 46vw); height: min(52vh, 46vw);
-    border-radius: 26px; object-fit: cover;
-    box-shadow: 0 22px 70px rgba(0,0,0,.55);
+    width: min(50vh, 44vw); height: min(50vh, 44vw);
+    border-radius: 30px; object-fit: cover;
+    box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08);
     background: #131a15;
   }
-  #rep-titulo { font-size: 40px; font-weight: 800; margin: 0;
+  #rep-titulo { font-size: 44px; font-weight: 800; margin: 6px 0 0;
     text-align: center; max-width: 90vw;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #rep-artista { font-size: 26px; color: #b9c4ba; margin: 0; text-align: center; }
-  #rep-barra-caja { width: min(760px, 84vw); }
-  #rep-barra { width: 100%; height: 10px; border-radius: 999px;
-    background: #232f25; overflow: hidden; }
-  #rep-barra-dentro { height: 100%; width: 0%; background: #e8b54d; }
+  #rep-artista { font-size: 27px; color: #b9c4ba; margin: 0; text-align: center; }
+  #rep-barra-caja { width: min(820px, 86vw); }
+  #rep-barra { width: 100%; height: 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); overflow: hidden; }
+  #rep-barra-dentro { height: 100%; width: 0%;
+    background: linear-gradient(90deg, #d9a53d, #f5d98a);
+    border-radius: 999px; }
   #rep-tiempos { display: flex; justify-content: space-between;
-    font-size: 17px; color: #93a194; margin-top: 6px; }
-  #rep-controles { display: flex; gap: 26px; align-items: center; }
-  #rep-controles button { padding: 18px 30px; font-size: 26px; border-radius: 18px; }
-  #rep-play { background: #e8b54d !important; color: #20180a !important;
-    font-size: 30px !important; padding: 20px 44px !important; }
+    font-size: 18px; color: #9aaca0; margin-top: 8px; }
+  #rep-controles { display: flex; gap: 30px; align-items: center; }
+  #rep-controles button { padding: 18px 32px; font-size: 28px; border-radius: 999px; }
+  #rep-play {
+    background: linear-gradient(90deg, #e8b54d, #f0c46a) !important;
+    color: #20180a !important; font-weight: 900;
+    font-size: 32px !important; padding: 22px 52px !important;
+    box-shadow: 0 10px 34px rgba(232,181,77,.35);
+  }
+  #rep-cerrar { position: fixed; top: 24px; right: 30px; padding: 12px 24px;
+    font-size: 20px; border-radius: 999px; }
 
   #estado {
-    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
-    background: #232f25; border-radius: 20px; padding: 6px 22px;
-    font-size: 17px; color: #e8f0e9; z-index: 5;
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(232,181,77,.14); border: 1px solid rgba(232,181,77,.3);
+    border-radius: 999px; padding: 8px 26px;
+    font-size: 17px; color: #f5d98a; z-index: 5;
   }
   #estado:empty { display: none; }
 
@@ -170,12 +217,27 @@
     min-height: 100vh; display: flex; align-items: center; justify-content: center;
   }
   #login[hidden] { display: none; }
-  #login form { width: min(420px, 90vw); text-align: center; }
-  #login h1 { color: #e8b54d; }
-  #login input {
-    width: 100%; padding: 14px; margin: 10px 0; font-size: 22px;
+  #login form {
+    width: min(460px, 90vw); text-align: center;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+    border-radius: 30px; padding: 46px 40px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.45);
   }
-  #login button { padding: 14px 30px; font-size: 22px; background: #e8b54d; color: #20180a; }
+  #login h1 {
+    font-size: 40px; margin: 0 0 6px;
+    background: linear-gradient(90deg, #e8b54d, #f5d98a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #login input {
+    width: 100%; padding: 16px; margin: 12px 0; font-size: 22px;
+    border-radius: 14px;
+  }
+  #login button {
+    padding: 16px 40px; font-size: 23px; font-weight: 800; margin-top: 10px;
+    background: linear-gradient(90deg, #e8b54d, #f0c46a); color: #20180a;
+    border: none; border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(232,181,77,.3);
+  }
   #login-error { color: #ff8f8f; min-height: 1.4em; }
 </style>
 </head>
