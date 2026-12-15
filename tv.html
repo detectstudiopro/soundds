@@ -113,16 +113,50 @@
   #karaoke-tv .k-sin { color: #93a194; font-size: 26px; }
   #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
 
-  /* Sonando ahora: barra fija abajo, discreta. */
+  /* Sonando ahora: barra fija abajo con carátula, título y controles.
+     Clic/OK en la carátula o el título abre la vista GRANDE estilo
+     Spotify: carátula enorme, barra de progreso y tiempos. */
   #sonando {
-    position: fixed; left: 0; right: 0; bottom: 0;
-    display: flex; align-items: center; gap: 14px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+    display: flex; align-items: center; gap: 16px;
     padding: 12px 28px; background: #10160f; border-top: 2px solid #1c241e;
   }
   #sonando[hidden] { display: none; }
-  #sonando-img { width: 48px; height: 48px; border-radius: 8px; }
-  #sonando .textos b { display: block; font-size: 19px; }
+  #sonando-img { width: 64px; height: 64px; border-radius: 10px; }
+  #sonando .textos { min-width: 0; cursor: pointer; }
+  #sonando .textos b { display: block; font-size: 20px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
   #sonando .textos small { color: #93a194; }
+  #sonando .controles { display: flex; gap: 10px; margin-left: auto; }
+  #sonando .controles button { padding: 10px 18px; font-size: 20px; }
+
+  /* Vista grande (estilo Amazon Music): carátula centrada enorme. */
+  #reproduciendo {
+    position: fixed; inset: 0; background: #0b0f0c; z-index: 6;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 26px; padding: 40px;
+  }
+  #reproduciendo[hidden] { display: none; }
+  #rep-img {
+    width: min(52vh, 46vw); height: min(52vh, 46vw);
+    border-radius: 26px; object-fit: cover;
+    box-shadow: 0 22px 70px rgba(0,0,0,.55);
+    background: #131a15;
+  }
+  #rep-titulo { font-size: 40px; font-weight: 800; margin: 0;
+    text-align: center; max-width: 90vw;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rep-artista { font-size: 26px; color: #b9c4ba; margin: 0; text-align: center; }
+  #rep-barra-caja { width: min(760px, 84vw); }
+  #rep-barra { width: 100%; height: 10px; border-radius: 999px;
+    background: #232f25; overflow: hidden; }
+  #rep-barra-dentro { height: 100%; width: 0%; background: #e8b54d; }
+  #rep-tiempos { display: flex; justify-content: space-between;
+    font-size: 17px; color: #93a194; margin-top: 6px; }
+  #rep-controles { display: flex; gap: 26px; align-items: center; }
+  #rep-controles button { padding: 18px 30px; font-size: 26px; border-radius: 18px; }
+  #rep-play { background: #e8b54d !important; color: #20180a !important;
+    font-size: 30px !important; padding: 20px 44px !important; }
 
   #estado {
     position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
@@ -208,7 +242,28 @@
 
     <div id="sonando" hidden>
       <img id="sonando-img" alt="">
-      <span class="textos"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
+      <span class="textos" id="sonando-abrir"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
+      <span class="controles">
+        <button id="mini-prev">⏮</button>
+        <button id="mini-play">▶</button>
+        <button id="mini-next">⏭</button>
+      </span>
+    </div>
+
+    <div id="reproduciendo" hidden>
+      <img id="rep-img" alt="">
+      <h2 id="rep-titulo"></h2>
+      <p id="rep-artista"></p>
+      <div id="rep-barra-caja">
+        <div id="rep-barra"><div id="rep-barra-dentro"></div></div>
+        <div id="rep-tiempos"><span id="rep-t-actual">0:00</span><span id="rep-t-total">0:00</span></div>
+      </div>
+      <div id="rep-controles">
+        <button id="rep-prev">⏮</button>
+        <button id="rep-play">▶</button>
+        <button id="rep-next">⏭</button>
+      </div>
+      <button id="rep-cerrar">✕ Cerrar</button>
     </div>
 
     <p id="estado"></p>

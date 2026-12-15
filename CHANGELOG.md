@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.12 - «Reproductor de salón» — carátula grande estilo Spotify en /tv
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Reproductor grande** | Al tocar la carátula o el título en la barra de abajo se abre la vista de reproducción: carátula enorme centrada, título y artista, barra de progreso con tiempos, play/pausa y anterior/siguiente. La barra mini queda siempre abajo con controles |
+| **Carátula real** | El reproductor pide la carátula de la fuente por el servidor (la misma del sistema), no un hueco genérico |
+| **Cola automática** | Al acabar una canción sigue la siguiente de la lista o del resultado de búsqueda |
+
+```novedades-es
+Funciones: Reproductor a pantalla completa en la tele con carátula grande, progreso y controles; la música sigue sola con la siguiente
+Mejoras: Barra mini siempre visible con carátula y play/pausa/siguiente; tocarla abre la vista grande
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Reproductor a pantalla completa a la tele amb caràtula gran, progrés i controls; la música continua sola amb la següent
+Millores: Barra mini sempre visible amb caràtula i play/pausa/següent; tocar-la obre la vista gran
+Correccions: Cap d'addicional
+```
+
 ## 4.3.11 - «Juegos de la tele con presencia» — tarjetas grandes y de color
 
 | Qué cambia | Qué hace |

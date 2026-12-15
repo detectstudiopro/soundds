@@ -96,13 +96,81 @@ async function reproducir(ficha) {
   } catch (e) { diEstado('error de red'); }
 }
 
+/* La carátula grande de la ficha (el resolvedor no la manda siempre): la
+   pide al mismo paso del sistema que usa la app completa, /api/caratula. */
+function caratulaDe(f) {
+  if (f.portada) return f.portada;
+  if (f.fuente === 'youtube' && (f.referencia || f.id_externo)) {
+    return '/api/caratula?url=https%3A%2F%2Fi.ytimg.com%2Fvi%2F' +
+      encodeURIComponent(f.referencia || f.id_externo) + '%2Fhqdefault.jpg';
+  }
+  return 'img/sin-caratula.svg';
+}
+
 function pintarSonando(f) {
   $('#sonando-titulo').textContent = f.titulo || '';
   $('#sonando-artista').textContent = f.artista || '';
-  const portada = f.portada || (f.id ? '' : '');
-  $('#sonando-img').style.display = portada ? '' : 'none';
-  if (portada) $('#sonando-img').src = portada;
+  $('#rep-titulo').textContent = f.titulo || '';
+  $('#rep-artista').textContent = f.artista || '';
+  const p = caratulaDe(f);
+  $('#sonando-img').src = p;
+  $('#rep-img').src = p;
+  $('#sonando').hidden = false;
 }
+
+/* ===== reproductor grande estilo Spotify ===== */
+function fmt(s) {
+  s = Math.max(0, Math.floor(s || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function repSincronizar() {
+  const d = audio.duration || 0, c = audio.currentTime || 0;
+  $('#rep-barra-dentro').style.width = (d ? (c / d * 100) : 0) + '%';
+  $('#rep-t-actual').textContent = fmt(c);
+  $('#rep-t-total').textContent = fmt(d);
+}
+audio.addEventListener('timeupdate', () => {
+  if (!$('#reproduciendo').hidden) repSincronizar();
+  if (!audio.paused) $('#mini-play').textContent = '⏸';
+  else $('#mini-play').textContent = '▶';
+  const rp = $('#rep-play');
+  if (rp) rp.textContent = audio.paused ? '▶' : '⏸';
+});
+function repAbrir() {
+  if (!fichaActual()) return;
+  $('#reproduciendo').hidden = false;
+  repSincronizar();
+  $('#rep-play').focus();
+}
+function repCerrar() {
+  $('#reproduciendo').hidden = true;
+  $('#sonando-abrir').focus();
+}
+$('#sonando-abrir').onclick = repAbrir;
+$('#sonando-img').onclick = repAbrir;
+$('#rep-cerrar').onclick = repCerrar;
+$('#rep-barra').onclick = (e) => {
+  if (!audio.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = (e.clientX - r.left) / r.width * audio.duration;
+};
+function playPause() { if (audio.paused) { audio.play().catch(() => {}); } else audio.pause(); }
+function siguienteDeCola() {
+  if (indice >= 0 && indice + 1 < cola.length) {
+    indice++; reproducir(cola[indice]);
+  } else if (cola.length) { indice = 0; reproducir(cola[0]); }
+}
+function anteriorDeCola() {
+  if (indice > 0) { indice--; reproducir(cola[indice]); }
+  else if (cola.length) { indice = cola.length - 1; reproducir(cola[indice]); }
+}
+$('#mini-play').onclick = playPause;
+$('#mini-next').onclick = siguienteDeCola;
+$('#mini-prev').onclick = anteriorDeCola;
+$('#rep-play').onclick = playPause;
+$('#rep-next').onclick = siguienteDeCola;
+$('#rep-prev').onclick = anteriorDeCola;
+audio.addEventListener('ended', () => { if (cola.length > 1) siguienteDeCola(); });
 
 /* ===== barra de navegación (3 secciones) ===== */
 const secciones = ['buscar', 'listas', 'juegos'];
