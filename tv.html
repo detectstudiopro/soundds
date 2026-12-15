@@ -1,270 +1,333 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="ca">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>SoundDS TV</title>
 <style>
-  :root { color-scheme: dark; }
+  /* ==========================================================
+     SoundDS TV — la sala de estar.
+     Todo el "arte" es SVG/CSS puro: cero imágenes que descargar,
+     nítido a cualquier distancia y ligero hasta en una tele vieja.
+     ========================================================== */
+  :root {
+    color-scheme: dark;
+    --oro: #e8b54d;
+    --oro-claro: #f7dd96;
+    --lila: #a97bff;
+    --turquesa: #35c7e8;
+    --magenta: #ff4d8d;
+    --verde: #3ddc97;
+    --texto: #f2f5f1;
+    --suave: #a9b8ad;
+    --fondo-1: #0a0f0b;
+    --fondo-2: #101810;
+    --cristal: rgba(255,255,255,.055);
+    --borde: rgba(255,255,255,.11);
+  }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh;
-    /* Fondo con vida: gradiente profundo + halo cálido arriba. Coste
-       cero de render (no anima nada). */
     background:
-      radial-gradient(1200px 500px at 50% -12%, rgba(232,181,77,.14), transparent 60%),
-      radial-gradient(900px 420px at 85% 110%, rgba(53,199,232,.08), transparent 55%),
-      linear-gradient(160deg, #0d1410 0%, #0b0f0c 55%, #10160f 100%);
+      radial-gradient(1100px 620px at 22% -10%, rgba(169,123,255,.16), transparent 60%),
+      radial-gradient(1000px 560px at 88% -6%, rgba(232,181,77,.13), transparent 55%),
+      radial-gradient(760px 620px at 50% 115%, rgba(53,199,232,.10), transparent 60%),
+      linear-gradient(165deg, #0c120d 0%, var(--fondo-1) 58%, #0e1610 100%);
     background-attachment: fixed;
-    color: #eef2ee;
+    color: var(--texto);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 22px;
+    /* el brillo general de la interfaz: homogéneo y nítido */
+    -webkit-font-smoothing: antialiased;
   }
-  /* EL borde de foco: halo dorado, la guía del mando que se ve de lejos. */
-  button, input {
-    font: inherit; color: inherit; background: rgba(255,255,255,.05);
-    border: 3px solid rgba(255,255,255,.12); border-radius: 16px;
-    transition: border-color .15s, background .15s, transform .15s;
+  /* Estrellas fijas: personalidad sin coste (gradientes estáticos). */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 22%, rgba(255,255,255,.35), transparent 60%),
+      radial-gradient(1.2px 1.2px at 78% 14%, rgba(255,255,255,.28), transparent 60%),
+      radial-gradient(1.8px 1.8px at 58% 78%, rgba(255,255,255,.22), transparent 60%),
+      radial-gradient(1.3px 1.3px at 34% 66%, rgba(255,255,255,.25), transparent 60%),
+      radial-gradient(1.5px 1.5px at 90% 60%, rgba(255,255,255,.20), transparent 60%);
   }
-  button:focus, input:focus {
-    outline: none; border-color: #e8b54d;
-    background: rgba(232,181,77,.12);
-    box-shadow: 0 0 0 6px rgba(232,181,77,.18), 0 10px 34px rgba(232,181,77,.10);
-    transform: scale(1.02);
+
+  button, input, select {
+    font: inherit; color: inherit; background: var(--cristal);
+    border: 3px solid var(--borde); border-radius: 18px;
+    transition: border-color .16s, background .16s, box-shadow .16s, transform .16s;
+  }
+  /* EL foco del mando: anillo dorado que se ve desde el sofá. */
+  button:focus, input:focus, select:focus {
+    outline: none; border-color: var(--oro);
+    background: rgba(232,181,77,.10);
+    box-shadow: 0 0 0 7px rgba(232,181,77,.20), 0 14px 44px rgba(232,181,77,.16);
+    transform: scale(1.015);
   }
   button { cursor: pointer; text-align: left; }
 
   header {
-    display: flex; align-items: center; gap: 18px;
-    padding: 20px 34px;
-    background: linear-gradient(180deg, rgba(255,255,255,.045), transparent);
-    border-bottom: 1px solid rgba(255,255,255,.09);
+    display: flex; align-items: center; gap: 20px;
+    padding: 22px 38px 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);
+    border-bottom: 1px solid rgba(255,255,255,.08);
   }
-  header .logo { font-size: 36px; filter: drop-shadow(0 2px 8px rgba(232,181,77,.3)); }
+  header .marca { display: flex; align-items: center; gap: 16px; }
+  header .marca svg { filter: drop-shadow(0 3px 14px rgba(232,181,77,.35)); }
   header h1 {
-    font-size: 28px; margin: 0; letter-spacing: .5px;
-    background: linear-gradient(90deg, #e8b54d, #f5d98a);
+    font-size: 30px; margin: 0; font-weight: 900; letter-spacing: .4px;
+    background: linear-gradient(95deg, var(--oro-claro), var(--oro) 55%, #d89a2e);
     -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header h1 small {
+    display: block; font-size: 13px; font-weight: 600; letter-spacing: 2.6px;
+    text-transform: uppercase; margin-top: 3px;
+    background: none; -webkit-text-fill-color: var(--suave); color: var(--suave);
   }
   #nav { display: flex; gap: 14px; margin-left: auto; }
-  #nav button { padding: 12px 30px; font-size: 22px; border-radius: 999px; }
+  #nav button { padding: 12px 30px; font-size: 21px; border-radius: 999px; font-weight: 600; }
   #nav button.activo {
-    background: linear-gradient(90deg, #e8b54d, #d9a53d);
-    color: #20180a; border-color: transparent; font-weight: 800;
-    box-shadow: 0 6px 22px rgba(232,181,77,.28);
+    background: linear-gradient(95deg, var(--oro), #d99f36);
+    color: #211803; border-color: transparent; font-weight: 800;
+    box-shadow: 0 8px 26px rgba(232,181,77,.30);
   }
 
-  main { padding: 26px 34px; max-width: 1500px; margin: 0 auto; }
+  main { padding: 26px 38px 140px; max-width: 1520px; margin: 0 auto; }
   #buscador {
-    width: min(760px, 92%); padding: 18px 24px; font-size: 26px;
-    margin-bottom: 20px; display: block;
-    background: rgba(255,255,255,.06); border-radius: 999px;
+    width: min(780px, 94%); padding: 18px 26px; font-size: 25px;
+    margin-bottom: 24px; display: block; border-radius: 999px;
+    background: rgba(255,255,255,.06);
   }
+  #buscador:focus { border-color: var(--oro); box-shadow: 0 0 0 7px rgba(232,181,77,.18); }
+
+  /* Filas de canciones: tarjeta-vidrio con portada y sombra propia. */
   .fila {
-    display: flex; align-items: center; gap: 18px;
-    width: 100%; max-width: 980px; padding: 12px 18px; margin-bottom: 12px;
-    border-radius: 18px;
+    display: flex; align-items: center; gap: 20px; width: 100%;
+    max-width: 1020px; padding: 12px 20px; margin-bottom: 14px;
+    background: linear-gradient(120deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
   }
-  .fila:focus { transform: none; }  /* las filas no crecen: se iluminan */
-  .fila b { display: block; font-size: 23px; }
-  .fila small { color: #9aaca0; }
-  .fila .duracion { margin-left: auto; color: #9aaca0; font-size: 18px; }
+  .fila:focus { transform: none; }
+  .fila b { display: block; font-size: 24px; font-weight: 700; }
+  .fila small { color: var(--suave); font-size: 18px; }
+  .fila .duracion { margin-left: auto; color: var(--suave); font-size: 19px;
+    font-variant-numeric: tabular-nums; }
   .portada-mini {
-    width: 64px; height: 64px; border-radius: 14px; flex: none;
-    background-size: cover; background-position: center;
-    background-color: #1c241e;
-    box-shadow: 0 6px 18px rgba(0,0,0,.4);
+    width: 68px; height: 68px; border-radius: 16px; flex: none;
+    background-size: cover; background-position: center; background-color: #1a231b;
+    box-shadow: 0 8px 22px rgba(0,0,0,.45);
   }
-  .vacio { color: #9aaca0; padding: 26px 6px; font-size: 24px; }
-  .lista-caja { margin-top: 10px; }
+  .titulo-seccion {
+    font-size: 26px; font-weight: 800; margin: 6px 0 18px; color: var(--oro-claro);
+  }
+  .vacio { color: var(--suave); padding: 26px 6px; font-size: 22px; }
 
-  /* Tarjetas de JUEGOS: grandes, con icono y color propio. */
-  #pan-juegos { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; }
+  /* ============ TARJETAS DE JUEGO: el espectáculo ============ */
+  #pan-juegos { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; }
   .juego-boton {
-    width: 420px; max-width: 94vw; min-height: 210px;
-    padding: 30px 32px; margin: 0;
-    display: flex; flex-direction: column; gap: 14px;
-    font-size: 32px; font-weight: 800; text-align: left;
-    border-radius: 26px;
+    position: relative; width: 440px; max-width: 96vw; min-height: 300px;
+    padding: 0; border: none; border-radius: 30px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
   }
-  .juego-boton .j-ico {
-    font-size: 64px; line-height: 1; width: 110px; height: 110px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 24px; background: rgba(255,255,255,.10);
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  /* La "portada": arte SVG de fondo (cada juego pinta el suyo) */
+  .juego-boton .art {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; opacity: .96;
   }
-  .juego-boton small { font-weight: 500; color: rgba(255,255,255,.75); font-size: 20px; margin-top: 8px; line-height: 1.4; }
-  .juego-boton[data-juego="adivina"] { background: linear-gradient(150deg, #1a5c7d, #0d2c3d 70%); border-color: rgba(53,199,232,.25); }
-  .juego-boton[data-juego="adivina"]:focus { border-color: #35c7e8; box-shadow: 0 0 0 8px rgba(53,199,232,.22), 0 16px 50px rgba(53,199,232,.25); }
-  .juego-boton[data-juego="anuncio"] { background: linear-gradient(150deg, #7d1a4f, #3d0d24 70%); border-color: rgba(255,77,141,.25); }
-  .juego-boton[data-juego="anuncio"]:focus { border-color: #ff4d8d; box-shadow: 0 0 0 8px rgba(255,77,141,.22), 0 16px 50px rgba(255,77,141,.25); }
-  .juego-boton[data-juego="karaoke"] { background: linear-gradient(150deg, #8a6a14, #3d2f06 70%); border-color: rgba(232,181,77,.3); }
-  .juego-boton[data-juego="karaoke"]:focus { border-color: #e8b54d; box-shadow: 0 0 0 8px rgba(232,181,77,.25), 0 16px 50px rgba(232,181,77,.25); }
+  /* Velo inferior para que el texto se lea siempre */
+  .juego-boton .velo {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(6,10,7,.92) 88%);
+  }
+  .juego-boton .j-texto {
+    position: relative; padding: 26px 28px; text-align: left;
+  }
+  .juego-boton .j-texto b { font-size: 33px; font-weight: 900; display: block;
+    letter-spacing: .2px; text-shadow: 0 3px 16px rgba(0,0,0,.6); }
+  .juego-boton .j-texto small { font-size: 19px; color: var(--suave);
+    display: block; margin-top: 6px; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .juego-boton .j-insignia {
+    position: absolute; top: 20px; left: 22px; z-index: 2;
+    font-size: 15px; font-weight: 800; letter-spacing: 2.4px;
+    text-transform: uppercase; padding: 7px 16px; border-radius: 999px;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(6px);
+  }
+  .juego-boton .j-emoji {
+    position: absolute; top: 16px; right: 20px; z-index: 2;
+    font-size: 64px; filter: drop-shadow(0 6px 20px rgba(0,0,0,.55));
+  }
+  /* Cada juego: su color de foco */
+  .j-cancion:focus { box-shadow: 0 0 0 7px rgba(61,220,151,.28), 0 24px 70px rgba(61,220,151,.30); }
+  .j-anuncio:focus { box-shadow: 0 0 0 7px rgba(255,77,141,.30), 0 24px 70px rgba(255,77,141,.32); }
+  .j-karaoke:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
 
-  #juego-tv {
-    position: fixed; inset: 0; background: #0b0f0c;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 30px; overflow: auto;
-  }
-  #juego-tv[hidden] { display: none; }
-  #juego-tv-titulo { font-size: 34px; margin: 0 0 6px; color: #e8b54d; }
-  #juego-tv-marcador { color: #93a194; margin-bottom: 14px; }
-  #juego-tv-img {
-    width: min(560px, 80vw); border-radius: 16px; border: 2px solid #232f25;
-    /* Sin blur animado: la pista es ESTÁTICA (pixelada por tamaño pequeño
-       ampliado, que cuesta cero) y basta para intuir sin verlo claro. */
-    image-rendering: pixelated; filter: none;
-    transform: scale(1); margin-bottom: 14px;
-  }
-  #juego-tv .pregunta { font-size: 26px; margin: 8px 0 18px; }
-  #juego-tv-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(900px, 94vw); }
-  #juego-tv .op { padding: 20px; font-size: 24px; text-align: center; }
-  #juego-tv .op.acierto { background: #1d4a2a; border-color: #31e3bd; }
-  #juego-tv .op.fallo { background: #4a1d24; border-color: #ff4d6d; }
-  #juego-tv .siguiente { margin-top: 20px; padding: 16px 40px; font-size: 24px; }
-  #juego-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
-
-  /* Karaoke TV: letra sincronizada GIGANTE, sin micro. */
-  #karaoke-tv {
-    position: fixed; inset: 0;
-    background:
-      radial-gradient(1000px 500px at 50% 20%, rgba(232,181,77,.08), transparent 60%),
-      #0b0f0c;
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; padding: 40px; text-align: center;
-  }
-  #karaoke-tv[hidden] { display: none; }
-  #karaoke-tv .k-linea { color: #5f6f61; font-size: 46px; font-weight: 800;
-    line-height: 1.3; max-width: 90vw; margin: 12px 0;
-    transition: color .25s, text-shadow .25s; }
-  #karaoke-tv .k-linea.activa {
-    background: linear-gradient(90deg, #f5d98a, #e8b54d);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    font-size: 78px; filter: drop-shadow(0 4px 30px rgba(232,181,77,.25));
-  }
-  #karaoke-tv .k-vacia { color: #5f6f61; font-size: 34px; }
-  #karaoke-tv .k-sin { color: #9aaca0; font-size: 26px; }
-  #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
-
-  /* Sonando ahora: barra fija abajo con carátula, título y controles. */
-  #sonando {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
-    display: flex; align-items: center; gap: 16px;
-    padding: 14px 34px;
-    background: linear-gradient(180deg, rgba(16,22,15,.92), rgba(11,15,12,.97));
-    backdrop-filter: blur(8px);
-    border-top: 1px solid rgba(255,255,255,.10);
-  }
-  #sonando[hidden] { display: none; }
-  #sonando-img { width: 64px; height: 64px; border-radius: 10px; }
-  #sonando .textos { min-width: 0; cursor: pointer; }
-  #sonando .textos b { display: block; font-size: 20px; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; max-width: 42vw; }
-  #sonando .textos small { color: #93a194; }
-  #sonando .controles { display: flex; gap: 10px; margin-left: auto; }
-  #sonando .controles button { padding: 10px 18px; font-size: 20px; }
-
-  /* Vista grande (estilo Amazon Music): carátula gigante con profundidad. */
+  /* ============ REPRODUCTOR GRANDE ============ */
   #reproduciendo {
     position: fixed; inset: 0; z-index: 6;
     display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 26px; padding: 40px;
+    justify-content: center; gap: 22px; padding: 40px;
     background:
-      radial-gradient(900px 600px at 50% 30%, rgba(232,181,77,.10), transparent 60%),
-      linear-gradient(165deg, #101812 0%, #0b0f0c 60%, #0d1310 100%);
+      radial-gradient(900px 560px at 50% 24%, rgba(232,181,77,.12), transparent 62%),
+      linear-gradient(165deg, #101812 0%, #0a0f0b 62%, #0d1310 100%);
   }
   #reproduciendo[hidden] { display: none; }
+  /* La carátula grande con "marco vinilo": disco asomando por detrás. */
+  #rep-img-caja { position: relative; }
+  #rep-img-caja::before {
+    content: ""; position: absolute; right: -26px; top: 50%; width: 92%; height: 92%;
+    transform: translateY(-50%); border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, #0d0d0e 0 18%, #161618 19% 22%, #0c0c0d 23% 100%),
+      #101012;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    z-index: 0;
+  }
   #rep-img {
-    width: min(50vh, 44vw); height: min(50vh, 44vw);
-    border-radius: 30px; object-fit: cover;
-    box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08);
+    position: relative; z-index: 1;
+    width: min(46vh, 40vw); height: min(46vh, 40vw);
+    border-radius: 28px; object-fit: cover;
+    box-shadow: 0 30px 90px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.09);
     background: #131a15;
   }
-  #rep-titulo { font-size: 44px; font-weight: 800; margin: 6px 0 0;
-    text-align: center; max-width: 90vw;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #rep-artista { font-size: 27px; color: #b9c4ba; margin: 0; text-align: center; }
-  #rep-barra-caja { width: min(820px, 86vw); }
+  #rep-titulo { font-size: 46px; font-weight: 900; margin: 8px 0 0;
+    text-align: center; max-width: 92vw;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 4px 30px rgba(0,0,0,.6); }
+  #rep-artista { font-size: 26px; color: var(--suave); margin: 0; text-align: center; }
+  #rep-barra-caja { width: min(840px, 88vw); }
   #rep-barra { width: 100%; height: 12px; border-radius: 999px;
     background: rgba(255,255,255,.10); overflow: hidden; }
   #rep-barra-dentro { height: 100%; width: 0%;
-    background: linear-gradient(90deg, #d9a53d, #f5d98a);
+    background: linear-gradient(90deg, #d99f36, var(--oro-claro));
     border-radius: 999px; }
   #rep-tiempos { display: flex; justify-content: space-between;
-    font-size: 18px; color: #9aaca0; margin-top: 8px; }
+    font-size: 18px; color: var(--suave); margin-top: 8px;
+    font-variant-numeric: tabular-nums; }
   #rep-controles { display: flex; gap: 30px; align-items: center; }
-  #rep-controles button { padding: 18px 32px; font-size: 28px; border-radius: 999px; }
+  #rep-controles button { padding: 18px 32px; font-size: 27px; border-radius: 999px; }
   #rep-play {
-    background: linear-gradient(90deg, #e8b54d, #f0c46a) !important;
-    color: #20180a !important; font-weight: 900;
-    font-size: 32px !important; padding: 22px 52px !important;
-    box-shadow: 0 10px 34px rgba(232,181,77,.35);
+    background: linear-gradient(95deg, var(--oro), #f0c46a) !important;
+    color: #211803 !important; font-weight: 900; border-color: transparent !important;
+    font-size: 31px !important; padding: 22px 54px !important;
+    box-shadow: 0 12px 36px rgba(232,181,77,.35);
   }
   #rep-cerrar { position: fixed; top: 24px; right: 30px; padding: 12px 24px;
     font-size: 20px; border-radius: 999px; }
 
+  /* ============ MINI-REPRODUCTOR ============ */
+  #sonando {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+    display: flex; align-items: center; gap: 18px; padding: 14px 38px;
+    background: linear-gradient(180deg, rgba(14,20,14,.90), rgba(9,13,10,.97));
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255,255,255,.09);
+  }
+  #sonando[hidden] { display: none; }
+  #sonando-img { width: 66px; height: 66px; border-radius: 14px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  #sonando .textos { min-width: 0; cursor: pointer; }
+  #sonando .textos b { display: block; font-size: 21px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  #sonando .textos small { color: var(--suave); }
+  #sonando .controles { display: flex; gap: 12px; margin-left: auto; }
+  #sonando .controles button { padding: 12px 20px; font-size: 21px; border-radius: 999px; }
+
+  /* ============ KARAOKE ============ */
+  #karaoke-tv {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 40px; text-align: center;
+    background:
+      radial-gradient(1000px 500px at 50% 18%, rgba(232,181,77,.09), transparent 60%),
+      #0a0f0b;
+  }
+  #karaoke-tv[hidden] { display: none; }
+  #karaoke-tv .k-linea { color: #61735f; font-size: 46px; font-weight: 800;
+    line-height: 1.3; max-width: 92vw; margin: 12px 0; }
+  #karaoke-tv .k-linea.activa {
+    background: linear-gradient(95deg, var(--oro-claro), var(--oro));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-size: 80px; filter: drop-shadow(0 4px 34px rgba(232,181,77,.30));
+  }
+  #karaoke-tv .k-vacia { color: #61735f; font-size: 34px; }
+  #karaoke-tv .k-sin { color: var(--suave); font-size: 25px; }
+  #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
+
+  /* ============ AVISOS Y ESTADO ============ */
   #estado {
-    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-    background: rgba(232,181,77,.14); border: 1px solid rgba(232,181,77,.3);
-    border-radius: 999px; padding: 8px 26px;
-    font-size: 17px; color: #f5d98a; z-index: 5;
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(232,181,77,.13); border: 1px solid rgba(232,181,77,.32);
+    border-radius: 999px; padding: 9px 28px;
+    font-size: 17px; color: var(--oro-claro); z-index: 7;
   }
   #estado:empty { display: none; }
 
-  /* Login */
-  #login {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  }
+  /* ============ LOGIN ============ */
+  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
   #login[hidden] { display: none; }
   #login form {
-    width: min(460px, 90vw); text-align: center;
-    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
-    border-radius: 30px; padding: 46px 40px;
-    box-shadow: 0 24px 80px rgba(0,0,0,.45);
+    width: min(480px, 92vw); text-align: center;
+    background: linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border: 1px solid rgba(255,255,255,.10); border-radius: 34px;
+    padding: 52px 44px; box-shadow: 0 30px 90px rgba(0,0,0,.5);
   }
-  #login h1 {
-    font-size: 40px; margin: 0 0 6px;
-    background: linear-gradient(90deg, #e8b54d, #f5d98a);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  #login input {
-    width: 100%; padding: 16px; margin: 12px 0; font-size: 22px;
-    border-radius: 14px;
-  }
+  #login input { width: 100%; padding: 16px; margin: 12px 0; font-size: 22px; }
   #login button {
-    padding: 16px 40px; font-size: 23px; font-weight: 800; margin-top: 10px;
-    background: linear-gradient(90deg, #e8b54d, #f0c46a); color: #20180a;
+    padding: 16px 44px; font-size: 23px; font-weight: 900; margin-top: 12px;
+    background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
     border: none; border-radius: 999px;
-    box-shadow: 0 10px 30px rgba(232,181,77,.3);
+    box-shadow: 0 12px 34px rgba(232,181,77,.30);
   }
   #login-error { color: #ff8f8f; min-height: 1.4em; }
+
+  /* ============ AJUSTES (idioma) ============ */
+  #pan-ajustes h3 { color: var(--oro-claro); margin: 8px 0 6px; }
+  .aj-fila { display: flex; gap: 18px; align-items: center; margin: 14px 0; }
+  .aj-fila button { padding: 16px 34px; font-size: 22px; border-radius: 999px; }
+  .aj-fila button.activo {
+    background: linear-gradient(95deg, var(--oro), #d99f36); color: #211803;
+    border-color: transparent; font-weight: 800;
+  }
 </style>
 </head>
 <body>
   <div id="login" hidden>
     <form id="login-form">
-      <h1>🎵 SoundDS</h1>
-      <input id="login-usuario" autocomplete="username" placeholder="Usuario">
-      <input id="login-clave" type="password" autocomplete="current-password" placeholder="Clave">
+      <div id="login-logo"></div>
+      <h1>SoundDS</h1>
+      <p id="login-sub" style="color:#a9b8ad;margin:4px 0 22px"></p>
+      <input id="login-usuario" autocomplete="username" placeholder="Usuari">
+      <input id="login-clave" type="password" autocomplete="current-password" placeholder="Contrasenya">
       <p id="login-error"></p>
-      <button type="submit">Entrar</button>
+      <button type="submit" id="login-boton">Entrar</button>
     </form>
   </div>
 
   <div id="app" hidden>
     <header>
-      <span class="logo">🎵</span><h1>SoundDS TV</h1>
+      <div class="marca">
+        <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.6" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.3"/>
+          <rect x="4.6" y="9.6" width="2.1" height="4.8" rx="1.05" fill="#a97bff"/>
+          <rect x="7.5" y="7.2" width="2.1" height="9.6" rx="1.05" fill="#3ddc97"/>
+          <rect x="10.4" y="4.6" width="2.1" height="14.8" rx="1.05" fill="#ff4d8d"/>
+          <rect x="13.3" y="7.6" width="2.1" height="8.8" rx="1.05" fill="#f59b23"/>
+          <rect x="16.2" y="9.9" width="2.1" height="4.2" rx="1.05" fill="#35c7e8"/>
+        </svg>
+        <h1>SoundDS <small id="marca-sub">TV</small></h1>
+      </div>
       <nav id="nav">
-        <button id="nav-buscar" data-sec="buscar" class="activo">Buscar</button>
-        <button id="nav-listas" data-sec="listas">Listas</button>
-        <button id="nav-juegos" data-sec="juegos">Juegos</button>
+        <button data-sec="buscar" class="activo" id="nav-buscar"></button>
+        <button data-sec="listas" id="nav-listas"></button>
+        <button data-sec="juegos" id="nav-juegos"></button>
+        <button data-sec="ajustes" id="nav-ajustes"></button>
       </nav>
     </header>
 
     <main>
       <section id="pan-buscar">
-        <input id="buscador" placeholder="Canción o artista…" autocomplete="off">
+        <input id="buscador" autocomplete="off">
         <div id="resultados" class="lista-caja"></div>
       </section>
 
@@ -273,47 +336,133 @@
       </section>
 
       <section id="pan-juegos" hidden>
-        <button class="juego-boton" data-juego="adivina">
-          <span class="j-ico">🎵</span>
-          <span>Adivina la canción<small>Suenan 6 segundos de un éxito conocido. ¡4 opciones!</small></span>
+        <!-- El arte de cada juego es SVG puro: nítido, cero descargas. -->
+        <button class="juego-boton j-cancion" data-juego="adivina">
+          <svg class="art" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="gc-fondo" cx="50%" cy="34%" r="80%">
+                <stop offset="0%" stop-color="#0f3d33"/><stop offset="100%" stop-color="#07130f"/>
+              </radialGradient>
+              <linearGradient id="gc-rayo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3ddc97" stop-opacity=".55"/>
+                <stop offset="100%" stop-color="#3ddc97" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <rect width="440" height="300" fill="url(#gc-fondo)"/>
+            <ellipse cx="130" cy="20" rx="150" ry="150" fill="url(#gc-rayo)"/>
+            <ellipse cx="330" cy="10" rx="130" ry="130" fill="url(#gc-rayo)" opacity=".7"/>
+            <circle cx="220" cy="128" r="78" fill="#0a0b0d"/>
+            <circle cx="220" cy="128" r="78" fill="none" stroke="#1d2226" stroke-width="1.5"/>
+            <circle cx="220" cy="128" r="58" fill="none" stroke="#16191c" stroke-width="1"/>
+            <circle cx="220" cy="128" r="26" fill="#3ddc97"/>
+            <circle cx="220" cy="128" r="26" fill="none" stroke="#d8fff0" stroke-width="1.2" opacity=".6"/>
+            <g fill="#3ddc97">
+              <rect x="86" y="196" width="9" height="34" rx="4.5" opacity=".9"/>
+              <rect x="102" y="182" width="9" height="48" rx="4.5" opacity=".8"/>
+              <rect x="118" y="204" width="9" height="26" rx="4.5" opacity=".7"/>
+              <rect x="316" y="188" width="9" height="42" rx="4.5" opacity=".8"/>
+              <rect x="332" y="200" width="9" height="30" rx="4.5" opacity=".65"/>
+              <rect x="348" y="176" width="9" height="54" rx="4.5" opacity=".85"/>
+            </g>
+          </svg>
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-cancion">Joc</span>
+          <span class="j-emoji">🎵</span>
+          <span class="j-texto"><b id="j-cancion-tit">Adivina la canción</b><small id="j-cancion-desc"></small></span>
         </button>
-        <button class="juego-boton" data-juego="anuncio">
-          <span class="j-ico">📺</span>
-          <span>Adivina el anuncio<small>Suenan 8 segundos de un anuncio de la tele. ¿Qué marca era?</small></span>
+
+        <button class="juego-boton j-anuncio" data-juego="anuncio">
+          <svg class="art" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="ga-fondo" cx="50%" cy="34%" r="80%">
+                <stop offset="0%" stop-color="#4a0f2e"/><stop offset="100%" stop-color="#160512"/>
+              </radialGradient>
+              <linearGradient id="ga-rayo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff4d8d" stop-opacity=".5"/>
+                <stop offset="100%" stop-color="#ff4d8d" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <rect width="440" height="300" fill="url(#ga-fondo)"/>
+            <ellipse cx="120" cy="10" rx="160" ry="160" fill="url(#ga-rayo)"/>
+            <ellipse cx="340" cy="16" rx="140" ry="140" fill="url(#ga-rayo)" opacity=".7"/>
+            <rect x="140" y="86" width="160" height="108" rx="16" fill="#22101a" stroke="#3a2030"/>
+            <rect x="152" y="98" width="136" height="84" rx="10" fill="#0d0710"/>
+            <path d="M196 122 L246 140 L196 158 Z" fill="#ff4d8d"/>
+            <rect x="140" y="70" width="160" height="16" rx="8" fill="#2a1520"/>
+            <circle cx="170" cy="78" r="2.4" fill="#ff4d8d"/>
+            <rect x="120" y="200" width="200" height="7" rx="3.5" fill="#ff4d8d" opacity=".85"/>
+            <rect x="120" y="200" width="200" height="7" rx="3.5" fill="none" stroke="#ffd7e6" stroke-opacity=".35"/>
+            <rect x="150" y="216" width="140" height="5" rx="2.5" fill="#ff4d8d" opacity=".5"/>
+          </svg>
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-anuncio">Joc</span>
+          <span class="j-emoji">📺</span>
+          <span class="j-texto"><b id="j-anuncio-tit">Adivina el anuncio</b><small id="j-anuncio-desc"></small></span>
         </button>
-        <button class="juego-boton" data-juego="karaoke">
-          <span class="j-ico">🎤</span>
-          <span>Karaoke (letra gigante)<small>La letra de lo que suena, sincronizada, enorme</small></span>
+
+        <button class="juego-boton j-karaoke" data-juego="karaoke">
+          <svg class="art" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="gk-fondo" cx="50%" cy="34%" r="80%">
+                <stop offset="0%" stop-color="#4a3208"/><stop offset="100%" stop-color="#170f04"/>
+              </radialGradient>
+              <linearGradient id="gk-rayo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e8b54d" stop-opacity=".5"/>
+                <stop offset="100%" stop-color="#e8b54d" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <rect width="440" height="300" fill="url(#gk-fondo)"/>
+            <ellipse cx="220" cy="14" rx="170" ry="170" fill="url(#gk-rayo)"/>
+            <rect x="205" y="102" width="30" height="92" rx="15" fill="#2a1e0b" stroke="#5a4218" stroke-width="1.5"/>
+            <circle cx="220" cy="196" r="34" fill="#2a1e0b" stroke="#5a4218" stroke-width="1.5"/>
+            <circle cx="220" cy="196" r="34" fill="none" stroke="#e8b54d" stroke-opacity=".35" stroke-width="2"/>
+            <g stroke="#e8b54d" stroke-width="2" stroke-linecap="round" opacity=".9" fill="none">
+              <path d="M120 150 q22 -34 44 0"/>
+              <path d="M132 138 q10 -20 20 0"/>
+              <path d="M276 150 q22 -34 44 0"/>
+              <path d="M288 138 q10 -20 20 0"/>
+            </g>
+            <g fill="#e8b54d">
+              <circle cx="132" cy="118" r="3.4" opacity=".95"/>
+              <circle cx="308" cy="118" r="3.4" opacity=".95"/>
+              <circle cx="220" cy="78" r="3" opacity=".8"/>
+              <circle cx="188" cy="96" r="2.4" opacity=".7"/>
+              <circle cx="254" cy="94" r="2.6" opacity=".75"/>
+            </g>
+          </svg>
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-karaoke">Joc</span>
+          <span class="j-emoji">🎤</span>
+          <span class="j-texto"><b id="j-karaoke-tit">Karaoke</b><small id="j-karaoke-desc"></small></span>
         </button>
+      </section>
+
+      <section id="pan-ajustes" hidden>
+        <h3 id="aj-idioma-tit"></h3>
+        <p style="color:#a9b8ad" id="aj-idioma-ayuda"></p>
+        <div class="aj-fila">
+          <button data-idioma="ca" id="aj-ca"></button>
+          <button data-idioma="es" id="aj-es"></button>
+        </div>
       </section>
     </main>
 
     <div id="juego-tv" hidden>
-      <button id="juego-tv-salir">✕ Salir</button>
+      <button id="juego-tv-salir">✕</button>
       <h2 id="juego-tv-titulo"></h2>
       <p id="juego-tv-marcador"></p>
       <div id="juego-tv-caja"></div>
     </div>
 
     <div id="karaoke-tv" hidden>
-      <button id="karaoke-tv-salir">✕ Salir</button>
+      <button id="karaoke-tv-salir">✕</button>
       <p class="k-linea" id="k-prev"></p>
       <p class="k-linea activa" id="k-activa">Karaoke</p>
       <p class="k-linea" id="k-sig"></p>
     </div>
 
-    <div id="sonando" hidden>
-      <img id="sonando-img" alt="">
-      <span class="textos" id="sonando-abrir"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
-      <span class="controles">
-        <button id="mini-prev">⏮</button>
-        <button id="mini-play">▶</button>
-        <button id="mini-next">⏭</button>
-      </span>
-    </div>
-
     <div id="reproduciendo" hidden>
-      <img id="rep-img" alt="">
+      <div id="rep-img-caja"><img id="rep-img" alt=""></div>
       <h2 id="rep-titulo"></h2>
       <p id="rep-artista"></p>
       <div id="rep-barra-caja">
@@ -325,7 +474,17 @@
         <button id="rep-play">▶</button>
         <button id="rep-next">⏭</button>
       </div>
-      <button id="rep-cerrar">✕ Cerrar</button>
+      <button id="rep-cerrar">✕</button>
+    </div>
+
+    <div id="sonando" hidden>
+      <img id="sonando-img" alt="">
+      <span class="textos" id="sonando-abrir"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
+      <span class="controles">
+        <button id="mini-prev">⏮</button>
+        <button id="mini-play">▶</button>
+        <button id="mini-next">⏭</button>
+      </span>
     </div>
 
     <p id="estado"></p>

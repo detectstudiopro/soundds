@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.14 - «Espectáculo en la tele» — portadas SVG, catalán por defecto y arranque arreglado
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Portadas de juego hechas a mano** | Cada juego tiene su arte: vinilo verde, tele retro, micrófono. Todo SVG/CSS puro: cero imágenes que descargar (clave en el Fire TV viejo) y nítido a cualquier distancia |
+| **Catalán por defecto** | La tele arranca en catalá (con interruptor en el nuevo Ajustes, que se recuerda). Antes quedaban textos mezclados: ahora TODO va en el idioma elegido, incluidos juegos y avisos |
+| **Arranque arreglado** | Al abrir la app con la sesión recordada, la tele se quedaba en negro (la caja no se mostraba) |
+| **Reproductor con carátula** | La carátula sale de nuestro servidor (la del sistema); marco vinilo detras de la portada y mini-reproductor siempre visible |
+
+```novedades-es
+Funciones: Ajustes en la tele con idioma catal/es; portadas de juego propias (arte SVG)
+Mejoras: La tele arranca siempre visible; diseño de salón con logo de marca, foco dorado y carátulas reales
+Correcciones: Con la sesión recordada la app no arrancaba (pantalla en negro); textos a medio traducir en la tele
+```
+
+```novedades-ca
+Funcions: Ajustos a la tele amb idioma cat/cast; portades de joc pròpies (art SVG)
+Millores: La tele arrenca sempre visible; disseny de saló amb logo de marca, focus daurat i caràtules reals
+Correccions: Amb la sessió recordada l'app no arrencava (pantalla en negre); textos a mig traduir a la tele
+```
+
 ## 4.3.13 - «Que parezca un espectáculo» — /tv con diseño de salón
 
 | Qué cambia | Qué hace |
