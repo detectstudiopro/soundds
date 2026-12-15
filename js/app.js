@@ -8969,7 +8969,18 @@ async function karaokeArrancar() {
   const rMicro = await KaraokePuntos.pedirMicro(audioCtx);
   _micPidiendo = false;
   _ultimoReintentoRed = Date.now();
-  if (audioCtx) { try { audioCtx.resume().catch(() => {}); } catch (e) {} }
+  if (audioCtx) {
+    try { audioCtx.resume().catch(() => {}); } catch (e) {}
+    /* En la app instalada el contexto de la canción puede quedarse
+       suspendido tras el permiso del micro (Albert, 15/12/2026: micro
+       activo pero sin puntuar; en Safari sí): se espera a que corra de
+       verdad antes de seguir puntuando. */
+    const t0Kar = Date.now();
+    while (audioCtx.state === 'suspended' && Date.now() - t0Kar < 800) {
+      await new Promise(r => setTimeout(r, 50));
+      try { audioCtx.resume().catch(() => {}); } catch (e) {}
+    }
+  }
   if (!rMicro.ok) {
     aviso(rMicro.error === 'NotReadableError' ? t('kar.microOcupado')
         : (rMicro.error === 'sinMicro' ? t('kar.sinMicro')
@@ -9021,6 +9032,22 @@ async function karaokeArrancar() {
   // El analizador de la canción: el mismo que ya usa el ecualizador. Si aún
   // no está puesto, se pone ahora (hace falta que suene algo).
   asegurarAnalizador(true);          // «Canta y puntúa» se pulsa a mano
+  if (audioCtx && audioCtx.state === 'closed') {
+    /* La app instalada puede haber cerrado el grafo de la canción mientras
+       dormía: un <audio> solo se puede conectar a un grafo una vez en la
+       vida, así que el analizador queda muerto y nada puntúa (15/12/2026).
+       Una recarga —con guarda para no entrar en bucle— lo deja nuevo. */
+    karaokeActivo = false;
+    caja.hidden = true;
+    try {
+      if (!sessionStorage.getItem('soundds.karRecarga')) {
+        sessionStorage.setItem('soundds.karRecarga', '1');
+        location.reload();
+      }
+    } catch (e) {}
+    return;
+  }
+  try { sessionStorage.removeItem('soundds.karRecarga'); } catch (e) {}
   const promesaArranque = KaraokePuntos.arrancar({
     audioCtx: audioCtx,
     analizadorCancion: analizador,

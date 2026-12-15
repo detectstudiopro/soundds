@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.8 - «El karaoke puntúa también en la app» — contextos que despiertan solos
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Karaoke en la app instalada** | Al cantar, los contextos de audio (micro y canción) se reanudan y se espera a que corran de verdad antes de puntuar; el del micro se sigue reanudando solo si iOS lo vuelve a dormir. Y si la app dormida cerró el grafo de la canción, se recarga una vez (con guarda) y queda nuevo |
+| **«Solicitar cuenta»** | El enlace del login ya no dice «Crear cuenta familiar»: dice «Solicitar cuenta» (la casa decide quién entra) |
+
+```novedades-es
+Funciones: Ninguna nueva (corrección del karaoke en la app y texto del login)
+Mejoras: En la app instalada el karaoke reanuda sus contextos de audio y puntúa como en el navegador; si el grafo quedó cerrado al dormir la app, se recarga una sola vez
+Correcciones: En la app el micro se activaba pero no puntuaba (contextos suspendidos); el login anunciaba «Crear cuenta familiar»
+```
+
+```novedades-ca
+Funcions: Cap de nova (correcció del karaoke a l’app i text del login)
+Millores: A l’app instal·lada el karaoke reprèn els seus contextos d’àudio i puntua com al navegador; si el graf va quedar tancat en dormir l’app, es recarrega una sola vegada
+Correccions: A l’app el micro s’activava però no puntuava (contextos suspesos); el login anunciava «Crear compte familiar»
+```
+
 ## 4.3.7 - «La pista del afinador, visible» — sin recorte y app instalada al día
 
 | Qué cambia | Qué hace |

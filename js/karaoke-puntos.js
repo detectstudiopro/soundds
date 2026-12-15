@@ -249,6 +249,20 @@ const KaraokePuntos = (() => {
     /* En iOS el contexto nace suspendido si no se reanuda en el gesto:
        sin esto el analizador no mueve nada y la nota sale 0. */
     if (ctxMicro.state === 'suspended') ctxMicro.resume().catch(() => {});
+    /* En la app instalada el contexto puede quedarse suspendido pese al
+       intento (tras pedir el micro el gesto se enfría): sin correr, el
+       analizador devuelve ceros y no se puntúa aunque el micro esté
+       activo (Albert en la app, 15/12/2026; en Safari sí puntuaba). Se
+       espera a que corra (máx. ~1 s); vuelta() lo sigue intentando. */
+    {
+      const t0m = Date.now();
+      while (ctxMicro.state !== 'running' && ctxMicro.state !== 'closed' &&
+             Date.now() - t0m < 1000) {
+        try { await ctxMicro.resume(); } catch (e) {}
+        if (ctxMicro.state === 'running') break;
+        await new Promise(r => setTimeout(r, 50));
+      }
+    }
     const fuente = ctxMicro.createMediaStreamSource(micro);
     analizadorMicro = ctxMicro.createAnalyser();
     analizadorMicro.fftSize = 2048;
@@ -268,6 +282,10 @@ const KaraokePuntos = (() => {
 
     function vuelta() {
       if (!corriendo) return;
+      /* Autocuración: si iOS vuelve a suspender el contexto del micro a
+         mitad (app instalada), se reanuda aquí mismo en vez de puntuar
+         ceros para siempre. */
+      if (ctxMicro && ctxMicro.state === 'suspended') ctxMicro.resume().catch(() => {});
       analizadorMicro.getFloatTimeDomainData(ondaMicro);
       const miHz = frecuenciaDeOnda(ondaMicro, ctxMicro.sampleRate);
       let suHz = -1;
