@@ -83,6 +83,22 @@
   #juego-tv .siguiente { margin-top: 20px; padding: 16px 40px; font-size: 24px; }
   #juego-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
 
+  /* Karaoke TV: letra sincronizada GIGANTE, sin micro (el micro se lleva
+     en el móvil). Tres líneas: la activa enorme, contexto arriba/abajo. */
+  #karaoke-tv {
+    position: fixed; inset: 0; background: #0b0f0c;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 40px; text-align: center;
+  }
+  #karaoke-tv[hidden] { display: none; }
+  #karaoke-tv .k-linea { color: #5a6a5c; font-size: 44px; font-weight: 800;
+    line-height: 1.25; max-width: 90vw; margin: 10px 0; }
+  #karaoke-tv .k-linea.activa { color: #e8b54d; font-size: 72px;
+    text-shadow: 0 2px 24px rgba(232,181,77,.25); }
+  #karaoke-tv .k-vacia { color: #5a6a5c; font-size: 34px; }
+  #karaoke-tv .k-sin { color: #93a194; font-size: 26px; }
+  #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
+
   /* Sonando ahora: barra fija abajo, discreta. */
   #sonando {
     position: fixed; left: 0; right: 0; bottom: 0;
@@ -155,6 +171,10 @@
           Adivina el anuncio
           <small>Suenan 8 segundos de un anuncio de la tele</small>
         </button>
+        <button class="juego-boton" data-juego="karaoke">
+          Karaoke (letra gigante)
+          <small>La letra de lo que suena, sincronizada y a pantalla completa</small>
+        </button>
       </section>
     </main>
 
@@ -163,6 +183,13 @@
       <h2 id="juego-tv-titulo"></h2>
       <p id="juego-tv-marcador"></p>
       <div id="juego-tv-caja"></div>
+    </div>
+
+    <div id="karaoke-tv" hidden>
+      <button id="karaoke-tv-salir">✕ Salir</button>
+      <p class="k-linea" id="k-prev"></p>
+      <p class="k-linea activa" id="k-activa">Karaoke</p>
+      <p class="k-linea" id="k-sig"></p>
     </div>
 
     <div id="sonando" hidden>

@@ -1,4 +1,22 @@
 # SoundDS — registro de cambios
+## 4.3.10 - «Karaoke en la tele» — letra gigante sincronizada en /tv
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Karaoke TV** | Nuevo botón en Juegos de la tele: la letra de la canción sonando, sincronizada, con la frase activa GIGANTE y el contexto arriba y abajo. Sin micro — el micro se lleva en el móvil; en el salón se canta siguiendo la letra |
+
+```novedades-es
+Funciones: Karaoke en la página de la tele: letra sincronizada gigante de la canción que suena
+Mejoras: Se abre desde Juegos; si la canción no tiene letra sincronizada, se dice con claridad
+Correcciones: Ninguno adicional (la prueba de la tele confirmó la /tv)
+```
+
+```novedades-ca
+Funcions: Karaoke a la pàgina de la tele: lletra sincronitzada gegant de la cançó que sona
+Millores: S'obre des de Jocs; si la cançó no té lletra sincronitzada, es diu amb claredat
+Correccions: Cap d'addicional (la prova de la tele va confirmar la /tv)
+```
+
 ## 4.3.9 - «SoundDS en la tele» — página /tv ligera y códigos de instalación
 
 | Qué cambia | Qué hace |

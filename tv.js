@@ -47,8 +47,7 @@ const CA = {
   sonando: 'Sonant', marcador: 'Marcador', puntos: 'punts',
   racha: 'ratxa', aciertos: 'encerts', entrar: 'Entrar',
   cargarMas: 'Més resultats', eligeLista: 'Tria una llista',
-};
-const T = (navigator.language || '').toLowerCase().startsWith('ca') ? CA : ES;
+};const T = (navigator.language || '').toLowerCase().startsWith('ca') ? CA : ES;
 const t = (k) => T[k] || k;
 
 /* ===== sesión ===== */
@@ -350,11 +349,82 @@ async function reproducirJuego(ficha) {
 
 $$('.juego-boton').forEach(b => {
   b.onclick = () => {
+    if (b.dataset.juego === 'karaoke') { abrirKaraoke(); return; }
     juegoPuntos = 0; juegoRacha = 0; juegoAciertos = 0; juegoRondas = 0;
     juegoActivo = b.dataset.juego;
     if (juegoActivo === 'adivina') rondaAdivina(); else rondaAnuncio();
   };
 });
+
+/* ===== KARAOKE TV (letra sincronizada gigante, SIN micro) =====
+ * El micro se lleva en el móvil o el ordenador: en la tele, cantas tú
+ * siguiendo la letra. Parse LRC propio (el de la app vive dentro de
+ * app.js, que aquí no se carga: la página es ligera a propósito). */
+let karaokeLineas = [];      // [{t, texto}] ordenadas
+let karaokeTimer = 0;
+
+function parseLRC(txt) {
+  const out = [];
+  (txt || '').split(/\r?\n/).forEach(linea => {
+    const marcas = [...linea.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+    const texto = linea.replace(/\[[^\]]*\]/g, '').trim();
+    if (!marcas.length || !texto) return;
+    marcas.forEach(m => out.push({
+      t: (+m[1]) * 60 + (+m[2]) + (m[3] ? Number('0.' + m[3]) : 0),
+      texto,
+    }));
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+
+async function abrirKaraoke() {
+  const f = fichaActual();
+  if (!f || !f.id) { diEstado('Pon una canción primero (Buscar o Listas)'); return; }
+  diEstado('Cargando letra…');
+  let r;
+  try { r = await api('/api/letra?cancion=' + encodeURIComponent(f.id)); }
+  catch (e) { return; }
+  diEstado('');
+  karaokeLineas = parseLRC(r && r.letra);
+  $('#karaoke-tv').hidden = false;
+  $('#pan-juegos').hidden = true;
+  $('#karaoke-tv-salir').focus();
+  if (!karaokeLineas.length) {
+    $('#k-prev').textContent = '';
+    $('#k-activa').textContent = f.titulo || '';
+    $('#k-activa').className = 'k-sin';
+    $('#k-sig').textContent = 'Sin letra sincronizada para esta canción';
+    return;
+  }
+  $('#k-activa').className = 'k-linea activa';
+  clearInterval(karaokeTimer);
+  karaokeTimer = setInterval(pintarKaraoke, 200);
+  pintarKaraoke();
+}
+
+function pintarKaraoke() {
+  if (audio.paused) return;    // en pausa la letra se congela: es lo natural
+  const pos = audio.currentTime;
+  let i = -1;
+  for (let j = 0; j < karaokeLineas.length; j++) {
+    if (karaokeLineas[j].t <= pos + 0.2) i = j; else break;
+  }
+  const activa = i >= 0 ? karaokeLineas[i].texto : '';
+  const prev = i > 0 ? karaokeLineas[i - 1].texto : '';
+  const sig = (i >= 0 && i + 1 < karaokeLineas.length) ? karaokeLineas[i + 1].texto : '';
+  const a = $('#k-activa');
+  if (a.textContent !== activa) a.textContent = activa;
+  $('#k-prev').textContent = prev;
+  $('#k-sig').textContent = sig;
+}
+
+function cerrarKaraoke() {
+  clearInterval(karaokeTimer);
+  $('#karaoke-tv').hidden = true;
+  $('#pan-juegos').hidden = false;
+  $('#pan-juegos').querySelector('button').focus();
+}
+$('#karaoke-tv-salir').onclick = cerrarKaraoke;
 
 /* ===== estado ===== */
 function diEstado(texto) { $('#estado').textContent = texto; }
