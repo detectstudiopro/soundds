@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SoundDS TV</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0b0f0c; color: #e8f0e9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 22px;
+  }
+  /* EL borde de foco: MUY visible, es la única guía del mando. */
+  button, input {
+    font: inherit; color: inherit; background: #131a15;
+    border: 3px solid transparent; border-radius: 14px;
+  }
+  button:focus, input:focus {
+    outline: none; border-color: #e8b54d;
+    background: #1a241c;
+  }
+  button { cursor: pointer; text-align: left; }
+
+  header {
+    display: flex; align-items: center; gap: 18px;
+    padding: 18px 28px; border-bottom: 2px solid #1c241e;
+  }
+  header .logo { font-size: 34px; }
+  header h1 { font-size: 26px; margin: 0; color: #e8b54d; }
+  #nav { display: flex; gap: 12px; margin-left: auto; }
+  #nav button { padding: 10px 26px; font-size: 22px; }
+  #nav button.activo { background: #232f25; }
+
+  main { padding: 20px 28px; }
+  #buscador {
+    width: min(680px, 90%); padding: 14px 18px; font-size: 24px;
+    margin-bottom: 16px; display: block;
+  }
+  .fila {
+    display: flex; align-items: center; gap: 16px;
+    width: min(860px, 96%); padding: 10px 16px; margin-bottom: 8px;
+  }
+  .fila b { display: block; }
+  .fila small { color: #93a194; }
+  .fila .duracion { margin-left: auto; color: #93a194; }
+  .portada-mini {
+    width: 56px; height: 56px; border-radius: 10px; flex: none;
+    background-size: cover; background-position: center;
+    background-color: #1c241e;
+  }
+  .vacio { color: #93a194; padding: 20px 4px; }
+  .lista-caja { margin-top: 10px; }
+
+  .juego-boton {
+    width: min(560px, 92%); padding: 22px 26px; margin-bottom: 12px;
+    font-size: 26px; font-weight: 700;
+  }
+  .juego-boton small { display: block; font-weight: 400; color: #93a194; font-size: 18px; }
+
+  #juego-tv {
+    position: fixed; inset: 0; background: #0b0f0c;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 30px; overflow: auto;
+  }
+  #juego-tv[hidden] { display: none; }
+  #juego-tv-titulo { font-size: 34px; margin: 0 0 6px; color: #e8b54d; }
+  #juego-tv-marcador { color: #93a194; margin-bottom: 14px; }
+  #juego-tv-img {
+    width: min(560px, 80vw); border-radius: 16px; border: 2px solid #232f25;
+    /* Sin blur animado: la pista es ESTÁTICA (pixelada por tamaño pequeño
+       ampliado, que cuesta cero) y basta para intuir sin verlo claro. */
+    image-rendering: pixelated; filter: none;
+    transform: scale(1); margin-bottom: 14px;
+  }
+  #juego-tv .pregunta { font-size: 26px; margin: 8px 0 18px; }
+  #juego-tv-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: min(900px, 94vw); }
+  #juego-tv .op { padding: 20px; font-size: 24px; text-align: center; }
+  #juego-tv .op.acierto { background: #1d4a2a; border-color: #31e3bd; }
+  #juego-tv .op.fallo { background: #4a1d24; border-color: #ff4d6d; }
+  #juego-tv .siguiente { margin-top: 20px; padding: 16px 40px; font-size: 24px; }
+  #juego-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
+
+  /* Sonando ahora: barra fija abajo, discreta. */
+  #sonando {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 28px; background: #10160f; border-top: 2px solid #1c241e;
+  }
+  #sonando[hidden] { display: none; }
+  #sonando-img { width: 48px; height: 48px; border-radius: 8px; }
+  #sonando .textos b { display: block; font-size: 19px; }
+  #sonando .textos small { color: #93a194; }
+
+  #estado {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #232f25; border-radius: 20px; padding: 6px 22px;
+    font-size: 17px; color: #e8f0e9; z-index: 5;
+  }
+  #estado:empty { display: none; }
+
+  /* Login */
+  #login {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  }
+  #login[hidden] { display: none; }
+  #login form { width: min(420px, 90vw); text-align: center; }
+  #login h1 { color: #e8b54d; }
+  #login input {
+    width: 100%; padding: 14px; margin: 10px 0; font-size: 22px;
+  }
+  #login button { padding: 14px 30px; font-size: 22px; background: #e8b54d; color: #20180a; }
+  #login-error { color: #ff8f8f; min-height: 1.4em; }
+</style>
+</head>
+<body>
+  <div id="login" hidden>
+    <form id="login-form">
+      <h1>🎵 SoundDS</h1>
+      <input id="login-usuario" autocomplete="username" placeholder="Usuario">
+      <input id="login-clave" type="password" autocomplete="current-password" placeholder="Clave">
+      <p id="login-error"></p>
+      <button type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header>
+      <span class="logo">🎵</span><h1>SoundDS TV</h1>
+      <nav id="nav">
+        <button id="nav-buscar" data-sec="buscar" class="activo">Buscar</button>
+        <button id="nav-listas" data-sec="listas">Listas</button>
+        <button id="nav-juegos" data-sec="juegos">Juegos</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="pan-buscar">
+        <input id="buscador" placeholder="Canción o artista…" autocomplete="off">
+        <div id="resultados" class="lista-caja"></div>
+      </section>
+
+      <section id="pan-listas" hidden>
+        <div class="lista-caja"></div>
+      </section>
+
+      <section id="pan-juegos" hidden>
+        <button class="juego-boton" data-juego="adivina">
+          Adivina la canción
+          <small>Suenan 6 segundos de un éxito conocido</small>
+        </button>
+        <button class="juego-boton" data-juego="anuncio">
+          Adivina el anuncio
+          <small>Suenan 8 segundos de un anuncio de la tele</small>
+        </button>
+      </section>
+    </main>
+
+    <div id="juego-tv" hidden>
+      <button id="juego-tv-salir">✕ Salir</button>
+      <h2 id="juego-tv-titulo"></h2>
+      <p id="juego-tv-marcador"></p>
+      <div id="juego-tv-caja"></div>
+    </div>
+
+    <div id="sonando" hidden>
+      <img id="sonando-img" alt="">
+      <span class="textos"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
+    </div>
+
+    <p id="estado"></p>
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="js/famosas-data.js"></script>
+  <script src="js/anuncios-data.js"></script>
+  <script src="tv.js"></script>
+</body>
+</html>

@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.9 - «SoundDS en la tele» — página /tv ligera y códigos de instalación
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Página `/tv`** | Una web nueva, hecha para teles y mandos: sin fondos animados, sin desenfoques ni efectos, solo Buscar / Listas / Juegos con botones grandes y borde dorado de foco. Los juegos van DENTRO de la página (nada de la capa a pantalla completa del móvil, que en las teles se cortaba) |
+| **Códigos de instalación** | El administrador crea un código numérico de 6 cifras (vale 2 h, caduca solo); en soundds.duckdns.org/tv se teclea y arranca la descarga de la APK para Fire TV / Android TV |
+| **APK 0.2.0** | La app de la tele abre ahora `/tv` (no la app completa), con zoom del 92 % para el recorte de bordes de algunas teles |
+
+```novedades-es
+Funciones: Página /tv ligera para teles (buscar, listas y los 3 juegos con mando) y códigos numéricos de instalación de la APK desde el panel de administración
+Mejoras: La app de la tele abre la página ligera en vez de la app completa: aunque la tele sea lenta, se mueve bien; zoom de seguridad para teles que recortan los bordes
+Correcciones: En las teles, los juegos a pantalla completa se veían cortados o vacíos (se usaba la capa del móvil); el punto de entrada no servía para mandos
+```
+
+```novedades-ca
+Funcions: Pàgina /tv lleugera per a teles (cercar, llistes i els 3 jocs amb comandament) i codis numèrics d'instal·lació de l'APK des del panell d'administració
+Millores: L'app de la tele obre la pàgina lleugera en comptes de l'app completa: tot i que la tele sigui lenta, es mou bé; zoom de seguretat per a teles que retallen les vores
+Correccions: A les teles, els jocs a pantalla completa es veien retallats o buits (s'usava la capa del mòbil); el punt d'entrada no servia per a comandaments
+```
+
 ## 4.3.8 - «El karaoke puntúa también en la app» — contextos que despiertan solos
 
 | Qué cambia | Qué hace |

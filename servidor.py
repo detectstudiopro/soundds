@@ -50,6 +50,7 @@ _SIM = os.environ.get("SOUNDDS_MOTOR_SIMULADO")
 if _SIM:
     sys.path.insert(0, _SIM)
 from motor import fuentes  # motor musical de SoundDS (independiente)
+from motor import tv_codigos  # códigos de instalación de la APK en la tele
 from motor import enlaces  # leer enlaces y buscar alternativas
 from motor import plataformas  # importador universal de listas (adaptadores)
 from motor import audio_specs  # bits y frecuencia reales de un fichero
@@ -7646,6 +7647,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._servir_con_version("sw.js", "text/javascript; charset=utf-8")
             return
         # ---- buscadores: robots.txt y sitemap.xml ----
+        if ruta == "/tv":
+            # La tele (Fire TV / Android TV / cualquier navegador): sin
+            # sesión, solo pide el código de instalación de la APK y
+            # arranca la descarga. Fase 2 de «Ver en…» (15/12/2026).
+            self._servir_con_version("tv.html", "text/html; charset=utf-8")
+            return
         # La app es privada, pero su puerta (info.html) SÍ es pública y debe
         # encontrarse bien. El robots SOLO deja pasar lo que es de todos: la
         # app en sí (/, /js, /css) queda fuera, porque sin cuenta no hay nada
@@ -7782,6 +7789,18 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         u = self._usuario()
 
         # --- públicas (sin sesión) ---
+        if ruta == "/api/tv-canjear":
+            # Sin sesión: la tele pregunta si su código sigue vivo antes de
+            # bajar la APK. Solo devuelve la nota, nunca datos de la cuenta.
+            if self.command != "POST":
+                self._json({"ok": False, "error": "método no permitido"}, 405)
+                return
+            nota = tv_codigos.canjear(cuerpo.get("codigo"))
+            if nota is None:
+                self._json({"ok": False, "error": "código no válido o caducado"}, 404)
+                return
+            self._json({"ok": True, "nota": nota})
+            return
         if ruta == "/api/estado":
             self._json(
                 {
@@ -9297,6 +9316,66 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             self._json({"ok": True, "analisis": res})
             return
 
+        if ruta == "/api/admin/tv-codigos":
+            # Códigos de instalación de la APK en la tele (solo admin).
+            if self._solo_admin(u, ruta):
+                return
+            if self.command == "GET":
+                self._json(
+                    {
+                        "ok": True,
+                        "codigos": tv_codigos.listar(),
+                        "vigencia_horas": tv_codigos.VIGENCIA_SEGUNDOS // 3600,
+                    }
+                )
+                return
+            if self.command == "POST":
+                accion = (cuerpo.get("accion") or "crear").strip()
+                if accion == "crear":
+                    codigo = tv_codigos.crear(cuerpo.get("nota") or "")
+                    print(
+                        "[tv] código nuevo generado (no se imprime el valor)",
+                        flush=True,
+                    )
+                    self._json({"ok": True, "codigo": codigo})
+                    return
+                if accion == "borrar":
+                    self._json({"ok": tv_codigos.borrar(cuerpo.get("codigo"))})
+                    return
+                self._json({"ok": False, "error": "acción desconocida"}, 400)
+                return
+            self._json({"ok": False, "error": "método no permitido"}, 405)
+            return
+        if ruta == "/api/admin/tv-codigos":
+            # Códigos de instalación de la APK en la tele (solo admin).
+            if self._solo_admin(u, ruta):
+                return
+            if self.command == "GET":
+                self._json(
+                    {
+                        "ok": True,
+                        "codigos": tv_codigos.listar(),
+                        "vigencia_horas": tv_codigos.VIGENCIA_SEGUNDOS // 3600,
+                    }
+                )
+                return
+            if self.command == "POST":
+                accion = (cuerpo.get("accion") or "crear").strip()
+                if accion == "crear":
+                    codigo = tv_codigos.crear(cuerpo.get("nota") or "")
+                    print(
+                        "[tv] código nuevo generado (no se imprime el valor)",
+                        flush=True,
+                    )
+                    self._json({"ok": True, "codigo": codigo})
+                    return
+                if accion == "borrar":
+                    self._json({"ok": tv_codigos.borrar(cuerpo.get("codigo"))})
+                    return
+                self._json({"ok": False, "error": "acción desconocida"}, 400)
+                return
+            self._json({"ok": False, "error": "método no permitido"}, 405)
+            return
         if ruta == "/api/admin/resolver-casa":
             if self._solo_admin(u, ruta):
                 return

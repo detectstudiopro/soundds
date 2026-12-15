@@ -1880,11 +1880,22 @@
         <button data-pan="solicitudes" data-i18n-title="ayuda.tabSolicitudes" data-i18n="admin.solicitudes">Solicitudes</button>
         <button data-pan="pro-solicitudes" data-i18n-title="ayuda.tabProSolicitudes" data-i18n="admin.proSolicitudes">Cuentas Pro</button>
         <button data-pan="invitaciones" data-i18n-title="ayuda.tabInvitaciones" data-i18n="admin.tabInvitaciones">Invitaciones</button>
+        <button data-pan="tv" data-i18n-title="ayuda.tabTv" data-i18n="admin.tabTv">Tele</button>
         <button data-pan="musica" data-i18n-title="ayuda.tabMusica" data-i18n="admin.musica">Música</button>
         <button data-pan="correo" id="admin-tab-correo" data-i18n-title="ayuda.tabCorreo" data-i18n="admin.correo">Correo</button>
         <button data-pan="visual" data-i18n-title="ayuda.tabVisual" data-i18n="admin.visual">Visual</button>
         <button data-pan="sistema" data-i18n-title="ayuda.tabSistema" data-i18n="admin.sistema">Sistema</button>
       </nav>
+
+      <section class="admin-pan" data-pan="tv" hidden>
+        <h2 data-i18n="admin.tvTitulo">Códigos para instalar SoundDS en la tele</h2>
+        <p class="ayuda" data-i18n="admin.tvAyuda">Cada código vale 2 horas y sirve una vez... o muchas: quien lo tenga puede descargar la APK de SoundDS para Fire TV / Android TV en soundds.duckdns.org/tv. Genera uno nuevo cada vez que lo necesites; caducan solos.</p>
+        <div class="fila">
+          <input type="text" id="tv-nota" maxlength="80" data-i18n-ph="admin.tvNotaPh" placeholder="Para quién es (opcional)">
+          <button class="primario" id="tv-crear" data-i18n="admin.tvCrear">Crear código</button>
+        </div>
+        <div id="tv-lista" class="lista-codigos"></div>
+      </section>
 
       <section class="admin-pan" data-pan="invitaciones">
         <h2 data-i18n="admin.invTitulo">Invitaciones (beta privada)</h2>
