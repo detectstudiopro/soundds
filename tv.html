@@ -34,7 +34,7 @@
   #nav button { padding: 10px 26px; font-size: 22px; }
   #nav button.activo { background: #232f25; }
 
-  main { padding: 20px 28px; }
+  main { padding: 20px 28px; max-width: 1400px; margin: 0 auto; }
   #buscador {
     width: min(680px, 90%); padding: 14px 18px; font-size: 24px;
     margin-bottom: 16px; display: block;
@@ -55,10 +55,24 @@
   .lista-caja { margin-top: 10px; }
 
   .juego-boton {
-    width: min(560px, 92%); padding: 22px 26px; margin-bottom: 12px;
-    font-size: 26px; font-weight: 700;
+    width: 100%; max-width: 620px; min-height: 130px;
+    padding: 26px 30px; margin: 0 auto 20px;
+    display: flex; align-items: center; gap: 24px;
+    font-size: 30px; font-weight: 800; text-align: left;
+    border-radius: 22px;
   }
-  .juego-boton small { display: block; font-weight: 400; color: #93a194; font-size: 18px; }
+  .juego-boton .j-ico {
+    font-size: 52px; line-height: 1; flex: none;
+    width: 96px; height: 96px; display: flex; align-items: center;
+    justify-content: center; border-radius: 20px; background: rgba(255,255,255,.08);
+  }
+  .juego-boton small { display: block; font-weight: 400; color: #93a194; font-size: 19px; margin-top: 6px; }
+  .juego-boton[data-juego="adivina"]  { background: linear-gradient(135deg, #143a4d, #0e2533); }
+  .juego-boton[data-juego="adivina"]:focus { border-color: #35c7e8; background: linear-gradient(135deg, #1a4d68, #123244); }
+  .juego-boton[data-juego="anuncio"]  { background: linear-gradient(135deg, #4d1430, #33101f); }
+  .juego-boton[data-juego="anuncio"]:focus { border-color: #ff4d8d; background: linear-gradient(135deg, #681a41, #45152a); }
+  .juego-boton[data-juego="karaoke"]  { background: linear-gradient(135deg, #3d3510, #2a2408); }
+  .juego-boton[data-juego="karaoke"]:focus { border-color: #e8b54d; background: linear-gradient(135deg, #524812, #38300c); }
 
   #juego-tv {
     position: fixed; inset: 0; background: #0b0f0c;
@@ -164,16 +178,16 @@
 
       <section id="pan-juegos" hidden>
         <button class="juego-boton" data-juego="adivina">
-          Adivina la canción
-          <small>Suenan 6 segundos de un éxito conocido</small>
+          <span class="j-ico">🎵</span>
+          <span>Adivina la canción<small>Suenan 6 segundos de un éxito conocido. ¡4 opciones!</small></span>
         </button>
         <button class="juego-boton" data-juego="anuncio">
-          Adivina el anuncio
-          <small>Suenan 8 segundos de un anuncio de la tele</small>
+          <span class="j-ico">📺</span>
+          <span>Adivina el anuncio<small>Suenan 8 segundos de un anuncio de la tele. ¿Qué marca era?</small></span>
         </button>
         <button class="juego-boton" data-juego="karaoke">
-          Karaoke (letra gigante)
-          <small>La letra de lo que suena, sincronizada y a pantalla completa</small>
+          <span class="j-ico">🎤</span>
+          <span>Karaoke (letra gigante)<small>La letra de lo que suena, sincronizada, enorme</small></span>
         </button>
       </section>
     </main>

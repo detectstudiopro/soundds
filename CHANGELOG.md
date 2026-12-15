@@ -1,4 +1,22 @@
 # SoundDS — registro de cambios
+## 4.3.11 - «Juegos de la tele con presencia» — tarjetas grandes y de color
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Tarjetas de Juegos** | De texto simple a tarjetas grandes con icono, gradiente de color propio por juego (azul canción, rosa anuncio, dorado karaoke) y foco que ilumina la tarjeta entera |
+
+```novedades-es
+Funciones: Ninguna nueva (pulido visual de la tele)
+Mejoras: Las tarjetas de juegos de /tv son grandes, con icono y color propio por juego; el foco del mando ilumina la tarjeta entera
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova (polit visual de la tele)
+Millores: Les targetes de jocs de /tv són grans, amb icona i color propi per joc; el focus del comandament il·lumina la targeta sencera
+Correccions: Cap d'addicional
+```
+
 ## 4.3.10 - «Karaoke en la tele» — letra gigante sincronizada en /tv
 
 | Qué cambia | Qué hace |

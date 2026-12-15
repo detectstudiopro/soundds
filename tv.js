@@ -164,8 +164,7 @@ function botonCancion(c, extra) {
     <small class="duracion">${c.duracion ? Math.round(c.duracion / 60) + ' min' : ''}</small>
   </button>`;
 }
-/* El buscador real (/api/buscar) manda resultados con «id_externo» y
-   «referencia» ya puestas; para el juego, las famosas llevan «video». */
+
 function fichaDe(c) {
   return {
     id: c.id || (c.fuente === 'youtube' || c.video ? 'yt_' + (c.referencia || c.id_externo || c.video || '') : ''),
