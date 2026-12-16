@@ -131,7 +131,27 @@ function mostrarModelo(n) {
   activo = n;
   for (const k of Object.keys(modelos)) modelos[k].grupo.visible = (Number(k) === n);
   if (foco) foco.color.setHex(COLORES_FOCO[n] || COLORES_FOCO[1]);
+  anclarSuelo();
 }
+
+/* Dónde pisa el presentador, en píxeles de SU caja.
+   El charco de luz estaba puesto a ojo (un 12,5 % de la caja) y en según
+   qué tamaños de pantalla el presentador se quedaba FLOTANDO sobre él
+   (Albert, 16/12/2026). Aquí se proyecta el suelo real de la escena 3D y
+   se le dice al CSS: así pisa en todas las teles. */
+function anclarSuelo() {
+  if (!camera || !canvas) return;
+  try {
+    const v = new THREE.Vector3(0, 0, 0).project(camera);
+    if (!isFinite(v.y)) return;
+    const alto = canvas.clientHeight || 1;
+    /* NDC: +1 arriba del todo, -1 abajo. A píxeles desde ARRIBA. */
+    const piesPx = (0.5 - v.y * 0.5) * alto;
+    const caja = document.getElementById('presentador');
+    if (caja) caja.style.setProperty('--suelo-pies', Math.max(0, Math.round(alto - piesPx)) + 'px');
+  } catch (e) {}
+}
+window.addEventListener('resize', () => { if (camera) anclarSuelo(); });
 
 function play(nombre, fade) {
   const m = modelos[activo];

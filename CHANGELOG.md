@@ -1,4 +1,30 @@
 # SoundDS — registro de cambios
+## 4.3.22 - «Arreglos del mando» — sonido sin silencios, sin repeticiones y karaoke para elegir canción
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El sonido ya no se queda mudo** | Al abrir un juego la primera ronda ya suena: se «despierta» el audio con el primer toque del mando y se precargan 6 canciones y 6 anuncios. Si aun así no suena, lo dice y se pasa a otra ronda |
+| **Se acabaron las repeticiones** | Canción o anuncio que ya ha sonado no vuelve a salir hasta que no queda otra cosa (memoria de las últimas 12) |
+| **El mando llega a la X** | El recorrido dentro del juego es fijo: opción 1 → 2 → 3 → 4 → «Una altra ronda» → **«Salir del juego»**, que ahora está al final y se ve. Las flechas no se saltan nada y el foco se VE en todos los botones |
+| **Karaoke: se elige canción** | Al pulsar Karaoke se abre una pantalla para elegir: buscador arriba, grupos Totes / Catalanes / Espanyoles / Estrangeres y lista vertical. Solo se puede cantar lo que tiene letra sincronizada (marca ✓), con éxitos conocidos |
+| **El presentador pisa el suelo** | El charco de luz se coloca donde pisan los pies del modelo (antes flotaba según el tamaño de la tele) |
+| **«Endevina l'anunci» vuelve a tener pista en vídeo** | El fotograma se ve muy borroso y se va aclarando mientras suena el anuncio |
+| **Ajustes: «Sortir» y «Tancar sessió»** | «Sortir» sale de la aplicación (vuelve al menú de la tele) y «Tancar sessió» es un botón aparte, arriba del todo |
+| **El buscador de la tele funcionaba a medias** | El servidor ya lee la búsqueda en la dirección: la tele buscaba y no encontraba nada |
+
+```novedades-es
+Funciones: Pantalla para elegir canción en el karaoke (buscador, grupos por idioma y lista vertical, solo canciones con karaoke); botón «Salir del juego» visible y alcanzable con el mando; «Sortir» sale de la app y «Cerrar sesión» es aparte
+Mejoras: La primera ronda de cada juego ya suena (audio desbloqueado y 6 canciones/6 anuncios precargados); no se repiten canciones ni anuncios; el presentador apoya los pies en el charco de luz; el anuncio vuelve a mostrar el fotograma que se aclara; el buscador de la tele devuelve resultados
+Correcciones: Al volver a entrar la sesión el inicio ya no aparece vacío; el foco se ve en «Una altra ronda» y en todas las opciones; si una canción no suena, se avisa en pantalla
+```
+
+```novedades-ca
+Funcions: Pantalla per triar cançó al karaoke (buscador, grups per idioma i llista vertical, només cançons amb karaoke); botó «Sortir del joc» visible i assolible amb el comandament; «Sortir» surt de l'app i «Tancar sessió» és a part
+Millores: La primera ronda de cada joc ja sona (àudio despertat i 6 cançons/6 anuncis precarregats); no es repeteixen cançons ni anuncis; el presentador recolza els peus al bassal de llum; l'anunci torna a mostrar el fotograma que s'aclara; el buscador de la tele retorna resultats
+Correccions: En tornar a entrar la sessió l'inici ja no apareix buit; el focus es veu a «Una altra ronda» i a totes les opcions; si una cançó no sona, s'avisa a la pantalla
+```
+
+# SoundDS — registro de cambios
 ## 4.3.21 - «La tele empieza arriba» — apertura siempre desde el principio
 
 | Qué cambia | Qué hace |

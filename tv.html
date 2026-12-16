@@ -316,6 +316,42 @@
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: radial-gradient(ellipse 70% 60% at 50% 52%, transparent 20%, rgba(4,7,8,.72) 100%);
   }
+  /* ===== ELEGIR CANCIÓN PARA EL KARAOKE =====
+     Buscador arriba, grupos en pastillas y una lista vertical larga: en la
+     tele se baja con el aro del mando, que es lo natural. Solo se marca
+     con ✓ lo que tiene letra sincronizada de verdad. */
+  #karaoke-elegir {
+    position: fixed; inset: 0; z-index: 8; padding: 96px 44px 30px;
+    display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+    background: radial-gradient(1000px 620px at 62% -8%, rgba(169,123,255,.16), transparent 62%),
+      linear-gradient(165deg, #0c120d 0%, #0a0f0b 62%, #0e1610 100%);
+  }
+  #karaoke-elegir[hidden] { display: none; }
+  .ke-barra { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  #ke-buscador {
+    flex: 1 1 420px; min-width: 320px; font-size: 26px; padding: 18px 26px;
+    border-radius: 999px; border: 3px solid var(--borde); background: rgba(0,0,0,.35);
+  }
+  .ke-chips { display: flex; gap: 12px; }
+  .ke-lista {
+    flex: 1; overflow-y: auto; padding-right: 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ke-cancion {
+    display: flex; align-items: center; gap: 16px; text-align: left;
+    padding: 14px 22px; border-radius: 16px; background: rgba(255,255,255,.05);
+    border: 3px solid transparent; font-size: 23px;
+  }
+  .ke-cancion b { font-weight: 700; }
+  .ke-cancion small { color: var(--suave); font-size: 19px; margin-left: auto; }
+  .ke-idioma {
+    font-size: 15px; font-weight: 900; letter-spacing: .06em; padding: 4px 10px;
+    border-radius: 8px; background: rgba(232,181,77,.18); color: var(--oro-claro);
+  }
+  .ke-idioma.ca { background: rgba(255,77,141,.16); color: #ffb3c9; }
+  .ke-idioma.en { background: rgba(53,199,232,.16); color: #9fe4fb; }
+  .ke-ok { color: #6ee7a8; font-weight: 900; }
+  .ke-no { color: #7b8a80; }
   .k-cab {
     position: absolute; top: 34px; left: 44px; z-index: 2;
     display: flex; align-items: center; gap: 18px; text-align: left;
@@ -501,10 +537,19 @@
     font-variant-numeric: tabular-nums;
   }
   #juego-tv-salir {
-    position: fixed; top: 22px; right: 26px; z-index: 3;
-    padding: 10px 24px; font-size: 20px; border-radius: 999px;
+    margin: 26px auto 0; padding: 12px 40px; font-size: 21px; font-weight: 700;
+    border-radius: 999px; background: rgba(255,255,255,.07);
   }
   #juego-tv-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+  /* La pista del anuncio: 16:9, muy desenfocada al principio. El JS baja el
+     desenfoque de 18 px a 6 px durante los 8 segundos que suena. */
+  #juego-tv-pista { width: min(620px, 74vw); margin: 0 auto 14px; }
+  #juego-tv-pista[hidden] { display: none; }
+  #juego-tv-pista-img {
+    display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    border-radius: 20px; border: 3px solid rgba(255,255,255,.16);
+    background: #0d120f;
+  }
   #juego-tv-caja .pregunta { font-size: 30px; margin: 4px 0; text-align: center; }
   #juego-tv-ops {
     display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
@@ -516,6 +561,20 @@
     border-radius: 999px; border: none;
     background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
     box-shadow: 0 12px 34px rgba(232,181,77,.32);
+  }
+  /* El foco tiene que VERSE: esta regla manda sobre la de arriba (que le
+     ponía su propia sombra y se comía el anillo) y sobre el borde, que en
+     este botón está a none. */
+  #juego-tv-caja button.siguiente:focus-visible,
+  #juego-tv-caja button.siguiente:focus {
+    box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85), 0 16px 40px rgba(0,0,0,.5);
+    transform: scale(1.05);
+  }
+  #juego-tv-ops .op:focus-visible, #juego-tv-ops .op:focus {
+    box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85);
+  }
+  #juego-tv-salir:focus-visible, #juego-tv-salir:focus {
+    box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85);
   }
   /* Bingo: tarjeta 3x3 */
   .bingo-tarjeta {
@@ -589,7 +648,11 @@
     border-radius: 50%;
   }
   #presentador::after {
-    content: ""; position: absolute; left: 8%; right: 8%; bottom: calc(12.5% - 22px); height: 44px;
+    content: ""; position: absolute; left: 8%; right: 8%;
+    /* El charco se coloca donde PISA el modelo: tv3d.js proyecta el suelo
+       real y lo deja en --suelo-pies (antes estaba a ojo y el presentador
+       flotaba). El valor de reserva es el antiguo, por si el 3D no llega. */
+    bottom: calc(var(--suelo-pies, calc(12.5% - 22px)) - 22px); height: 44px;
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
     border-radius: 50%;
   }
@@ -771,6 +834,11 @@
       </section>
 
       <section id="pan-ajustes" hidden>
+        <h3 id="aj-sesion-tit"></h3>
+        <p style="color:#a9b8ad" id="aj-sesion-ayuda"></p>
+        <div class="aj-fila">
+          <button id="aj-sesion"></button>
+        </div>
         <h3 id="aj-idioma-tit"></h3>
         <p style="color:#a9b8ad" id="aj-idioma-ayuda"></p>
         <div class="aj-fila">
@@ -786,13 +854,36 @@
     </main>
 
     <div id="juego-tv" hidden>
-      <button id="juego-tv-salir">✕</button>
       <h2 id="juego-tv-titulo"></h2>
       <p id="juego-tv-marcador"></p>
+      <!-- Pista en vídeo del juego de los anuncios: el fotograma se ve muy
+           borroso y se va aclarando mientras suena el anuncio. -->
+      <div id="juego-tv-pista" hidden>
+        <img id="juego-tv-pista-img" alt="">
+      </div>
       <div id="juego-tv-caja"></div>
+      <!-- Salir va al FINAL del recorrido del mando: opciones → «Una altra
+           ronda» → aquí. Antes estaba arriba a la derecha y con el mando
+           no había quien llegara (Albert, 16/12/2026). -->
+      <button id="juego-tv-salir"></button>
     </div>
 
     <div id="presentador" aria-hidden="true"><canvas id="presentador3d"></canvas></div>
+
+    <div id="karaoke-elegir" hidden>
+      <button id="karaoke-elegir-salir">✕</button>
+      <h2 id="ke-titulo"></h2>
+      <div class="ke-barra">
+        <input id="ke-buscador" autocomplete="off" placeholder="">
+        <div class="ke-chips" id="ke-chips">
+          <button class="chip activo" data-ke-grupo="totes"></button>
+          <button class="chip" data-ke-grupo="ca"></button>
+          <button class="chip" data-ke-grupo="es"></button>
+          <button class="chip" data-ke-grupo="en"></button>
+        </div>
+      </div>
+      <div class="ke-lista" id="ke-lista"></div>
+    </div>
 
     <div id="karaoke-tv" hidden>
       <div id="k-fondo" aria-hidden="true"></div>
@@ -847,6 +938,7 @@
   <script src="js/famosas-data.js"></script>
   <script src="js/anuncios-data.js"></script>
   <script src="tv.js"></script>
+  <script src="tv/js/karaoke-data.js"></script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
   <script type="importmap">
     { "imports": {

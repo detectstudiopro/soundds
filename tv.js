@@ -81,6 +81,14 @@ const TX = {
     errorClave: 'Usuari o contrasenya incorrectes', errorRed: 'Error de xarxa',
     cargarLetra: 'Carregant lletra…',
     sinLetra: 'Aquesta cançó no té lletra sincronitzada',
+    sinSonido: "No s'ha sentit res. Prova «Una altra ronda».",
+    keTitulo: 'Tria una cançó', kePh: 'Cerca una cançó o un artista…',
+    keTotes: 'Totes', keCa: 'Catalanes', keEs: 'Espanyoles', keEn: 'Estrangeres',
+    keNoLetra: 'sense karaoke', keNada: 'Cap cançó trobada.',
+    keAvisa: "Aquesta cançó encara no té karaoke. Prova'n una altra.",
+    juegoSalir: 'Sortir del joc',
+    sesionTit: 'Sessió', sesionAviso: 'Tanca la sessió perquè entri una altra persona.',
+    sesionBoton: 'Tancar sessió', salirAviso: "Si no es tanca, prem 'Enrere' al comandament.",
     ponCancion: 'Posa una cançó primer (Cercar o Llistes)',
     sinAudio: 'sense àudio', errorRedAudio: 'error de xarxa',
     preguntaCancion: 'Quina cançó sona?',
@@ -129,6 +137,14 @@ const TX = {
     errorClave: 'Usuario o contraseña incorrectos', errorRed: 'Error de red',
     cargarLetra: 'Cargando letra…',
     sinLetra: 'Esta canción no tiene letra sincronizada',
+    sinSonido: 'No ha sonado nada. Prueba «Otra ronda».',
+    keTitulo: 'Elige una canción', kePh: 'Busca una canción o un artista…',
+    keTotes: 'Todas', keCa: 'Catalanas', keEs: 'Españolas', keEn: 'Extranjeras',
+    keNoLetra: 'sin karaoke', keNada: 'Ninguna canción encontrada.',
+    keAvisa: 'Esta canción todavía no tiene karaoke. Prueba con otra.',
+    juegoSalir: 'Salir del juego',
+    sesionTit: 'Sesión', sesionAviso: 'Cierra la sesión para que entre otra persona.',
+    sesionBoton: 'Cerrar sesión', salirAviso: 'Si no se cierra, pulsa «Atrás» en el mando.',
     ponCancion: 'Pon una canción primero (Buscar o Listas)',
     sinAudio: 'sin audio', errorRedAudio: 'error de red',
     preguntaCancion: '¿Qué canción suena?',
@@ -177,6 +193,32 @@ async function api(ruta, datos) {
 const audio = $('#audio');
 let cola = [];
 let indice = -1;
+
+/* En la tele el navegador solo deja sonar lo que empiece con un TOQUE de
+   verdad. Al abrir un juego se esperan unos segundos a que el servidor
+   resuelva la canción, y cuando por fin se llama a play() el gesto del
+   mando ya ha caducado: NO SUENA NADA (Albert, 16/12/2026, Fire TV).
+   Un silencio de una milésima en el primer toque «despierta» el elemento
+   de audio y ya suena todo lo de después. */
+let audioDespierto = false;
+function despertarAudio() {
+  if (audioDespierto) return;
+  audioDespierto = true;
+  const silencio = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  const guardado = audio.src;
+  try {
+    audio.src = silencio;
+    audio.muted = true;
+    const p = audio.play();
+    const volver = () => {
+      try { audio.pause(); audio.muted = false; if (guardado) audio.src = guardado; } catch (e) {}
+    };
+    if (p && p.then) p.then(volver, () => { audio.muted = false; });
+    else volver();
+  } catch (e) {}
+}
+['pointerdown', 'keydown', 'submit'].forEach((ev) =>
+  document.addEventListener(ev, despertarAudio, { passive: true }));
 
 function fichaActual() { return cola[indice] || null; }
 
@@ -263,7 +305,12 @@ function pintarTextos() {
   $('#aj-ca').classList.toggle('activo', idioma === 'ca');
   $('#aj-es').classList.toggle('activo', idioma === 'es');
   $('#aj-app-tit').textContent = t('appTit');
+  $('#aj-sesion-tit').textContent = t('sesionTit');
+  $('#aj-sesion-ayuda').textContent = t('sesionAviso');
+  $('#aj-sesion').textContent = t('sesionBoton');
   $('#aj-salir').textContent = t('salir');
+  const salirJ = $('#juego-tv-salir');
+  if (salirJ) salirJ.textContent = '✕ ' + t('juegoSalir');
   fetch('/version.txt').then((r) => r.text()).then((v) => {
     $('#aj-version').textContent = t('version') + ' ' + v.trim() + ' · SoundDS TV';
   }).catch(() => {});
@@ -305,12 +352,36 @@ $$('#pan-ajustes button[data-idioma]').forEach(b => {
     cargarListas();   // los textos de la lista se repintan también
   };
 });
-$('#aj-salir').onclick = async () => {
+/* «Tancar sessió»: se sale de la cuenta y se vuelve a la pantalla de
+   entrada. Ya no está liado con el botón de salir de la app. */
+$('#aj-sesion').onclick = async () => {
   try { await fetch('/api/salir', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
   try { localStorage.removeItem('soundds.tv.cred'); } catch (e) {}
   audio.pause();
   $('#sonando').hidden = true;
   mostrarLogin();
+};
+
+/* «Sortir»: se sale de la aplicación y se vuelve al menú de la tele.
+   Con la APK nueva, la cáscara cierra la actividad; sin ella, se intenta
+   con el cierre del navegador y, si el navegador no lo permite, el botón
+   ATRÁS del mando sale igual (la APK ya lo hace). */
+$('#aj-salir').onclick = () => {
+  try { audio.pause(); } catch (e) {}
+  try { localStorage.removeItem('soundds.tv.karaokeVideos'); } catch (e) {}
+  let cerrada = false;
+  try {
+    if (window.AndroidSalir && typeof window.AndroidSalir.salir === 'function') {
+      window.AndroidSalir.salir();
+      cerrada = true;
+    }
+  } catch (e) {}
+  if (!cerrada) {
+    try { window.open('', '_self'); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    /* Si seguimos aquí, el navegador no ha cerrado: se avisa una vez. */
+    setTimeout(() => { if (!document.hidden) diEstado(t('salirAviso')); }, 600);
+  }
 };
 
 /* ===== HERO DE INICIO ===== */
@@ -782,6 +853,7 @@ const PRES_POR_JUEGO = { cancion: 1, artista: 1, decada: 1, anuncio: 1, siguient
 
 function juegoPantalla(titulo) {
   clearTimeout(juegoTemporizador);
+  pistaParar();
   $('#pan-juegos').hidden = true;
   $('#juego-tv').hidden = false;
   $('#juego-tv-titulo').textContent = titulo;
@@ -795,6 +867,7 @@ function juegoPantalla(titulo) {
 function juegoCerrar() {
   nuevoTurno();
   vozParar();
+  pistaParar();
   presentadorOcultar();
   audio.pause(); audio.removeAttribute('src'); audio.load();
   $('#juego-tv').hidden = true;
@@ -803,6 +876,72 @@ function juegoCerrar() {
   const b = $('#pan-juegos').querySelector('button');
   if (b) b.focus();
 }
+
+/* ===== pista del anuncio: el fotograma se aclara mientras suena =====
+   El juego de los anuncios es mucho más jugable viendo algo: se muestra el
+   fotograma del anuncio con 18 px de desenfoque y se baja hasta 6 px
+   durante los 8 segundos que dura la pista (era el comportamiento de la
+   versión de escritorio, 4.3.0, y se perdió al pasar a la tele). */
+let pistaTimer = 0;
+function pistaParar() {
+  clearInterval(pistaTimer);
+  pistaTimer = 0;
+  const c = $('#juego-tv-pista');
+  if (c) c.hidden = true;
+}
+function pistaAnuncio(video, ms) {
+  const caja = $('#juego-tv-pista');
+  const img = $('#juego-tv-pista-img');
+  if (!caja || !img || !video) return;
+  img.onerror = () => { caja.hidden = true; };
+  img.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(video) + '/hqdefault.jpg';
+  img.style.filter = 'blur(18px) saturate(.7)';
+  caja.hidden = false;
+  const t0 = Date.now();
+  clearInterval(pistaTimer);
+  pistaTimer = setInterval(() => {
+    const hechos = (Date.now() - t0) / ms;
+    if (hechos >= 1) { pistaParar(); return; }
+    const px = 18 - hechos * 12;   // 18 → 6 px
+    img.style.filter = 'blur(' + px.toFixed(1) + 'px) saturate(.7)';
+  }, 100);
+}
+
+/* ===== MANDO: recorrido fijo dentro del juego =====
+   El navegador, con las flechas, se salta opciones y salta a la X cuando
+   no toca (probado en el Fire TV, 16/12/2026). Aquí el recorrido es
+   EXPLÍCITO y siempre el mismo:
+
+       opción 1 → 2 → 3 → 4 → «Una altra ronda» → X salir → (vuelta a
+       «Una altra ronda» con cualquier flecha, y desde allí cualquier
+       flecha distinta del centro va a la X, para poder salir siempre).
+
+   El botón del CENTRO (Enter/OK) es el que actúa; las flechas solo mueven. */
+function focoJuego() {
+  if ($('#juego-tv').hidden) return null;
+  const ops = $$('#juego-tv-ops .op');
+  const extra = $$('#juego-tv-caja > button.siguiente, #juego-tv-caja > button');
+  const siguientes = $$('#juego-tv-caja .siguiente');
+  const salir = $('#juego-tv-salir');
+  const lista = ops.concat(siguientes.length ? siguientes : extra.filter((b) => b !== salir && !ops.includes(b)));
+  if (salir) lista.push(salir);
+  return lista.filter(Boolean);
+}
+function focoMover(delta) {
+  const lista = focoJuego();
+  if (!lista || !lista.length) return;
+  const actual = lista.indexOf(document.activeElement);
+  const siguiente = lista[(actual < 0 ? 0 : actual + delta + lista.length) % lista.length];
+  if (siguiente) { try { siguiente.focus(); } catch (e) {} }
+}
+document.addEventListener('keydown', (e) => {
+  const enJuego = !$('#juego-tv').hidden;
+  if (!enJuego) return;
+  const tecla = e.key;
+  if (tecla === 'ArrowRight' || tecla === 'ArrowDown') { focoMover(1); e.preventDefault(); }
+  else if (tecla === 'ArrowLeft' || tecla === 'ArrowUp') { focoMover(-1); e.preventDefault(); }
+  else if (tecla === 'Escape' || tecla === 'Backspace' || tecla === 'GoBack') { juegoCerrar(); e.preventDefault(); }
+});
 $('#juego-tv-salir').onclick = juegoCerrar;
 
 function juegoPintarPregunta(pregunta) {
@@ -879,18 +1018,51 @@ function pedirAudio(ficha) {
     })
     .catch(() => '');
 }
+/* Prepara 6 canciones al abrir los juegos (y después de cada respuesta).
+   Con 3 apenas había variedad y volvían a salir las mismas; con 6 la
+   siguiente ronda suele estar lista antes de que el presentador acabe
+   de hablar. */
 function precargarResoluciones() {
   const cat = window.FAMOSAS_CANCIONES || [];
   const libres = cat.filter((c) => !resueltosCache.has(c.video));
-  for (const c of mezclar(libres).slice(0, 3)) {
+  for (const c of mezclar(libres).slice(0, 6)) {
     pedirAudio(fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista })).catch(() => {});
   }
+  /* Los anuncios se resuelven igual: su catálogo es corto y con las 6
+     primeras frías la ronda no se queda muda. */
+  const anuncios = window.ANUNCIOS_DATA || [];
+  const libresA = anuncios.filter((c) => !resueltosCache.has(c.video));
+  for (const c of mezclar(libresA).slice(0, 6)) {
+    pedirAudio(fichaDe({ video: c.video, titulo: 'Anuncio ' + c.marca })).catch(() => {});
+  }
 }
-/* Elige la correcta prefiriendo canciones ya resueltas (suena al momento). */
+/* Memoria de lo que ya ha sonado. Sin esto, el juego elegía SIEMPRE las
+   canciones ya resueltas (las precargadas suenan antes) y la misma canción
+   se repetía dos y tres veces seguidas (Albert, 16/12/2026). */
+const sonadosRecientes = [];
+function yaSonado(clave) { return sonadosRecientes.indexOf(clave) >= 0; }
+function marcarSonado(clave) {
+  if (!clave) return;
+  sonadosRecientes.push(clave);
+  if (sonadosRecientes.length > 12) sonadosRecientes.shift();
+}
+/* Elige la correcta. Orden de preferencia:
+     1) que NO haya sonado aún Y esté resuelta (suena al instante);
+     2) cualquier resuelta (puede repetirse, pero no deja la ronda muda);
+     3) cualquiera sin sonar (se espera unos segundos, pero hay variedad).
+   Con el catálogo corto de anuncios se acaba repitiendo: es mejor jugar
+   con el mismo anuncio que quedarse sin ronda. */
 function elegirCorrecta(cat) {
-  const listas = cat.filter((c) => resueltosCache.has(c.video));
-  const fuente = listas.length ? listas : cat;
-  return fuente[Math.floor(Math.random() * fuente.length)];
+  const clave = (c) => String(c.video || c.id || c.titulo || '');
+  const resuelta = (c) => resueltosCache.has(c.video);
+  const frescas = cat.filter((c) => !yaSonado(clave(c)));
+  const base = frescas.length >= 3 ? frescas : cat;
+  const nuevasYListas = base.filter(resuelta);
+  const listas = cat.filter(resuelta);
+  const candidatas = nuevasYListas.length ? nuevasYListas : (listas.length ? listas : base);
+  const c = candidatas[Math.floor(Math.random() * candidatas.length)];
+  marcarSonado(clave(c));
+  return c;
 }
 
 function avisoJuego(visible) {
@@ -947,10 +1119,34 @@ async function sonarPedido(pedido, ms, turno, inicio) {
   avisoJuego(true);
   try { await audio.play(); } catch (e) {}
   if (!turnoVivo(turno)) return false;
+  /* ¿Está sonando de verdad? Si a los 2,5 s sigue en silencio se reintenta
+     una vez (algunos navegadores rechazan el primer play) y, si sigue
+     muda, se avisa: una ronda sin sonido no se puede jugar. */
+  if (!(await esperarSonido(2500))) {
+    try { await audio.play(); } catch (e) {}
+    if (!(await esperarSonido(2000))) {
+      avisoJuego(false);
+      diEstado(t('sinSonido'));
+      return false;
+    }
+  }
   avisoJuego(false);
   clearTimeout(juegoTemporizador);
   juegoTemporizador = setTimeout(() => { try { audio.pause(); } catch (e) {} }, ms);
   return true;
+}
+
+/* true cuando el audio está avanzando de verdad (no solo «play» aceptado). */
+function esperarSonido(ms) {
+  const t0 = Date.now();
+  return new Promise((res) => {
+    const mira = () => {
+      if (!audio.paused && audio.currentTime > 0.05) return res(true);
+      if (Date.now() - t0 >= ms) return res(false);
+      setTimeout(mira, 200);
+    };
+    mira();
+  });
 }
 
 /* --- 1. Endevina la cançó --- */
@@ -1026,7 +1222,9 @@ async function rondaAnuncio() {
   juegoPintarPregunta(t('preguntaMarca'));
   await vozDecir('endevina_anunci');
   if (!turnoVivo(turno)) return;
-  await sonarPedido(pedido, 8500, turno, correcta.inicio || 0);
+  pistaAnuncio(correcta.video, 8500);
+  const sono = await sonarPedido(pedido, 8500, turno, correcta.inicio || 0);
+  if (!sono) pistaParar();
 }
 
 /* --- 5. La línia següent (letra sincronizada) --- */
@@ -1369,25 +1567,227 @@ async function cancionConLetra() {
   return cs[0] || null;
 }
 
+/* ===== ELEGIR CANCIÓN PARA EL KARAOKE =====
+   Al pulsar Karaoke ya no se coge lo que suene: se abre una pantalla para
+   ELEGIR. Buscador arriba, grupos (Totes / Catalanes / Espanyoles /
+   Estrangeres) y una lista vertical. Solo se puede cantar lo que tiene
+   letra sincronizada de verdad: se comprueba en lrclib y se marca ✓. */
+let keGrupo = 'totes';
+let keTexto = '';
+let keLista = [];
+let keCacheLetra = {};     // 'titulo|artista' → {sincronizada}
+let keListo = false;
+let keBuscarT = 0;
+
+/* La lista que se ve: el catálogo del grupo, o lo que se haya buscado. */
+function keListaActual() {
+  if (keTexto) return keLista;
+  const cat = window.KARAOKE_CANCIONES || [];
+  return keGrupo === 'totes' ? cat : cat.filter((c) => c.idioma === keGrupo);
+}
+/* Busca en el servidor: lo de casa primero y lo de YouTube detrás. */
+async function keBuscar(texto) {
+  let r;
+  try { r = await api('/api/buscar?texto=' + encodeURIComponent(texto) + '&limite=20'); }
+  catch (e) { return; }
+  const filas = (r && r.resultados) || [];
+  keLista = filas.map((c) => ({
+    titulo: c.titulo || '', artista: c.artista || '',
+    idioma: c.idioma || 'es', video: c.video || '', id: c.id || '',
+  }));
+  kePintar();
+}
+/* Teclado de la tele dentro de la pantalla nueva: las flechas bajan por la
+   lista y Escape vuelve a los juegos. */
+document.addEventListener('keydown', (e) => {
+  if ($('#karaoke-elegir').hidden) return;
+  if (e.key === 'Escape' || e.key === 'GoBack') { keCerrar(); e.preventDefault(); return; }
+  const dentro = e.target && (e.target.id === 'ke-buscador');
+  if (dentro) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const filas = $$('#ke-lista .ke-cancion');
+    if (!filas.length) return;
+    const donde = filas.indexOf(document.activeElement);
+    const sig = filas[(donde < 0 ? 0 : donde + (e.key === 'ArrowDown' ? 1 : -1) + filas.length) % filas.length];
+    if (sig) { sig.focus(); e.preventDefault(); }
+  }
+});
+$('#ke-buscador').addEventListener('input', () => {
+  clearTimeout(keBuscarT);
+  keTexto = $('#ke-buscador').value.trim();
+  if (keTexto.length < 2) { keLista = []; kePintar(); return; }
+  keBuscarT = setTimeout(() => keBuscar(keTexto), 500);
+});
+$('#ke-buscador').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') keBuscar($('#ke-buscador').value.trim());
+});
+$$('#ke-chips .chip').forEach((b) => {
+  b.onclick = () => {
+    keGrupo = b.dataset.keGrupo;
+    $$('#ke-chips .chip').forEach((x) => x.classList.toggle('activo', x === b));
+    keTexto = ''; $('#ke-buscador').value = '';
+    keLista = [];
+    kePintar();
+    const primero = $('#ke-lista .ke-cancion');
+    if (primero) primero.focus();
+  };
+});
+
+function keNombreGrupo(g) {
+  if (g === 'ca') return t('keCa');
+  if (g === 'es') return t('keEs');
+  if (g === 'en') return t('keEn');
+  return t('keTotes');
+}
+function keClave(c) { return (c.titulo || '') + '|' + (c.artista || ''); }
+
+/* Vídeo de una canción: el que trae la lista, o el que se haya buscado
+   en YouTube una vez (queda guardado en el navegador de la tele). */
+function keVideo(c) {
+  if (c.video) return c.video;
+  try {
+    const g = JSON.parse(localStorage.getItem('soundds.tv.karaokeVideos') || '{}');
+    const v = g[keClave(c)];
+    if (v) return v;
+  } catch (e) {}
+  return '';
+}
+async function keBuscarVideo(c) {
+  const tenia = keVideo(c);
+  if (tenia) return tenia;
+  const q = (c.titulo + ' ' + c.artista + ' karaoke').trim();
+  let r;
+  try { r = await api('/api/buscar?texto=' + encodeURIComponent(q) + '&limite=8'); }
+  catch (e) { return ''; }
+  const filas = (r && r.resultados) || [];
+  const bueno = filas.find((x) => x && x.video) || null;
+  if (!bueno) return '';
+  try {
+    const g = JSON.parse(localStorage.getItem('soundds.tv.karaokeVideos') || '{}');
+    g[keClave(c)] = bueno.video;
+    localStorage.setItem('soundds.tv.karaokeVideos', JSON.stringify(g));
+  } catch (e) {}
+  return bueno.video;
+}
+
+async function keMarcar(c) {
+  const clave = keClave(c);
+  if (keCacheLetra[clave]) return keCacheLetra[clave];
+  let r;
+  try {
+    r = await api('/api/letra-karaoke?titulo=' + encodeURIComponent(c.titulo) +
+      '&artista=' + encodeURIComponent(c.artista || ''));
+  } catch (e) { r = null; }
+  const estado = { sincronizada: !!(r && r.sincronizada) };
+  keCacheLetra[clave] = estado;
+  return estado;
+}
+
+/* Pinta la lista del grupo elegido (o lo que se haya buscado). */
+function kePintar() {
+  const caja = $('#ke-lista');
+  if (!caja) return;
+  const filas = keListaActual().slice();
+  caja.innerHTML = filas.map((c) => {
+    const est = keCacheLetra[keClave(c)];
+    const marca = est ? (est.sincronizada ? '<span class="ke-ok">✓ karaoke</span>'
+      : '<span class="ke-no">' + esc(t('keNoLetra')) + '</span>') : '<span class="ke-no">…</span>';
+    return `<button class="ke-cancion" data-ke-titulo="${esc(c.titulo)}" data-ke-artista="${esc(c.artista || '')}" data-ke-idioma="${esc(c.idioma || '')}">
+      <span class="ke-idioma ${esc(c.idioma || '')}">${esc((c.idioma || '').toUpperCase())}</span>
+      <b>${esc(c.titulo)}</b><small>${esc(c.artista || '')} · ${marca}</small></button>`;
+  }).join('');
+  caja.querySelectorAll('[data-ke-titulo]').forEach((b) => {
+    b.onclick = async () => {
+      const titulo = b.dataset.keTitulo, artista = b.dataset.keArtista;
+      const c = { titulo, artista, idioma: b.dataset.keIdioma };
+      const est = await keMarcar(c);
+      kePintarUn(b, est);
+      if (est.sincronizada) keCantar(c);
+      else diEstado(t('keAvisa'));
+    };
+  });
+  if (!filas.length) caja.innerHTML = '<p class="vacio">' + esc(t('keNada')) + '</p>';
+}
+function kePintarUn(b, est) {
+  const small = b.querySelector('small');
+  if (small && est) small.lastChild.textContent = est.sincronizada
+    ? ' ✓ karaoke' : ' ' + t('keNoLetra');
+}
+
+/* Abre la pantalla de elegir. */
+async function keAbrir() {
+  keListo = false;
+  keLista = [];
+  $('#ke-titulo').textContent = t('keTitulo');
+  $('#ke-buscador').placeholder = t('kePh');
+  $$('#ke-chips .chip').forEach((b) => { b.textContent = keNombreGrupo(b.dataset.keGrupo); });
+  $('#karaoke-elegir').hidden = false;
+  $('#pan-juegos').hidden = true;
+  $('#juego-tv').hidden = true;
+  presentadorMostrar();
+  kePintar();
+  const b = $('#ke-lista .ke-cancion');
+  if (b) b.focus();
+  try { vozDecir('karaoke'); } catch (e) {}
+  keListo = true;
+  /* Marca las primeras en segundo plano: así se ve cuáles se pueden
+     cantar sin tener que elegir una a una. */
+  const faltan = (window.KARAOKE_CANCIONES || []).slice(0, 40);
+  for (const c of faltan) {
+    if ($('#karaoke-elegir').hidden) return;
+    await keMarcar(c);
+    if ($('#karaoke-elegir').hidden) return;
+    kePintar();
+  }
+}
+function keCerrar() {
+  $('#karaoke-elegir').hidden = true;
+  presentadorOcultar();
+  const b = $('#pan-juegos').querySelector('button');
+  if (b) b.focus();
+}
+/* Elegida una canción: se busca su vídeo (si no está), se pone a sonar y
+   se abre el karaoke con ella. */
+async function keCantar(c) {
+  diEstado(t('cargarLetra'));
+  const video = await keBuscarVideo(c);
+  if (!video) { diEstado(t('keAvisa')); return; }
+  const f = fichaDe({ video, titulo: c.titulo, artista: c.artista });
+  f._karaoke = { titulo: c.titulo, artista: c.artista };
+  cola = [f]; indice = 0;
+  reproducir(f);
+  await arrancarKaraokeCon(f);
+}
+
 async function abrirKaraoke() {
-  let f = fichaActual();
-  // Si no hay canción sonando, el karaoke no se queda en blanco: coge una
-  // canción con letra de la biblioteca y la pone, que es lo que espera
-  // quien pulsa.
+  keAbrir();
+}
+
+
+/* Abre el karaoke con una canción CONCRETA (elegida en la pantalla nueva
+   o la que ya estaba sonando en la aplicación). */
+async function arrancarKaraokeCon(f) {
   if (!f || !f.id) {
     const cand = await cancionConLetra();
     if (!cand) { diEstado(t('ponCancion')); return; }
     f = fichaDe(cand);
     cola = [f]; indice = 0;
-    heroMostrar(false);
     reproducir(f);
   }
   diEstado(t('cargarLetra'));
   let r;
-  try { r = await api('/api/letra?cancion=' + encodeURIComponent(f.id)); }
-  catch (e) { return; }
+  try {
+    /* Canción elegida en la pantalla nueva: su letra está en lrclib, no en
+       la biblioteca. Las de la aplicación se leen como siempre. */
+    const url = f._karaoke
+      ? '/api/letra-karaoke?titulo=' + encodeURIComponent(f._karaoke.titulo) +
+        '&artista=' + encodeURIComponent(f._karaoke.artista || '')
+      : '/api/letra?cancion=' + encodeURIComponent(f.id);
+    r = await api(url);
+  } catch (e) { return; }
   diEstado('');
   karaokeLineas = parseLRC(r && r.letra);
+  $('#karaoke-elegir').hidden = true;
   $('#karaoke-tv').hidden = false;
   $('#pan-juegos').hidden = true;
   $('#juego-tv').hidden = true;
@@ -1434,10 +1834,12 @@ function pintarKaraoke() {
 function cerrarKaraoke() {
   clearInterval(karaokeTimer);
   $('#karaoke-tv').hidden = true;
+  $('#karaoke-elegir').hidden = true;
   $('#pan-juegos').hidden = false;
   $('#pan-juegos').querySelector('button').focus();
 }
 $('#karaoke-tv-salir').onclick = cerrarKaraoke;
+$('#karaoke-elegir-salir').onclick = keCerrar;
 
 /* ===== LOGIN ===== */
 function diEstado(texto) { $('#estado').textContent = texto; }
@@ -1477,6 +1879,13 @@ async function arrancar() {
      el login NO pasa por el formulario y esta caja seguía oculta: la tele
      se quedaba en negro (cazada el 15/12/2026 probando como una tele). */
   $('#app').hidden = false;
+  /* Al salir y volver a entrar se quedaba el inicio ESCONDIDO (heroMostrar
+     false de la última búsqueda) y el buscador con el texto puesto: la tele
+     arrancaba con solo el menú y el buscador (Albert, 16/12/2026). */
+  heroMostrar(true);
+  $('#buscador').value = '';
+  $('#resultados').innerHTML = '';
+  diEstado('');
   pintarTextos();
   cargarListas();
   presentadorMostrar();

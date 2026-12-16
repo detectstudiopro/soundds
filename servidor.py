@@ -6717,6 +6717,32 @@ def letra_local(cid):
     return None
 
 
+# Letra de las canciones del karaoke de la tele: NO se guarda en la
+# biblioteca (no son canciones de nadie), se cachea en memoria unas horas
+# para no martillear lrclib en cada ronda.
+_LETRA_KARAOKE_CACHE = {}
+_LETRA_KARAOKE_LOCK = threading.Lock()
+
+
+def letra_karaoke(titulo, artista):
+    """Letra de una canción cualquiera, solo en memoria. Devuelve (texto, sincronizada)."""
+    if not titulo:
+        return (None, False)
+    clave = titulo.strip().lower() + "|" + (artista or "").strip().lower()
+    ahora = time.time()
+    with _LETRA_KARAOKE_LOCK:
+        fila = _LETRA_KARAOKE_CACHE.get(clave)
+        if fila and ahora - fila[0] < 6 * 3600:
+            return fila[1]
+    texto = letra_internet(titulo, artista, None)
+    if len(_LETRA_KARAOKE_CACHE) > 400:
+        _LETRA_KARAOKE_CACHE.clear()
+    sincronizada = bool(texto and re.search(r"\[\d{1,2}:\d{2}", texto))
+    with _LETRA_KARAOKE_LOCK:
+        _LETRA_KARAOKE_CACHE[clave] = (ahora, (texto, sincronizada))
+    return (texto, sincronizada)
+
+
 def letra_guardar(cid, texto):
     try:
         os.makedirs(RUTA_LETRAS, exist_ok=True)
@@ -8690,6 +8716,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # BUSCAR y REPRODUCIR son cosas independientes: aquí solo se
             # buscan candidatos, no se guarda nada y no suena nada.
             texto = (cuerpo.get("texto") or "").strip()
+            # La tele busca por GET (con la dirección): si el cuerpo viene
+            # vacío se lee de la consulta. Sin esto el buscador de la tele
+            # devolvía siempre lista vacía (16/12/2026).
+            if not texto:
+                qp = parse_qs(urlparse(self.path).query)
+                texto = (qp.get("texto") or qp.get("q") or [""])[0].strip()
             if len(texto) < 2:
                 self._json({"resultados": [], "umbral": fuentes.UMBRAL_CONFIANZA})
                 return
@@ -14889,6 +14921,38 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     # Los tres temas de prueba son melodías generadas: no
                     # tienen letra real, así que se avisa en la interfaz.
                     "ejemplo": cid in ("t1", "t2", "t3"),
+                }
+            )
+            return
+
+        # -------- letra del karaoke de la tele (canción de nadie) --------
+        # La tele deja elegir entre éxitos conocidos, que no están en la
+        # biblioteca de nadie. Su letra se busca en lrclib y NUNCA se
+        # guarda en la base: solo en memoria unas horas.
+        if ruta == "/api/letra-karaoke":
+            ps = parse_qs(urlparse(self.path).query)
+            titulo = (ps.get("titulo") or [""])[0].strip()
+            artista = (ps.get("artista") or [""])[0].strip()
+            if not titulo:
+                self._json({"ok": False, "error": "falta la canción"}, 400)
+                return
+            try:
+                texto, sincronizada = letra_karaoke(titulo, artista)
+            except Exception as e:
+                self._json(
+                    {
+                        "ok": True,
+                        "letra": None,
+                        "sincronizada": False,
+                        "error": str(e)[:120],
+                    }
+                )
+                return
+            self._json(
+                {
+                    "ok": True,
+                    "letra": texto,
+                    "sincronizada": sincronizada,
                 }
             )
             return
