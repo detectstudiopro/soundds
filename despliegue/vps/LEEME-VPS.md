@@ -53,12 +53,14 @@ nginx -t && systemctl reload nginx
 
 ## 4. Config de IA (lo que conecta con el router compartido)
 
-En `datos/config.json` de la VPS, la IA apunta al compartido:
+En `datos/config.json` de la VPS, la IA apunta al compartido. **OJO: con
+`/v1` al final** — el router expone la API de los proveedores bajo esa
+ruta; sin ella las llamadas IA devuelven 404 aunque el ping esté bien:
 
 ```json
 {
   "ia": {
-    "freellmapi_url": "http://127.0.0.1:31415",
+    "freellmapi_url": "http://127.0.0.1:31415/v1",
     "freellmapi_token_ruta": "/srv/freellmapi-datos/freellmapi.token"
   }
 }
