@@ -31,6 +31,16 @@ let idioma = 'ca';
 try { idioma = localStorage.getItem('soundds.tv.idioma') || 'ca'; } catch (e) {}
 if (idioma !== 'ca' && idioma !== 'es') idioma = 'ca';
 
+/* La tele abre SIEMPRE arriba del todo. Sin esto, el navegador recuerda
+   dónde estaba la visita pasada y la app aparece a media página: sin
+   cabecera, sin menú y con el buscador al final (fallo visto en
+   producción el 16/12/2026). */
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+function arribaDelTodo() {
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => window.scrollTo(0, 0));
+}
+
 const TX = {
   ca: { buscar: 'Cercar', buscarPh: 'Cançó o artista…', listas: 'Llistes',
     juegos: 'Jocs', ajustes: 'Ajustos', salir: 'Sortir',
@@ -1474,6 +1484,11 @@ async function arrancar() {
   cargarInicio();
   cargarArtistas();
   irA('buscar');
-  $('#buscador').focus();
+  /* Arriba del todo y con el foco en el botón grande del banner, no en el
+     buscador: si se enfoca un elemento de más abajo, el navegador se
+     desplaza para mostrarlo y la tele parece que empieza a medias. */
+  arribaDelTodo();
+  const botonEntrada = $('#hero-jugar') || $('#nav-buscar');
+  if (botonEntrada) botonEntrada.focus();
 }
 if (token) arrancar(); else mostrarLogin();

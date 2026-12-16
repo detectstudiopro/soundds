@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.21 - «La tele empieza arriba» — apertura siempre desde el principio
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Abre por el principio** | La tele ya no aparece a media página al abrirse: siempre empieza con la cabecera SoundDS, el menú y el banner |
+| **Foco donde toca** | Al entrar, el mando está en «▶ Jugar ara» del banner, no perdido abajo en el buscador |
+| **Por qué pasaba** | El navegador recordaba dónde te quedaste la última vez y la página aparecía desplazada |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: La tele empieza siempre desde arriba al abrirse, con el foco en el botón «Jugar ara»
+Correcciones: La pantalla ya no aparece desplazada a media página ni sin cabecera ni menú al entrar
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: La tele comença sempre des de dalt en obrir-se, amb el focus al botó «▶ Jugar ara»
+Correccions: La pantalla ja no apareix desplaçada a mitja pàgina ni sense capçalera ni menú en entrar
+```
+
+# SoundDS — registro de cambios
 ## 4.3.20 - «Pulido» — listas con portada, reproductor con ambiente y menú limpio
 
 | Qué cambia | Qué hace |
