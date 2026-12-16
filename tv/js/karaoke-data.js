@@ -67,3 +67,10 @@ const KARAOKE_CANCIONES = [
  { titulo: 'Poker Face', artista: 'Lady Gaga', idioma: 'en', video: 'bESGLojNYSo' },
  { titulo: 'Single Ladies', artista: 'Beyoncé', idioma: 'en', video: '4m1EFMoRFvY' },
 ];
+
+/* Se publica igual que FAMOSAS_CANCIONES y ANUNCIOS_DATA: la tele lo lee
+   por `window.` y las pruebas por `require()`. */
+if (typeof window !== 'undefined') window.KARAOKE_CANCIONES = KARAOKE_CANCIONES;
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { KARAOKE_CANCIONES };
+}

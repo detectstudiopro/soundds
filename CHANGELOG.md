@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.23 - «El karaoke encuentra su catálogo» — corrección al desplegar 4.3.22
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La pantalla de elegir canción ya muestra la lista** | El catálogo del karaoke no llegaba a `window.` y la lista salía vacía con 45 canciones invisibles. Mismo patrón que FAMOSAS/ANUNCIOS (publicar en `window` y `module.exports`) |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: La lista de canciones del karaoke ya aparece (el catálogo no se publicaba en window al desplegar la 4.3.22)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: La llista de cançons del karaoke ja apareix (el catàleg no es publicava a window en desplegar la 4.3.22)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.22 - «Arreglos del mando» — sonido sin silencios, sin repeticiones y karaoke para elegir canción
 
 | Qué cambia | Qué hace |
