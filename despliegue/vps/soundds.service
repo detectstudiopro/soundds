@@ -1,0 +1,16 @@
+[Unit]
+Description=SoundDS (musica de la familia)
+After=network.target
+
+[Service]
+Type=simple
+User=albert
+WorkingDirectory=/srv/apps/soundds
+Environment=SOUNDDS_HOST=0.0.0.0
+ExecStart=/usr/bin/python3 servidor.py 8210
+Restart=always
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
