@@ -118,6 +118,30 @@
     background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
     border-color: transparent; box-shadow: 0 12px 34px rgba(232,181,77,.32);
   }
+  #hero-tv img { width: 132px; height: 132px; }
+  #hero-tv h2 { font-size: 64px; }
+  .hero-eq { display: flex; gap: 7px; justify-content: center; align-items: flex-end; height: 44px; margin: 2px 0 22px; }
+  .hero-eq span {
+    width: 12px; border-radius: 6px; transform-origin: bottom;
+    background: linear-gradient(180deg, var(--oro-claro), var(--magenta));
+    animation: fx-eq .9s ease-in-out infinite alternate;
+  }
+  .hero-eq span:nth-child(1) { height: 55%; }
+  .hero-eq span:nth-child(2) { height: 90%; animation-delay: .12s; }
+  .hero-eq span:nth-child(3) { height: 65%; animation-delay: .24s; }
+  .hero-eq span:nth-child(4) { height: 100%; animation-delay: .06s; }
+  .hero-eq span:nth-child(5) { height: 70%; animation-delay: .3s; }
+  .hero-eq span:nth-child(6) { height: 95%; animation-delay: .18s; }
+  .hero-eq span:nth-child(7) { height: 50%; animation-delay: .36s; }
+  @keyframes fx-eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+  .hero-cartas { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+  .hero-carta { position: relative; width: 300px; height: 185px; padding: 0; border-radius: 22px; overflow: hidden; }
+  #hero-tv .hero-carta img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; }
+  .hero-carta span {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px 12px;
+    text-align: left; font-size: 22px; font-weight: 800;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,.85));
+  }
 
   .fila {
     display: flex; align-items: center; gap: 20px; width: 100%;
@@ -312,6 +336,75 @@
   }
   #login-error { color: #ff8f8f; min-height: 1.4em; }
 
+  /* ============ HERO REDISEÑO (estilo Amazon Music) ============ */
+  #hero-tv { text-align: left; padding-top: 6px; }
+  .hero-banner {
+    position: relative; border-radius: 28px; overflow: hidden;
+    padding: 38px 44px 42px; margin-bottom: 8px;
+    background:
+      linear-gradient(90deg, rgba(6,11,8,.94) 28%, rgba(6,11,8,.55) 62%, rgba(6,11,8,.18)),
+      url('/tv/img/portada-endevina-canso.jpg') center/cover;
+    box-shadow: 0 24px 70px rgba(0,0,0,.5);
+  }
+  .hero-texto { max-width: 660px; }
+  #hero-tv .hero-texto img { width: 84px; height: 84px; }
+  #hero-tv .hero-texto h2 { font-size: 54px; margin: 14px 0 8px; }
+  #hero-tv .hero-texto p { font-size: 23px; }
+  .hero-texto .hero-eq { justify-content: flex-start; }
+  .hero-texto .hero-acciones { justify-content: flex-start; }
+  /* Sin eslóganes: el inicio manda con el arte, como una app de música. */
+  #hero-tit, #hero-sub { display: none; }
+  .hero-banner { min-height: 220px; display: flex; align-items: flex-end; }
+  #hero-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 1060px; }
+  #hero-picks .fila { margin-bottom: 0; }
+  /* Estilo app de música (Amazon Music / Spotify): fondo neutro oscuro,
+     banner visual sin eslóganes y filas de portadas cuadradas con el
+     título debajo. */
+  body {
+    background:
+      radial-gradient(1100px 620px at 22% -10%, rgba(232,181,77,.08), transparent 60%),
+      linear-gradient(180deg, #171717 0%, #101010 55%, #0b0b0b 100%);
+  }
+  .hero-banner { min-height: 200px; align-items: flex-end; padding: 26px 34px 30px; }
+  .hero-carta { width: 212px; height: auto; background: transparent; border: none; box-shadow: none; overflow: visible; text-align: left; }
+  #hero-tv .hero-carta img { position: relative; width: 212px; height: 212px; border-radius: 16px; }
+  .hero-carta span { position: static; padding: 10px 2px 0; background: none; }
+  .hero-listas-tiles { display: flex; gap: 18px; flex-wrap: wrap; }
+  .lista-tile { width: 212px; padding: 0; background: transparent; border: none; text-align: left; }
+  .lista-tile-img {
+    display: block; width: 212px; height: 212px; border-radius: 16px;
+    background-size: cover; background-position: center; background-color: #1d1d1d;
+    box-shadow: 0 14px 34px rgba(0,0,0,.45);
+  }
+  .lista-tile b { display: block; margin-top: 10px; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lista-tile small { color: var(--suave); font-size: 16px; }
+  /* Sección de juegos como app de música: portada cuadrada y título debajo,
+     en filas que empiezan a la izquierda (sin la columna del presentador). */
+  #pan-juegos { justify-content: flex-start; }
+  .juego-boton {
+    width: 230px; height: auto; background: transparent; border: none;
+    box-shadow: none; overflow: visible; display: block;
+  }
+  .juego-boton .art {
+    position: relative; inset: auto; width: 230px; height: 230px;
+    border-radius: 18px; box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  }
+  .juego-boton .velo { display: none; }
+  .juego-boton .j-texto { padding: 12px 2px 0; }
+  .juego-boton .j-texto b { font-size: 23px; text-shadow: none; }
+  .juego-boton .j-texto small { font-size: 16px; color: var(--suave); text-shadow: none; }
+  .hero-seccion { font-size: 29px; font-weight: 900; color: var(--oro-claro); margin: 36px 0 14px; text-align: left; }
+  #hero-tv .hero-cartas { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 10px; }
+  .hero-carta { flex: 0 0 auto; }
+  .hero-listas { display: flex; flex-direction: column; gap: 12px; max-width: 920px; }
+  #hero-picks { max-width: 920px; }
+  /* El presentador ocupa la columna izquierda en pantallas grandes: los
+     rails del inicio se desplazan para no quedar tapados por él. */
+  @media (min-width: 1100px) {
+    .hero-seccion, #hero-tv .hero-cartas, #hero-listas-caja, #hero-picks { margin-left: 250px; }
+    .hero-listas-tiles { margin-left: 250px; }
+  }
+
   /* ============ PANTALLA DE JUEGO ============ */
   #juego-tv {
     position: fixed; inset: 0; z-index: 5;
@@ -481,14 +574,29 @@
     <main>
       <section id="pan-buscar">
         <section id="hero-tv">
-          <img src="/img/icono-512.png" alt="SoundDS">
-          <h2 id="hero-tit"></h2>
-          <p id="hero-sub"></p>
-          <div class="hero-acciones">
-            <button class="principal" id="hero-jugar"></button>
-            <button data-hero="juegos" id="hero-juegos"></button>
-            <button data-hero="listas" id="hero-listas"></button>
+          <div class="hero-banner">
+            <div class="hero-texto">
+              <div class="hero-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="hero-acciones">
+                <button class="principal" data-hero-juego="cancion" id="hero-jugar"></button>
+                <button data-hero="juegos" id="hero-juegos"></button>
+                <button data-hero="listas" id="hero-listas"></button>
+              </div>
+            </div>
           </div>
+          <h3 class="hero-seccion" id="hero-juegos-tit"></h3>
+          <div class="hero-cartas">
+            <button class="hero-carta" data-hero-juego="cancion"><img src="/tv/img/portada-endevina-canso.jpg" alt=""><span id="hc-cancion"></span></button>
+            <button class="hero-carta" data-hero-juego="artista"><img src="/tv/img/portada-artista.jpg" alt=""><span id="hc-artista"></span></button>
+            <button class="hero-carta" data-hero-juego="bingo"><img src="/tv/img/portada-bingo.jpg" alt=""><span id="hc-bingo"></span></button>
+            <button class="hero-carta" data-hero-juego="karaoke"><img src="/tv/img/portada-karaoke.jpg" alt=""><span id="hc-karaoke"></span></button>
+            <button class="hero-carta" data-hero-juego="ruleta"><img src="/tv/img/portada-ruleta.jpg" alt=""><span id="hc-ruleta"></span></button>
+            <button class="hero-carta" data-hero-juego="original"><img src="/tv/img/portada-original.jpg" alt=""><span id="hc-original"></span></button>
+          </div>
+          <h3 class="hero-seccion" id="hero-listas-tit"></h3>
+          <div id="hero-listas-caja" class="hero-listas-tiles"></div>
+          <h3 class="hero-seccion" id="hero-picks-tit"></h3>
+          <div id="hero-picks" class="lista-caja"></div>
         </section>
         <input id="buscador" autocomplete="off">
         <div id="resultados" class="lista-caja"></div>
@@ -592,8 +700,9 @@
       <h2 id="juego-tv-titulo"></h2>
       <p id="juego-tv-marcador"></p>
       <div id="juego-tv-caja"></div>
-      <div id="presentador" aria-hidden="true"><canvas id="presentador3d"></canvas></div>
     </div>
+
+    <div id="presentador" aria-hidden="true"><canvas id="presentador3d"></canvas></div>
 
     <div id="karaoke-tv" hidden>
       <button id="karaoke-tv-salir">✕</button>

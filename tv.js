@@ -53,9 +53,10 @@ const TX = {
     preguntaOriginal: 'És l’original o una versió?',
     opcionOriginal: 'L’original — {a}', opcionVersion: 'Versió — {a}',
     relampago: 'Mode llampec', relampagoD: 'Només 3 segons! Punts dobles',
-    heroTit: 'La teva música, espectacular',
-    heroSub: 'Busca una cançó, posa una llista o juga amb el presentador.',
+    heroTit: 'Música i jocs, espectacular',
+    heroSub: 'Escolta les teves cançons, juga amb el presentador i canta a casa.',
     heroJugar: '▶ Jugar ara', heroJuegos: 'Tots els jocs', heroListas: 'Les meves llistes',
+    heroJuegosTit: 'Jocs destacats', heroListasTit: 'Les teves llistes', heroPicksTit: 'Per començar',
     bingo: 'Bingo musical', bingoD: 'Escolta i marca la cançó',
     bingoEscolta: 'Quina cançó sona? Marca-la!',
     bingoCompleto: 'Bingo! Has omplert el cartró',
@@ -63,7 +64,7 @@ const TX = {
     ruletaToca: 'Prem el botó i mira on cau',
     girar: 'Gira la ruleta', girarOtra: 'Gira una altra vegada',
     karaoke: 'Karaoke', karaokeD: 'La lletra de la cançó, sincronitzada',
-    marcaSub: 'La teva música a la tele', puntos: 'punts', racha: 'ratxa',
+    marcaSub: 'Música i jocs a la tele', puntos: 'punts', racha: 'ratxa',
     aciertos: 'encerts', insignia: 'Joc', usuarioPh: 'Usuari',
     clavePh: 'Contrasenya', entrar: 'Entrar',
     errorClave: 'Usuari o contrasenya incorrectes', errorRed: 'Error de xarxa',
@@ -98,9 +99,10 @@ const TX = {
     preguntaOriginal: '¿Es el original o una versión?',
     opcionOriginal: 'El original — {a}', opcionVersion: 'La versión — {a}',
     relampago: 'Modo relámpago', relampagoD: '¡Solo 3 segundos! Puntos dobles',
-    heroTit: 'Tu música, espectacular',
-    heroSub: 'Busca una canción, pon una lista o juega con el presentador.',
+    heroTit: 'Música y juegos, espectacular',
+    heroSub: 'Escucha tus canciones, juega con el presentador y canta en casa.',
     heroJugar: '▶ Jugar ahora', heroJuegos: 'Todos los juegos', heroListas: 'Mis listas',
+    heroJuegosTit: 'Juegos destacados', heroListasTit: 'Tus listas', heroPicksTit: 'Para empezar',
     bingo: 'Bingo musical', bingoD: 'Escucha y marca la canción',
     bingoEscolta: '¿Qué canción suena? ¡Márcala!',
     bingoCompleto: '¡Bingo! Has llenado el cartón',
@@ -108,7 +110,7 @@ const TX = {
     ruletaToca: 'Pulsa el botón y mira dónde cae',
     girar: 'Gira la ruleta', girarOtra: 'Gira otra vez',
     karaoke: 'Karaoke', karaokeD: 'La letra de la canción, sincronizada',
-    marcaSub: 'Tu música en la tele', puntos: 'puntos', racha: 'racha',
+    marcaSub: 'Música y juegos en la tele', puntos: 'puntos', racha: 'racha',
     aciertos: 'aciertos', insignia: 'Juego', usuarioPh: 'Usuario',
     clavePh: 'Contraseña', entrar: 'Entrar',
     errorClave: 'Usuario o contraseña incorrectos', errorRed: 'Error de red',
@@ -176,7 +178,11 @@ function caratulaDe(f) {
   if (f.portada && /^https?:/.test(f.portada)) {
     return '/api/caratula?url=' + encodeURIComponent(f.portada);
   }
-  if (f.portada) return f.portada;
+  if (f.portada) {
+    return /^https?:|^\/|^img\//.test(f.portada)
+      ? f.portada
+      : '/img/' + String(f.portada).replace(/^\.\//, '');
+  }
   const vid = (f.fuente === 'youtube') ? (f.referencia || f.id_externo || f.video || '') : '';
   if (vid) {
     return '/api/caratula?url=' +
@@ -209,7 +215,9 @@ function pintarSonando(f) {
 /* ===== barra de navegación (secciones) ===== */
 const secciones = ['buscar', 'listas', 'juegos', 'ajustes'];
 function irA(nombre) {
-  if (nombre === 'juegos') presentadorPrecargar();
+  if (nombre === 'juegos') { presentadorPrecargar(); presentadorOcultar(); }
+  else if (nombre === 'buscar') presentadorMostrar();
+  else presentadorOcultar();
   secciones.forEach(s => { $('#pan-' + s).hidden = s !== nombre; });
   $$('#nav button').forEach(b =>
     b.classList.toggle('activo', b.dataset.sec === nombre));
@@ -243,11 +251,18 @@ function pintarTextos() {
   $('#login-boton').textContent = t('entrar');
   $('#login-sub').textContent = t('marcaSub');
   $('#marca-sub').textContent = t('marcaSub');
-  $('#hero-tit').textContent = t('heroTit');
-  $('#hero-sub').textContent = t('heroSub');
   $('#hero-jugar').textContent = t('heroJugar');
   $('#hero-juegos').textContent = t('heroJuegos');
   $('#hero-listas').textContent = t('heroListas');
+  $('#hc-cancion').textContent = t('adivinaCancion');
+  $('#hc-artista').textContent = t('adivinaArtista');
+  $('#hc-bingo').textContent = t('bingo');
+  $('#hc-karaoke').textContent = t('karaoke');
+  $('#hc-ruleta').textContent = t('ruleta');
+  $('#hc-original').textContent = t('originalVersion');
+  $('#hero-juegos-tit').textContent = t('heroJuegosTit');
+  $('#hero-listas-tit').textContent = t('heroListasTit');
+  $('#hero-picks-tit').textContent = t('heroPicksTit');
 }
 $('#nav').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-sec]');
@@ -270,13 +285,72 @@ function heroMostrar(si) {
 $$('#hero-tv button[data-hero]').forEach((b) => {
   b.onclick = () => irA(b.dataset.hero);
 });
-const heroJugarBtn = $('#hero-jugar');
-if (heroJugarBtn) heroJugarBtn.onclick = () => {
-  irA('juegos');
-  presentadorPrecargar();
-  const destino = $('.juego-boton[data-juego="cancion"]');
-  if (destino) setTimeout(() => destino.click(), 250);
-};
+$$('#hero-tv [data-hero-juego]').forEach((b) => {
+  b.onclick = () => {
+    irA('juegos');
+    presentadorPrecargar();
+    const destino = $('.juego-boton[data-juego="' + b.dataset.heroJuego + '"]');
+    if (destino) setTimeout(() => destino.click(), 250);
+  };
+});
+
+/* ===== INICIO: listas y canciones para empezar (estilo Amazon Music) ===== */
+async function cargarInicio() {
+  let listasInicio = [];
+  try {
+    const r = await api('/api/listas');
+    const listas = (r && r.listas) || [];
+    listasInicio = listas;
+    const cajaL = $('#hero-listas-caja');
+    if (cajaL) {
+      if (!listas.length) {
+        cajaL.innerHTML = '<p class="vacio">' + esc(t('sinListas')) + '</p>';
+      } else {
+        let html = '';
+        for (const l of listas.slice(0, 4)) {
+          let portada = '', n = 0;
+          try {
+            const det = await api('/api/lista?id=' + encodeURIComponent(l.id));
+            const cs = (det && det.canciones) || [];
+            n = cs.length;
+            if (cs.length) portada = caratulaDe(fichaDe(cs[0]));
+          } catch (e) {}
+          const estilo = portada ? ` style="background-image:url('${esc(portada)}')"` : '';
+          html += `<button class="lista-tile" data-hero-lista="${esc(l.id)}"><span class="lista-tile-img"${estilo}></span><b>${esc(l.nombre || '')}</b><small>${esc(t('reproducir'))}${n ? ' · ' + n : ''}</small></button>`;
+        }
+        cajaL.innerHTML = html;
+        cajaL.querySelectorAll('[data-hero-lista]').forEach((b) => {
+          b.onclick = () => abrirLista(b.dataset.heroLista);
+        });
+      }
+    }
+  } catch (e) {}
+  try {
+    let r = await api('/api/buscar?q=a&limite=8');
+    let lista = (r && r.resultados) || [];
+    if (!lista.length && listasInicio.length) {
+      const det = await api('/api/lista?id=' + encodeURIComponent(listasInicio[0].id));
+      lista = ((det && det.canciones) || []).slice(0, 8);
+    }
+    const cajaP = $('#hero-picks');
+    if (cajaP) {
+      if (lista.length) {
+        cajaP.innerHTML = lista.map((c, i) => { c._i = i; return botonCancion(c); }).join('');
+        cajaP.querySelectorAll('[data-ficha]').forEach((b) => {
+          b.onclick = () => {
+            cola = lista.map(fichaDe); indice = Number(b.dataset.indice);
+            heroMostrar(false);
+            reproducir(cola[indice]);
+          };
+        });
+      } else {
+        const tit = $('#hero-picks-tit');
+        if (tit) tit.hidden = true;
+        cajaP.hidden = true;
+      }
+    }
+  } catch (e) {}
+}
 
 /* ===== BUSCAR ===== */
 let buscadorT = 0;
@@ -377,6 +451,7 @@ async function abrirLista(id) {
   caja.querySelectorAll('[data-ficha]').forEach(b => {
     b.onclick = () => { indice = Number(b.dataset.indice); reproducir(cola[indice]); };
   });
+  heroMostrar(false);
   irA('buscar');
   diEstado('');
 }
@@ -401,11 +476,13 @@ audio.addEventListener('timeupdate', () => {
 function repAbrir() {
   if (!fichaActual()) return;
   $('#reproduciendo').hidden = false;
+  presentadorOcultar();
   repSincronizar();
   $('#rep-play').focus();
 }
 function repCerrar() {
   $('#reproduciendo').hidden = true;
+  if (!$('#pan-buscar').hidden) presentadorMostrar();
   $('#sonando-abrir').focus();
 }
 $('#sonando-abrir').onclick = repAbrir;
@@ -462,6 +539,9 @@ const ANIM_VOZ = { hola: 'wave', correcte: 'celebrate', molt_be: 'celebrate',
 let p3dPrecargado = false;
 function presentadorPrecargar() {
   if (p3dPrecargado) return;
+  /* tv3d.js es un módulo (se ejecuta DESPUÉS de este script): si aún no
+     está, reintentar en vez de marcar como hecho para siempre. */
+  if (!window.p3dCargar) { setTimeout(presentadorPrecargar, 400); return; }
   p3dPrecargado = true;
   if (window.p3dCargar) { try { window.p3dCargar(); } catch (e) {} }
   try { precargarResoluciones(); } catch (e) {}
@@ -1264,6 +1344,9 @@ async function arrancar() {
   $('#app').hidden = false;
   pintarTextos();
   cargarListas();
+  presentadorMostrar();
+  presentadorPrecargar();
+  cargarInicio();
   irA('buscar');
   $('#buscador').focus();
 }

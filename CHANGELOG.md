@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.18 - «Espectáculo al entrar» — presentador en el inicio y tarjetas destacadas
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Inicio estilo app de música** | Banner visual sin eslóganes, filas de portadas de juegos y de tus listas (con la carátula de su primera canción) y canciones para empezar, como Amazon Music |
+| **Precarga al arrancar** | Modelos, voces y canciones se precargan al abrir la app: la primera ronda ya no espera |
+
+```novedades-es
+Funciones: Ninguna nueva; el presentador 3D ahora también aparece en el inicio y se precarga al arrancar la app
+Mejoras: Inicio estilo app de música (banner visual, filas de portadas de juegos y listas, canciones para empezar); precarga desde el arranque (menos espera en la primera ronda)
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova; el presentador 3D ara també surt a l'inici i es precarrega en engegar l'app
+Millores: Inici estil app de música (banner visual, files de portades de jocs i llistes, cançons per començar); precàrrega des de l'arrencada (menys espera a la primera ronda)
+Correccions: Cap d'addicional
+```
+
 ## 4.3.17 - «Que el mando llegue a todo» — navegación desbloqueada y pies en el suelo
 
 | Qué cambia | Qué hace |
