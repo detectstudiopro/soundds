@@ -9,7 +9,7 @@ compartido, puerto 31415) **ya corre en la VPS** — SoundDS NO lleva el suyo.
 mkdir -p /srv/apps && chown albert:albert /srv/apps
 sudo -u albert git clone https://github.com/detectstudiopro/soundds.git /srv/apps/soundds
 cd /srv/apps/soundds
-git log --oneline -1        # debe decir 4.3.23
+git log --oneline -1        # debe decir 4.3.23 (o superior)
 ```
 
 > SoundDS usa SOLO la biblioteca estándar de Python 3 y lleva yt-dlp
