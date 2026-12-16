@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.17 - «Que el mando llegue a todo» — navegación desbloqueada y pies en el suelo
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Botón «Una altra ronda» alcanzable** | Las opciones ya respondidas dejan de deshabilitarse: el mando puede pasar el foco a través de ellas hasta el botón siguiente. Con los botones deshabilitados, el ciclo de foco se quedaba atascado y la segunda ronda era inalcanzable en la tele |
+| **Presentador con los pies en el suelo** | El foco del plató queda justo bajo los zapatos del presentador |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: El foco del mando avanza sin atascarse en botones ya usados; el presentador apoya los pies en el foco del plató
+Correcciones: En la tele no se podía llegar a «Una otra ronda» tras responder (foco atascado en botones deshabilitados); el presentador parecía flotar
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: El focus del comandament avança sense encallar-se en botons ja usats; el presentador recolza els peus al focus del plató
+Correccions: A la tele no es podia arribar a «Una altra ronda» després de respondre (focus encallat en botons deshabilitats); el presentador semblava flotar
+```
+
 ## 4.3.16 - «Sin esperas» — precarga de canciones, inicio espectacular y presentador con los pies en el suelo
 
 | Qué cambia | Qué hace |

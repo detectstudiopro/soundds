@@ -674,7 +674,7 @@ function responderJuego(i) {
   juegoMultiplicador = 1;
   pintarMarcador();
   $$('#juego-tv-caja .op').forEach((b, j) => {
-    b.disabled = true;
+    b.classList.add('bloqueada');
     if (juegoOps[j].correcta) {
       b.style.background = 'linear-gradient(120deg,#1d4a34,#123322)';
       b.classList.add('acierto');
@@ -1030,8 +1030,8 @@ function bingoPintar(reciente) {
     `<p class="pregunta">${esc(t('bingoEscolta'))}</p>
      <p class="aviso" id="juego-aviso"></p>
      <div class="bingo-tarjeta">${bingo.carton.map((c, i) =>
-       `<button class="bingo-celda${bingo.marcadas.has(i) ? ' marcada' : ''}${i === reciente ? ' recien' : ''}"
-          data-celda="${i}"${bingo.marcadas.has(i) ? ' disabled' : ''}>${esc(c.titulo)}</button>`
+       `<button class="bingo-celda${bingo.marcadas.has(i) ? ' marcada bloqueada' : ''}${i === reciente ? ' recien' : ''}"
+          data-celda="${i}">${esc(c.titulo)}</button>`
      ).join('')}</div>`;
   $('#juego-tv-caja').querySelectorAll('.bingo-celda').forEach(b => {
     b.onclick = () => bingoTocar(Number(b.dataset.celda));

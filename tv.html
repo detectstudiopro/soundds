@@ -391,6 +391,10 @@
     box-shadow: 0 0 0 4px rgba(255,77,105,.40) !important;
   }
   .bingo-celda.recien { animation: fx-sello .4s ease; }
+  /* Ya usadas: atenuadas y sin puntero, pero NO disabled: el mando de la
+     tele debe poder pasar el foco a través de ellas hasta el botón
+     siguiente (si no, el ciclo de foco se atasca en un botón disabled). */
+  .op.bloqueada, .bingo-celda.bloqueada { opacity: .55; pointer-events: none; }
   .juego-boton::after {
     content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent);
@@ -417,7 +421,7 @@
     border-radius: 50%;
   }
   #presentador::after {
-    content: ""; position: absolute; left: 8%; right: 8%; bottom: 28px; height: 44px;
+    content: ""; position: absolute; left: 8%; right: 8%; bottom: 44px; height: 44px;
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
     border-radius: 50%;
   }
