@@ -140,7 +140,7 @@ function play(nombre, fade) {
   if (!next) return;
   animActual = nombre;
   if (next === m.current) return;
-  const f = (fade === undefined ? 0.3 : fade);
+  const f = (fade === undefined ? 0.15 : fade);
   next.reset().setLoop(THREE.LoopRepeat).fadeIn(f).play();
   if (m.current) m.current.fadeOut(f);
   m.current = next;

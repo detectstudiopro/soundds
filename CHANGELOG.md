@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.16 - «Sin esperas» — precarga de canciones, inicio espectacular y presentador con los pies en el suelo
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Canciones sin espera** | Al abrir Juegos se precargan canciones: el servidor las resuelve en segundo plano (la primera vez tarda, después es instantáneo) y las rondas siguientes suenan al momento. El botón «Una altra ronda» se crea siempre |
+| **Inicio espectacular** | Al entrar, la tele muestra el logo grande, el título en dorado y botones de acción directa (jugar ahora, todos los juegos, mis listas) |
+| **Presentador con los pies en el suelo** | El foco del plató queda bajo los zapatos y los cambios de animación son más cortos, sin brazos dobles |
+| **Icono de la app** | La APK de Android TV usa el logo de marca de SoundDS en el lanzador y el banner |
+
+```novedades-es
+Funciones: Ninguna nueva (los 4 juegos nuevos ya venían en la 4.3.15); precarga de canciones al abrir Juegos para que las rondas suenen sin esperar
+Mejoras: Inicio de la tele con hero espectacular y botones de acción; presentador con los pies apoyados en el foco del plató; icono de marca en la app de TV
+Correcciones: El botón «Otra ronda» podía no aparecer si la precarga fallaba; los clips ya no esperan a resolver en cada ronda
+```
+
+```novedades-ca
+Funcions: Cap de nova (4 jocs nous ja venien a la 4.3.15); precàrrega de cançons en obrir Jocs perquè les rondes sonin sense esperar
+Millores: Inici de la tele amb hero espectacular i botons d'acció; presentador amb els peus assentats al focus del plató; icona de marca a l'app de TV
+Correccions: El botó «Una altra ronda» podia no aparèixer si la precàrrega fallava; els clips ja no esperen a resoldre a cada ronda
+```
+
 ## 4.3.15 - «La tele con presentador» — presentadores 3D, voces ca/es y 4 juegos nuevos
 
 | Qué cambia | Qué hace |

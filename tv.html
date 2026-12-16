@@ -99,6 +99,26 @@
   }
   #buscador:focus { border-color: var(--oro); box-shadow: 0 0 0 7px rgba(232,181,77,.18); }
 
+  /* ============ HERO DE INICIO ============ */
+  #hero-tv { text-align: center; padding: 18px 0 30px; }
+  #hero-tv[hidden] { display: none; }
+  #hero-tv img {
+    width: 118px; height: 118px; border-radius: 30px;
+    box-shadow: 0 20px 60px rgba(232,181,77,.35), 0 0 0 1px rgba(255,255,255,.12);
+  }
+  #hero-tv h2 {
+    font-size: 56px; margin: 18px 0 8px; font-weight: 900;
+    background: linear-gradient(95deg, var(--oro-claro), var(--oro) 60%, #d89a2e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #hero-tv p { color: var(--suave); font-size: 24px; margin: 0 0 24px; }
+  .hero-acciones { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .hero-acciones button { padding: 16px 34px; font-size: 23px; font-weight: 800; border-radius: 999px; }
+  .hero-acciones button.principal {
+    background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
+    border-color: transparent; box-shadow: 0 12px 34px rgba(232,181,77,.32);
+  }
+
   .fila {
     display: flex; align-items: center; gap: 20px; width: 100%;
     max-width: 1020px; padding: 12px 20px; margin-bottom: 14px;
@@ -397,7 +417,7 @@
     border-radius: 50%;
   }
   #presentador::after {
-    content: ""; position: absolute; left: 8%; right: 8%; bottom: 58px; height: 44px;
+    content: ""; position: absolute; left: 8%; right: 8%; bottom: 28px; height: 44px;
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
     border-radius: 50%;
   }
@@ -456,6 +476,16 @@
 
     <main>
       <section id="pan-buscar">
+        <section id="hero-tv">
+          <img src="/img/icono-512.png" alt="SoundDS">
+          <h2 id="hero-tit"></h2>
+          <p id="hero-sub"></p>
+          <div class="hero-acciones">
+            <button class="principal" id="hero-jugar"></button>
+            <button data-hero="juegos" id="hero-juegos"></button>
+            <button data-hero="listas" id="hero-listas"></button>
+          </div>
+        </section>
         <input id="buscador" autocomplete="off">
         <div id="resultados" class="lista-caja"></div>
       </section>
