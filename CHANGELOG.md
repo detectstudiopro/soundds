@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.20 - «Pulido» — listas con portada, reproductor con ambiente y menú limpio
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Listas con carátula** | La sección Listas ya no es una fila de texto: es una rejilla de tarjetas cuadradas con la portada de su primera canción y cuántas lleva |
+| **Reproductor con ambiente** | La pantalla grande pone la carátula difuminada de fondo, como el karaoke; el inicio ya no desaparece al poner música (sigues viendo las portadas y el mini-reproductor abajo) |
+| **Menú sin emojis rotos** | Fuera los iconos que la tele vieja pinta como cajas negras: el menú se lee «Cercar / Llistes / Jocs / Ajustos» |
+| **Un solo foco dorado** | Todas las tarjetas se marcan con el mismo anillo dorado de marca (antes cada juego usaba un color y algunos halos flotaban sueltos) |
+| **Ajustes completo** | Dice la versión que está corriendo y tiene botón «Sortir» para cerrar sesión |
+
+```novedades-es
+Funciones: Ajustes muestra la versión y permite cerrar sesión («Salir»)
+Mejoras: Las listas se ven como tarjetas con la portada de su primera canción; el reproductor grande tiene la carátula difuminada de fondo; el inicio sigue visible mientras suena la música; el menú deja de enseñar cajas negras; todas las tarjetas se marcan con el mismo anillo dorado
+Correcciones: La pantalla ya no se queda vacía al poner una canción desde el inicio; el karaoke no deja restos del juego anterior detrás
+```
+
+```novedades-ca
+Funcions: Ajustos mostra la versió i permet tancar la sessió («Sortir»)
+Millores: Les llistes es veuen com a targetes amb la portada de la primera cançó; el reproductor gran té la caràtula difuminada de fons; l'inici continua visible mentre sona la música; el menú deixa de mostrar caixes negres; totes les targetes es marquen amb el mateix anell daurat
+Correccions: La pantalla ja no es queda buida en posar una cançó des de l'inici; el karaoke no deixa restes del joc anterior al darrere
+```
+
 ## 4.3.19 - «Como una app de música de verdad» — inicio y juegos estilo Amazon Music/Spotify
 
 | Qué cambia | Qué hace |

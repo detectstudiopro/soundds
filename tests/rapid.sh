@@ -36,7 +36,8 @@ for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equi
   node "$t" >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
 done
 for t in tests/test_orquestador_ia.py tests/test_novedades_changelog.py \
-         tests/test_audio_specs.py tests/test_arranque_js.py; do
+         tests/test_audio_specs.py tests/test_arranque_js.py \
+         tests/test_tv_referencias.py; do
   python3 -m pytest "$t" -q >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
 done
 

@@ -32,8 +32,8 @@ try { idioma = localStorage.getItem('soundds.tv.idioma') || 'ca'; } catch (e) {}
 if (idioma !== 'ca' && idioma !== 'es') idioma = 'ca';
 
 const TX = {
-  ca: { buscar: '⌂ Cercar', buscarPh: 'Cançó o artista…', listas: '▦ Llistes',
-    juegos: '🎮 Jocs', ajustes: '⚙ Ajustos', salir: 'Sortir',
+  ca: { buscar: 'Cercar', buscarPh: 'Cançó o artista…', listas: 'Llistes',
+    juegos: 'Jocs', ajustes: 'Ajustos', salir: 'Sortir',
     reproducir: 'Reproduir llista', sinListas: 'Encara no tens llistes.',
     sinResultados: 'Cap resultat.', buscando: 'Cercant…',
     otraRonda: 'Una altra ronda', acertada: 'Sí! Era «{t}»',
@@ -78,9 +78,10 @@ const TX = {
     preguntaDecada: 'De quina dècada és?',
     preguntaMarca: 'Quina marca anunciava?', cerrar: 'Tancar',
     carregantSo: 'Preparant el so…',
-    idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.", },
-  es: { buscar: '⌂ Buscar', buscarPh: 'Canción o artista…', listas: '▦ Listas',
-    juegos: '🎮 Juegos', ajustes: '⚙ Ajustes', salir: 'Salir',
+    idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.",
+    appTit: 'Aplicació', version: 'Versió', },
+  es: { buscar: 'Buscar', buscarPh: 'Canción o artista…', listas: 'Listas',
+    juegos: 'Juegos', ajustes: 'Ajustes', salir: 'Salir',
     reproducir: 'Reproducir lista', sinListas: 'Todavía no tienes listas.',
     sinResultados: 'Sin resultados.', buscando: 'Buscando…',
     otraRonda: 'Otra ronda', acertada: '¡Sí! Era «{t}»',
@@ -125,7 +126,8 @@ const TX = {
     preguntaDecada: '¿De qué década es?',
     preguntaMarca: '¿Qué marca anunciaba?', cerrar: 'Cerrar',
     carregantSo: 'Preparando el sonido…',
-    idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.', },
+    idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.',
+    appTit: 'Aplicación', version: 'Versión', },
 };
 
 /* Las 7 tarjetas de Jocs: [id, título, descripción] */
@@ -211,6 +213,8 @@ function pintarSonando(f) {
   const p = caratulaDe(f);
   $('#sonando-img').src = p;
   $('#rep-img').src = p;
+  const fondoRep = $('#rep-fondo');
+  if (fondoRep) fondoRep.style.backgroundImage = p ? `url("${p}")` : 'none';
   $('#sonando').hidden = false;
 }
 
@@ -248,6 +252,11 @@ function pintarTextos() {
   $('#aj-es').textContent = 'Español';
   $('#aj-ca').classList.toggle('activo', idioma === 'ca');
   $('#aj-es').classList.toggle('activo', idioma === 'es');
+  $('#aj-app-tit').textContent = t('appTit');
+  $('#aj-salir').textContent = t('salir');
+  fetch('/version.txt').then((r) => r.text()).then((v) => {
+    $('#aj-version').textContent = t('version') + ' ' + v.trim() + ' · SoundDS TV';
+  }).catch(() => {});
   $('#login-usuario').placeholder = t('usuarioPh');
   $('#login-clave').placeholder = t('clavePh');
   $('#login-boton').textContent = t('entrar');
@@ -255,7 +264,6 @@ function pintarTextos() {
   $('#marca-sub').textContent = t('marcaSub');
   $('#hero-jugar').textContent = t('heroJugar');
   $('#hero-juegos').textContent = t('heroJuegos');
-  $('#hero-listas').textContent = t('heroListas');
   $('#hc-cancion').textContent = t('adivinaCancion');
   $('#hc-artista').textContent = t('adivinaArtista');
   $('#hc-bingo').textContent = t('bingo');
@@ -264,6 +272,7 @@ function pintarTextos() {
   $('#hc-original').textContent = t('originalVersion');
   $('#hero-juegos-tit').textContent = t('heroJuegosTit');
   $('#hero-listas-tit').textContent = t('heroListasTit');
+  $('#listas-tit').textContent = t('heroListasTit');
   $('#hero-picks-tit').textContent = t('heroPicksTit');
   $('#feat-eyebrow').textContent = t('heroEyebrow');
   $('#feat-tit').textContent = t('adivinaCancion');
@@ -286,6 +295,13 @@ $$('#pan-ajustes button[data-idioma]').forEach(b => {
     cargarListas();   // los textos de la lista se repintan también
   };
 });
+$('#aj-salir').onclick = async () => {
+  try { await fetch('/api/salir', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  try { localStorage.removeItem('soundds.tv.cred'); } catch (e) {}
+  audio.pause();
+  $('#sonando').hidden = true;
+  mostrarLogin();
+};
 
 /* ===== HERO DE INICIO ===== */
 function heroMostrar(si) {
@@ -338,14 +354,16 @@ function cargarArtistas() {
     b.onclick = () => {
       const f = fichaDe({ video: b.dataset.video, titulo: b.dataset.titulo, artista: b.dataset.artista });
       cola = [f]; indice = 0;
-      heroMostrar(false);
+      // El inicio se queda a la vista: se reproduce con el mini-reproductor
+      // abajo, como en las apps de música de verdad.
       reproducir(f);
     };
   });
 }
 
-/* ===== INICIO: listas y canciones para empezar (estilo Amazon Music) ===== */
-async function cargarInicio() {
+let picksInicio = [];
+
+/* ===== INICIO: listas y canciones para empezar (estilo Amazon Music) ===== */async function cargarInicio() {
   let listasInicio = [];
   try {
     const r = await api('/api/listas');
@@ -383,13 +401,13 @@ async function cargarInicio() {
       lista = ((det && det.canciones) || []).slice(0, 8);
     }
     const cajaP = $('#hero-picks');
+    picksInicio = lista;
     if (cajaP) {
       if (lista.length) {
         cajaP.innerHTML = lista.map((c, i) => { c._i = i; return botonCancion(c); }).join('');
         cajaP.querySelectorAll('[data-ficha]').forEach((b) => {
           b.onclick = () => {
             cola = lista.map(fichaDe); indice = Number(b.dataset.indice);
-            heroMostrar(false);
             reproducir(cola[indice]);
           };
         });
@@ -470,18 +488,25 @@ function fichaDe(c) {
 async function cargarListas() {
   let r;
   try { r = await api('/api/listas'); } catch (e) { return; }
-  const caja = $('#pan-listas .lista-caja');
+  const caja = $('#pan-listas .rejilla-tiles');
   const listas = (r && r.listas) || [];
+  if (!caja) return;
   if (!listas.length) {
     caja.innerHTML = '<p class="vacio">' + esc(t('sinListas')) + '</p>';
     return;
   }
-  caja.innerHTML = listas.map(l =>
-    `<button class="fila" data-lista="${esc(l.id)}">
-       <span class="textos"><b>${esc(l.nombre || '')}</b>
-       <small>${esc(t('reproducir'))}</small></span>
-     </button>`).join('');
-  caja.querySelectorAll('[data-lista]').forEach(b => {
+  // Carátula de la primera canción de cada lista, en paralelo: la rejilla
+  // se pinta de una vez y no canción a canción.
+  const detalles = await Promise.all(listas.map(async (l) => {
+    try { return await api('/api/lista?id=' + encodeURIComponent(l.id)); } catch (e) { return null; }
+  }));
+  caja.innerHTML = listas.map((l, i) => {
+    const cs = (detalles[i] && detalles[i].canciones) || [];
+    const portada = cs.length ? caratulaDe(fichaDe(cs[0])) : '';
+    const estilo = portada ? ` style="background-image:url('${esc(portada)}')"` : '';
+    return `<button class="lista-tile" data-lista="${esc(l.id)}"><span class="lista-tile-img"${estilo}></span><b>${esc(l.nombre || '')}</b><small>${esc(t('reproducir'))}${cs.length ? ' · ' + cs.length : ''}</small></button>`;
+  }).join('');
+  caja.querySelectorAll('[data-lista]').forEach((b) => {
     b.onclick = () => abrirLista(b.dataset.lista);
   });
 }
@@ -1003,7 +1028,7 @@ async function rondaSiguiente() {
     $('#juego-tv-caja').innerHTML = '<p class="pregunta">' + esc(txt) + '</p>';
     botonSiguiente();
   };
-  const f = fichaActual();
+  const f = fichaActual() || await cancionConLetra();
   if (!f || !f.id) { aviso(t('ponCancion')); return; }
   let lineas = [];
   try {
@@ -1309,9 +1334,44 @@ function parseLRC(txt) {
   return out.sort((a, b) => a.t - b.t);
 }
 
+/* Elige de la biblioteca una canción que de verdad tenga letra
+   sincronizada; si no hay, la primera que haya. */
+async function cancionConLetra() {
+  let cs = [];
+  try {
+    const b = await api('/api/biblioteca');
+    cs = ((b && b.canciones) || []).filter((c) => c && c.id);
+  } catch (e) {}
+  if (!cs.length) {
+    try {
+      const r = await api('/api/buscar?q=a&limite=20');
+      cs = ((r && r.resultados) || []).filter((c) => c && c.id);
+    } catch (e) {}
+  }
+  const prueba = (c) => /prueba|^tema \d|^pista/i.test(String(c.titulo || ''));
+  cs.sort((a, b) => (prueba(a) ? 1 : 0) - (prueba(b) ? 1 : 0));
+  for (const c of cs.slice(0, 4)) {
+    try {
+      const l = await api('/api/letra?cancion=' + encodeURIComponent(c.id));
+      if (l && l.letra && /\[\d{1,2}:\d{2}/.test(l.letra)) return c;
+    } catch (e) {}
+  }
+  return cs[0] || null;
+}
+
 async function abrirKaraoke() {
-  const f = fichaActual();
-  if (!f || !f.id) { diEstado(t('ponCancion')); return; }
+  let f = fichaActual();
+  // Si no hay canción sonando, el karaoke no se queda en blanco: coge una
+  // canción con letra de la biblioteca y la pone, que es lo que espera
+  // quien pulsa.
+  if (!f || !f.id) {
+    const cand = await cancionConLetra();
+    if (!cand) { diEstado(t('ponCancion')); return; }
+    f = fichaDe(cand);
+    cola = [f]; indice = 0;
+    heroMostrar(false);
+    reproducir(f);
+  }
   diEstado(t('cargarLetra'));
   let r;
   try { r = await api('/api/letra?cancion=' + encodeURIComponent(f.id)); }
@@ -1320,11 +1380,20 @@ async function abrirKaraoke() {
   karaokeLineas = parseLRC(r && r.letra);
   $('#karaoke-tv').hidden = false;
   $('#pan-juegos').hidden = true;
+  $('#juego-tv').hidden = true;
   $('#karaoke-tv-salir').focus();
+  // Cabecera y fondo con la carátula de la canción.
+  $('#k-titulo').textContent = f.titulo || '';
+  $('#k-artista').textContent = f.artista || '';
+  const cara = caratulaDe(f);
+  const por = $('#k-portada');
+  if (por) { por.src = cara || ''; por.hidden = !cara; }
+  const fondo = $('#k-fondo');
+  if (fondo) fondo.style.backgroundImage = cara ? `url("${cara}")` : 'none';
   if (!karaokeLineas.length) {
     $('#k-prev').textContent = '';
     $('#k-activa').textContent = f.titulo || '';
-    $('#k-activa').className = 'k-sin';
+    $('#k-activa').className = 'k-linea activa k-sin';
     $('#k-sig').textContent = t('sinLetra');
     return;
   }
@@ -1335,16 +1404,22 @@ async function abrirKaraoke() {
 }
 
 function pintarKaraoke() {
-  if (audio.paused) return;
-  const pos = audio.currentTime;
+  const pos = audio.currentTime || 0;
   let i = -1;
   for (let j = 0; j < karaokeLineas.length; j++) {
     if (karaokeLineas[j].t <= pos + 0.2) i = j; else break;
   }
-  $('#k-activa').textContent = i >= 0 ? karaokeLineas[i].texto : '';
-  $('#k-prev').textContent = i > 0 ? karaokeLineas[i - 1].texto : '';
+  // Antes de la primera línea se enseña la que va a sonar, no un hueco.
+  const actual = i >= 0 ? i : 0;
+  $('#k-activa').textContent = karaokeLineas[actual].texto;
+  $('#k-prev').textContent = actual > 0 ? karaokeLineas[actual - 1].texto : '';
   $('#k-sig').textContent =
-    (i >= 0 && i + 1 < karaokeLineas.length) ? karaokeLineas[i + 1].texto : '';
+    actual + 1 < karaokeLineas.length ? karaokeLineas[actual + 1].texto : '';
+  const barra = $('#k-barra');
+  if (barra) {
+    const d = audio.duration || 0;
+    barra.style.width = (d > 0 ? Math.min(100, (pos / d) * 100) : 0) + '%';
+  }
 }
 function cerrarKaraoke() {
   clearInterval(karaokeTimer);

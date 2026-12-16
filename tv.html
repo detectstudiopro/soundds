@@ -29,8 +29,8 @@
   body {
     margin: 0; min-height: 100vh;
     background:
-      radial-gradient(1100px 620px at 22% -10%, rgba(169,123,255,.16), transparent 60%),
-      radial-gradient(1000px 560px at 88% -6%, rgba(232,181,77,.13), transparent 55%),
+      radial-gradient(820px 480px at 16% -14%, rgba(169,123,255,.10), transparent 64%),
+      radial-gradient(900px 520px at 90% -8%, rgba(232,181,77,.10), transparent 58%),
       radial-gradient(760px 620px at 50% 115%, rgba(53,199,232,.10), transparent 60%),
       linear-gradient(165deg, #0c120d 0%, var(--fondo-1) 58%, #0e1610 100%);
     background-attachment: fixed;
@@ -112,7 +112,7 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   #hero-tv p { color: var(--suave); font-size: 24px; margin: 0 0 24px; }
-  .hero-acciones { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .hero-acciones { display: flex; gap: 16px; justify-content: center; flex-wrap: nowrap; }
   .hero-acciones button { padding: 16px 34px; font-size: 23px; font-weight: 800; border-radius: 999px; }
   .hero-acciones button.principal {
     background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
@@ -199,17 +199,19 @@
     text-transform: uppercase; padding: 6px 14px; border-radius: 999px;
     background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.22);
   }
-  /* Cada juego: su color de foco */
-  .j-cancion:focus { box-shadow: 0 0 0 7px rgba(61,220,151,.28), 0 24px 70px rgba(61,220,151,.30); }
-  .j-artista:focus { box-shadow: 0 0 0 7px rgba(53,199,232,.28), 0 24px 70px rgba(53,199,232,.30); }
-  .j-decada:focus { box-shadow: 0 0 0 7px rgba(169,123,255,.28), 0 24px 70px rgba(169,123,255,.30); }
-  .j-anuncio:focus { box-shadow: 0 0 0 7px rgba(255,77,141,.30), 0 24px 70px rgba(255,77,141,.32); }
-  .j-siguiente:focus { box-shadow: 0 0 0 7px rgba(53,199,232,.28), 0 24px 70px rgba(53,199,232,.30); }
-  .j-lista:focus { box-shadow: 0 0 0 7px rgba(61,220,151,.28), 0 24px 70px rgba(61,220,151,.30); }
-  .j-original:focus { box-shadow: 0 0 0 7px rgba(255,77,141,.30), 0 24px 70px rgba(255,77,141,.32); }
-  .j-relampago:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
-  .j-bingo:focus { box-shadow: 0 0 0 7px rgba(247,221,150,.30), 0 24px 70px rgba(247,221,150,.30); }
-  .j-ruleta:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
+  /* Foco de las tarjetas: un solo anillo dorado sobre la portada, igual en
+     todos los juegos y en las listas (antes cada juego tenía su color y, con
+     las tarjetas cuadradas nuevas, quedaba un halo suelto alrededor). */
+  .j-cancion:focus, .j-artista:focus, .j-decada:focus, .j-anuncio:focus,
+  .j-siguiente:focus, .j-lista:focus, .j-original:focus, .j-relampago:focus,
+  .j-bingo:focus, .j-ruleta:focus {
+    box-shadow: none; background: transparent; transform: none;
+  }
+  .juego-boton:focus .art, .lista-tile:focus .lista-tile-img {
+    box-shadow: 0 0 0 4px var(--oro), 0 22px 60px rgba(232,181,77,.42);
+    transform: scale(1.035);
+  }
+  .juego-boton .art, .lista-tile-img { transition: box-shadow .16s ease, transform .16s ease; }
   .j-karaoke:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
 
   /* ============ REPRODUCTOR GRANDE ============ */
@@ -220,8 +222,22 @@
     background:
       radial-gradient(900px 560px at 50% 24%, rgba(232,181,77,.12), transparent 62%),
       linear-gradient(165deg, #101812 0%, #0a0f0b 62%, #0d1310 100%);
+    overflow: hidden;
   }
   #reproduciendo[hidden] { display: none; }
+  /* La carátula, difuminada y oscurecida de fondo: mismo ambiente que el
+     karaoke, para que el reproductor no sea un cuadrado sobre negro. */
+  #rep-fondo {
+    position: absolute; inset: -70px; z-index: 0;
+    background-position: center; background-size: cover;
+    filter: blur(64px) saturate(1.3) brightness(.3);
+    transform: scale(1.15);
+  }
+  #reproduciendo::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 72% 62% at 50% 46%, transparent 26%, rgba(6,10,8,.7) 100%);
+  }
+  #reproduciendo > *:not(#rep-fondo) { z-index: 2; }
   #rep-img-caja { position: relative; }
   #rep-img-caja::before {
     content: ""; position: absolute; right: -26px; top: 50%; width: 92%; height: 92%;
@@ -284,23 +300,53 @@
   /* ============ KARAOKE ============ */
   #karaoke-tv {
     position: fixed; inset: 0; z-index: 5;
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; padding: 40px; text-align: center;
-    background:
-      radial-gradient(1000px 500px at 50% 18%, rgba(232,181,77,.09), transparent 60%),
-      #0a0f0b;
+    display: flex; flex-direction: column; align-items: stretch;
+    justify-content: center; padding: 0 0 90px; text-align: center;
+    background: #06090a; overflow: hidden;
   }
   #karaoke-tv[hidden] { display: none; }
-  #karaoke-tv .k-linea { color: #61735f; font-size: 46px; font-weight: 800;
-    line-height: 1.3; max-width: 92vw; margin: 12px 0; }
+  /* Carátula difuminada de fondo: da ambiente sin distraer de la letra. */
+  #k-fondo {
+    position: absolute; inset: -60px; z-index: 0;
+    background-position: center; background-size: cover;
+    filter: blur(52px) saturate(1.35) brightness(.34);
+    transform: scale(1.18);
+  }
+  #karaoke-tv::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 70% 60% at 50% 52%, transparent 20%, rgba(4,7,8,.72) 100%);
+  }
+  .k-cab {
+    position: absolute; top: 34px; left: 44px; z-index: 2;
+    display: flex; align-items: center; gap: 18px; text-align: left;
+  }
+  #k-portada {
+    width: 92px; height: 92px; border-radius: 14px; object-fit: cover;
+    box-shadow: 0 14px 36px rgba(0,0,0,.6); background: #161616;
+  }
+  #k-titulo { font-size: 32px; font-weight: 900; color: #fff; margin: 0 0 4px; }
+  #k-artista { font-size: 21px; color: var(--suave); margin: 0; }
+  .k-centro { position: relative; z-index: 2; padding: 0 5vw; }
+  #karaoke-tv .k-linea {
+    color: #6f7d6c; font-size: 40px; font-weight: 800;
+    line-height: 1.24; margin: 10px auto; max-width: 1500px;
+    opacity: .55; transition: opacity .25s ease, font-size .25s ease;
+  }
   #karaoke-tv .k-linea.activa {
     background: linear-gradient(95deg, var(--oro-claro), var(--oro));
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    font-size: 76px; filter: drop-shadow(0 4px 34px rgba(232,181,77,.30));
+    font-size: 72px; opacity: 1;
+    filter: drop-shadow(0 6px 34px rgba(232,181,77,.35));
   }
-  #karaoke-tv .k-vacia { color: #61735f; font-size: 34px; }
-  #karaoke-tv .k-sin { color: var(--suave); font-size: 25px; }
-  #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; }
+  #karaoke-tv .k-vacia { color: #6f7d6c; font-size: 34px; }
+  #karaoke-tv .k-sin { color: var(--suave); font-size: 30px; -webkit-text-fill-color: currentColor; }
+  .k-progreso {
+    position: absolute; left: 6vw; right: 6vw; bottom: 44px; height: 6px; z-index: 2;
+    background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden;
+  }
+  #k-barra { width: 0; height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--oro), var(--oro-claro)); transition: width .25s linear; }
+  #karaoke-tv-salir { position: fixed; top: 22px; right: 26px; padding: 10px 22px; z-index: 3; }
 
   /* ============ AVISOS Y ESTADO ============ */
   #estado {
@@ -378,6 +424,8 @@
   }
   .lista-tile b { display: block; margin-top: 10px; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lista-tile small { color: var(--suave); font-size: 16px; }
+  /* Rejilla de tarjetas con carátula (listas): misma pieza que el inicio. */
+  .rejilla-tiles { display: flex; flex-wrap: wrap; gap: 28px 22px; align-items: flex-start; }
   /* Sección de juegos como app de música: portada cuadrada y título debajo,
      en filas que empiezan a la izquierda (sin la columna del presentador). */
   #pan-juegos { justify-content: flex-start; }
@@ -401,8 +449,8 @@
   /* El presentador ocupa la columna izquierda en pantallas grandes: los
      rails del inicio se desplazan para no quedar tapados por él. */
   @media (min-width: 1100px) {
-    .hero-seccion, #hero-tv .hero-cartas, #hero-listas-caja, #hero-picks { margin-left: 250px; }
-    .hero-listas-tiles { margin-left: 250px; }
+    .hero-seccion, #hero-tv .hero-cartas, #hero-listas-caja, #hero-picks { margin-left: 300px; }
+    .hero-listas-tiles { margin-left: 300px; }
   }
 
   /* ============ HOME APP DE MÚSICA (referencia Amazon Music / Spotify TV) ============ */
@@ -410,19 +458,26 @@
   .chip { padding: 10px 26px; border-radius: 999px; font-weight: 700; font-size: 19px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
   .chip.activo { background: #fff; color: #111; border-color: transparent; }
   .hero-banner { min-height: 330px; align-items: flex-end; }
+  /* Alto reservado: los textos se pintan al cargar y, sin esto, el banner
+     crecía y empujaba toda la página (CLS). */
+  .hero-texto { min-height: 194px; }
+  #feat-eyebrow { min-height: 20px; }
+  #feat-tit { min-height: 64px; }
+  #feat-sub { min-height: 28px; }
+  .hero-acciones { min-height: 56px; }
   .hero-eyebrow { letter-spacing: 2.5px; font-size: 15px; font-weight: 800; color: var(--oro-claro); text-transform: uppercase; margin-bottom: 10px; }
   #feat-tit { font-size: 58px; margin: 0 0 8px; color: #fff; font-weight: 900; text-shadow: 0 6px 30px rgba(0,0,0,.65); }
   #feat-sub { font-size: 22px; color: #e8e8e8; margin: 0 0 24px; max-width: 600px; text-shadow: 0 3px 18px rgba(0,0,0,.7); }
   .hero-seccion { color: #fff; }
   #hero-picks .fila { background: rgba(255,255,255,.06); border-radius: 14px; }
-  .hero-artistas { display: flex; gap: 22px; overflow-x: auto; padding: 8px 2px 14px; max-width: 1060px; }
+  .hero-artistas { display: flex; gap: 22px; overflow-x: auto; padding: 8px 2px 14px; max-width: 1060px; min-height: 205px; }
   .artista-tile { width: 172px; flex: 0 0 auto; background: transparent; border: none; padding: 0; text-align: center; }
   .artista-tile img { width: 172px; height: 172px; border-radius: 50%; object-fit: cover; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
   .artista-tile b { display: block; margin-top: 12px; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seccion-tit { width: 100%; font-size: 34px; font-weight: 900; color: #fff; margin: 2px 0 22px; }
   @media (min-width: 1100px) {
-    .hero-texto { margin-left: 250px; }
-    .hero-artistas { margin-left: 250px; }
+    .hero-texto { margin-left: 300px; }
+    .hero-artistas { margin-left: 300px; }
   }
 
   /* ============ PANTALLA DE JUEGO ============ */
@@ -520,11 +575,11 @@
   /* Plató: presentador grande a la izquierda, cono de foco y suelo
      iluminado; el juego se desplaza a la derecha para no taparlo. */
   #presentador {
-    position: fixed; left: 6px; bottom: 0; z-index: 6;
-    width: 380px; height: 520px; max-height: 88vh;
+    position: fixed; left: 0; bottom: 0; z-index: 6;
+    width: 340px; height: 465px; max-height: 88vh;
     opacity: 0; transform: translateY(24px) scale(.94);
-    transition: opacity .3s ease, transform .3s ease;
-    pointer-events: none;
+    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
+    pointer-events: none; visibility: hidden;
   }
   #presentador::before {
     content: ""; position: absolute; inset: -6% -14% 0;
@@ -538,7 +593,7 @@
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
     border-radius: 50%;
   }
-  #presentador.visible { opacity: 1; transform: none; }
+  #presentador.visible { opacity: 1; transform: none; visibility: visible; transition: opacity .3s ease, transform .3s ease, visibility 0s; }
   #presentador.visible.zoom { transform: scale(1.06); }
   #presentador3d { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
   @media (min-width: 1100px) {
@@ -607,7 +662,6 @@
               <div class="hero-acciones">
                 <button class="principal" data-hero-juego="cancion" id="hero-jugar"></button>
                 <button data-hero="juegos" id="hero-juegos"></button>
-                <button data-hero="listas" id="hero-listas"></button>
               </div>
             </div>
           </div>
@@ -632,7 +686,8 @@
       </section>
 
       <section id="pan-listas" hidden>
-        <div class="lista-caja"></div>
+        <h2 class="seccion-tit" id="listas-tit"></h2>
+        <div class="rejilla-tiles"></div>
       </section>
 
       <section id="pan-juegos" hidden>
@@ -722,6 +777,11 @@
           <button data-idioma="ca" id="aj-ca"></button>
           <button data-idioma="es" id="aj-es"></button>
         </div>
+        <h3 id="aj-app-tit"></h3>
+        <p style="color:#a9b8ad" id="aj-version"></p>
+        <div class="aj-fila">
+          <button id="aj-salir"></button>
+        </div>
       </section>
     </main>
 
@@ -735,13 +795,25 @@
     <div id="presentador" aria-hidden="true"><canvas id="presentador3d"></canvas></div>
 
     <div id="karaoke-tv" hidden>
+      <div id="k-fondo" aria-hidden="true"></div>
       <button id="karaoke-tv-salir">✕</button>
-      <p class="k-linea" id="k-prev"></p>
-      <p class="k-linea activa" id="k-activa">Karaoke</p>
-      <p class="k-linea" id="k-sig"></p>
+      <header class="k-cab">
+        <img id="k-portada" alt="">
+        <div>
+          <h2 id="k-titulo"></h2>
+          <p id="k-artista"></p>
+        </div>
+      </header>
+      <div class="k-centro">
+        <p class="k-linea" id="k-prev"></p>
+        <p class="k-linea activa" id="k-activa"></p>
+        <p class="k-linea" id="k-sig"></p>
+      </div>
+      <div class="k-progreso"><div id="k-barra"></div></div>
     </div>
 
     <div id="reproduciendo" hidden>
+      <div id="rep-fondo" aria-hidden="true"></div>
       <div id="rep-img-caja"><img id="rep-img" alt=""></div>
       <h2 id="rep-titulo"></h2>
       <p id="rep-artista"></p>
