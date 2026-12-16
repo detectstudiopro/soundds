@@ -72,7 +72,7 @@ function montarEscena() {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(34, (canvas.clientWidth || 380) / (canvas.clientHeight || 520), 0.1, 50);
   camera.position.set(0, 1.45, 5.15);
-  camera.lookAt(0, 1.04, 0);
+  camera.lookAt(0, 1.2, 0);
 
   // Plató: clave cálida, relleno frío, foco trasero de color y
   // un punto de luz suave sobre la cara para que se lea la boca.

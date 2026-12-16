@@ -405,6 +405,26 @@
     .hero-listas-tiles { margin-left: 250px; }
   }
 
+  /* ============ HOME APP DE MÚSICA (referencia Amazon Music / Spotify TV) ============ */
+  .chips-tv { display: flex; gap: 12px; margin: 4px 0 18px; flex-wrap: wrap; }
+  .chip { padding: 10px 26px; border-radius: 999px; font-weight: 700; font-size: 19px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  .chip.activo { background: #fff; color: #111; border-color: transparent; }
+  .hero-banner { min-height: 330px; align-items: flex-end; }
+  .hero-eyebrow { letter-spacing: 2.5px; font-size: 15px; font-weight: 800; color: var(--oro-claro); text-transform: uppercase; margin-bottom: 10px; }
+  #feat-tit { font-size: 58px; margin: 0 0 8px; color: #fff; font-weight: 900; text-shadow: 0 6px 30px rgba(0,0,0,.65); }
+  #feat-sub { font-size: 22px; color: #e8e8e8; margin: 0 0 24px; max-width: 600px; text-shadow: 0 3px 18px rgba(0,0,0,.7); }
+  .hero-seccion { color: #fff; }
+  #hero-picks .fila { background: rgba(255,255,255,.06); border-radius: 14px; }
+  .hero-artistas { display: flex; gap: 22px; overflow-x: auto; padding: 8px 2px 14px; max-width: 1060px; }
+  .artista-tile { width: 172px; flex: 0 0 auto; background: transparent; border: none; padding: 0; text-align: center; }
+  .artista-tile img { width: 172px; height: 172px; border-radius: 50%; object-fit: cover; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+  .artista-tile b { display: block; margin-top: 12px; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seccion-tit { width: 100%; font-size: 34px; font-weight: 900; color: #fff; margin: 2px 0 22px; }
+  @media (min-width: 1100px) {
+    .hero-texto { margin-left: 250px; }
+    .hero-artistas { margin-left: 250px; }
+  }
+
   /* ============ PANTALLA DE JUEGO ============ */
   #juego-tv {
     position: fixed; inset: 0; z-index: 5;
@@ -514,7 +534,7 @@
     border-radius: 50%;
   }
   #presentador::after {
-    content: ""; position: absolute; left: 8%; right: 8%; bottom: 44px; height: 44px;
+    content: ""; position: absolute; left: 8%; right: 8%; bottom: calc(12.5% - 22px); height: 44px;
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
     border-radius: 50%;
   }
@@ -574,9 +594,16 @@
     <main>
       <section id="pan-buscar">
         <section id="hero-tv">
+          <div class="chips-tv">
+            <button class="chip activo" data-chip="todo" id="chip-todo"></button>
+            <button class="chip" data-chip="musica" id="chip-musica"></button>
+            <button class="chip" data-chip="juegos" id="chip-juegos"></button>
+          </div>
           <div class="hero-banner">
             <div class="hero-texto">
-              <div class="hero-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="hero-eyebrow" id="feat-eyebrow"></div>
+              <h2 id="feat-tit"></h2>
+              <p id="feat-sub"></p>
               <div class="hero-acciones">
                 <button class="principal" data-hero-juego="cancion" id="hero-jugar"></button>
                 <button data-hero="juegos" id="hero-juegos"></button>
@@ -586,17 +613,19 @@
           </div>
           <h3 class="hero-seccion" id="hero-juegos-tit"></h3>
           <div class="hero-cartas">
-            <button class="hero-carta" data-hero-juego="cancion"><img src="/tv/img/portada-endevina-canso.jpg" alt=""><span id="hc-cancion"></span></button>
-            <button class="hero-carta" data-hero-juego="artista"><img src="/tv/img/portada-artista.jpg" alt=""><span id="hc-artista"></span></button>
-            <button class="hero-carta" data-hero-juego="bingo"><img src="/tv/img/portada-bingo.jpg" alt=""><span id="hc-bingo"></span></button>
-            <button class="hero-carta" data-hero-juego="karaoke"><img src="/tv/img/portada-karaoke.jpg" alt=""><span id="hc-karaoke"></span></button>
-            <button class="hero-carta" data-hero-juego="ruleta"><img src="/tv/img/portada-ruleta.jpg" alt=""><span id="hc-ruleta"></span></button>
-            <button class="hero-carta" data-hero-juego="original"><img src="/tv/img/portada-original.jpg" alt=""><span id="hc-original"></span></button>
+            <button class="hero-carta" data-hero-juego="cancion"><img loading="lazy" decoding="async" src="/tv/img/portada-endevina-canso.jpg" alt=""><span id="hc-cancion"></span></button>
+            <button class="hero-carta" data-hero-juego="artista"><img loading="lazy" decoding="async" src="/tv/img/portada-artista.jpg" alt=""><span id="hc-artista"></span></button>
+            <button class="hero-carta" data-hero-juego="bingo"><img loading="lazy" decoding="async" src="/tv/img/portada-bingo.jpg" alt=""><span id="hc-bingo"></span></button>
+            <button class="hero-carta" data-hero-juego="karaoke"><img loading="lazy" decoding="async" src="/tv/img/portada-karaoke.jpg" alt=""><span id="hc-karaoke"></span></button>
+            <button class="hero-carta" data-hero-juego="ruleta"><img loading="lazy" decoding="async" src="/tv/img/portada-ruleta.jpg" alt=""><span id="hc-ruleta"></span></button>
+            <button class="hero-carta" data-hero-juego="original"><img loading="lazy" decoding="async" src="/tv/img/portada-original.jpg" alt=""><span id="hc-original"></span></button>
           </div>
           <h3 class="hero-seccion" id="hero-listas-tit"></h3>
           <div id="hero-listas-caja" class="hero-listas-tiles"></div>
           <h3 class="hero-seccion" id="hero-picks-tit"></h3>
           <div id="hero-picks" class="lista-caja"></div>
+          <h3 class="hero-seccion" id="hero-artistas-tit"></h3>
+          <div id="hero-artistas" class="hero-artistas"></div>
         </section>
         <input id="buscador" autocomplete="off">
         <div id="resultados" class="lista-caja"></div>
@@ -607,78 +636,79 @@
       </section>
 
       <section id="pan-juegos" hidden>
+        <h2 class="seccion-tit" id="juegos-tit"></h2>
         <button class="juego-boton j-cancion" data-juego="cancion">
-          <img class="art" src="/tv/img/portada-endevina-canso.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-endevina-canso.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-cancion">Joc</span>
           <span class="j-texto"><b id="j-cancion-tit"></b><small id="j-cancion-desc"></small></span>
         </button>
 
         <button class="juego-boton j-artista" data-juego="artista">
-          <img class="art" src="/tv/img/portada-artista.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-artista.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-artista">Joc</span>
           <span class="j-texto"><b id="j-artista-tit"></b><small id="j-artista-desc"></small></span>
         </button>
 
         <button class="juego-boton j-decada" data-juego="decada">
-          <img class="art" src="/tv/img/portada-decada.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-decada.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-decada">Joc</span>
           <span class="j-texto"><b id="j-decada-tit"></b><small id="j-decada-desc"></small></span>
         </button>
 
         <button class="juego-boton j-anuncio" data-juego="anuncio">
-          <img class="art" src="/tv/img/portada-endevina-anunci.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-endevina-anunci.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-anuncio">Joc</span>
           <span class="j-texto"><b id="j-anuncio-tit"></b><small id="j-anuncio-desc"></small></span>
         </button>
 
         <button class="juego-boton j-siguiente" data-juego="siguiente">
-          <img class="art" src="/tv/img/portada-siguiente.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-siguiente.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-siguiente">Joc</span>
           <span class="j-texto"><b id="j-siguiente-tit"></b><small id="j-siguiente-desc"></small></span>
         </button>
 
         <button class="juego-boton j-lista" data-juego="lista">
-          <img class="art" src="/tv/img/portada-lista.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-lista.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-lista">Joc</span>
           <span class="j-texto"><b id="j-lista-tit"></b><small id="j-lista-desc"></small></span>
         </button>
 
         <button class="juego-boton j-original" data-juego="original">
-          <img class="art" src="/tv/img/portada-original.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-original.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-original">Joc</span>
           <span class="j-texto"><b id="j-original-tit"></b><small id="j-original-desc"></small></span>
         </button>
 
         <button class="juego-boton j-relampago" data-juego="relampago">
-          <img class="art" src="/tv/img/portada-relampago.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-relampago.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-relampago">Joc</span>
           <span class="j-texto"><b id="j-relampago-tit"></b><small id="j-relampago-desc"></small></span>
         </button>
 
         <button class="juego-boton j-bingo" data-juego="bingo">
-          <img class="art" src="/tv/img/portada-bingo.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-bingo.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-bingo">Joc</span>
           <span class="j-texto"><b id="j-bingo-tit"></b><small id="j-bingo-desc"></small></span>
         </button>
 
         <button class="juego-boton j-ruleta" data-juego="ruleta">
-          <img class="art" src="/tv/img/portada-ruleta.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-ruleta.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-ruleta">Joc</span>
           <span class="j-texto"><b id="j-ruleta-tit"></b><small id="j-ruleta-desc"></small></span>
         </button>
 
         <button class="juego-boton j-karaoke" data-juego="karaoke">
-          <img class="art" src="/tv/img/portada-karaoke.jpg" alt="">
+          <img class="art" loading="lazy" decoding="async" src="/tv/img/portada-karaoke.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-karaoke">Joc</span>
           <span class="j-texto"><b id="j-karaoke-tit"></b><small id="j-karaoke-desc"></small></span>

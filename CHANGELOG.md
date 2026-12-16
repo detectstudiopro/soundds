@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.19 - «Como una app de música de verdad» — inicio y juegos estilo Amazon Music/Spotify
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Inicio de app de música** | Banner visual con juego destacado (sin eslóganes), chips Todo/Música/Juegos, filas de portadas cuadradas de juegos y de tus listas (con la carátula de su primera canción), canciones para empezar y artistas en círculo que suenan al pulsar |
+| **Sección de juegos renovada** | Rejilla de portadas cuadradas con título debajo, como «Explorar todo» de Spotify/Amazon Music |
+| **Mando sin atascos** | Las opciones ya respondidas no bloquean el foco del mando: «Una altra ronda» siempre es alcanzable en la tele |
+
+```novedades-es
+Funciones: Ninguna nueva; rail de artistas en el inicio que reproducen su canción al pulsar
+Mejoras: Inicio y sección de juegos estilo app de música (Amazon Music/Spotify TV): portadas cuadradas en filas; el presentador sale también en el inicio
+Correcciones: El mando ya no se atasca en botones ya usados tras responder; el presentador apoya los pies en el foco del plató
+```
+
+```novedades-ca
+Funcions: Cap de nova; rail d'artistes a l'inici que reprodueixen la seva cançó en prémer
+Millores: Inici i secció de jocs estil app de música (Amazon Music/Spotify TV): portades quadrades en files; el presentador també surt a l'inici
+Correccions: El comandament ja no s'encalla en botons ja usats després de respondre; el presentador recolza els peus al focus del plató
+```
+
 ## 4.3.18 - «Espectáculo al entrar» — presentador en el inicio y tarjetas destacadas
 
 | Qué cambia | Qué hace |

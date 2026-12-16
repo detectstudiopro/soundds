@@ -32,8 +32,8 @@ try { idioma = localStorage.getItem('soundds.tv.idioma') || 'ca'; } catch (e) {}
 if (idioma !== 'ca' && idioma !== 'es') idioma = 'ca';
 
 const TX = {
-  ca: { buscar: 'Cercar', buscarPh: 'Cançó o artista…', listas: 'Llistes',
-    juegos: 'Jocs', ajustes: 'Ajustos', salir: 'Sortir',
+  ca: { buscar: '⌂ Cercar', buscarPh: 'Cançó o artista…', listas: '▦ Llistes',
+    juegos: '🎮 Jocs', ajustes: '⚙ Ajustos', salir: 'Sortir',
     reproducir: 'Reproduir llista', sinListas: 'Encara no tens llistes.',
     sinResultados: 'Cap resultat.', buscando: 'Cercant…',
     otraRonda: 'Una altra ronda', acertada: 'Sí! Era «{t}»',
@@ -57,6 +57,7 @@ const TX = {
     heroSub: 'Escolta les teves cançons, juga amb el presentador i canta a casa.',
     heroJugar: '▶ Jugar ara', heroJuegos: 'Tots els jocs', heroListas: 'Les meves llistes',
     heroJuegosTit: 'Jocs destacats', heroListasTit: 'Les teves llistes', heroPicksTit: 'Per començar',
+    chipTodo: 'Tot', chipMusica: 'Música', chipJuegos: 'Jocs', heroEyebrow: 'Joc destacat', heroArtistasTit: 'Artistes per començar',
     bingo: 'Bingo musical', bingoD: 'Escolta i marca la cançó',
     bingoEscolta: 'Quina cançó sona? Marca-la!',
     bingoCompleto: 'Bingo! Has omplert el cartró',
@@ -78,8 +79,8 @@ const TX = {
     preguntaMarca: 'Quina marca anunciava?', cerrar: 'Tancar',
     carregantSo: 'Preparant el so…',
     idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.", },
-  es: { buscar: 'Buscar', buscarPh: 'Canción o artista…', listas: 'Listas',
-    juegos: 'Juegos', ajustes: 'Ajustes', salir: 'Salir',
+  es: { buscar: '⌂ Buscar', buscarPh: 'Canción o artista…', listas: '▦ Listas',
+    juegos: '🎮 Juegos', ajustes: '⚙ Ajustes', salir: 'Salir',
     reproducir: 'Reproducir lista', sinListas: 'Todavía no tienes listas.',
     sinResultados: 'Sin resultados.', buscando: 'Buscando…',
     otraRonda: 'Otra ronda', acertada: '¡Sí! Era «{t}»',
@@ -103,6 +104,7 @@ const TX = {
     heroSub: 'Escucha tus canciones, juega con el presentador y canta en casa.',
     heroJugar: '▶ Jugar ahora', heroJuegos: 'Todos los juegos', heroListas: 'Mis listas',
     heroJuegosTit: 'Juegos destacados', heroListasTit: 'Tus listas', heroPicksTit: 'Para empezar',
+    chipTodo: 'Todo', chipMusica: 'Música', chipJuegos: 'Juegos', heroEyebrow: 'Juego destacado', heroArtistasTit: 'Artistas para empezar',
     bingo: 'Bingo musical', bingoD: 'Escucha y marca la canción',
     bingoEscolta: '¿Qué canción suena? ¡Márcala!',
     bingoCompleto: '¡Bingo! Has llenado el cartón',
@@ -263,6 +265,14 @@ function pintarTextos() {
   $('#hero-juegos-tit').textContent = t('heroJuegosTit');
   $('#hero-listas-tit').textContent = t('heroListasTit');
   $('#hero-picks-tit').textContent = t('heroPicksTit');
+  $('#feat-eyebrow').textContent = t('heroEyebrow');
+  $('#feat-tit').textContent = t('adivinaCancion');
+  $('#feat-sub').textContent = t('adivinaCancionD');
+  $('#chip-todo').textContent = t('chipTodo');
+  $('#chip-musica').textContent = t('chipMusica');
+  $('#chip-juegos').textContent = t('chipJuegos');
+  $('#hero-artistas-tit').textContent = t('heroArtistasTit');
+  $('#juegos-tit').textContent = t('juegos');
 }
 $('#nav').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-sec]');
@@ -293,6 +303,46 @@ $$('#hero-tv [data-hero-juego]').forEach((b) => {
     if (destino) setTimeout(() => destino.click(), 250);
   };
 });
+$$('.chip').forEach((b) => {
+  b.onclick = () => {
+    $$('.chip').forEach((x) => x.classList.toggle('activo', x === b));
+    const k = b.dataset.chip;
+    if (k === 'juegos') irA('juegos');
+    else if (k === 'musica') {
+      const p = document.querySelector('#hero-picks .fila');
+      if (p) { p.scrollIntoView({ block: 'center' }); p.focus(); }
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+});
+
+/* ===== INICIO: artistas para empezar (círculos estilo Spotify) ===== */
+function cargarArtistas() {
+  const caja = $('#hero-artistas');
+  const cat = window.FAMOSAS_CANCIONES || [];
+  if (!caja || !cat.length) return;
+  const vistos = new Set();
+  const lista = [];
+  for (const c of cat) {
+    if (!c.artista || vistos.has(c.artista)) continue;
+    vistos.add(c.artista);
+    lista.push(c);
+    if (lista.length >= 8) break;
+  }
+  caja.innerHTML = lista.map((c) => {
+    const portada = caratulaDe(fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista }));
+    return `<button class="artista-tile" data-video="${esc(c.video)}" data-titulo="${esc(c.titulo || '')}" data-artista="${esc(c.artista)}"><img loading="lazy" decoding="async" src="${esc(portada)}" alt=""><b>${esc(c.artista)}</b></button>`;
+  }).join('');
+  caja.querySelectorAll('.artista-tile').forEach((b) => {
+    b.onclick = () => {
+      const f = fichaDe({ video: b.dataset.video, titulo: b.dataset.titulo, artista: b.dataset.artista });
+      cola = [f]; indice = 0;
+      heroMostrar(false);
+      reproducir(f);
+    };
+  });
+}
 
 /* ===== INICIO: listas y canciones para empezar (estilo Amazon Music) ===== */
 async function cargarInicio() {
@@ -1347,6 +1397,7 @@ async function arrancar() {
   presentadorMostrar();
   presentadorPrecargar();
   cargarInicio();
+  cargarArtistas();
   irA('buscar');
   $('#buscador').focus();
 }
