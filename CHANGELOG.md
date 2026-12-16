@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.15 - «La tele con presentador» — presentadores 3D, voces ca/es y 4 juegos nuevos
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Presentador 3D con voz** | Dos presentadores (traje azul/dorado y crema/turquesa) aparecen en los juegos, gesticulan al hablar y la mandíbula sigue la voz real. Voces grabadas y verificadas una a una en catalán (Gabriel) y castellano peninsular (Daniel), sin clave en el servidor |
+| **4 juegos nuevos** | La línia següent (con la letra sincronizada), de quina llista és, original o versió y mode llampec (3 segundos, puntos dobles) |
+| **Más rápido y con efectos** | Precarga al abrir Juegos, los clips saltan al trozo central de la canción para no oír solo la intro, confeti y brillos al acertar, y portadas fotográficas en todas las tarjetas |
+
+```novedades-es
+Funciones: Presentador 3D que habla con gestos y mandíbula sincronizada con la voz (catalán y castellano); 4 juegos nuevos: la línea siguiente, ¿de qué lista es?, original o versión y modo relámpago
+Mejoras: Los clips de juego saltan al trozo central de la canción; precarga de voces y presentador al abrir Juegos; portadas fotográficas en todas las tarjetas
+Correcciones: La r/t final ya no suena en las frases de voz; el reproductor ya no se come la primera palabra
+```
+
+```novedades-ca
+Funcions: Presentador 3D que parla amb gestos i mandíbula sincronitzada amb la veu (català i castellà); 4 jocs nous: la línia següent, de quina llista és?, original o versió i mode llampec
+Millores: Els clips de joc salten al tros central de la cançó; precàrrega de veus i presentador en obrir Jocs; portades fotogràfiques a totes les targetes
+Correccions: La r/t final ja no sona a les frases de veu; el reproductor ja no es menja la primera paraula
+```
+
 ## 4.3.14 - «Espectáculo en la tele» — portadas SVG, catalán por defecto y arranque arreglado
 
 | Qué cambia | Qué hace |

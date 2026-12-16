@@ -7326,6 +7326,14 @@ def _correo_denegacion(destino, nombre):
 class Manejador(http.server.SimpleHTTPRequestHandler):
     server_version = "SoundDS/" + version()
     protocol_version = "HTTP/1.1"
+    # Sin esto, un .m4a se sirve como «audio/mp4a-latm» y algunos
+    # reproductores (la tele) lo rechazan. El SVG tampoco venía bien.
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".m4a": "audio/mp4",
+        ".mp3": "audio/mpeg",
+        ".svg": "image/svg+xml",
+    }
 
     def log_message(self, fmt, *args):
         sys.stderr.write("[SoundDS] %s\n" % (fmt % args))

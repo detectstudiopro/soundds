@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>SoundDS TV</title>
+<link rel="icon" href="/img/icono-512.png">
 <style>
   /* ==========================================================
      SoundDS TV — la sala de estar.
-     Todo el "arte" es SVG/CSS puro: cero imágenes que descargar,
-     nítido a cualquier distancia y ligero hasta en una tele vieja.
+     Portadas de verdad (fotos) + arte SVG ligero para el resto.
      ========================================================== */
   :root {
     color-scheme: dark;
@@ -22,7 +22,6 @@
     --texto: #f2f5f1;
     --suave: #a9b8ad;
     --fondo-1: #0a0f0b;
-    --fondo-2: #101810;
     --cristal: rgba(255,255,255,.055);
     --borde: rgba(255,255,255,.11);
   }
@@ -38,10 +37,8 @@
     color: var(--texto);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 22px;
-    /* el brillo general de la interfaz: homogéneo y nítido */
     -webkit-font-smoothing: antialiased;
   }
-  /* Estrellas fijas: personalidad sin coste (gradientes estáticos). */
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
     background-image:
@@ -57,7 +54,6 @@
     border: 3px solid var(--borde); border-radius: 18px;
     transition: border-color .16s, background .16s, box-shadow .16s, transform .16s;
   }
-  /* EL foco del mando: anillo dorado que se ve desde el sofá. */
   button:focus, input:focus, select:focus {
     outline: none; border-color: var(--oro);
     background: rgba(232,181,77,.10);
@@ -73,7 +69,10 @@
     border-bottom: 1px solid rgba(255,255,255,.08);
   }
   header .marca { display: flex; align-items: center; gap: 16px; }
-  header .marca svg { filter: drop-shadow(0 3px 14px rgba(232,181,77,.35)); }
+  header .marca img {
+    width: 48px; height: 48px; border-radius: 13px;
+    box-shadow: 0 6px 20px rgba(232,181,77,.28);
+  }
   header h1 {
     font-size: 30px; margin: 0; font-weight: 900; letter-spacing: .4px;
     background: linear-gradient(95deg, var(--oro-claro), var(--oro) 55%, #d89a2e);
@@ -100,7 +99,6 @@
   }
   #buscador:focus { border-color: var(--oro); box-shadow: 0 0 0 7px rgba(232,181,77,.18); }
 
-  /* Filas de canciones: tarjeta-vidrio con portada y sombra propia. */
   .fila {
     display: flex; align-items: center; gap: 20px; width: 100%;
     max-width: 1020px; padding: 12px 20px; margin-bottom: 14px;
@@ -121,45 +119,53 @@
   }
   .vacio { color: var(--suave); padding: 26px 6px; font-size: 22px; }
 
-  /* ============ TARJETAS DE JUEGO: el espectáculo ============ */
-  #pan-juegos { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; }
+  /* ============ TARJETAS DE JUEGO ============ */
+  #pan-juegos { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; }
+  /* El display:flex de arriba anula el atributo hidden: sin esta regla,
+     las tarjetas de juego se veían también en «Cercar» (cazado 15/12/2026). */
+  #pan-juegos[hidden] { display: none; }
   .juego-boton {
-    position: relative; width: 440px; max-width: 96vw; min-height: 300px;
-    padding: 0; border: none; border-radius: 30px; overflow: hidden;
+    position: relative; width: 380px; max-width: 96vw; height: 250px;
+    padding: 0; border: none; border-radius: 26px; overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-end;
     box-shadow: 0 20px 60px rgba(0,0,0,.5);
   }
-  /* La "portada": arte SVG de fondo (cada juego pinta el suyo) */
   .juego-boton .art {
     position: absolute; inset: 0; width: 100%; height: 100%;
-    display: block; opacity: .96;
+    object-fit: cover; display: block;
   }
-  /* Velo inferior para que el texto se lea siempre */
   .juego-boton .velo {
     position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(6,10,7,.92) 88%);
+    background: linear-gradient(180deg, rgba(0,0,0,0) 28%, rgba(6,10,7,.92) 92%);
   }
   .juego-boton .j-texto {
-    position: relative; padding: 26px 28px; text-align: left;
+    position: relative; padding: 20px 24px; text-align: left;
   }
-  .juego-boton .j-texto b { font-size: 33px; font-weight: 900; display: block;
-    letter-spacing: .2px; text-shadow: 0 3px 16px rgba(0,0,0,.6); }
-  .juego-boton .j-texto small { font-size: 19px; color: var(--suave);
-    display: block; margin-top: 6px; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .juego-boton .j-texto b {
+    font-size: 28px; font-weight: 900; display: block; letter-spacing: .2px;
+    text-shadow: 0 3px 16px rgba(0,0,0,.75);
+  }
+  .juego-boton .j-texto small {
+    font-size: 17px; color: #cfdccf; display: block; margin-top: 5px;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8);
+  }
   .juego-boton .j-insignia {
-    position: absolute; top: 20px; left: 22px; z-index: 2;
-    font-size: 15px; font-weight: 800; letter-spacing: 2.4px;
-    text-transform: uppercase; padding: 7px 16px; border-radius: 999px;
+    position: absolute; top: 16px; left: 18px; z-index: 2;
+    font-size: 14px; font-weight: 800; letter-spacing: 2.2px;
+    text-transform: uppercase; padding: 6px 14px; border-radius: 999px;
     background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.22);
-    backdrop-filter: blur(6px);
-  }
-  .juego-boton .j-emoji {
-    position: absolute; top: 16px; right: 20px; z-index: 2;
-    font-size: 64px; filter: drop-shadow(0 6px 20px rgba(0,0,0,.55));
   }
   /* Cada juego: su color de foco */
   .j-cancion:focus { box-shadow: 0 0 0 7px rgba(61,220,151,.28), 0 24px 70px rgba(61,220,151,.30); }
+  .j-artista:focus { box-shadow: 0 0 0 7px rgba(53,199,232,.28), 0 24px 70px rgba(53,199,232,.30); }
+  .j-decada:focus { box-shadow: 0 0 0 7px rgba(169,123,255,.28), 0 24px 70px rgba(169,123,255,.30); }
   .j-anuncio:focus { box-shadow: 0 0 0 7px rgba(255,77,141,.30), 0 24px 70px rgba(255,77,141,.32); }
+  .j-siguiente:focus { box-shadow: 0 0 0 7px rgba(53,199,232,.28), 0 24px 70px rgba(53,199,232,.30); }
+  .j-lista:focus { box-shadow: 0 0 0 7px rgba(61,220,151,.28), 0 24px 70px rgba(61,220,151,.30); }
+  .j-original:focus { box-shadow: 0 0 0 7px rgba(255,77,141,.30), 0 24px 70px rgba(255,77,141,.32); }
+  .j-relampago:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
+  .j-bingo:focus { box-shadow: 0 0 0 7px rgba(247,221,150,.30), 0 24px 70px rgba(247,221,150,.30); }
+  .j-ruleta:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
   .j-karaoke:focus { box-shadow: 0 0 0 7px rgba(232,181,77,.30), 0 24px 70px rgba(232,181,77,.32); }
 
   /* ============ REPRODUCTOR GRANDE ============ */
@@ -172,7 +178,6 @@
       linear-gradient(165deg, #101812 0%, #0a0f0b 62%, #0d1310 100%);
   }
   #reproduciendo[hidden] { display: none; }
-  /* La carátula grande con "marco vinilo": disco asomando por detrás. */
   #rep-img-caja { position: relative; }
   #rep-img-caja::before {
     content: ""; position: absolute; right: -26px; top: 50%; width: 92%; height: 92%;
@@ -190,14 +195,14 @@
     box-shadow: 0 30px 90px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.09);
     background: #131a15;
   }
-  #rep-titulo { font-size: 46px; font-weight: 900; margin: 8px 0 0;
+  #rep-titulo { font-size: 42px; font-weight: 900; margin: 8px 0 0;
     text-align: center; max-width: 92vw;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     text-shadow: 0 4px 30px rgba(0,0,0,.6); }
-  #rep-artista { font-size: 26px; color: var(--suave); margin: 0; text-align: center; }
+  #rep-artista { font-size: 25px; color: var(--suave); margin: 0; text-align: center; }
   #rep-barra-caja { width: min(840px, 88vw); }
   #rep-barra { width: 100%; height: 12px; border-radius: 999px;
-    background: rgba(255,255,255,.10); overflow: hidden; }
+    background: rgba(255,255,255,.10); overflow: hidden; cursor: pointer; }
   #rep-barra-dentro { height: 100%; width: 0%;
     background: linear-gradient(90deg, #d99f36, var(--oro-claro));
     border-radius: 999px; }
@@ -220,7 +225,6 @@
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
     display: flex; align-items: center; gap: 18px; padding: 14px 38px;
     background: linear-gradient(180deg, rgba(14,20,14,.90), rgba(9,13,10,.97));
-    backdrop-filter: blur(10px);
     border-top: 1px solid rgba(255,255,255,.09);
   }
   #sonando[hidden] { display: none; }
@@ -248,7 +252,7 @@
   #karaoke-tv .k-linea.activa {
     background: linear-gradient(95deg, var(--oro-claro), var(--oro));
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    font-size: 80px; filter: drop-shadow(0 4px 34px rgba(232,181,77,.30));
+    font-size: 76px; filter: drop-shadow(0 4px 34px rgba(232,181,77,.30));
   }
   #karaoke-tv .k-vacia { color: #61735f; font-size: 34px; }
   #karaoke-tv .k-sin { color: var(--suave); font-size: 25px; }
@@ -272,6 +276,13 @@
     border: 1px solid rgba(255,255,255,.10); border-radius: 34px;
     padding: 52px 44px; box-shadow: 0 30px 90px rgba(0,0,0,.5);
   }
+  #login-logo img { width: 96px; height: 96px; border-radius: 24px;
+    box-shadow: 0 14px 40px rgba(232,181,77,.30); }
+  #login h1 {
+    font-size: 42px; margin: 16px 0 0;
+    background: linear-gradient(95deg, var(--oro-claro), var(--oro) 55%, #d89a2e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
   #login input { width: 100%; padding: 16px; margin: 12px 0; font-size: 22px; }
   #login button {
     padding: 16px 44px; font-size: 23px; font-weight: 900; margin-top: 12px;
@@ -280,6 +291,131 @@
     box-shadow: 0 12px 34px rgba(232,181,77,.30);
   }
   #login-error { color: #ff8f8f; min-height: 1.4em; }
+
+  /* ============ PANTALLA DE JUEGO ============ */
+  #juego-tv {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 10px; padding: 34px 30px 100px;
+    overflow-y: auto;
+    background:
+      radial-gradient(900px 500px at 50% 12%, rgba(232,181,77,.10), transparent 62%),
+      linear-gradient(165deg, #101812 0%, #0a0f0b 62%, #0d1310 100%);
+  }
+  #juego-tv[hidden] { display: none; }
+  #juego-tv-titulo {
+    font-size: 40px; font-weight: 900; margin: 0; text-align: center;
+    background: linear-gradient(95deg, var(--oro-claro), var(--oro) 60%, #d89a2e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #juego-tv-marcador {
+    margin: 0; font-size: 21px; color: var(--suave);
+    font-variant-numeric: tabular-nums;
+  }
+  #juego-tv-salir {
+    position: fixed; top: 22px; right: 26px; z-index: 3;
+    padding: 10px 24px; font-size: 20px; border-radius: 999px;
+  }
+  #juego-tv-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+  #juego-tv-caja .pregunta { font-size: 30px; margin: 4px 0; text-align: center; }
+  #juego-tv-ops {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    width: min(980px, 94vw);
+  }
+  #juego-tv-ops .op { padding: 24px; font-size: 25px; text-align: center; border-radius: 22px; }
+  #juego-tv-caja .siguiente {
+    margin-top: 6px; padding: 18px 48px; font-size: 26px; font-weight: 900;
+    border-radius: 999px; border: none;
+    background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
+    box-shadow: 0 12px 34px rgba(232,181,77,.32);
+  }
+  /* Bingo: tarjeta 3x3 */
+  .bingo-tarjeta {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    width: min(880px, 92vw);
+  }
+  .bingo-celda {
+    min-height: 108px; padding: 14px; font-size: 19px; font-weight: 700;
+    text-align: center; border-radius: 20px; display: flex;
+    align-items: center; justify-content: center; line-height: 1.2;
+  }
+  .bingo-celda.marcada {
+    background: linear-gradient(140deg, rgba(61,220,151,.28), rgba(61,220,151,.10));
+    border-color: rgba(61,220,151,.65); color: #d8ffe9;
+  }
+  .bingo-celda.marcada::before { content: "✓ "; }
+  /* Ruleta */
+  .ruleta-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .ruleta-nombre {
+    font-size: 34px; font-weight: 900; color: var(--oro-claro);
+    min-height: 44px; text-align: center;
+  }
+  .ruleta-caja .op { padding: 18px 34px; font-size: 24px; border-radius: 999px; }
+
+  /* ============ EFECTOS ESPECIALES ============ */
+  @keyframes fx-pop { 0% { transform: scale(1); } 35% { transform: scale(1.07); } 100% { transform: scale(1); } }
+  @keyframes fx-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+  @keyframes fx-entra { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes fx-brillo { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+  @keyframes fx-tick { 0% { transform: scale(1); } 40% { transform: scale(1.18); color: var(--oro-claro); } 100% { transform: scale(1); } }
+  @keyframes fx-sello { 0% { transform: scale(1.35) rotate(-3deg); } 100% { transform: scale(1) rotate(0); } }
+  #juego-tv-caja .pregunta, #juego-tv-ops, .bingo-tarjeta, .ruleta-caja { animation: fx-entra .35s ease both; }
+  #juego-tv-marcador.tick { animation: fx-tick .45s ease; }
+  .ruleta-nombre.tick { animation: fx-pop .5s ease, fx-tick .6s ease; }
+  #juego-tv-ops .op.acierto {
+    animation: fx-pop .5s ease;
+    box-shadow: 0 0 0 4px rgba(61,220,151,.45), 0 18px 50px rgba(61,220,151,.35) !important;
+  }
+  #juego-tv-ops .op.fallo {
+    animation: fx-shake .45s ease;
+    box-shadow: 0 0 0 4px rgba(255,77,105,.40) !important;
+  }
+  .bingo-celda.recien { animation: fx-sello .4s ease; }
+  .juego-boton::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent);
+    transform: translateX(-120%) skewX(-18deg); pointer-events: none;
+  }
+  .juego-boton:focus::after { animation: fx-brillo 1.1s ease; }
+  canvas#fx-confeti { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
+  /* Presentador 3D (Ara): esquina inferior izquierda en la pantalla de juego.
+     Suave resplandor de plató detrás; zoom suave al celebrar. */
+  /* Plató: presentador grande a la izquierda, cono de foco y suelo
+     iluminado; el juego se desplaza a la derecha para no taparlo. */
+  #presentador {
+    position: fixed; left: 6px; bottom: 0; z-index: 6;
+    width: 380px; height: 520px; max-height: 88vh;
+    opacity: 0; transform: translateY(24px) scale(.94);
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events: none;
+  }
+  #presentador::before {
+    content: ""; position: absolute; inset: -6% -14% 0;
+    background:
+      radial-gradient(ellipse 58% 46% at 50% 30%, rgba(247,221,150,.20), transparent 68%),
+      conic-gradient(from 180deg at 50% -8%, transparent 42%, rgba(232,181,77,.10) 50%, transparent 58%);
+    border-radius: 50%;
+  }
+  #presentador::after {
+    content: ""; position: absolute; left: 8%; right: 8%; bottom: 58px; height: 44px;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
+    border-radius: 50%;
+  }
+  #presentador.visible { opacity: 1; transform: none; }
+  #presentador.visible.zoom { transform: scale(1.06); }
+  #presentador3d { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+  @media (min-width: 1100px) {
+    #juego-tv { padding-left: 410px; }
+    #juego-tv-ops { width: min(920px, calc(100vw - 480px)); }
+  }
+  @media (max-width: 1099px) {
+    #presentador { width: 260px; height: 380px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #juego-tv-caja .pregunta, #juego-tv-ops, .bingo-tarjeta, .ruleta-caja,
+    #juego-tv-marcador.tick, #juego-tv-ops .op.acierto, #juego-tv-ops .op.fallo,
+    .bingo-celda.recien, .juego-boton:focus::after { animation: none; }
+  }
 
   /* ============ AJUSTES (idioma) ============ */
   #pan-ajustes h3 { color: var(--oro-claro); margin: 8px 0 6px; }
@@ -294,7 +430,7 @@
 <body>
   <div id="login" hidden>
     <form id="login-form">
-      <div id="login-logo"></div>
+      <div id="login-logo"><img src="/img/icono-512.png" alt="SoundDS"></div>
       <h1>SoundDS</h1>
       <p id="login-sub" style="color:#a9b8ad;margin:4px 0 22px"></p>
       <input id="login-usuario" autocomplete="username" placeholder="Usuari">
@@ -307,14 +443,7 @@
   <div id="app" hidden>
     <header>
       <div class="marca">
-        <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="10.6" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.3"/>
-          <rect x="4.6" y="9.6" width="2.1" height="4.8" rx="1.05" fill="#a97bff"/>
-          <rect x="7.5" y="7.2" width="2.1" height="9.6" rx="1.05" fill="#3ddc97"/>
-          <rect x="10.4" y="4.6" width="2.1" height="14.8" rx="1.05" fill="#ff4d8d"/>
-          <rect x="13.3" y="7.6" width="2.1" height="8.8" rx="1.05" fill="#f59b23"/>
-          <rect x="16.2" y="9.9" width="2.1" height="4.2" rx="1.05" fill="#35c7e8"/>
-        </svg>
+        <img src="/img/icono-512.png" alt="SoundDS">
         <h1>SoundDS <small id="marca-sub">TV</small></h1>
       </div>
       <nav id="nav">
@@ -336,104 +465,81 @@
       </section>
 
       <section id="pan-juegos" hidden>
-        <!-- El arte de cada juego es SVG puro: nítido, cero descargas. -->
-        <button class="juego-boton j-cancion" data-juego="adivina">
-          <svg class="art" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <defs>
-              <radialGradient id="gc-fondo" cx="50%" cy="34%" r="80%">
-                <stop offset="0%" stop-color="#0f3d33"/><stop offset="100%" stop-color="#07130f"/>
-              </radialGradient>
-              <linearGradient id="gc-rayo" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#3ddc97" stop-opacity=".55"/>
-                <stop offset="100%" stop-color="#3ddc97" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <rect width="440" height="300" fill="url(#gc-fondo)"/>
-            <ellipse cx="130" cy="20" rx="150" ry="150" fill="url(#gc-rayo)"/>
-            <ellipse cx="330" cy="10" rx="130" ry="130" fill="url(#gc-rayo)" opacity=".7"/>
-            <circle cx="220" cy="128" r="78" fill="#0a0b0d"/>
-            <circle cx="220" cy="128" r="78" fill="none" stroke="#1d2226" stroke-width="1.5"/>
-            <circle cx="220" cy="128" r="58" fill="none" stroke="#16191c" stroke-width="1"/>
-            <circle cx="220" cy="128" r="26" fill="#3ddc97"/>
-            <circle cx="220" cy="128" r="26" fill="none" stroke="#d8fff0" stroke-width="1.2" opacity=".6"/>
-            <g fill="#3ddc97">
-              <rect x="86" y="196" width="9" height="34" rx="4.5" opacity=".9"/>
-              <rect x="102" y="182" width="9" height="48" rx="4.5" opacity=".8"/>
-              <rect x="118" y="204" width="9" height="26" rx="4.5" opacity=".7"/>
-              <rect x="316" y="188" width="9" height="42" rx="4.5" opacity=".8"/>
-              <rect x="332" y="200" width="9" height="30" rx="4.5" opacity=".65"/>
-              <rect x="348" y="176" width="9" height="54" rx="4.5" opacity=".85"/>
-            </g>
-          </svg>
+        <button class="juego-boton j-cancion" data-juego="cancion">
+          <img class="art" src="/tv/img/portada-endevina-canso.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-cancion">Joc</span>
-          <span class="j-emoji">🎵</span>
-          <span class="j-texto"><b id="j-cancion-tit">Adivina la canción</b><small id="j-cancion-desc"></small></span>
+          <span class="j-texto"><b id="j-cancion-tit"></b><small id="j-cancion-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-artista" data-juego="artista">
+          <img class="art" src="/tv/img/portada-artista.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-artista">Joc</span>
+          <span class="j-texto"><b id="j-artista-tit"></b><small id="j-artista-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-decada" data-juego="decada">
+          <img class="art" src="/tv/img/portada-decada.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-decada">Joc</span>
+          <span class="j-texto"><b id="j-decada-tit"></b><small id="j-decada-desc"></small></span>
         </button>
 
         <button class="juego-boton j-anuncio" data-juego="anuncio">
-          <svg class="art" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <defs>
-              <radialGradient id="ga-fondo" cx="50%" cy="34%" r="80%">
-                <stop offset="0%" stop-color="#4a0f2e"/><stop offset="100%" stop-color="#160512"/>
-              </radialGradient>
-              <linearGradient id="ga-rayo" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ff4d8d" stop-opacity=".5"/>
-                <stop offset="100%" stop-color="#ff4d8d" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <rect width="440" height="300" fill="url(#ga-fondo)"/>
-            <ellipse cx="120" cy="10" rx="160" ry="160" fill="url(#ga-rayo)"/>
-            <ellipse cx="340" cy="16" rx="140" ry="140" fill="url(#ga-rayo)" opacity=".7"/>
-            <rect x="140" y="86" width="160" height="108" rx="16" fill="#22101a" stroke="#3a2030"/>
-            <rect x="152" y="98" width="136" height="84" rx="10" fill="#0d0710"/>
-            <path d="M196 122 L246 140 L196 158 Z" fill="#ff4d8d"/>
-            <rect x="140" y="70" width="160" height="16" rx="8" fill="#2a1520"/>
-            <circle cx="170" cy="78" r="2.4" fill="#ff4d8d"/>
-            <rect x="120" y="200" width="200" height="7" rx="3.5" fill="#ff4d8d" opacity=".85"/>
-            <rect x="120" y="200" width="200" height="7" rx="3.5" fill="none" stroke="#ffd7e6" stroke-opacity=".35"/>
-            <rect x="150" y="216" width="140" height="5" rx="2.5" fill="#ff4d8d" opacity=".5"/>
-          </svg>
+          <img class="art" src="/tv/img/portada-endevina-anunci.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-anuncio">Joc</span>
-          <span class="j-emoji">📺</span>
-          <span class="j-texto"><b id="j-anuncio-tit">Adivina el anuncio</b><small id="j-anuncio-desc"></small></span>
+          <span class="j-texto"><b id="j-anuncio-tit"></b><small id="j-anuncio-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-siguiente" data-juego="siguiente">
+          <img class="art" src="/tv/img/portada-siguiente.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-siguiente">Joc</span>
+          <span class="j-texto"><b id="j-siguiente-tit"></b><small id="j-siguiente-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-lista" data-juego="lista">
+          <img class="art" src="/tv/img/portada-lista.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-lista">Joc</span>
+          <span class="j-texto"><b id="j-lista-tit"></b><small id="j-lista-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-original" data-juego="original">
+          <img class="art" src="/tv/img/portada-original.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-original">Joc</span>
+          <span class="j-texto"><b id="j-original-tit"></b><small id="j-original-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-relampago" data-juego="relampago">
+          <img class="art" src="/tv/img/portada-relampago.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-relampago">Joc</span>
+          <span class="j-texto"><b id="j-relampago-tit"></b><small id="j-relampago-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-bingo" data-juego="bingo">
+          <img class="art" src="/tv/img/portada-bingo.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-bingo">Joc</span>
+          <span class="j-texto"><b id="j-bingo-tit"></b><small id="j-bingo-desc"></small></span>
+        </button>
+
+        <button class="juego-boton j-ruleta" data-juego="ruleta">
+          <img class="art" src="/tv/img/portada-ruleta.jpg" alt="">
+          <div class="velo"></div>
+          <span class="j-insignia" id="ins-ruleta">Joc</span>
+          <span class="j-texto"><b id="j-ruleta-tit"></b><small id="j-ruleta-desc"></small></span>
         </button>
 
         <button class="juego-boton j-karaoke" data-juego="karaoke">
-          <svg class="art" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <defs>
-              <radialGradient id="gk-fondo" cx="50%" cy="34%" r="80%">
-                <stop offset="0%" stop-color="#4a3208"/><stop offset="100%" stop-color="#170f04"/>
-              </radialGradient>
-              <linearGradient id="gk-rayo" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#e8b54d" stop-opacity=".5"/>
-                <stop offset="100%" stop-color="#e8b54d" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <rect width="440" height="300" fill="url(#gk-fondo)"/>
-            <ellipse cx="220" cy="14" rx="170" ry="170" fill="url(#gk-rayo)"/>
-            <rect x="205" y="102" width="30" height="92" rx="15" fill="#2a1e0b" stroke="#5a4218" stroke-width="1.5"/>
-            <circle cx="220" cy="196" r="34" fill="#2a1e0b" stroke="#5a4218" stroke-width="1.5"/>
-            <circle cx="220" cy="196" r="34" fill="none" stroke="#e8b54d" stroke-opacity=".35" stroke-width="2"/>
-            <g stroke="#e8b54d" stroke-width="2" stroke-linecap="round" opacity=".9" fill="none">
-              <path d="M120 150 q22 -34 44 0"/>
-              <path d="M132 138 q10 -20 20 0"/>
-              <path d="M276 150 q22 -34 44 0"/>
-              <path d="M288 138 q10 -20 20 0"/>
-            </g>
-            <g fill="#e8b54d">
-              <circle cx="132" cy="118" r="3.4" opacity=".95"/>
-              <circle cx="308" cy="118" r="3.4" opacity=".95"/>
-              <circle cx="220" cy="78" r="3" opacity=".8"/>
-              <circle cx="188" cy="96" r="2.4" opacity=".7"/>
-              <circle cx="254" cy="94" r="2.6" opacity=".75"/>
-            </g>
-          </svg>
+          <img class="art" src="/tv/img/portada-karaoke.jpg" alt="">
           <div class="velo"></div>
           <span class="j-insignia" id="ins-karaoke">Joc</span>
-          <span class="j-emoji">🎤</span>
-          <span class="j-texto"><b id="j-karaoke-tit">Karaoke</b><small id="j-karaoke-desc"></small></span>
+          <span class="j-texto"><b id="j-karaoke-tit"></b><small id="j-karaoke-desc"></small></span>
         </button>
       </section>
 
@@ -452,6 +558,7 @@
       <h2 id="juego-tv-titulo"></h2>
       <p id="juego-tv-marcador"></p>
       <div id="juego-tv-caja"></div>
+      <div id="presentador" aria-hidden="true"><canvas id="presentador3d"></canvas></div>
     </div>
 
     <div id="karaoke-tv" hidden>
@@ -489,10 +596,19 @@
 
     <p id="estado"></p>
     <audio id="audio" preload="none"></audio>
+    <audio id="voz-audio" preload="auto"></audio>
   </div>
 
   <script src="js/famosas-data.js"></script>
   <script src="js/anuncios-data.js"></script>
   <script src="tv.js"></script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      } }
+  </script>
+  <script type="module" src="tv3d.js"></script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a2405"/><stop offset=".55" stop-color="#8a6320"/><stop offset="1" stop-color="#1a1206"/>
+    </linearGradient>
+    <radialGradient id="g3" cx=".5" cy=".4" r=".8">
+      <stop offset="0" stop-color="#ff4d8d" stop-opacity=".3"/><stop offset="1" stop-color="#ff4d8d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="720" height="480" fill="url(#f)"/>
+  <rect width="720" height="480" fill="url(#g3)"/>
+  <g transform="translate(360 240)">
+    <circle r="150" fill="#140f06" stroke="#e8b54d" stroke-width="7"/>
+    <g stroke="#e8b54d" stroke-width="3" opacity=".8">
+      <path d="M0 0L0-150M0 0L106-106M0 0L150 0M0 0L106 106M0 0L0 150M0 0L-106 106M0 0L-150 0M0 0L-106-106"/>
+    </g>
+    <g>
+      <path d="M0 0L0-150A150 150 0 0 1 106-106Z" fill="#ff4d8d" opacity=".75"/>
+      <path d="M0 0L150 0A150 150 0 0 1 106 106Z" fill="#a97bff" opacity=".75"/>
+      <path d="M0 0L-106 106A150 150 0 0 1 -150 0Z" fill="#35c7e8" opacity=".75"/>
+    </g>
+    <circle r="34" fill="#0d0a04" stroke="#f7dd96" stroke-width="5"/>
+    <path d="M0-150l-16 34h32z" fill="#f7dd96"/>
+  </g>
+</svg>
