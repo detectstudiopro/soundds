@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.28 - «Carátulas visibles» — el SVG que el FireTV no pintaba
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Carátula en TODAS las canciones del karaoke** | Las que no tienen vídeo mostraban un cuadrado vacío: el WebView del FireTV no renderiza el SVG de reserva. Ahora se usa el PNG de la marca |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: Las canciones del karaoke sin vídeo ya muestran su carátula (el SVG de reserva no se pintaba en el FireTV)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: Les cançons del karaoke sense vídeo ja mostren la seva caràtula (l'SVG de reserva no es pintava al FireTV)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.27 - «Carrusel de verdad» — el karaoke reproduce y se ve como Netflix
 
 | Qué cambia | Qué hace |

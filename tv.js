@@ -1698,10 +1698,13 @@ function kePintar() {
       : '<span class="ke-no">' + esc(t('keNoLetra')) + '</span>') : '<span class="ke-no">…</span>';
     /* Carátula: la de YouTube si sabemos el vídeo (por id o por la memoria
        de la tele); si no, el dibujo del ecualizador. Carrusel vertical. */
+    /* El WebView viejo del FireTV no renderiza SVG dentro de <img> en
+       este contexto: para las canciones sin vídeo se usa el PNG de la
+       marca (icono-192.png), que sí pinta siempre. */
     const video = keVideo(c);
     const cara = video
       ? 'https://i.ytimg.com/vi/' + encodeURIComponent(video) + '/mqdefault.jpg'
-      : '/img/sin-caratula.svg';
+      : '/img/icono-192.png';
     return `<button class="ke-cancion" data-ke-titulo="${esc(c.titulo)}" data-ke-artista="${esc(c.artista || '')}" data-ke-idioma="${esc(c.idioma || '')}">
       <span class="ke-caja"><img class="ke-caratula" src="${esc(cara)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <span class="ke-idioma ${esc(c.idioma || '')}">${esc((c.idioma || '').toUpperCase())}</span>
