@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.35 - «Portadas integradas» — las imágenes de juegos dejan de parecer pegadas
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Portadas de juego integradas en el diseño** | Las imágenes entran con un degradado hacia abajo (hacia el título), borde fino del mismo color que la interfaz y un brillo dorado de marca: ya no se ven como fotos cortadas encima de la app |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Las portadas de los juegos están integradas en el diseño (degradado, borde fino y brillo de marca) en vez de parecer fotos incrustadas
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Les portades dels jocs estan integrades en el disseny (degradat, vora fina i brillor de marca) en lloc de semblar fotos incrustades
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.34 - «Juegos completos» — la última fila ya no se corta
 
 | Qué cambia | Qué hace |
