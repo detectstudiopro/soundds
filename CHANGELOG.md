@@ -11,13 +11,13 @@
 ```novedades-es
 Funciones: Efectos de sonido en los juegos: campana de acierto, zumbador de fallo y fanfarria de racha (ElevenLabs)
 Mejoras: Los efectos se precargan al abrir Juegos y suenan al instante junto a la voz del presentador
-Correcciones: Ninguno
+Correcciones: Faltaban las claves de idioma de la pestaña «Tele» del panel de administración (en los dos idiomas)
 ```
 
 ```novedades-ca
 Funcions: Efectes de so als jocs: campana d'encert, zumbador de fallada i fanfària de ratxa (ElevenLabs)
 Millores: Els efectes es precarreguen en obrir Jocs i sonen al moment juntament amb la veu del presentador
-Correccions: Cap
+Correccions: Faltaven les claves d'idioma de la pestanya «Tele» del panell d'administració (en els dos idiomes)
 ```
 
 # SoundDS — registro de cambios
