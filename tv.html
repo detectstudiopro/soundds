@@ -339,42 +339,56 @@
   }
   .ke-chips { display: flex; gap: 12px; }
   .ke-lista {
-    flex: 1; overflow-y: auto; padding-right: 6px;
-    /* Scroll clásico: en el WebView del FireTV el flex-column con gap
-       colapsa las filas y se solapan. Bloques normales con margen. */
-    display: block;
+    /* CARRUSEL VERTICAL estilo Netflix: una columna centrada de tarjetas
+       grandes que se baja con el mando. Scroll clásico (el flex del WebView
+       del FireTV colapsa las filas). */
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    display: block; padding: 4px 0 20px;
   }
   .ke-cancion {
-    display: flex; align-items: center; gap: 18px; text-align: left;
-    width: 100%; margin-bottom: 12px; padding: 12px 20px;
-    border-radius: 18px; background: rgba(255,255,255,.05);
-    border: 3px solid transparent; font-size: 23px;
-    min-height: 92px;
+    display: block; width: min(420px, 60vw); margin: 0 auto 26px;
+    padding: 0; border-radius: 22px; background: transparent;
+    border: 3px solid transparent; font-size: 23px; text-align: left;
+    overflow: hidden;
   }
-  .ke-cancion:last-child { margin-bottom: 0; }
-  /* Carátula de la canción, como el carrusel que acordamos. */
+  /* La tarjeta: carátula grande arriba, textos debajo. */
+  .ke-cancion .ke-caja {
+    position: relative; width: 100%; aspect-ratio: 16 / 10;
+    border-radius: 22px; overflow: hidden; background: #10161a;
+    box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  }
   .ke-caratula {
-    flex: 0 0 84px; width: 84px; height: 84px; border-radius: 14px;
-    object-fit: cover; background: #10161a;
-    box-shadow: 0 10px 26px rgba(0,0,0,.5);
+    display: block; width: 100%; height: 100%; object-fit: cover;
+    background: #10161a;
   }
-  .ke-cancion .ke-textos { flex: 1; min-width: 0; }
-  .ke-cancion b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ke-cancion small { display: block; color: var(--suave); font-size: 19px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ke-estado { margin-left: auto; flex: 0 0 auto; }
+  .ke-idioma {
+    position: absolute; top: 10px; left: 10px;
+    font-size: 14px; font-weight: 900; letter-spacing: .06em; padding: 3px 9px;
+    border-radius: 8px; background: rgba(20,24,28,.75); color: var(--oro-claro);
+  }
+  .ke-cancion .ke-textos { display: block; padding: 10px 6px 0; }
+  .ke-cancion b { display: block; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ke-cancion small { display: block; color: var(--suave); font-size: 18px; margin-top: 2px; }
+  .ke-estado { position: absolute; top: 10px; right: 10px; }
+  .ke-ok { font-weight: 900; color: #6ee7a8; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  .ke-no { color: #e8ece9; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
   .ke-idioma {
     font-size: 15px; font-weight: 900; letter-spacing: .06em; padding: 4px 10px;
     border-radius: 8px; background: rgba(232,181,77,.18); color: var(--oro-claro);
   }
-  .ke-idioma.ca { background: rgba(255,77,141,.16); color: #ffb3c9; }
-  .ke-idioma.en { background: rgba(53,199,232,.16); color: #9fe4fb; }
+  .ke-idioma.ca { background: rgba(255,77,141,.75); color: #fff; }
+  .ke-idioma.en { background: rgba(53,199,232,.75); color: #fff; }
   .ke-ok { color: #6ee7a8; font-weight: 900; }
-  .ke-no { color: #7b8a80; }
-  /* El foco del carrusel: anillo dorado en TODA la fila (visible en la tele). */
+  .ke-no { color: #e8ece9; }
+  /* El foco del carrusel: anillo dorado + escala de la TARJETA entera. */
   .ke-cancion:focus, .ke-cancion:focus-visible {
-    border-color: var(--oro); background: rgba(232,181,77,.10);
-    box-shadow: 0 0 0 4px rgba(232,181,77,.25);
+    border-color: transparent; background: transparent;
   }
+  .ke-cancion:focus .ke-caja, .ke-cancion:focus-visible .ke-caja {
+    box-shadow: 0 0 0 4px var(--oro), 0 20px 50px rgba(232,181,77,.35);
+    transform: scale(1.03);
+  }
+  .ke-caja { transition: box-shadow .16s ease, transform .16s ease; }
   .k-cab {
     position: absolute; top: 34px; left: 44px; z-index: 2;
     display: flex; align-items: center; gap: 18px; text-align: left;

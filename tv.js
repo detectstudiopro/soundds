@@ -1661,14 +1661,17 @@ async function keBuscarVideo(c) {
   try { r = await api('/api/buscar?texto=' + encodeURIComponent(q) + '&limite=8'); }
   catch (e) { return ''; }
   const filas = (r && r.resultados) || [];
-  const bueno = filas.find((x) => x && x.video) || null;
+  /* El buscador trae `id_externo` (o `referencia` completa), NO `video`. */
+  const videoDe = (x) => (x && (x.video || x.id_externo || '')).toString().trim();
+  const bueno = filas.find((x) => videoDe(x)) || null;
   if (!bueno) return '';
+  const vid = videoDe(bueno).split('?')[0].split('/').pop().replace(/^watch\?v=/, '');
   try {
     const g = JSON.parse(localStorage.getItem('soundds.tv.karaokeVideos') || '{}');
-    g[keClave(c)] = bueno.video;
+    g[keClave(c)] = vid;
     localStorage.setItem('soundds.tv.karaokeVideos', JSON.stringify(g));
   } catch (e) {}
-  return bueno.video;
+  return vid;
 }
 
 async function keMarcar(c) {
@@ -1700,10 +1703,10 @@ function kePintar() {
       ? 'https://i.ytimg.com/vi/' + encodeURIComponent(video) + '/mqdefault.jpg'
       : '/img/sin-caratula.svg';
     return `<button class="ke-cancion" data-ke-titulo="${esc(c.titulo)}" data-ke-artista="${esc(c.artista || '')}" data-ke-idioma="${esc(c.idioma || '')}">
-      <img class="ke-caratula" src="${esc(cara)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <span class="ke-textos"><span class="ke-idioma ${esc(c.idioma || '')}">${esc((c.idioma || '').toUpperCase())}</span>
-      <b>${esc(c.titulo)}</b><small>${esc(c.artista || '')} · ${marca}</small></span>
-      <span class="ke-estado">${marca}</span></button>`;
+      <span class="ke-caja"><img class="ke-caratula" src="${esc(cara)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <span class="ke-idioma ${esc(c.idioma || '')}">${esc((c.idioma || '').toUpperCase())}</span>
+      <span class="ke-estado">${marca}</span></span>
+      <span class="ke-textos"><b>${esc(c.titulo)}</b><small>${esc(c.artista || '')}</small></span></button>`;
   }).join('');
   caja.querySelectorAll('[data-ke-titulo]').forEach((b) => {
     b.onclick = async () => {

@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.27 - «Carrusel de verdad» — el karaoke reproduce y se ve como Netflix
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Las canciones del karaoke YA SUENAN** | El buscador devuelve el vídeo en `id_externo`, no en `video`: la selección lo ignoraba y no sonaba nada. Arreglado |
+| **Carrusel vertical de verdad** | Tarjetas grandes centradas con la carátula de la canción (estilo Netflix), se baja con el mando y el foco es la tarjeta entera con anillo dorado |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: El karaoke se ve como un carrusel vertical de tarjetas con carátula (estilo Netflix)
+Correcciones: Las canciones del karaoke ya reproducen (el vídeo del buscador se leía del campo equivocado)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: El karaoke es veu com un carrusel vertical de targetes amb caràtula (estil Netflix)
+Correccions: Les cançons del karaoke ja reprodueixen (el vídeo del cercador es llegia del camp equivocat)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.26 - «A terra» — el locutor ya no flota en la tele
 
 | Qué cambia | Qué hace |
