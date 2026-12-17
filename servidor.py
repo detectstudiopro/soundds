@@ -7381,6 +7381,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             "/",
             "/sw.js",
             "/tv",
+            "/version.txt",
         ):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()

@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.44 - «Quina versió tinc» — la versión visible en la tele
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Versión en pantalla** | En la esquina superior derecha del karaoke aparece el número de versión que corre en la tele: si dice una vieja, es que la app no ha recargado (diagnóstico de «0 cambios») |
+| **version.txt sin caché** | El número de versión que muestra Ajustos siempre es el real |
+
+```novedades-es
+Funciones: El número de versión visible en la esquina del karaoke
+Mejoras: version.txt se sirve sin caché (Ajustos muestra siempre la versión real)
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: El número de versió visible a l'angle del karaoke
+Millores: version.txt se serveix sense memòria cau (Ajustos mostra sempre la versió real)
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.43 - «Sense memòria» — la tele siempre ve la última versión
 
 | Qué cambia | Qué hace |

@@ -349,6 +349,13 @@
   /* BARRA DE CARGA del carrusel: mientras precarga canciones, una barra
      fina arriba (simulada al estilo consola, como pidió Albert). */
   #ke-carga { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+  /* Versión visible (diagnóstico de «0 cambios»): arriba a la derecha. */
+  #ke-ver {
+    position: fixed; top: 26px; right: 44px; z-index: 9;
+    font-size: 17px; font-weight: 700; letter-spacing: .5px;
+    color: rgba(255,255,255,.55); background: rgba(0,0,0,.35);
+    padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.15);
+  }
   #ke-carga-dentro { height: 100%; width: 0%; background: linear-gradient(95deg, var(--oro), #f0c46a); transition: width .4s ease; }
   #karaoke-elegir[hidden] { display: none; }
   .ke-barra { display: flex; align-items: center; gap: 18px; }
@@ -983,6 +990,9 @@
     <div id="karaoke-elegir" hidden>
       <button id="karaoke-elegir-salir">✕</button>
       <h2 id="ke-titulo"></h2>
+      <!-- Versión ESCRITA EN LA PÁGINA (la sustituye el servidor en /tv):
+           si la tele muestra una versión vieja, se ve aquí mismo. -->
+      <span id="ke-ver">__VERSION__</span>
       <div id="ke-carga" hidden><div id="ke-carga-dentro"></div></div>
       <div class="ke-barra">
         <input id="ke-buscador" autocomplete="off" placeholder="">
