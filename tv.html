@@ -70,6 +70,13 @@
     background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);
     border-bottom: 1px solid rgba(255,255,255,.08);
   }
+  /* Salir de la app, siempre visible en la cabecera. */
+  #salir-app {
+    margin-left: auto; padding: 8px 18px; font-size: 24px; line-height: 1;
+    border-radius: 999px; background: rgba(255,255,255,.07);
+  }
+  #nav { margin-left: auto; }
+  #salir-app + #nav, header .marca + #nav { margin-left: 0; }
   /* El logo vuelve al INICIO al pulsarlo (en la tele era la única forma
      de llegar al banner desde Juegos/Ajustes). Con foco para el mando. */
   header .marca { display: flex; align-items: center; gap: 16px; cursor: pointer; }
@@ -177,7 +184,7 @@
   .vacio { color: var(--suave); padding: 26px 6px; font-size: 22px; }
 
   /* ============ TARJETAS DE JUEGO ============ */
-  #pan-juegos { display: flex; flex-wrap: wrap; gap: 0 6px; justify-content: center; }
+  #pan-juegos { display: flex; flex-wrap: wrap; gap: 30px 4px; justify-content: center; }
   /* El display:flex de arriba anula el atributo hidden: sin esta regla,
      las tarjetas de juego se veían también en «Cercar» (cazado 15/12/2026). */
   #pan-juegos[hidden] { display: none; }
@@ -344,12 +351,28 @@
   #ke-carga { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
   #ke-carga-dentro { height: 100%; width: 0%; background: linear-gradient(95deg, var(--oro), #f0c46a); transition: width .4s ease; }
   #karaoke-elegir[hidden] { display: none; }
-  .ke-barra { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .ke-barra { display: flex; align-items: center; gap: 18px; }
   #ke-buscador {
-    flex: 1 1 420px; min-width: 320px; font-size: 26px; padding: 18px 26px;
+    flex: 1; font-size: 26px; padding: 18px 26px;
     border-radius: 999px; border: 3px solid var(--borde); background: rgba(0,0,0,.35);
   }
-  .ke-chips { display: flex; gap: 12px; }
+  /* Los TRES GRANDES BOTONES con bandera (idea de Albert): tarjetas grandes
+     en fila, cada una abre su grupo. Sin chips pequeños al lado. */
+  .ke-grupos { display: flex; gap: 22px; }
+  .ke-grupo {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px;
+    padding: 26px 12px; border-radius: 22px; font-size: 27px; font-weight: 800;
+    background: rgba(255,255,255,.06); border: 3px solid transparent;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .ke-grupo .ke-bandera { font-size: 44px; line-height: 1; }
+  .ke-grupo.activo {
+    background: rgba(232,181,77,.12); border-color: var(--oro); color: var(--oro-claro);
+  }
+  .ke-grupo:focus, .ke-grupo:focus-visible {
+    border-color: var(--oro); background: rgba(232,181,77,.10);
+    box-shadow: 0 0 0 4px rgba(232,181,77,.22); transform: scale(1.03);
+  }
   .ke-lista {
     /* CARRUSEL VERTICAL estilo Netflix: una columna centrada de tarjetas
        grandes que se baja con el mando. Scroll clásico (el flex del WebView
@@ -529,8 +552,8 @@
     position: relative; inset: auto; width: 230px; height: 230px;
     border-radius: 0; overflow: visible; border: none;
     box-shadow: none; background: transparent;
-    -webkit-mask-image: radial-gradient(ellipse 78% 78% at 50% 48%, #000 55%, rgba(0,0,0,.35) 78%, transparent 100%);
-    mask-image: radial-gradient(ellipse 78% 78% at 50% 48%, #000 55%, rgba(0,0,0,.35) 78%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 95% 105% at 50% 50%, #000 58%, rgba(0,0,0,.4) 82%, transparent 100%);
+    mask-image: radial-gradient(ellipse 95% 105% at 50% 50%, #000 58%, rgba(0,0,0,.4) 82%, transparent 100%);
     transition: transform .18s ease, opacity .18s ease;
     opacity: .96;
   }
@@ -786,6 +809,7 @@
         <img src="/img/icono-512.png" alt="SoundDS">
         <h1>SoundDS <small id="marca-sub">TV</small></h1>
       </div>
+      <button id="salir-app" title="Sortir de l'aplicació">⏻</button>
       <nav id="nav">
         <button data-sec="buscar" class="activo" id="nav-buscar"></button>
         <button data-sec="listas" id="nav-listas"></button>
@@ -961,12 +985,12 @@
       <div id="ke-carga" hidden><div id="ke-carga-dentro"></div></div>
       <div class="ke-barra">
         <input id="ke-buscador" autocomplete="off" placeholder="">
-        <div class="ke-chips" id="ke-chips">
-          <button class="chip activo" data-ke-grupo="totes"></button>
-          <button class="chip" data-ke-grupo="ca"></button>
-          <button class="chip" data-ke-grupo="es"></button>
-          <button class="chip" data-ke-grupo="en"></button>
-        </div>
+      </div>
+      <div class="ke-grupos" id="ke-grupos">
+        <button class="ke-grupo activo" data-ke-grupo="totes"><span class="ke-bandera">🌍</span><b id="ke-g-totes"></b></button>
+        <button class="ke-grupo" data-ke-grupo="ca"><span class="ke-bandera">🇦🇩</span><b id="ke-g-ca"></b></button>
+        <button class="ke-grupo" data-ke-grupo="es"><span class="ke-bandera">🇪🇸</span><b id="ke-g-es"></b></button>
+        <button class="ke-grupo" data-ke-grupo="en"><span class="ke-bandera">🇬🇧</span><b id="ke-g-en"></b></button>
       </div>
       <div class="ke-lista" id="ke-lista"></div>
     </div>

@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.40 - «Tres banderes» — los grupos del karaoke como botones grandes
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Grupos con bandera grande** | Fuera los chips pequeños: cuatro botones grandes con bandera (🌍 Totes, 🇦🇩 Catalanes, 🇪🇸 Espanyoles, 🇬🇧 Estrangeres) que se pulsan con el mando |
+
+```novedades-es
+Funciones: Botones grandes con bandera para los grupos del karaoke
+Mejoras: Ninguna adicional
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Botons grans amb bandera per als grups del karaoke
+Millores: Cap d'addicional
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.39 - «Enrere per tornar» — el ATRÁS del mando vuelve al inicio
 
 | Qué cambia | Qué hace |

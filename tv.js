@@ -1645,10 +1645,10 @@ $('#ke-buscador').addEventListener('input', () => {
 $('#ke-buscador').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') keBuscar($('#ke-buscador').value.trim());
 });
-$$('#ke-chips .chip').forEach((b) => {
+$$('#ke-grupos .ke-grupo').forEach((b) => {
   b.onclick = () => {
     keGrupo = b.dataset.keGrupo;
-    $$('#ke-chips .chip').forEach((x) => x.classList.toggle('activo', x === b));
+    $$('#ke-grupos .ke-grupo').forEach((x) => x.classList.toggle('activo', x === b));
     keTexto = ''; $('#ke-buscador').value = '';
     keLista = [];
     kePintar();
@@ -1758,7 +1758,7 @@ async function keAbrir() {
   keLista = [];
   $('#ke-titulo').textContent = t('keTitulo');
   $('#ke-buscador').placeholder = t('kePh');
-  $$('#ke-chips .chip').forEach((b) => { b.textContent = keNombreGrupo(b.dataset.keGrupo); });
+  $$('#ke-grupos .ke-grupo').forEach((b) => { b.textContent = keNombreGrupo(b.dataset.keGrupo); });
   $('#karaoke-elegir').hidden = false;
   $('#pan-juegos').hidden = true;
   $('#juego-tv').hidden = true;
