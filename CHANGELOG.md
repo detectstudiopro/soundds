@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.45 - «Banderes de veritat» — dibujadas con gradientes CSS
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Bandegas que se pintan siempre** | Las banderas se dibujan solo con CSS (degradados): ni emojis ni SVG, que el FireTV viejo no los pintaba |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Las banderas de los grupos del karaoke se dibujan con degradados CSS: se ven en cualquier tele
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Les banderes dels grups del karaoke es dibuixen amb degradats CSS: es veuen a qualsevol tele
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.44 - «Quina versió tinc» — la versión visible en la tele
 
 | Qué cambia | Qué hace |

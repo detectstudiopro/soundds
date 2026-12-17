@@ -374,6 +374,25 @@
   }
   .ke-grupo .ke-bandera { width: 56px; height: 38px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.6); flex: 0 0 auto; }
   .ke-bandera.ke-b-globe { display: inline-block; background: radial-gradient(circle at 50% 50%, #1a3a6b 0%, #0d1f3d 100%); border: 1px solid rgba(255,255,255,.3); }
+  /* Banderas DIBUJADAS con gradientes (sin SVG ni emoji: el FireTV viejo
+     no pinta emojis de bandera y los SVG daban problemas de render). */
+  .ke-bandera { display: inline-block; }
+  .ke-f-ca {
+    background:
+      linear-gradient(90deg, #F5F5F5 0 30%, rgba(245,245,245,0) 30%),
+      repeating-linear-gradient(180deg, #AD1519 0 4px, #FFD100 4px 8px);
+  }
+  .ke-f-es {
+    background: linear-gradient(180deg, #AA151B 0 25%, #F1BF00 25% 75%, #AA151B 75% 100%);
+  }
+  .ke-f-en {
+    background:
+      linear-gradient(90deg, transparent calc(50% - 2.5px), #C8102E calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
+      linear-gradient(0deg, transparent calc(50% - 2.5px), #C8102E calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)),
+      linear-gradient(90deg, transparent calc(50% - 6px), #fff calc(50% - 6px) calc(50% + 6px), transparent calc(50% + 6px)),
+      linear-gradient(0deg, transparent calc(50% - 6px), #fff calc(50% - 6px) calc(50% + 6px), transparent calc(50% + 6px)),
+      #012169;
+  }
   .ke-grupo.activo {
     background: rgba(232,181,77,.12); border-color: var(--oro); color: var(--oro-claro);
   }
@@ -999,9 +1018,9 @@
       </div>
       <div class="ke-grupos" id="ke-grupos">
         <button class="ke-grupo activo" data-ke-grupo="totes"><span class="ke-bandera ke-b-globe"></span><b id="ke-g-totes"></b></button>
-        <button class="ke-grupo" data-ke-grupo="ca"><svg class="ke-bandera" viewBox="0 0 36 24" aria-hidden="true"><rect width="36" height="24" fill="#FFD100"/><g fill="#AD1519"><rect y="0" width="36" height="2.4"/><rect y="4.8" width="36" height="2.4"/><rect y="9.6" width="36" height="2.4"/><rect y="14.4" width="36" height="2.4"/><rect y="19.2" width="36" height="2.4"/></g><rect x="0" y="0" width="15" height="24" fill="#F5F5F5"/></svg><b id="ke-g-ca"></b></button>
-        <button class="ke-grupo" data-ke-grupo="es"><svg class="ke-bandera" viewBox="0 0 36 24" aria-hidden="true"><rect width="36" height="24" fill="#AA151B"/><rect y="6" width="36" height="12" fill="#F1BF00"/></svg><b id="ke-g-es"></b></button>
-        <button class="ke-grupo" data-ke-grupo="en"><svg class="ke-bandera" viewBox="0 0 36 24" aria-hidden="true"><rect width="36" height="24" fill="#012169"/><path d="M0 0 L36 24 M36 0 L0 24" stroke="#fff" stroke-width="4.8"/><path d="M0 0 L36 24 M36 0 L0 24" stroke="#C8102E" stroke-width="2.4"/><path d="M18 0 V24 M0 12 H36" stroke="#fff" stroke-width="8"/><path d="M18 0 V24 M0 12 H36" stroke="#C8102E" stroke-width="4.4"/></svg><b id="ke-g-en"></b></button>
+        <button class="ke-grupo" data-ke-grupo="ca"><span class="ke-bandera ke-f-ca" aria-hidden="true"></span><b id="ke-g-ca"></b></button>
+        <button class="ke-grupo" data-ke-grupo="es"><span class="ke-bandera ke-f-es" aria-hidden="true"></span><b id="ke-g-es"></b></button>
+        <button class="ke-grupo" data-ke-grupo="en"><span class="ke-bandera ke-f-en" aria-hidden="true"></span><b id="ke-g-en"></b></button>
       </div>
       <div class="ke-lista" id="ke-lista"></div>
     </div>
