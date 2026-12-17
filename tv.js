@@ -737,8 +737,11 @@ function vozDecir(nombre) {
       presentadorHablando(true);
       if (window.p3dHablar) { try { window.p3dHablar(ANIM_VOZ[nombre] || 'talk'); } catch (e) {} }
       const p = vozEl.play();
-      timer = setTimeout(fin, 6000);
+      /* La voz NO bloquea la ronda: se lanza y se sigue. Antes había un
+         await implícito (6 s de tope) que retrasaba la canción: en la tele
+         la espera total pasaba de 3 s a más de 10 y se notaba mucho. */
       if (p && p.then) p.catch(fin);
+      timer = setTimeout(fin, 6000);
     } catch (e) { fin(); }
   });
 }
@@ -1163,8 +1166,7 @@ async function rondaCancion() {
   const pedido = pedirAudio(fichaDe({ video: correcta.video,
     titulo: correcta.titulo, artista: correcta.artista }));
   juegoPintarPregunta(t('preguntaCancion'));
-  await vozDecir('endevina_canco');
-  if (!turnoVivo(turno)) return;
+  vozDecir('endevina_canco');   // sin await: la voz y la carga van a la vez
   await sonarPedido(pedido, 6500, turno, 'random');
 }
 
@@ -1182,7 +1184,7 @@ async function rondaArtista() {
   const pedido = pedirAudio(fichaDe({ video: correcta.video,
     titulo: correcta.titulo, artista: correcta.artista }));
   juegoPintarPregunta(t('preguntaArtista'));
-  await vozDecir('endevina_artista');
+  vozDecir('endevina_artista');
   if (!turnoVivo(turno)) return;
   await sonarPedido(pedido, 6500, turno, 'random');
 }
@@ -1201,7 +1203,7 @@ async function rondaDecada() {
   const pedido = pedirAudio(fichaDe({ video: correcta.video,
     titulo: correcta.titulo, artista: correcta.artista }));
   juegoPintarPregunta(t('preguntaDecada'));
-  await vozDecir('endevina_decada');
+  vozDecir('endevina_decada');
   if (!turnoVivo(turno)) return;
   await sonarPedido(pedido, 6500, turno, 'random');
 }
@@ -1220,7 +1222,7 @@ async function rondaAnuncio() {
   const pedido = pedirAudio(fichaDe({ video: correcta.video,
     titulo: 'Anuncio ' + correcta.marca, inicio: correcta.inicio || 0 }));
   juegoPintarPregunta(t('preguntaMarca'));
-  await vozDecir('endevina_anunci');
+  vozDecir('endevina_anunci');
   if (!turnoVivo(turno)) return;
   pistaAnuncio(correcta.video, 8500);
   const sono = await sonarPedido(pedido, 8500, turno, correcta.inicio || 0);
@@ -1262,7 +1264,7 @@ async function rondaSiguiente() {
   juegoOps = mezclar([{ texto: correcta, correcta: true }]
     .concat(falsas.map((txt) => ({ texto: txt, correcta: false }))));
   juegoPintarPregunta(t('preguntaSiguiente').replace('{l}', lineas[idx].texto));
-  await vozDecir('karaoke');
+  vozDecir('karaoke');
 }
 
 /* --- 6. De quina llista és? --- */
@@ -1317,7 +1319,7 @@ async function rondaLista() {
     .concat(dist.map((l) => ({ texto: l.nombre || '', correcta: false }))));
   const pedido = pedirAudio(ficha);
   juegoPintarPregunta(t('preguntaLista'));
-  await vozDecir('quina_canco');
+  vozDecir('quina_canco');
   if (!turnoVivo(turno)) return;
   await sonarPedido(pedido, 8000, turno, 'random');
 }
@@ -1345,7 +1347,7 @@ async function rondaOriginal() {
   ]);
   const pedido = pedirAudio(fichaDe({ video: clip.video, titulo: par.titulo, artista: clip.artista }));
   juegoPintarPregunta(t('preguntaOriginal'));
-  await vozDecir('quina_canco');
+  vozDecir('quina_canco');
   if (!turnoVivo(turno)) return;
   await sonarPedido(pedido, 6500, turno, 'random');
 }
@@ -1364,8 +1366,7 @@ async function rondaRelampago() {
       ({ texto: c.titulo + ' — ' + c.artista, correcta: false }))));
   const pedido = pedirAudio(fichaDe({ video: correcta.video, titulo: correcta.titulo, artista: correcta.artista }));
   juegoPintarPregunta(t('preguntaCancion'));
-  await vozDecir('endevina_canco');
-  if (!turnoVivo(turno)) return;
+  vozDecir('endevina_canco');
   await sonarPedido(pedido, 3000, turno, 'random');
 }
 
@@ -1383,7 +1384,7 @@ async function rondaBingo() {
   bingo.actual = null;
   bingoPintar();
   bingo.carton.forEach((c, i) => setTimeout(() => { pedirAudio(fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista })).catch(() => {}); }, 400 * (i + 1)));
-  await vozDecir('quina_canco');
+  vozDecir('quina_canco');
   if (!turnoVivo(bingo.turno)) return;
   await bingoSiguienteClip(bingo.turno);
 }
@@ -1425,11 +1426,11 @@ async function bingoTocar(i) {
     if (bingo.marcadas.size === bingo.carton.length) {
       setTimeout(() => confeti(), 250);
       diEstado(t('bingoCompleto'));
-      await vozDecir('record');
+      vozDecir('record');
       botonSiguiente();
       return;
     }
-    await vozDecir('correcte');
+    vozDecir('correcte');
     if (!turnoVivo(bingo.turno)) return;
     await bingoSiguienteClip(bingo.turno);
   } else {

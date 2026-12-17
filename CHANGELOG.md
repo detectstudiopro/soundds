@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.24 - «Primera en la VPS» — locutor que pisa, buscador en su sitio y juegos más rápidos
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El locutor pisa el charco de luz en la tele** | El cálculo de dónde están sus pies ahora usa el tamaño VISUAL de la caja (la tele aplica zoom 92 % y antes medía mal) |
+| **El buscador deja de flotar** | «Cançó o artista…» estaba desplazado a la izquierda con 300 px de margen de más; ahora alineado con el resto, como las filas del inicio |
+| **Juegos más rápidos** | La voz del presentador ya no bloquea la ronda: se lanza y la canción carga a la vez. La espera total baja de ~10 s a ~3 s |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: La ronda de juego arranca sin esperar a que el locutor acabe de hablar (voz y carga a la vez); el buscador del inicio queda alineado con las filas
+Correcciones: El presentador ya no levita en la tele (el zoom 92 % del FireTV descalabraba el cálculo de los pies); el buscador desplazado vuelve a su sitio
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: La ronda de joc arrenca sense esperar que el locutor acabés de parlar (veu i càrrega alhora); el cercador de l'inici queda alineat amb les files
+Correccions: El presentador ja no levita a la tele (el zoom 92 % del FireTV descabellava el càlcul dels peus); el cercador desplaçat torna al seu lloc
+```
+
+# SoundDS — registro de cambios
 ## 4.3.23 - «El karaoke encuentra su catálogo» — corrección al desplegar 4.3.22
 
 | Qué cambia | Qué hace |

@@ -97,6 +97,11 @@
     margin-bottom: 24px; display: block; border-radius: 999px;
     background: rgba(255,255,255,.06);
   }
+  /* En pantallas grandes el presentador manda a la izquierda: alineado con
+     el resto de rails del inicio (misma medida que ellos). */
+  @media (min-width: 1100px) {
+    #buscador { margin-left: 210px; }
+  }
   #buscador:focus { border-color: var(--oro); box-shadow: 0 0 0 7px rgba(232,181,77,.18); }
 
   /* ============ HERO DE INICIO ============ */
@@ -483,10 +488,13 @@
   .hero-listas { display: flex; flex-direction: column; gap: 12px; max-width: 920px; }
   #hero-picks { max-width: 920px; }
   /* El presentador ocupa la columna izquierda en pantallas grandes: los
-     rails del inicio se desplazan para no quedar tapados por él. */
+     rails del inicio se desplazan para no quedar tapados por él. En la tele
+     de Albert (1280 px reales) 300 px era demasiado: el buscador quedaba
+     desplazado y flotando en medio. 210 px es lo que mide el presentador
+     con margen. */
   @media (min-width: 1100px) {
-    .hero-seccion, #hero-tv .hero-cartas, #hero-listas-caja, #hero-picks { margin-left: 300px; }
-    .hero-listas-tiles { margin-left: 300px; }
+    .hero-seccion, #hero-tv .hero-cartas, #hero-listas-caja, #hero-picks { margin-left: 210px; }
+    .hero-listas-tiles { margin-left: 210px; }
   }
 
   /* ============ HOME APP DE MÚSICA (referencia Amazon Music / Spotify TV) ============ */
@@ -512,8 +520,8 @@
   .artista-tile b { display: block; margin-top: 12px; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seccion-tit { width: 100%; font-size: 34px; font-weight: 900; color: #fff; margin: 2px 0 22px; }
   @media (min-width: 1100px) {
-    .hero-texto { margin-left: 300px; }
-    .hero-artistas { margin-left: 300px; }
+    .hero-texto { margin-left: 210px; }
+    .hero-artistas { margin-left: 210px; }
   }
 
   /* ============ PANTALLA DE JUEGO ============ */
@@ -635,7 +643,7 @@
      iluminado; el juego se desplaza a la derecha para no taparlo. */
   #presentador {
     position: fixed; left: 0; bottom: 0; z-index: 6;
-    width: 340px; height: 465px; max-height: 88vh;
+    width: 340px; height: 465px;
     opacity: 0; transform: translateY(24px) scale(.94);
     transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
     pointer-events: none; visibility: hidden;

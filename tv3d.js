@@ -144,11 +144,14 @@ function anclarSuelo() {
   try {
     const v = new THREE.Vector3(0, 0, 0).project(camera);
     if (!isFinite(v.y)) return;
-    const alto = canvas.clientHeight || 1;
+    /* La tele aplica un zoom del 92% (anti-overscan): el canvas mide más de
+       lo que se ve. El CSS del presentador trabaja en píxeles VISUALES, así
+       que se usa la caja del contenedor (#presentador), no la del canvas. */
+    const caja3d = document.getElementById('presentador');
+    const alto = (caja3d && caja3d.clientHeight) || canvas.clientHeight || 1;
     /* NDC: +1 arriba del todo, -1 abajo. A píxeles desde ARRIBA. */
     const piesPx = (0.5 - v.y * 0.5) * alto;
-    const caja = document.getElementById('presentador');
-    if (caja) caja.style.setProperty('--suelo-pies', Math.max(0, Math.round(alto - piesPx)) + 'px');
+    if (caja3d) caja3d.style.setProperty('--suelo-pies', Math.max(0, Math.round(alto - piesPx)) + 'px');
   } catch (e) {}
 }
 window.addEventListener('resize', () => { if (camera) anclarSuelo(); });
