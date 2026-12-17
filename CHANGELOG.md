@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.38 - «Un solo plató» — las escenas de los juegos se funden con el fondo
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Sin cajas ni recortes** | Las escenas de neón de los juegos se funden con el fondo de la app (máscara radial por los cuatro lados): ya no se ven como fotos recortadas en cuadrícula. Con el foco, la escena se ilumina y sube |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Las escenas de los juegos se funden con el fondo de la app (sin cajas ni bordes visibles)
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Les escenes dels jocs es fonen amb el fons de l'app (sense caixes ni vores visibles)
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.37 - «Pulsa el logo para volver» — el logo SoundDS vuelve al inicio
 
 | Qué cambia | Qué hace |
