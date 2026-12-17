@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.49 - «L'aro» — navegación circular en el karaoke
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Recorrido en círculo** | Buscador ↓ banderas ↓ canciones ↑ banderas ↑ buscador: el mando siempre tiene dónde ir |
+| **ARRIBA desde una bandera** | Vuelve al buscador (antes caía en una canción cualquiera de la cola) |
+| **ARRIBA desde la 1.ª canción** | Vuelve a SU bandera, no a la última de la lista |
+| **IZQUIERDA/DERECHA en la fila** | Aro: del final se vuelve al principio y al revés |
+
+```novedades-es
+Funciones: Navegación circular con el mando en el karaoke (buscador, banderas y canciones en círculo)
+Mejoras: Flechas arriba/abajo con recorrido previsible en toda la pantalla del karaoke
+Correcciones: Al subir desde una bandera ya no se salta a una canción cualquiera
+```
+
+```novedades-ca
+Funcions: Navegació circular amb el comandament al karaoke (cercador, banderes i cançons en cercle)
+Millores: Fletxes amunt/amb recorregut previsible en tota la pantalla del karaoke
+Correccions: En pujar des d'una bandera ja no es salta a una cançó qualsevol
+```
+
+# SoundDS — registro de cambios
 ## 4.3.48 - «Càrrega de consola» — barra de precarga también en los juegos
 
 | Qué cambia | Qué hace |

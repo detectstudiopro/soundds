@@ -1694,20 +1694,62 @@ async function keBuscar(texto) {
 document.addEventListener('keydown', (e) => {
   if ($('#karaoke-elegir').hidden) return;
   if (e.key === 'Escape' || e.key === 'GoBack') { keCerrar(); e.preventDefault(); return; }
-  const dentro = e.target && (e.target.id === 'ke-buscador');
-  if (dentro) return;
-  const flecha = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].indexOf(e.key) >= 0;
-  if (!flecha) return;
-  const enCancion = e.target && e.target.classList && e.target.classList.contains('ke-cancion');
-  /* Entre los botones de bandera/buscador manda el foco normal del mando;
-     dentro de la fila de canciones se avanza con IZQUIERDA/DERECHA. */
-  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !enCancion) return;
+  if (['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].indexOf(e.key) < 0) return;
+  const tgt = e.target;
+  /* En el buscador manda el foco normal del mando (salir del campo). */
+  if (tgt && tgt.id === 'ke-buscador') return;
+  const enCancion = tgt && tgt.classList && tgt.classList.contains('ke-cancion');
+  const enGrupo = tgt && tgt.classList && tgt.classList.contains('ke-grupo');
   const filas = $$('#ke-lista .ke-cancion');
-  if (!filas.length) return;
-  const adelante = (e.key === 'ArrowDown' || e.key === 'ArrowRight');
-  const donde = filas.indexOf(document.activeElement);
-  const sig = filas[(donde < 0 ? 0 : donde + (adelante ? 1 : -1) + filas.length) % filas.length];
-  if (sig) { sig.focus(); e.preventDefault(); }
+  const grupos = $$('#ke-grupos .ke-grupo');
+
+  /* IZQUIERDA/DERECHA: solo dentro de la fila de canciones, en ARO
+     (del final se vuelve al principio). Entre banderas manda la
+     navegación normal del mando. */
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (!enCancion || !filas.length) return;
+    const i = filas.indexOf(tgt);
+    const sig = filas[(i + (e.key === 'ArrowRight' ? 1 : -1) + filas.length) % filas.length];
+    if (sig) { sig.focus(); e.preventDefault(); }
+    return;
+  }
+
+  /* ABAJO: de una bandera a la primera canción; por la fila, con vuelta
+     al principio (aro). Antes una flecha «arriba» desde una bandera caía
+     en una canción cualquiera de la cola. */
+  if (e.key === 'ArrowDown') {
+    if (enGrupo && filas.length) { filas[0].focus(); e.preventDefault(); return; }
+    if (enCancion && filas.length) {
+      const i = filas.indexOf(tgt);
+      const sig = filas[(i + 1) % filas.length];
+      if (sig) { sig.focus(); e.preventDefault(); }
+      return;
+    }
+    return;
+  }
+
+  /* ARRIBA: la primera canción vuelve a SU bandera, y de la bandera al
+     buscador (recorrido completo: buscador → banderas → canciones →
+     banderas → buscador, en círculo). */
+  if (e.key === 'ArrowUp') {
+    if (enCancion && filas.length) {
+      const i = filas.indexOf(tgt);
+      if (i === 0) {
+        const g = $('#ke-grupos .ke-grupo.activo') || grupos[0];
+        if (g) { g.focus(); e.preventDefault(); }
+      } else {
+        const alt = filas[i - 1];
+        if (alt) { alt.focus(); e.preventDefault(); }
+      }
+      return;
+    }
+    if (enGrupo) {
+      const b = $('#ke-buscador');
+      if (b) { b.focus(); e.preventDefault(); }
+      return;
+    }
+    return;
+  }
 });
 $('#ke-buscador').addEventListener('input', () => {
   clearTimeout(keBuscarT);
