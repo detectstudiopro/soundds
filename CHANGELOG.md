@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.41 - «Éxitos con letra» — La línia següent juega con canciones conocidas y suena
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Éxitos conocidos, no «sin letra»** | El juego usa primero canciones FAMOSAS con letra sincronizada (lrclib). Si ninguna sale, usa la biblioteca. Nunca se queda en «no tiene letra» |
+| **Y SUENA la canción** | El juego reproduce la canción desde un poco antes de la línea mostrada: se oye el contexto y se adivina la siguiente |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: La línia següent usa éxitos conocidos con letra sincronizada y reproduce la canción desde justo antes de la línea
+Correcciones: Ya no aparece «esta canción no tiene letra sincronizada» en medio del juego
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: La línia següent usa èxits coneguts amb lletra sincronitzada i reprodueix la cançó des de just abans de la línia
+Correccions: Ja no apareix «aquesta cançó no té lletra sincronitzada» a mig joc
+```
+
+# SoundDS — registro de cambios
 ## 4.3.40 - «Tres banderes» — los grupos del karaoke como botones grandes
 
 | Qué cambia | Qué hace |

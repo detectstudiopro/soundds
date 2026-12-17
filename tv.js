@@ -1261,18 +1261,42 @@ async function rondaSiguiente() {
     $('#juego-tv-caja').innerHTML = '<p class="pregunta">' + esc(txt) + '</p>';
     botonSiguiente();
   };
-  const f = fichaActual() || await cancionConLetra();
-  if (!f || !f.id) { aviso(t('ponCancion')); return; }
-  let lineas = [];
-  try {
-    const r = await api('/api/letra?cancion=' + encodeURIComponent(f.id));
-    lineas = parseLRC(r && r.letra);
-  } catch (e) {}
-  if (!turnoVivo(turno)) return;
+  /* SOLO canciones con letra sincronizada garantizada: primero las FAMOSAS
+     (letra desde lrclib, éxitos conocidos) y si ninguna sale, la biblioteca.
+     Nunca se muestra «no tiene letra sincronizada» (Albert, 17/12/2026). */
+  const famosas = window.FAMOSAS_CANCIONES || [];
+  let f = null, lineas = [];
+  for (let intento = 0; intento < 5 && famosas.length; intento++) {
+    if (!turnoVivo(turno)) return;
+    const c = elegirCorrecta(famosas);
+    let letra = null;
+    try {
+      const r = await api('/api/letra-karaoke?titulo=' + encodeURIComponent(c.titulo) +
+        '&artista=' + encodeURIComponent(c.artista || ''));
+      letra = r && r.sincronizada ? r.letra : null;
+    } catch (e) {}
+    lineas = letra ? parseLRC(letra) : [];
+    if (lineas.length >= 8) {
+      f = fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista });
+      f._karaoke = { titulo: c.titulo, artista: c.artista };
+      break;
+    }
+  }
+  if (!f) {
+    /* Respaldo: la biblioteca con letra (como siempre). */
+    const cand = await cancionConLetra();
+    if (!cand) { aviso(t('ponCancion')); return; }
+    f = fichaDe(cand);
+    try {
+      const r = await api('/api/letra?cancion=' + encodeURIComponent(f.id));
+      lineas = parseLRC(r && r.letra);
+    } catch (e) {}
+    if (!turnoVivo(turno)) return;
+  }
   const candidatas = lineas.map((l, i) => i).filter((i) =>
     i + 1 < lineas.length && lineas[i].texto.trim().length >= 4 &&
     lineas[i + 1].texto.trim().length >= 4);
-  if (candidatas.length < 4) { aviso(t('sinLetra')); return; }
+  if (candidatas.length < 4 || falsasPosibles(lineas) < 3) { aviso(t('sinLetra')); return; }
   const idx = candidatas[Math.floor(Math.random() * candidatas.length)];
   const correcta = lineas[idx + 1].texto;
   const vistas = new Set([correcta, lineas[idx].texto]);
@@ -1288,6 +1312,14 @@ async function rondaSiguiente() {
     .concat(falsas.map((txt) => ({ texto: txt, correcta: false }))));
   juegoPintarPregunta(t('preguntaSiguiente').replace('{l}', lineas[idx].texto));
   vozDecir('karaoke');
+  /* Y SUENA LA CANCIÓN: la pista desde un poco antes de la línea mostrada,
+     para que se oiga el contexto (antes este juego no sonaba nada). */
+  const pedido = pedirAudio(f);
+  await sonarPedido(pedido, 11000, turno, Math.max(0, (lineas[idx].t || 0) - 2.5));
+}
+function falsasPosibles(lineas) {
+  const textos = new Set(lineas.map((l) => l.texto.trim()).filter((t) => t.length >= 4));
+  return Math.max(0, textos.size - 1);
 }
 
 /* --- 6. De quina llista és? --- */
