@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.25 - «A terra» — el locutor ya no flota en la tele
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Pies al suelo, SIEMPRE** | El anclaje dinámico de los pies fallaba en la tele (zoom 92 % del FireTV): el charco queda fijo al borde inferior de la caja, que es donde pisan los pies del modelo |
+| **El karaoke ya es carrusel** | La lista de canciones se solapaba en la tele (el WebView viejo colapsa las filas flex): ahora es un carrusel vertical robusto con carátula de cada canción, scroll clásico y anillo dorado de foco en la fila entera
+
+| **El resplandor a media altura** | El halo grande se centraba en la cabeza y se leía como «flota»: baja al centro-bajo del cuerpo |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: El presentador ya no se ve flotando en la tele: charco fijo al borde inferior y resplandor centrado en el cuerpo, no en la cabeza; la lista del karaoke ya no se solapa (carrusel con carátulas)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: El presentador ja no es veu flotant a la tele: bassal fix a la vora inferior i resplendor centrat al cos, no al cap; la llista del karaoke ja no se solapa (carrusel amb caràtules)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.24 - «Primera en la VPS» — locutor que pisa, buscador en su sitio y juegos más rápidos
 
 | Qué cambia | Qué hace |

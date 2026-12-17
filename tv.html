@@ -339,16 +339,29 @@
   }
   .ke-chips { display: flex; gap: 12px; }
   .ke-lista {
-    flex: 1; overflow-y: auto; padding-right: 10px;
-    display: flex; flex-direction: column; gap: 10px;
+    flex: 1; overflow-y: auto; padding-right: 6px;
+    /* Scroll clásico: en el WebView del FireTV el flex-column con gap
+       colapsa las filas y se solapan. Bloques normales con margen. */
+    display: block;
   }
   .ke-cancion {
-    display: flex; align-items: center; gap: 16px; text-align: left;
-    padding: 14px 22px; border-radius: 16px; background: rgba(255,255,255,.05);
+    display: flex; align-items: center; gap: 18px; text-align: left;
+    width: 100%; margin-bottom: 12px; padding: 12px 20px;
+    border-radius: 18px; background: rgba(255,255,255,.05);
     border: 3px solid transparent; font-size: 23px;
+    min-height: 92px;
   }
-  .ke-cancion b { font-weight: 700; }
-  .ke-cancion small { color: var(--suave); font-size: 19px; margin-left: auto; }
+  .ke-cancion:last-child { margin-bottom: 0; }
+  /* Carátula de la canción, como el carrusel que acordamos. */
+  .ke-caratula {
+    flex: 0 0 84px; width: 84px; height: 84px; border-radius: 14px;
+    object-fit: cover; background: #10161a;
+    box-shadow: 0 10px 26px rgba(0,0,0,.5);
+  }
+  .ke-cancion .ke-textos { flex: 1; min-width: 0; }
+  .ke-cancion b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ke-cancion small { display: block; color: var(--suave); font-size: 19px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ke-estado { margin-left: auto; flex: 0 0 auto; }
   .ke-idioma {
     font-size: 15px; font-weight: 900; letter-spacing: .06em; padding: 4px 10px;
     border-radius: 8px; background: rgba(232,181,77,.18); color: var(--oro-claro);
@@ -357,6 +370,11 @@
   .ke-idioma.en { background: rgba(53,199,232,.16); color: #9fe4fb; }
   .ke-ok { color: #6ee7a8; font-weight: 900; }
   .ke-no { color: #7b8a80; }
+  /* El foco del carrusel: anillo dorado en TODA la fila (visible en la tele). */
+  .ke-cancion:focus, .ke-cancion:focus-visible {
+    border-color: var(--oro); background: rgba(232,181,77,.10);
+    box-shadow: 0 0 0 4px rgba(232,181,77,.25);
+  }
   .k-cab {
     position: absolute; top: 34px; left: 44px; z-index: 2;
     display: flex; align-items: center; gap: 18px; text-align: left;
@@ -651,16 +669,18 @@
   #presentador::before {
     content: ""; position: absolute; inset: -6% -14% 0;
     background:
-      radial-gradient(ellipse 58% 46% at 50% 30%, rgba(247,221,150,.20), transparent 68%),
-      conic-gradient(from 180deg at 50% -8%, transparent 42%, rgba(232,181,77,.10) 50%, transparent 58%);
+      /* Resplandor detrás del cuerpo (centro-bajo), no de la cabeza:
+         así no se lee como "flota". */
+      radial-gradient(ellipse 58% 46% at 50% 68%, rgba(247,221,150,.20), transparent 68%),
+      conic-gradient(from 180deg at 50% 30%, transparent 42%, rgba(232,181,77,.10) 50%, transparent 58%);
     border-radius: 50%;
   }
   #presentador::after {
     content: ""; position: absolute; left: 8%; right: 8%;
-    /* El charco se coloca donde PISA el modelo: tv3d.js proyecta el suelo
-       real y lo deja en --suelo-pies (antes estaba a ojo y el presentador
-       flotaba). El valor de reserva es el antiguo, por si el 3D no llega. */
-    bottom: calc(var(--suelo-pies, calc(12.5% - 22px)) - 22px); height: 44px;
+    /* El charco SIEMPRE en el borde inferior de la caja: los pies del
+       modelo están a ~18 px de ahí (medido proyectando el suelo 3D).
+       El anclaje dinámico fallaba en la tele por el zoom 92 %. */
+    bottom: -6px; height: 44px;
     background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(232,181,77,.30), rgba(0,0,0,.35) 62%, transparent 72%);
     border-radius: 50%;
   }

@@ -1693,9 +1693,17 @@ function kePintar() {
     const est = keCacheLetra[keClave(c)];
     const marca = est ? (est.sincronizada ? '<span class="ke-ok">✓ karaoke</span>'
       : '<span class="ke-no">' + esc(t('keNoLetra')) + '</span>') : '<span class="ke-no">…</span>';
+    /* Carátula: la de YouTube si sabemos el vídeo (por id o por la memoria
+       de la tele); si no, el dibujo del ecualizador. Carrusel vertical. */
+    const video = keVideo(c);
+    const cara = video
+      ? 'https://i.ytimg.com/vi/' + encodeURIComponent(video) + '/mqdefault.jpg'
+      : '/img/sin-caratula.svg';
     return `<button class="ke-cancion" data-ke-titulo="${esc(c.titulo)}" data-ke-artista="${esc(c.artista || '')}" data-ke-idioma="${esc(c.idioma || '')}">
-      <span class="ke-idioma ${esc(c.idioma || '')}">${esc((c.idioma || '').toUpperCase())}</span>
-      <b>${esc(c.titulo)}</b><small>${esc(c.artista || '')} · ${marca}</small></button>`;
+      <img class="ke-caratula" src="${esc(cara)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <span class="ke-textos"><span class="ke-idioma ${esc(c.idioma || '')}">${esc((c.idioma || '').toUpperCase())}</span>
+      <b>${esc(c.titulo)}</b><small>${esc(c.artista || '')} · ${marca}</small></span>
+      <span class="ke-estado">${marca}</span></button>`;
   }).join('');
   caja.querySelectorAll('[data-ke-titulo]').forEach((b) => {
     b.onclick = async () => {
@@ -1710,9 +1718,9 @@ function kePintar() {
   if (!filas.length) caja.innerHTML = '<p class="vacio">' + esc(t('keNada')) + '</p>';
 }
 function kePintarUn(b, est) {
-  const small = b.querySelector('small');
-  if (small && est) small.lastChild.textContent = est.sincronizada
-    ? ' ✓ karaoke' : ' ' + t('keNoLetra');
+  const est2 = b.querySelector('.ke-estado');
+  if (est2 && est) est2.innerHTML = est.sincronizada
+    ? '<span class="ke-ok">✓ karaoke</span>' : '<span class="ke-no">' + t('keNoLetra') + '</span>';
 }
 
 /* Abre la pantalla de elegir. */
@@ -1743,6 +1751,11 @@ async function keAbrir() {
 }
 function keCerrar() {
   $('#karaoke-elegir').hidden = true;
+  diEstado('');
+  /* Volver a Juegos COMPLETO: el panel puede haber quedado sin pintar si
+     venimos de una ronda anterior (pantalla vacía en la tele). */
+  $('#pan-juegos').hidden = false;
+  pintarJuegos();
   presentadorOcultar();
   const b = $('#pan-juegos').querySelector('button');
   if (b) b.focus();
