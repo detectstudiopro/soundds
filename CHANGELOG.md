@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.50 - «Ding!» — efectos de sonido en los juegos
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Campana de acierto** | Cada acierto suena una campanita alegre de concurso (ElevenLabs) junto a la voz del presentador |
+| **Zumbador de fallo** | Un fallo suena un zumbido suave y amable, no agresivo |
+| **Fanfarria de racha** | Con 3 aciertos seguidos la campana se cambia por una fanfarria corta |
+| **Sin esperas** | Los 3 efectos se precargan al abrir Juegos, como las voces |
+
+```novedades-es
+Funciones: Efectos de sonido en los juegos: campana de acierto, zumbador de fallo y fanfarria de racha (ElevenLabs)
+Mejoras: Los efectos se precargan al abrir Juegos y suenan al instante junto a la voz del presentador
+Correcciones: Ninguno
+```
+
+```novedades-ca
+Funcions: Efectes de so als jocs: campana d'encert, zumbador de fallada i fanfària de ratxa (ElevenLabs)
+Millores: Els efectes es precarreguen en obrir Jocs i sonen al moment juntament amb la veu del presentador
+Correccions: Cap
+```
+
+# SoundDS — registro de cambios
 ## 4.3.49 - «L'aro» — navegación circular en el karaoke
 
 | Qué cambia | Qué hace |

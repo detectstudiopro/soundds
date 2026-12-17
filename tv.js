@@ -732,9 +732,31 @@ function presentadorPrecargar() {
      'altra_ronda','ultima','gracies','ruleta','karaoke'].forEach((n) => {
       try { fetch('/tv/voz/' + idioma + '/' + n + '.m4a', { cache: 'force-cache' }).catch(() => {}); } catch (e) {}
     });
+    SFX_NOMBRES.forEach((n) => {
+      try { fetch('/tv/efectos/' + n + '.mp3', { cache: 'force-cache' }).catch(() => {}); } catch (e) {}
+    });
   };
   if (window.requestIdleCallback) requestIdleCallback(calentar, { timeout: 3000 });
   else setTimeout(calentar, 600);
+}
+
+/* ===== EFECTOS DE JUEGO (ElevenLabs, 17/12/2026) =====
+   Campana de acierto, zumbador amable de fallo y fanfarria de racha:
+   viven en tv/efectos/ (NO en tv/voz/) y se precargan al abrir Juegos
+   para que suenen al instante, sin esperar a la red. */
+const SFX_NOMBRES = ['acierto', 'fallo', 'racha'];
+const sfxCache = {};
+function sfx(nombre) {
+  try {
+    if (!sfxCache[nombre]) {
+      const a = new Audio('/tv/efectos/' + nombre + '.mp3');
+      a.volume = 0.75;
+      sfxCache[nombre] = a;
+    }
+    const a = sfxCache[nombre];
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  } catch (e) {}
 }
 function vozDecir(nombre) {
   return new Promise((listo) => {
@@ -1032,6 +1054,9 @@ function responderJuego(i) {
   clearTimeout(juegoTemporizador);
   try { audio.pause(); } catch (e) {}
   vozDecir(op.correcta ? (juegoRacha >= 3 ? 'record' : 'correcte') : 'fallo');
+  /* El efecto suena JUNTO a la voz del presentador (como en los concursos):
+     con racha de 3 o más la campana se cambia por la fanfarria. */
+  sfx(op.correcta ? (juegoRacha >= 3 ? 'racha' : 'acierto') : 'fallo');
   try { precargarResoluciones(); } catch (e) {}
   botonSiguiente();
 }
