@@ -7374,9 +7374,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # Las hojas de estilos entran aquí también: con .css cacheado «por
         # ahora sí, por ahora no», un cambio de color se ve a veces y a veces
         # no según la caché que tenga cada navegador.
+        # /tv es la ruta exacta que abre la APK de la tele (sin extensión):
+        # sin este caso, el WebView de la tele se quedaba con la copia
+        # guardada y «0 cambios» tras cada despliegue (Albert, 17/12/2026).
         if ruta.endswith((".js", ".html", ".css", ".webmanifest")) or ruta in (
             "/",
             "/sw.js",
+            "/tv",
         ):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()

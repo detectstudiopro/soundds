@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.43 - «Sense memòria» — la tele siempre ve la última versión
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Adiós a los «0 cambios»** | La ruta `/tv` (la que abre la APK) no llevaba cabecera de «sin caché»: el FireTV guardaba la página y nunca veía las actualizaciones. Ahora siempre descarga la última |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: La tele ya no se queda con versiones antiguas: /tv se sirve sin caché, como el resto de la interfaz
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: La tele ja no es queda amb versions antigues: /tv se serveix sense memòria cau, com la resta de la interfície
+```
+
+# SoundDS — registro de cambios
 ## 4.3.42 - «Banderas visibles» — dibujadas, no emojis
 
 | Qué cambia | Qué hace |
