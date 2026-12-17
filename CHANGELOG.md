@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.36 - «Sin barras» — el fondo ya no se pinta encima de las tarjetas
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Adiós a las barras diagonales grises** | El fondo fijo de la página se pintaba ENCIMA de las portadas al hacer scroll (bug del WebView del FireTV con background-attachment: fixed). Quitado el fondo fijo: las tarjetas se ven limpias |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: Las barras diagonales grises que cruzaban las tarjetas de juegos han desaparecido (bug del WebView del FireTV con el fondo fijo)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: Les barres diagonals grises que creuaven les targetes de jocs han desaparegut (bug del WebView del FireTV amb el fons fix)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.35 - «Portadas integradas» — las imágenes de juegos dejan de parecer pegadas
 
 | Qué cambia | Qué hace |

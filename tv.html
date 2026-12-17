@@ -33,7 +33,9 @@
       radial-gradient(900px 520px at 90% -8%, rgba(232,181,77,.10), transparent 58%),
       radial-gradient(760px 620px at 50% 115%, rgba(53,199,232,.10), transparent 60%),
       linear-gradient(165deg, #0c120d 0%, var(--fondo-1) 58%, #0e1610 100%);
-    background-attachment: fixed;
+    /* SIN background-attachment: fixed — el WebView del FireTV pinta el
+       fondo por ENCIMA de las imágenes al hacer scroll (barras diagonales
+       grises sobre las tarjetas, Albert 17/12/2026). */
     color: var(--texto);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 22px;
