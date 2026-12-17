@@ -1059,19 +1059,39 @@ function pedirAudio(ficha) {
    Con 3 apenas había variedad y volvían a salir las mismas; con 6 la
    siguiente ronda suele estar lista antes de que el presentador acabe
    de hablar. */
-function precargarResoluciones() {
+/* Barra de precarga ESTILO CONSOLA en Juegos (la misma que la del karaoke,
+   que Albert pidió para el resto de juegos, 17/12/2026): se ve mientras la
+   tele resuelve los audios y sube con cada uno resuelto. Si no queda nada
+   que resolver, no se enseña. */
+let resPrecargando = false;
+async function precargarResoluciones() {
+  if (resPrecargando) return;
   const cat = window.FAMOSAS_CANCIONES || [];
-  const libres = cat.filter((c) => !resueltosCache.has(c.video));
-  for (const c of mezclar(libres).slice(0, 6)) {
-    pedirAudio(fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista })).catch(() => {});
-  }
+  const anuncios = window.ANUNCIOS_DATA || [];
+  const tareas = [];
   /* Los anuncios se resuelven igual: su catálogo es corto y con las 6
      primeras frías la ronda no se queda muda. */
-  const anuncios = window.ANUNCIOS_DATA || [];
-  const libresA = anuncios.filter((c) => !resueltosCache.has(c.video));
-  for (const c of mezclar(libresA).slice(0, 6)) {
-    pedirAudio(fichaDe({ video: c.video, titulo: 'Anuncio ' + c.marca })).catch(() => {});
+  for (const c of mezclar(cat.filter((c) => !resueltosCache.has(c.video))).slice(0, 6)) {
+    tareas.push(fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista }));
   }
+  for (const c of mezclar(anuncios.filter((c) => !resueltosCache.has(c.video))).slice(0, 6)) {
+    tareas.push(fichaDe({ video: c.video, titulo: 'Anuncio ' + c.marca }));
+  }
+  if (!tareas.length) return;
+  resPrecargando = true;
+  const barra = $('#juegos-carga'), dentro = $('#juegos-carga-dentro');
+  if (barra) barra.hidden = false;
+  if (dentro) dentro.style.width = '0%';
+  let hechas = 0;
+  const marca = () => {
+    hechas++;
+    if (dentro) dentro.style.width = Math.round((hechas / tareas.length) * 100) + '%';
+    if (hechas >= tareas.length) {
+      resPrecargando = false;
+      if (barra) setTimeout(() => { barra.hidden = true; }, 900);
+    }
+  };
+  tareas.forEach((f) => pedirAudio(f).then(marca, marca));
 }
 /* Memoria de lo que ya ha sonado. Sin esto, el juego elegía SIEMPRE las
    canciones ya resueltas (las precargadas suenan antes) y la misma canción

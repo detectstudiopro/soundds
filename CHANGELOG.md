@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 4.3.48 - «Càrrega de consola» — barra de precarga también en los juegos
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Precarga en Juegos** | Al abrir Juegos se ve una barra dorada (la misma que el karaoke) que sube mientras la tele resuelve los audios de las partidas |
+| **Sin barra falsa** | Si ya todo está resuelto, la barra no aparece |
+
+```novedades-es
+Funciones: Barra de precarga estilo consola al abrir Juegos (igual que en el karaoke)
+Mejoras: La precarga de los juegos se cuenta en paralelo y no bloquea la pantalla
+Correcciones: La precarga ya no se lanza dos veces a la vez (barra a medias)
+```
+
+```novedades-ca
+Funcions: Barra de precàrrega d'estil consola en obrir Jocs (igual que al karaoke)
+Millores: La precàrrega dels jocs es compta en paral·lel i no bloqueja la pantalla
+Correccions: La precàrrega ja no es llança dos vegades alhora (barra a mig camí)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.47 - «Senyera i línia justa» — banderas arregladas y letra a su sitio
 
 | Qué cambia | Qué hace |
