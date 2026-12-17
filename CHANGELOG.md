@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.42 - «Banderas visibles» — dibujadas, no emojis
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Banderas que se VEN en la tele** | Los emojis de bandera no se renderizan en el FireTV viejo: ahora son banderas dibujadas (SVG) dentro de cada botón |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Las banderas de los grupos del karaoke se ven en la tele (dibujadas en vez de emojis)
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Les banderes dels grups del karaoke es veuen a la tele (dibuixades en lloc d'emojis)
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.41 - «Éxitos con letra» — La línia següent juega con canciones conocidas y suena
 
 | Qué cambia | Qué hace |
