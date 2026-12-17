@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.34 - «Juegos completos» — la última fila ya no se corta
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La rejilla de juegos no recorta** | Las tarjetas de la última fila (Ruleta, karaoke) se cortaban por abajo: el título/descripción ahora tiene alto propio dentro de la tarjeta y la rejilla deja margen al final |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: La última fila de la rejilla de juegos ya no se corta por abajo
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: L'última fila de la graella de jocs ja no es talla per sota
+```
+
+# SoundDS — registro de cambios
 ## 4.3.33 - «Cargando, como una consola» — precarga con barra en el karaoke
 
 | Qué cambia | Qué hace |

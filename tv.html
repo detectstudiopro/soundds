@@ -505,11 +505,14 @@
   .rejilla-tiles { display: flex; flex-wrap: wrap; gap: 28px 22px; align-items: flex-start; }
   /* Sección de juegos como app de música: portada cuadrada y título debajo,
      en filas que empiezan a la izquierda (sin la columna del presentador). */
-  #pan-juegos { justify-content: flex-start; }
+  #pan-juegos { justify-content: flex-start; padding-bottom: 40px; }
   .juego-boton {
     width: 230px; height: auto; background: transparent; border: none;
     box-shadow: none; overflow: visible; display: block;
   }
+  /* Título y descripción dentro del flujo: sin alto fijo ni recortes, así
+     la última fila nunca se corta (Albert, 17/12/2026). */
+  .juego-boton .j-texto { padding: 12px 2px 0; min-height: 88px; }
   .juego-boton .art {
     position: relative; inset: auto; width: 230px; height: 230px;
     border-radius: 18px; box-shadow: 0 16px 40px rgba(0,0,0,.5);
