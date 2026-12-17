@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.32 - «El locutor vuelve a hablar» — la voz tiene prioridad sobre la canción
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El presentador habla en los juegos** | Al lanzar voz y canción a la vez, el FireTV cortaba el canal de la voz y el locutor se quedaba mudo. Ahora la canción espera a que el locutor acabe su frase (máx 6 s) y luego suena |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: La ronda va mejor sincronizada: primero habla el locutor, luego suena la canción
+Correcciones: El locutor vuelve a hablar en los juegos (el FireTV cortaba la voz al empezar la canción)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: La ronda va millor sincronitzada: primer parla el locutor, després sona la cançó
+Correccions: El locutor torna a parlar als jocs (el FireTV tallava la veu en començar la cançó)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.31 - «Silencio al salir» — salir del karaoke para la canción
 
 | Qué cambia | Qué hace |

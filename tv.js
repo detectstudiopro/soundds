@@ -1168,7 +1168,11 @@ async function rondaCancion() {
   const pedido = pedirAudio(fichaDe({ video: correcta.video,
     titulo: correcta.titulo, artista: correcta.artista }));
   juegoPintarPregunta(t('preguntaCancion'));
-  vozDecir('endevina_canco');   // sin await: la voz y la carga van a la vez
+  /* La voz manda: la canción espera a que el locutor acabe (máx 6 s).
+     Si suenan a la vez, el FireTV corta la voz al abrir el canal de la
+     canción y el locutor se queda mudo (Albert, 17/12/2026). */
+  await vozDecir('endevina_canco');
+  if (!turnoVivo(turno)) return;
   await sonarPedido(pedido, 6500, turno, 'random');
 }
 
