@@ -11,13 +11,13 @@
 ```novedades-es
 Funciones: Ninguna nueva
 Mejoras: Ninguna adicional
-Correcciones: El presentador ya no se ve flotando en la tele: charco fijo al borde inferior y resplandor centrado en el cuerpo, no en la cabeza; la lista del karaoke ya no se solapa (carrusel con carátulas)
+Correcciones: El presentador ya no se ve flotando en la tele; la lista del karaoke ya no se solapa (carrusel con carátulas); al salir del karaoke con la X ya no queda la pantalla vacía
 ```
 
 ```novedades-ca
 Funcions: Cap de nova
 Millores: Cap d'addicional
-Correccions: El presentador ja no es veu flotant a la tele: bassal fix a la vora inferior i resplendor centrat al cos, no al cap; la llista del karaoke ja no se solapa (carrusel amb caràtules)
+Correccions: El presentador ja no es veu flotant a la tele; la llista del karaoke ja no se solapa (carrusel amb caràtules); en sortir del karaoke amb la X ja no queda la pantalla buida
 ```
 
 # SoundDS — registro de cambios

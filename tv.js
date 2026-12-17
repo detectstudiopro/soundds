@@ -1752,13 +1752,10 @@ async function keAbrir() {
 function keCerrar() {
   $('#karaoke-elegir').hidden = true;
   diEstado('');
-  /* Volver a Juegos COMPLETO: el panel puede haber quedado sin pintar si
-     venimos de una ronda anterior (pantalla vacía en la tele). */
+  /* Volver a Juegos pasando por irA: es quien garantiza el panel visible,
+     el foco en la primera tarjeta y el presentador como toque. */
   $('#pan-juegos').hidden = false;
-  pintarJuegos();
-  presentadorOcultar();
-  const b = $('#pan-juegos').querySelector('button');
-  if (b) b.focus();
+  irA('juegos');
 }
 /* Elegida una canción: se busca su vídeo (si no está), se pone a sonar y
    se abre el karaoke con ella. */
