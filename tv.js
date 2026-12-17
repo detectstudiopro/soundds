@@ -949,11 +949,20 @@ function focoMover(delta) {
 }
 document.addEventListener('keydown', (e) => {
   const enJuego = !$('#juego-tv').hidden;
-  if (!enJuego) return;
-  const tecla = e.key;
-  if (tecla === 'ArrowRight' || tecla === 'ArrowDown') { focoMover(1); e.preventDefault(); }
-  else if (tecla === 'ArrowLeft' || tecla === 'ArrowUp') { focoMover(-1); e.preventDefault(); }
-  else if (tecla === 'Escape' || tecla === 'Backspace' || tecla === 'GoBack') { juegoCerrar(); e.preventDefault(); }
+  if (enJuego) {
+    const tecla = e.key;
+    if (tecla === 'ArrowRight' || tecla === 'ArrowDown') { focoMover(1); e.preventDefault(); }
+    else if (tecla === 'ArrowLeft' || tecla === 'ArrowUp') { focoMover(-1); e.preventDefault(); }
+    else if (tecla === 'Escape' || tecla === 'Backspace' || tecla === 'GoBack') { juegoCerrar(); e.preventDefault(); }
+    return;
+  }
+  /* Fuera de los juegos: el ATRÁS del mando (o Escape) vuelve a la página
+     de inicio si no estás ya en ella. Era la única navegación que faltaba:
+     desde Jocs o Ajustos no había vuelta atrás sin el logo (Albert). */
+  if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') {
+    const enInicio = !$('#pan-buscar').hidden && !$('#hero-tv').hidden;
+    if (!enInicio) { irA('buscar'); arribaDelTodo(); e.preventDefault(); }
+  }
 });
 $('#juego-tv-salir').onclick = juegoCerrar;
 

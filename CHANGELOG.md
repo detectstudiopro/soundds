@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.39 - «Enrere per tornar» — el ATRÁS del mando vuelve al inicio
+
+| Qué cambia | Qué hace |
+|---|---|
+| **ATRÁS vuelve al inicio** | Desde Jocs, Llistes o Ajustos, el botón ATRÁS del mando (o Escape) te lleva a la página de inicio. En los juegos sigue cerrando el juego, como ya hacía |
+
+```novedades-es
+Funciones: El botón ATRÁS del mando vuelve a la página de inicio desde cualquier sección
+Mejoras: Ninguna adicional
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: El botó ENRERE del comandament torna a la pàgina d'inici des de qualsevol secció
+Millores: Cap d'addicional
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.38 - «Un solo plató» — las escenas de los juegos se funden con el fondo
 
 | Qué cambia | Qué hace |
