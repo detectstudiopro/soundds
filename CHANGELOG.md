@@ -8,12 +8,14 @@
 | **Letra a su sitio** | La letra del karaoke se retrasa 8 s: ya no va «4 frases antes que la música» |
 
 ```novedades-es
-Correcciones: La bandera catalana se dibuja como la senyera real y «Estrangeres» muestra un globo
+Funciones: Ajuste de sincronía en el karaoke (la letra se alinea con lo que suena)
+Mejoras: Banderas redibujadas: la senyera catalana correcta y un globo para «Estrangeres»
 Correcciones: La letra del karaoke ya no aparece antes que la música
 ```
 
 ```novedades-ca
-Correccions: La bandera catalana es dibuixa com la senyera real i «Estrangeres» mostra un globus
+Funcions: Ajust de sincronia al karaoke (la lletra s'alinea amb el que sona)
+Millores: Banderes redibuixades: la senyera catalana correcta i un globus per a «Estrangeres»
 Correccions: La lletra del karaoke ja no apareix abans de la música
 ```
 
