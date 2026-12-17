@@ -394,6 +394,14 @@ function heroMostrar(si) {
 $$('#hero-tv button[data-hero]').forEach((b) => {
   b.onclick = () => irA(b.dataset.hero);
 });
+/* El logo SoundDS vuelve al INICIO desde cualquier sección. */
+const marcaInicio = $('#marca-inicio');
+if (marcaInicio) {
+  marcaInicio.onclick = () => irA('buscar');
+  marcaInicio.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { irA('buscar'); e.preventDefault(); }
+  });
+}
 $$('#hero-tv [data-hero-juego]').forEach((b) => {
   b.onclick = () => {
     irA('juegos');

@@ -70,7 +70,13 @@
     background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);
     border-bottom: 1px solid rgba(255,255,255,.08);
   }
-  header .marca { display: flex; align-items: center; gap: 16px; }
+  /* El logo vuelve al INICIO al pulsarlo (en la tele era la única forma
+     de llegar al banner desde Juegos/Ajustes). Con foco para el mando. */
+  header .marca { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+  header .marca:focus, header .marca:focus-visible {
+    outline: none; border-radius: 14px;
+    box-shadow: 0 0 0 4px rgba(232,181,77,.35);
+  }
   header .marca img {
     width: 48px; height: 48px; border-radius: 13px;
     box-shadow: 0 6px 20px rgba(232,181,77,.28);
@@ -762,7 +768,7 @@
 
   <div id="app" hidden>
     <header>
-      <div class="marca">
+      <div class="marca" id="marca-inicio" role="button" tabindex="0" title="Inici">
         <img src="/img/icono-512.png" alt="SoundDS">
         <h1>SoundDS <small id="marca-sub">TV</small></h1>
       </div>

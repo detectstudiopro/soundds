@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.37 - «Pulsa el logo para volver» — el logo SoundDS vuelve al inicio
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El logo SoundDS vuelve al inicio** | Desde Juegos, Ajustes o Listas, mover el foco arriba a la izquierda y pulsar el logo te lleva al banner de inicio (antes no había forma de volver) |
+
+```novedades-es
+Funciones: El logo SoundDS es pulsable y vuelve al inicio
+Mejoras: Ninguna adicional
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: El logo SoundDS és clicable i torna a l'inici
+Millores: Cap d'addicional
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.36 - «Sin barras» — el fondo ya no se pinta encima de las tarjetas
 
 | Qué cambia | Qué hace |
