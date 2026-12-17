@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.31 - «Silencio al salir» — salir del karaoke para la canción
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Salir del karaoke para el sonido** | Al pulsar la X, la canción se detiene (antes seguía sonando hasta el final con la pantalla de juegos delante) |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: Al salir del karaoke (con la X o con el botón de la pantalla de elegir) la canción se para; antes seguía sonando
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: En sortir del karaoke (amb la X o amb el botó de la pantalla de triar) la cançó s'atura; abans continuava sonant
+```
+
+# SoundDS — registro de cambios
 ## 4.3.30 - «Sortir de verdad» — el botón usa la vía que la APK escucha
 
 | Qué cambia | Qué hace |

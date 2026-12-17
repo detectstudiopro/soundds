@@ -1759,6 +1759,9 @@ async function keAbrir() {
 }
 function keCerrar() {
   $('#karaoke-elegir').hidden = true;
+  /* Si se sale mientras una canción de karaoke está sonando, se para. */
+  try { audio.pause(); } catch (e) {}
+  $('#sonando').hidden = true;
   diEstado('');
   /* Volver a Juegos pasando por irA: es quien garantiza el panel visible,
      el foco en la primera tarjeta y el presentador como toque. */
@@ -1868,6 +1871,10 @@ function pintarKaraoke() {
 }
 function cerrarKaraoke() {
   clearInterval(karaokeTimer);
+  /* Parar la canción: salir del karaoke deja de sonar, como en cualquier
+     app de música (fallo cazado en la tele: seguía sonando hasta el final). */
+  try { audio.pause(); } catch (e) {}
+  $('#sonando').hidden = true;
   $('#karaoke-tv').hidden = true;
   $('#karaoke-elegir').hidden = true;
   $('#pan-juegos').hidden = false;
