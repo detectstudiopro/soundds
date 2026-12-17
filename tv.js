@@ -1748,18 +1748,29 @@ async function keAbrir() {
   presentadorMostrar();
   kePintar();
   const b = $('#ke-lista .ke-cancion');
-  if (b) b.focus();
+  /* El foco al ENTRAR está en el BUSCADOR, como pidió Albert. */
+  const busc = $('#ke-buscador');
+  if (busc) busc.focus();
   try { vozDecir('karaoke'); } catch (e) {}
   keListo = true;
-  /* Marca las primeras en segundo plano: así se ve cuáles se pueden
-     cantar sin tener que elegir una a una. */
-  const faltan = (window.KARAOKE_CANCIONES || []).slice(0, 40);
-  for (const c of faltan) {
+  /* PRECARGA con barra (estilo consola, como pidió Albert): las canciones
+     se comprueban una a una y la barra sube con cada una. Mientras juegas,
+     el resto de resoluciones siguen en segundo plano. */
+  const carga = $('#ke-carga'), dentro = $('#ke-carga-dentro');
+  if (carga) carga.hidden = false;
+  if (dentro) dentro.style.width = '0%';
+  const todas = (window.KARAOKE_CANCIONES || []);
+  const total = todas.length || 1;
+  let hechas = 0;
+  for (const c of todas) {
     if ($('#karaoke-elegir').hidden) return;
     await keMarcar(c);
+    hechas++;
+    if (dentro) dentro.style.width = Math.round((hechas / total) * 100) + '%';
     if ($('#karaoke-elegir').hidden) return;
     kePintar();
   }
+  if (carga) setTimeout(() => { carga.hidden = true; }, 900);
 }
 function keCerrar() {
   $('#karaoke-elegir').hidden = true;

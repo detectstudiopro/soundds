@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.33 - «Cargando, como una consola» — precarga con barra en el karaoke
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Barra de carga en el karaoke** | Al entrar, una barra dorada sube mientras se comprueban las canciones (estilo consola, idea de Albert). El foco empieza en el buscador |
+
+```novedades-es
+Funciones: Barra de carga en el karaoke
+Mejoras: El foco al entrar empieza en el buscador
+Correcciones: Ninguno adicional
+```
+
+```novedades-ca
+Funcions: Barra de càrrega al karaoke
+Millores: El focus en entrar comença al cercador
+Correccions: Cap d'addicional
+```
+
+# SoundDS — registro de cambios
 ## 4.3.32 - «El locutor vuelve a hablar» — la voz tiene prioridad sobre la canción
 
 | Qué cambia | Qué hace |
