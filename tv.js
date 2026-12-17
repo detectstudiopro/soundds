@@ -363,25 +363,27 @@ $('#aj-sesion').onclick = async () => {
 };
 
 /* «Sortir»: se sale de la aplicación y se vuelve al menú de la tele.
-   Con la APK nueva, la cáscara cierra la actividad; sin ella, se intenta
-   con el cierre del navegador y, si el navegador no lo permite, el botón
-   ATRÁS del mando sale igual (la APK ya lo hace). */
+   Tres vías en cascada (la primera que funcione gana):
+     1. Puente nativo AndroidSalir.salir() (APK v0.2.3+)
+     2. Navegación a soundds://salir — la APK lo intercepta
+     3. window.close() + aviso (el navegador no siempre permite cerrar) */
 $('#aj-salir').onclick = () => {
   try { audio.pause(); } catch (e) {}
   try { localStorage.removeItem('soundds.tv.karaokeVideos'); } catch (e) {}
-  let cerrada = false;
   try {
     if (window.AndroidSalir && typeof window.AndroidSalir.salir === 'function') {
       window.AndroidSalir.salir();
-      cerrada = true;
+      return;
     }
   } catch (e) {}
-  if (!cerrada) {
-    try { window.open('', '_self'); } catch (e) {}
-    try { window.close(); } catch (e) {}
-    /* Si seguimos aquí, el navegador no ha cerrado: se avisa una vez. */
+  /* Vía 2: la APK intercepta esta URL y cierra la actividad. En navegador
+     normal la navegación falla silenciosamente (es un esquema inventado). */
+  try { window.location.href = 'soundds://salir'; } catch (e) {}
+  /* Vía 3: cierre clásico del navegador. */
+  setTimeout(() => {
+    try { window.open('', '_self'); window.close(); } catch (e) {}
     setTimeout(() => { if (!document.hidden) diEstado(t('salirAviso')); }, 600);
-  }
+  }, 400);
 };
 
 /* ===== HERO DE INICIO ===== */

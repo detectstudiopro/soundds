@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.30 - «Sortir de verdad» — el botón usa la vía que la APK escucha
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Sortir funciona con la APK 0.2.4** | Tres vías en cascada: puente nativo → URL soundds://salir (la APK la intercepta) → cierre clásico. El código anterior solo probaba el puente nativo, que Amazon bloqueaba silenciosamente |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: El botón Sortir ya cierra la app con la APK 0.2.4 (antes solo probaba una vía y el WebView de Amazon la bloqueaba)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: El botó Sortir ja tanca l'app amb l'APK 0.2.4 (abans només provava una via i el WebView d'Amazon la bloqueava)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.29 - «Al compás» — la letra del karaoke ya no va desincronizada
 
 | Qué cambia | Qué hace |
