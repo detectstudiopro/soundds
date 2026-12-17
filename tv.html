@@ -401,14 +401,17 @@
     box-shadow: 0 0 0 4px rgba(232,181,77,.22); transform: scale(1.03);
   }
   .ke-lista {
-    /* CARRUSEL VERTICAL estilo Netflix: una columna centrada de tarjetas
-       grandes que se baja con el mando. Scroll clásico (el flex del WebView
-       del FireTV colapsa las filas). */
-    flex: 1; overflow-y: auto; overflow-x: hidden;
-    display: block; padding: 4px 0 20px;
+    /* Fila HORIZONTAL de tarjetas (Albert: «nada de una debajo de otra»):
+       una sola fila que se recorre con IZQUIERDA/DERECHA del mando.
+       Flex-row: funciona en el WebView del FireTV (los botones de bandera
+       ya se pintan en fila). */
+    flex: 1; display: flex; flex-direction: row; flex-wrap: nowrap;
+    align-items: flex-start; gap: 20px;
+    overflow-x: auto; overflow-y: hidden;
+    padding: 4px 0 20px;
   }
   .ke-cancion {
-    display: block; width: min(420px, 60vw); margin: 0 auto 26px;
+    display: block; flex: 0 0 auto; width: min(420px, 46vw); margin: 0;
     padding: 0; border-radius: 22px; background: transparent;
     border: 3px solid transparent; font-size: 23px; text-align: left;
     overflow: hidden;

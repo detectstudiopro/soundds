@@ -85,3 +85,62 @@ correcto y **viaja contigo** a donde muevas el servidor.
 - [ ] `curl https://<túnel>/salud` responde ok (¡misma URL que en el servidor!).
 - [ ] Servidor: `resolvedor_casa_url` + `resolvedor_casa_token` NO vacíos y token idéntico.
 - [ ] Entender que las URLs de casa pueden dar **403 en el servidor** (hallazgo §3).
+---
+
+## 7. Supuestos operativos (18/12/2026) — qué hacer en cada caso
+
+**Regla general:** el sistema se auto-repara. El script de la Pi (`arrancar-pi.sh`,
+servicio s6 de HA) vigila el túnel, abre uno nuevo si muere y **anuncia la URL nueva
+al servidor solo** (`POST /api/resolver-casa-auto`, 3 reintentos). Acción manual
+solo en los fallos raros.
+
+### Diagnóstico rápido (30 segundos, desde cualquier sitio de la casa)
+```bash
+curl -s --max-time 6 http://192.168.0.58:8787/salud
+```
+- `{"ok":true, "resoluciones":N, "total":M}` con números que crecen → Supuesto 1.
+- No responde → Supuesto 3 (servicio caído en la Pi).
+- Responde pero la música igual se estrangula → Supuesto 2 o 4 (URL/token mal emparejados).
+
+### Supuesto 1 — Todo bien (95% del tiempo)
+**Ves:** canciones sin tirones; las resoluciones suben. **Acción: NADA.**
+
+### Supuesto 2 — El túnel cambió de URL (reinicio de la Pi, actualización de HA)
+**Ves:** estrangulamiento a partir de un momento dado.
+**Por detrás:** cloudflared crea URL nueva y el script se la anuncia solo al servidor.
+**Acción:** espera 1-2 min y prueba otra canción. Si sigue:
+1. `tail /config/resolvedor/tunel.log` (en la Pi, SSH root@192.168.0.58) → copia la URL del túnel.
+2. Admin → Sistema → Resolvedor de casa → pega esa URL + guarda.
+(Solo hace falta a mano si el auto-anuncio falló, p. ej. servidor caído en los 3 reintentos.)
+
+### Supuesto 3 — Servicio caído en la Pi (HA actualizó el addon y borró Python/s6)
+**Ves:** `/salud` no responde; "motor de resolución no disponible".
+**Acción (SSH root@192.168.0.58):**
+```bash
+ls /etc/services.d/resolvedor 2>/dev/null || {
+  mkdir -p /etc/services.d/resolvedor
+  printf '#!/usr/bin/with-contenv bash\nexec /bin/bash /config/resolvedor/arrancar-pi.sh\n' \
+    > /etc/services.d/resolvedor/run
+  chmod +x /etc/services.d/resolvedor/run
+}
+# El script reinstala Python solo (apk add python3). Reinicia la Pi si quieres forzar.
+```
+
+### Supuesto 4 — Token/clave no coinciden
+**Ves:** "token no válido" en el panel o el resolvedor se queja de sesión.
+**Acción:** el TOKEN debe ser idéntico en 2 sitios:
+- Pi: `/config/resolvedor/casa.env` (SSH root@192.168.0.58)
+- Servidor: Admin → Sistema → Resolvedor de casa (token)
+Igálalos y guarda. (Fallo típico tras cambios manuales.)
+
+### Supuesto 5 — YouTube estrangula TAMBIÉN la IP residencial (raro)
+**Ves:** estrangulamiento aun con la Pi sana y resolviendo.
+**Qué es:** YouTube apretó contra la IP de casa (no depende de nuestra arquitectura).
+**Acción:** nada inmediato; la cadena de fallback (SoundCloud, archive.org, audición
+30 s) sigue cubriendo. A largo plazo se valoraría relay propio — decisión aparte.
+
+### Datos de conexión rápidos
+- Pi: `ssh root@192.168.0.58` (clave `mds_rpi` del Mac; HA OS con addon SSH)
+- Resolvedor en la Pi: `/config/resolvedor/` (arrancar-pi.sh, casa.env, cloudflared, tunel.log)
+- Salud local Pi: `http://192.168.0.58:8787/salud`
+- Servidor VPS: config en `/srv/apps/soundds/datos/config.json` (claves `resolvedor_casa_url/token`)

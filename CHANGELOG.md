@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 4.3.46 - «Sense desincronitzar» — banderas de verdad, fila horizontal y audio precargado
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Banderas que SÍ aparecen** | Una línea de código borraba la bandera del botón al abrir el karaoke (pisaba el botón entero). Arreglado: se ven las 4 banderas |
+| **Sin canciones hasta pulsar bandera** | Al entrar solo hay buscador y los 4 botones grandes; las canciones aparecen al pulsar una bandera |
+| **Fila horizontal** | Las canciones van en una sola fila horizontal (IZQUIERDA/DERECHA), nunca una debajo de otra |
+| **Audio precargado** | Los primeros audios del grupo se bajan a la caché del dispositivo y se reproducen desde ahí: empiezan al instante y la letra no se desincroniza |
+
+```novedades-es
+Funciones: Precarga de audio en el dispositivo (las primeras canciones del grupo se reproducen sin red)
+Mejoras: Las canciones se muestran en fila horizontal y solo después de pulsar una bandera
+Correcciones: Las banderas de los grupos ya no desaparecen al abrir el karaoke
+```
+
+```novedades-ca
+Funcions: Precàrrega d'àudio al dispositiu (les primeres cançons del grup es reprodueixen sense xarxa)
+Millores: Les cançons es mostren en fila horitzontal i només després de prémer una bandera
+Correccions: Les banderes dels grups ja no desapareixen en obrir el karaoke
+```
+
+# SoundDS — registro de cambios
 ## 4.3.45 - «Banderes de veritat» — dibujadas con gradientes CSS
 
 | Qué cambia | Qué hace |

@@ -85,6 +85,7 @@ const TX = {
     keTitulo: 'Tria una cançó', kePh: 'Cerca una cançó o un artista…',
     keTotes: 'Totes', keCa: 'Catalanes', keEs: 'Espanyoles', keEn: 'Estrangeres',
     keNoLetra: 'sense karaoke', keNada: 'Cap cançó trobada.',
+    keTria: 'Tria una bandera per començar.',
     keAvisa: "Aquesta cançó encara no té karaoke. Prova'n una altra.",
     juegoSalir: 'Sortir del joc',
     sesionTit: 'Sessió', sesionAviso: 'Tanca la sessió perquè entri una altra persona.',
@@ -141,6 +142,7 @@ const TX = {
     keTitulo: 'Elige una canción', kePh: 'Busca una canción o un artista…',
     keTotes: 'Todas', keCa: 'Catalanas', keEs: 'Españolas', keEn: 'Extranjeras',
     keNoLetra: 'sin karaoke', keNada: 'Ninguna canción encontrada.',
+    keTria: 'Elige una bandera para empezar.',
     keAvisa: 'Esta canción todavía no tiene karaoke. Prueba con otra.',
     juegoSalir: 'Salir del juego',
     sesionTit: 'Sesión', sesionAviso: 'Cierra la sesión para que entre otra persona.',
@@ -249,6 +251,19 @@ function caratulaDe(f) {
 
 async function reproducir(ficha) {
   try {
+    /* Audio ya precargado en el dispositivo (karaoke): se reproduce desde
+       la caché, al instante y sin depender de la red. */
+    const ya = await keAudioCachado(ficha.video || ficha.referencia || ficha.id_externo);
+    if (ya) {
+      try {
+        const prev = audio.src;
+        if (prev && prev.indexOf('blob:') === 0) URL.revokeObjectURL(prev);
+      } catch (e) {}
+      audio.src = ya;
+      try { await audio.play(); } catch (e) { /* el mando ya dio OK */ }
+      pintarSonando(ficha);
+      return;
+    }
     const r = await api('/api/resolver', { ficha });
     if (!r || !r.ok) { diEstado(r && r.error ? r.error : t('sinAudio')); return; }
     audio.src = urlDeAudio(r);
@@ -1628,7 +1643,7 @@ async function cancionConLetra() {
    ELEGIR. Buscador arriba, grupos (Totes / Catalanes / Espanyoles /
    Estrangeres) y una lista vertical. Solo se puede cantar lo que tiene
    letra sincronizada de verdad: se comprueba en lrclib y se marca ✓. */
-let keGrupo = 'totes';
+let keGrupo = null; /* null = sin bandera pulsada: no se muestran canciones */
 let keTexto = '';
 let keLista = [];
 let keCacheLetra = {};     // 'titulo|artista' → {sincronizada}
@@ -1638,6 +1653,7 @@ let keBuscarT = 0;
 /* La lista que se ve: el catálogo del grupo, o lo que se haya buscado. */
 function keListaActual() {
   if (keTexto) return keLista;
+  if (!keGrupo) return []; /* sin bandera pulsada: nada de canciones */
   const cat = window.KARAOKE_CANCIONES || [];
   return keGrupo === 'totes' ? cat : cat.filter((c) => c.idioma === keGrupo);
 }
@@ -1660,13 +1676,18 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || e.key === 'GoBack') { keCerrar(); e.preventDefault(); return; }
   const dentro = e.target && (e.target.id === 'ke-buscador');
   if (dentro) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    const filas = $$('#ke-lista .ke-cancion');
-    if (!filas.length) return;
-    const donde = filas.indexOf(document.activeElement);
-    const sig = filas[(donde < 0 ? 0 : donde + (e.key === 'ArrowDown' ? 1 : -1) + filas.length) % filas.length];
-    if (sig) { sig.focus(); e.preventDefault(); }
-  }
+  const flecha = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].indexOf(e.key) >= 0;
+  if (!flecha) return;
+  const enCancion = e.target && e.target.classList && e.target.classList.contains('ke-cancion');
+  /* Entre los botones de bandera/buscador manda el foco normal del mando;
+     dentro de la fila de canciones se avanza con IZQUIERDA/DERECHA. */
+  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !enCancion) return;
+  const filas = $$('#ke-lista .ke-cancion');
+  if (!filas.length) return;
+  const adelante = (e.key === 'ArrowDown' || e.key === 'ArrowRight');
+  const donde = filas.indexOf(document.activeElement);
+  const sig = filas[(donde < 0 ? 0 : donde + (adelante ? 1 : -1) + filas.length) % filas.length];
+  if (sig) { sig.focus(); e.preventDefault(); }
 });
 $('#ke-buscador').addEventListener('input', () => {
   clearTimeout(keBuscarT);
@@ -1686,6 +1707,8 @@ $$('#ke-grupos .ke-grupo').forEach((b) => {
     kePintar();
     const primero = $('#ke-lista .ke-cancion');
     if (primero) primero.focus();
+    /* Precarga el audio de las primeras canciones del grupo (caché local). */
+    kePrecargarGrupo(keGrupo);
   };
 });
 
@@ -1776,7 +1799,10 @@ function kePintar() {
       else diEstado(t('keAvisa'));
     };
   });
-  if (!filas.length) caja.innerHTML = '<p class="vacio">' + esc(t('keNada')) + '</p>';
+  if (!filas.length) {
+    const aviso = (keGrupo || keTexto) ? t('keNada') : t('keTria');
+    caja.innerHTML = '<p class="vacio">' + esc(aviso) + '</p>';
+  }
 }
 function kePintarUn(b, est) {
   const est2 = b.querySelector('.ke-estado');
@@ -1790,7 +1816,18 @@ async function keAbrir() {
   keLista = [];
   $('#ke-titulo').textContent = t('keTitulo');
   $('#ke-buscador').placeholder = t('kePh');
-  $$('#ke-grupos .ke-grupo').forEach((b) => { b.textContent = keNombreGrupo(b.dataset.keGrupo); });
+  /* OJO: antes esto hacía textContent sobre el botón ENTERO y borraba la
+     bandera de dentro — por eso jamás se había visto ninguna. Solo se
+     actualiza el <b> de la etiqueta. Además, al entrar NO hay grupo:
+     las canciones aparecen solo al pulsar una bandera (Albert, 17/12/2026). */
+  keGrupo = null; keTexto = '';
+  const inp = $('#ke-buscador');
+  if (inp) inp.value = '';
+  $$('#ke-grupos .ke-grupo').forEach((b) => {
+    b.classList.remove('activo');
+    const lbl = b.querySelector('b');
+    if (lbl) lbl.textContent = keNombreGrupo(b.dataset.keGrupo);
+  });
   $('#karaoke-elegir').hidden = false;
   $('#pan-juegos').hidden = true;
   $('#juego-tv').hidden = true;
@@ -1817,7 +1854,15 @@ async function keAbrir() {
     hechas++;
     if (dentro) dentro.style.width = Math.round((hechas / total) * 100) + '%';
     if ($('#karaoke-elegir').hidden) return;
-    kePintar();
+    /* Marca EN SU SITIO, sin repintar la lista: el innerHTML completo
+       perdía el foco y la pantalla «se refrescaba» cada pocos segundos. */
+    const est = keCacheLetra[keClave(c)];
+    if (est) {
+      $$('#ke-lista .ke-cancion').forEach((btn) => {
+        if (btn.dataset.keTitulo === c.titulo &&
+            (btn.dataset.keArtista || '') === (c.artista || '')) kePintarUn(btn, est);
+      });
+    }
   }
   if (carga) setTimeout(() => { carga.hidden = true; }, 900);
 }
@@ -1834,6 +1879,78 @@ function keCerrar() {
 }
 /* Elegida una canción: se busca su vídeo (si no está), se pone a sonar y
    se abre el karaoke con ella. */
+/* ===== PRECARGA DE AUDIO (anti-desincronía) =====
+   Los primeros audios del grupo se bajan a la CACHÉ DEL DISPOSITIVO y se
+   reproducen desde ahí: empiezan al instante y sin tirones de red, así la
+   letra (anclada a audio.currentTime) no se puede desincronizar (Albert). */
+const KE_AUDIO_CACHE = 'soundds-ke-audio';
+const KE_AUDIO_MAX = 12;
+function keVidLimpio(x) {
+  if (!x) return '';
+  const s = String(x);
+  const m = s.match(/[?&]v=([A-Za-z0-9_-]{6,})/) || s.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/) ||
+    s.match(/vi\/([A-Za-z0-9_-]{6,})/) || s.match(/^([A-Za-z0-9_-]{11})$/);
+  return m ? m[1] : s.split('?')[0].split('/').pop();
+}
+async function keAudioCachado(video) {
+  const vid = keVidLimpio(video);
+  if (!vid || typeof caches === 'undefined') return '';
+  try {
+    const ca = await caches.open(KE_AUDIO_CACHE);
+    const r = await ca.match('ke:' + vid);
+    if (!r) return '';
+    return URL.createObjectURL(await r.blob());
+  } catch (e) { return ''; }
+}
+async function kePrecargarAudio(c) {
+  if (typeof caches === 'undefined') return false;
+  try {
+    const video = await keBuscarVideo(c);
+    if (!video) return false;
+    const ca = await caches.open(KE_AUDIO_CACHE);
+    const clave = 'ke:' + keVidLimpio(video);
+    if (await ca.match(clave)) return true;
+    const f = fichaDe({ video, titulo: c.titulo, artista: c.artista });
+    const r = await api('/api/resolver', { ficha: f });
+    if (!r || !r.ok) return false;
+    const resp = await fetch(urlDeAudio(r));
+    if (!resp || !resp.ok) return false;
+    await ca.put(clave, resp);
+    /* Que no llene el disco de la tele: como máximo KE_AUDIO_MAX audios. */
+    let idx = [];
+    try { idx = JSON.parse(localStorage.getItem('soundds.tv.keAudioIdx') || '[]'); } catch (e) {}
+    idx = idx.filter((x) => x !== clave);
+    idx.push(clave);
+    while (idx.length > KE_AUDIO_MAX) {
+      const v = idx.shift();
+      try { await ca.delete(v); } catch (e) {}
+    }
+    try { localStorage.setItem('soundds.tv.keAudioIdx', JSON.stringify(idx)); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+/* Baja en segundo plano los primeros audios del grupo pulsado. Si la barra
+   de oro está libre (la precarga de letras ya terminó), se usa para ella. */
+let keAudioPrecargando = false;
+async function kePrecargarGrupo(grupo) {
+  if (!grupo || keAudioPrecargando) return;
+  keAudioPrecargando = true;
+  const cat = grupo === 'totes' ? (window.KARAOKE_CANCIONES || [])
+    : (window.KARAOKE_CANCIONES || []).filter((c) => c.idioma === grupo);
+  const barra = $('#ke-carga'), dentro = $('#ke-carga-dentro');
+  const mia = barra && barra.hidden;
+  try {
+    if (mia) { barra.hidden = false; if (dentro) dentro.style.width = '0%'; }
+    const n = Math.min(6, cat.length);
+    for (let i = 0; i < n; i++) {
+      if ($('#karaoke-elegir').hidden) return;
+      await kePrecargarAudio(cat[i]);
+      if (mia && dentro) dentro.style.width = Math.round(((i + 1) / n) * 100) + '%';
+    }
+    if (mia) setTimeout(() => { barra.hidden = true; }, 900);
+  } finally { keAudioPrecargando = false; }
+}
+
 async function keCantar(c) {
   diEstado(t('cargarLetra'));
   const video = await keBuscarVideo(c);
