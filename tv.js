@@ -1969,6 +1969,15 @@ async function abrirKaraoke() {
 
 /* Abre el karaoke con una canción CONCRETA (elegida en la pantalla nueva
    o la que ya estaba sonando en la aplicación). */
+/* Desfase de la letra (Albert, 17/12/2026): «la letra va como 4 frases
+   antes que la música». La letra de lrclib es del tema de estudio y el
+   vídeo de YouTube casi siempre lleva una intro más larga: la letra se
+   RETRASA KE_AJUSTE_SEGUNDOS para que coincida con lo que suena. Solo
+   afecta al karaoke de catálogo (los ficheros de la biblioteca van con su
+   letra, que ya cuadra). Ajustable aquí si alguna canción se desvía. */
+const KE_AJUSTE_SEGUNDOS = 8;
+let keAjuste = 0;
+
 async function arrancarKaraokeCon(f) {
   if (!f || !f.id) {
     const cand = await cancionConLetra();
@@ -1990,6 +1999,7 @@ async function arrancarKaraokeCon(f) {
   } catch (e) { return; }
   diEstado('');
   karaokeLineas = parseLRC(r && r.letra);
+  keAjuste = f._karaoke ? KE_AJUSTE_SEGUNDOS : 0;
   $('#karaoke-elegir').hidden = true;
   $('#karaoke-tv').hidden = false;
   $('#pan-juegos').hidden = true;
@@ -2033,7 +2043,7 @@ async function arrancarKaraokeCon(f) {
 }
 
 function pintarKaraoke() {
-  const pos = audio.currentTime || 0;
+  const pos = Math.max(0, (audio.currentTime || 0) - keAjuste);
   let i = -1;
   for (let j = 0; j < karaokeLineas.length; j++) {
     if (karaokeLineas[j].t <= pos + 0.2) i = j; else break;

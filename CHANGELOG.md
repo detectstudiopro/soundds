@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.47 - «Senyera i línia justa» — banderas arregladas y letra a su sitio
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Senyera correcta** | 4 barras rojas horizontales sobre oro (se había quedado un rectángulo blanco que la hacía irreconocible) |
+| **Estrangeres** | En vez de la bandera británica, un globo azul |
+| **Letra a su sitio** | La letra del karaoke se retrasa 8 s: ya no va «4 frases antes que la música» |
+
+```novedades-es
+Correcciones: La bandera catalana se dibuja como la senyera real y «Estrangeres» muestra un globo
+Correcciones: La letra del karaoke ya no aparece antes que la música
+```
+
+```novedades-ca
+Correccions: La bandera catalana es dibuixa com la senyera real i «Estrangeres» mostra un globus
+Correccions: La lletra del karaoke ja no apareix abans de la música
+```
+
+# SoundDS — registro de cambios
 ## 4.3.46 - «Sense desincronitzar» — banderas de verdad, fila horizontal y audio precargado
 
 | Qué cambia | Qué hace |
