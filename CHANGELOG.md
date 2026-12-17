@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 4.3.29 - «Al compás» — la letra del karaoke ya no va desincronizada
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Letra sincronizada con el sonido** | La letra arrancaba con el audio a 0 y, cuando el buffering de la tele acababa (3-8 s), la letra iba por delante. Ahora el contador no empieza hasta que el audio suena de verdad |
+
+```novedades-es
+Funciones: Ninguna nueva
+Mejoras: Ninguna adicional
+Correcciones: La letra del karaoke ya no va desincronizada (espera a que el audio empiece a sonar de verdad antes de contar)
+```
+
+```novedades-ca
+Funcions: Cap de nova
+Millores: Cap d'addicional
+Correccions: La lletra del karaoke ja no va desincronitzada (espera que l'àudio comenci a sonar de debò abans de comptar)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.28 - «Carátulas visibles» — el SVG que el FireTV no pintaba
 
 | Qué cambia | Qué hace |

@@ -1826,7 +1826,23 @@ async function arrancarKaraokeCon(f) {
   }
   $('#k-activa').className = 'k-linea activa';
   clearInterval(karaokeTimer);
-  karaokeTimer = setInterval(pintarKaraoke, 200);
+  /* La letra puede llegar ANTES de que el audio empiece a sonar de verdad:
+     si el intervalo arranca con audio.currentTime = 0, pinta la primera
+     línea y cuando el audio por fin suena (buffering de 3-8 s en la tele)
+     la letra va DESINCRONIZADA. Aquí se espera al arranque real. */
+  const esperarAudio = () => new Promise((res) => {
+    const t0 = Date.now();
+    const mira = () => {
+      if (!audio.paused && audio.currentTime > 0.1) return res(true);
+      if (Date.now() - t0 > 15000) return res(false);
+      setTimeout(mira, 200);
+    };
+    mira();
+  });
+  esperarAudio().then(() => {
+    karaokeTimer = setInterval(pintarKaraoke, 200);
+    pintarKaraoke();
+  });
   pintarKaraoke();
 }
 
