@@ -70,6 +70,17 @@ _RESUELTOS = {}
 _RESUELTOS_MAX = 200
 _RESUELTOS_TTL = 600  # segundos (10 min)
 
+# Dirección de audio -> ficha que la trajo, con vida más larga que la memoria
+# de arriba. Sin esto el proxy de audio no tenía por dónde re-resolver cuando
+# YouTube caducaba una dirección: la caché ya no apuntaba a ella (se había
+# invalidado en el primer 403 o había pasado el TTL de 10 minutos) y el
+# navegador seguía pidiendo LA VIEJA en cada tramo → 502 → «no suena nada»
+# (medido en producción 17/12/2026: 194 peticiones con 403 y solo 16 con
+# re-resolución; el resto acababa mudo en Android/PWA).
+_URLS_FICHAS = {}
+_URLS_FICHAS_MAX = 500
+_URLS_FICHAS_TTL = 3600  # segundos (1 h)
+
 
 def _clave_resolucion(ficha):
     return (
@@ -102,6 +113,7 @@ def _resolver_con_memoria(ficha):
             ]:
                 _RESUELTOS.pop(k, None)
         _RESUELTOS[clave] = (ahora, res, ficha)
+        _apuntar_url_ficha(res.get("url"), ficha)
     return res
 
 
@@ -120,6 +132,43 @@ def _invalidar_url_audio(url):
         except Exception:
             pass
     return fuera
+
+
+def _apuntar_url_ficha(url, ficha):
+    """Recuerda qué ficha trajo ESTA dirección (para poder re-resolverla)."""
+    try:
+        if not url or not ficha:
+            return
+        ahora = time.time()
+        for k in list(_URLS_FICHAS):
+            try:
+                if ahora - _URLS_FICHAS[k][0] > _URLS_FICHAS_TTL:
+                    del _URLS_FICHAS[k]
+            except Exception:
+                pass
+        if len(_URLS_FICHAS) >= _URLS_FICHAS_MAX:
+            for k in sorted(_URLS_FICHAS, key=lambda k: _URLS_FICHAS[k][0])[
+                : max(1, _URLS_FICHAS_MAX // 4)
+            ]:
+                _URLS_FICHAS.pop(k, None)
+        _URLS_FICHAS[str(url)] = (ahora, ficha)
+    except Exception:
+        pass
+
+
+def _ficha_de_url(url):
+    """La ficha que trajo esta dirección, o None si no se recuerda."""
+    try:
+        clave = str(url or "")
+        fila = _URLS_FICHAS.get(clave)
+        if not fila:
+            return None
+        if time.time() - fila[0] > _URLS_FICHAS_TTL:
+            _URLS_FICHAS.pop(clave, None)
+            return None
+        return fila[1]
+    except Exception:
+        return None
 
 
 def _completar_fichas(lista):
@@ -7540,6 +7589,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     ficha_vieja = fuentes.rechazo_de_audio(url)
                     ficha_srv = _invalidar_url_audio(url)
                     ficha_vieja = ficha_vieja or ficha_srv
+                    # Y si ninguna de las dos la recuerda (ya se invalidó en
+                    # un intento anterior o pasó el TTL de 10 min), la memoria
+                    # larga dirección→ficha: sin ella el navegador seguía
+                    # recibiendo 502 en cada tramo y la canción salía muda
+                    # (17/12/2026: 194 × 403 y solo 16 re-resueltas).
+                    ficha_vieja = ficha_vieja or _ficha_de_url(url)
                     if ficha_vieja:
                         # sin_casa: la dirección fresca tiene que ser pedible
                         # desde ESTE servidor. Las de la casa vienen firmadas
@@ -7553,6 +7608,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                                 % str(ficha_vieja.get("titulo") or "")[:50],
                                 flush=True,
                             )
+                            _apuntar_url_ficha(nueva["url"], ficha_vieja)
                             url = nueva["url"]
                             continue
                     break

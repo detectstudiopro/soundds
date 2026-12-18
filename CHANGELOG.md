@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.51 - «Que no se calla» — el audio vuelve solo
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La canción sigue sonando** | Si YouTube caduca la dirección a mitad, el servidor recuerda qué canción la trajo, pide una fresca y el tramo sigue sonando (antes: error 502 y silencio) |
+| **Desbloqueo del iPhone** | El archivo de silencio que mantiene el permiso de audio estaba escrito mal desde la 2.1.68: ya es un WAV válido |
+| **Adiós al «no suena nada»** | Android y la PWA ya no se quedan mudas al cambiar de canción con una dirección caducada |
+
+```novedades-es
+Funciones: El servidor re-resuelve por su cuenta las direcciones de audio caducadas y la canción sigue sonando sin cortes
+Mejoras: Memoria dirección→canción de una hora en el proxy de audio, para no depender de la caché de 10 minutos
+Correcciones: El archivo de silencio del desbloqueo de audio en iPhone era un placeholder roto (error 4 al arrancar) y la canción salía muda en Android/PWA ante un 403 de YouTube
+```
+
+```novedades-ca
+Funcions: El servidor re-resol per compte propi les direccions d'àudio caducades i la cançó continua sonant sense talls
+Millores: Memòria direcció→cançó d'una hora al proxí d'àudio, per no dependre de la memòria de 10 minuts
+Correccions: L'arxiu de silenci del desbloqueig d'àudio a l'iPhone era un marcador de posició trencat (error 4 a l'iniciar) i la cançó eixia muda a Android/PWA davant d'un 403 de YouTube
+```
+
+# SoundDS — registro de cambios
 ## 4.3.50 - «Ding!» — efectos de sonido en los juegos
 
 | Qué cambia | Qué hace |
