@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.52 - «Sin espera» — las canciones ya vienen preparadas
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La 1.ª ya está preparada** | Al abrir una lista, una búsqueda, una década o la biblioteca se resuelven ya las 3 primeras: el primer play pasa de ~7 s a ~0,7 s |
+| **La que viene, en paralelo** | Se resuelve mientras suena la actual (antes empezaba 2,5 s después de acabar: estaba lista ~16 s tarde) |
+| **Aleatorio de verdad** | Con el modo aleatorio se preparan 3 candidatas al azar; antes se preparaba la de al lado y sonaba otra, así que TODAS esperaban |
+
+```novedades-es
+Funciones: Las tres primeras canciones de una lista, búsqueda, década o biblioteca se resuelven al abrirlas, así el primer play no espera
+Mejoras: La canción siguiente se resuelve en paralelo con la que suena (antes empezaba 2,5 s después de acabar)
+Correcciones: En modo aleatorio cada canción esperaba ~6,5 s, porque se preparaba la de al lado y sonaba otra
+```
+
+```novedades-ca
+Funcions: Les tres primeres cançons d'una llista, cerca, dècada o biblioteca es resolen en obrir-les, així el primer play no espera
+Millores: La cançó següent es resol en paral·lel amb la que sona (abans començava 2,5 s després d'acabar)
+Correccions: En mode aleatori cada cançó esperava ~6,5 s, perquè es preparava la del costat i sonava una altra
+```
+
+# SoundDS — registro de cambios
 ## 4.3.51 - «Que no se calla» — el audio vuelve solo
 
 | Qué cambia | Qué hace |

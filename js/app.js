@@ -161,6 +161,11 @@ const $ = (id) => document.getElementById(id);
  * llegará), y hoy ya quita el hueco que se notaba. */
 let precarga = null;            // {id, url, tipo, mime, parcial, nota}
 let precargaT = 0;
+/* Varias direcciones preparadas a la vez, guardadas por id: la PRIMERA de lo
+   que se acaba de abrir (lista, búsqueda, década, biblioteca) y las
+   candidatas de un aleatorio. Misma forma que `precarga`. */
+let precargas = new Map();
+let precargando = new Set();     // ids que ya se están resolviendo (sin repetir)
 
 /* La dirección que oye el navegador: SIEMPRE por el paso de audio del
    servidor (/api/audio-remoto), nunca la de la fuente, que caduca en minutos
@@ -181,25 +186,81 @@ function urlDeAudio(r) {
     (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '');
 }
 
-function precargarSiguiente() {
-  clearTimeout(precargaT);
-  precargaT = setTimeout(async () => {
+/* La ficha tal como la espera /api/resolver (nada más). */
+function fichaParaResolver(f) {
+  return { id: f.id, fuente: f.fuente, archivo: f.archivo,
+           referencia: f.referencia, previa: f.previa,
+           id_externo: f.id_externo, titulo: f.titulo,
+           artista: f.artista, duracion: f.duracion };
+}
+
+/* QUIÉN se prepara: la que viene; y con el modo aleatorio puesto, TRES
+   candidatas al azar. Antes solo se preparaba la de al lado, y en aleatorio
+   sonaba OTRA: todas esperaban los ~6,5 s de YouTube (18/12/2026). */
+function candidatosPrecarga() {
+  const hay = typeof estado !== 'undefined' && estado && estado.cola
+    && estado.cola.length && estado.indice >= 0;
+  if (!hay) {
+    const sig = typeof siguienteFicha === 'function' ? siguienteFicha() : null;
+    return sig ? [sig] : [];
+  }
+  if (!estado.aleatorio) {
     const sig = siguienteFicha();
-    if (!sig || (precarga && precarga.id === sig.id)) return;
-    precarga = null;
+    return sig ? [sig] : [];
+  }
+  const otros = [];
+  for (let n = 0; n < estado.cola.length; n++) {
+    const c = estado.cola[n];
+    if (n !== estado.indice && c && c.id && !precargas.has(c.id)) otros.push(c);
+  }
+  for (let n = otros.length - 1; n > 0; n--) {
+    const k = Math.floor(Math.random() * (n + 1));
+    const t = otros[n]; otros[n] = otros[k]; otros[k] = t;
+  }
+  return otros.slice(0, 3);
+}
+
+/* Resuelve estas fichas EN PARALELO y las guarda por id. Lo que ya está en
+   vuelo o resuelto no se vuelve a pedir (así pintar otra vez una lista no
+   dispara otra ronda de peticiones). */
+async function resolverCandidatas(cands) {
+  const porHacer = (cands || []).filter(c => c && c.id
+    && !precargando.has(c.id) && !(precargas.get(c.id) || {}).url);
+  await Promise.all(porHacer.map(async sig => {
+    precargando.add(sig.id);
     try {
-      const r = await api('/api/resolver', { ficha: {
-        id: sig.id, fuente: sig.fuente, archivo: sig.archivo,
-        referencia: sig.referencia, previa: sig.previa,
-        id_externo: sig.id_externo,
-        titulo: sig.titulo, artista: sig.artista, duracion: sig.duracion } });
+      const r = await api('/api/resolver', { ficha: fichaParaResolver(sig) });
       if (!r || !r.ok) return;
       /* La dirección se guarda LIMPIA (la de la fuente): `urlDeAudio` la
          envolverá cuando toque sonar, una sola vez. */
-      precarga = { id: sig.id, url: r.url, mime: r.mime, parcial: r.parcial,
-                   nota: r.nota, tipo: r.tipo };
-    } catch (e) { precarga = null; }
-  }, 2500);
+      const p = { id: sig.id, url: r.url, mime: r.mime, parcial: r.parcial,
+                  nota: r.nota, tipo: r.tipo };
+      precargas.set(sig.id, p);
+      precarga = p;                 // la última resuelta (se lee igual)
+      while (precargas.size > 60) {
+        precargas.delete(precargas.keys().next().value);
+      }
+    } catch (e) { /* sin dirección: que lo reintente quien la vaya a sonar */ }
+    finally { precargando.delete(sig.id); }
+  }));
+}
+
+/* `inmediato` = sin esperar los 2,5 s: se usa al arrancar una canción, para
+   que la que viene se resuelva JUNTO con la actual y no 16 s después. */
+function precargarSiguiente(inmediato) {
+  clearTimeout(precargaT);
+  precargaT = setTimeout(() => {
+    resolverCandidatas(candidatosPrecarga());
+  }, inmediato ? 0 : 2500);
+}
+
+/* Las PRIMERAS de lo que se acaba de pintar (lista, búsqueda, década,
+   biblioteca): así el primer play no espera los ~6,5 s de YouTube. */
+function precargarPrimeras(canciones, n) {
+  const cs = (canciones || []).slice(0, n || 3)
+    .filter(c => c && c.id && (c.fuente || c.referencia) && !c.archivo);
+  if (!cs.length) return;
+  resolverCandidatas(cs);
 }
 
 /* La ficha que sonará después, con la cola que haya (biblioteca, lista,
@@ -3155,6 +3216,8 @@ async function saltoDecada() {
     caja.innerHTML = `<p class="ayuda">${t('salto.nada', { decada: decada })}</p>`;
     return;
   }
+  /* Las TRES primeras de la década, ya resueltas: el primer play no espera. */
+  try { precargarPrimeras(r.canciones, 3); } catch (e) {}
   const deCasa = r.canciones.filter(c => !c.de_fuera).length;
   caja.innerHTML = (deCasa === 0
       ? `<p class="ayuda bs-de">${esc(t('salto.deFuera', { decada: decada, n: r.canciones.length }))}</p>`
@@ -4273,6 +4336,10 @@ async function abrirLista(id) {
   catch (e) { listaAbierta = null; return; }
   const l = r.lista;
   const canciones = r.canciones || [];
+  /* Las TRES primeras se resuelven ya, mientras se pinta la lista: así el
+     primer play (lo normal: ▶ o la primera fila) no espera los ~6,5 s de
+     YouTube (18/12/2026: «tarda en cargar la 1.ª canción»). */
+  try { precargarPrimeras(canciones, 3); } catch (e) {}
   notifListaActual = l && l.nombre ? l.nombre : '';
   $('listas-caja').hidden = true;
   caja.hidden = false;
@@ -4732,6 +4799,13 @@ function pintarBiblioteca() {
   /* El botón de «ver todo» solo aparece cuando hay algo que quitar. */
   const limpiar = $('bib-buscar-limpiar');
   if (limpiar) limpiar.hidden = !bibFiltro;
+  /* Las TRES primeras visibles, ya resueltas: pulsar una de arriba no espera
+     a YouTube. Solo SIN filtro: al escribir se repinta a cada tecla y eso
+     dispararía rondas de peticiones nuevas (18/12/2026). */
+  if (!bibFiltro && indices.length) {
+    try { precargarPrimeras(indices.slice(0, 3).map(i => biblioteca[i]), 3); }
+    catch (e) {}
+  }
   enlazar(caja);
 }
 
@@ -4932,6 +5006,9 @@ async function buscar(q, numero) {
   resultadosBusqueda = r.resultados;
   paginaBusqueda = 1;
   pintarPaginaBusqueda();
+  /* Las TRES primeras, ya resueltas: quien las pinta y pulsa la primera no
+     espera a YouTube (18/12/2026). */
+  try { precargarPrimeras(r.resultados, 3); } catch (e) {}
 }
 
 /* Oír un resultado de búsqueda SIN guardarlo y SIN descargarlo. Los
@@ -5043,6 +5120,7 @@ function falloDeAudio(e) {
   if (c && c.fuente && !c.archivo && _reintentosAudio < 2) {
     _reintentosAudio++;
     precarga = null;                 // la dirección guardada ya no vale
+    if (c) precargas.delete(c.id);   // y la preparada para ESTA canción
     aviso(t('esc.reintentando'), true);
     _resolverOtraVez = () => sonarFicha(c, { reintento: true });
     setTimeout(() => {
@@ -5171,6 +5249,10 @@ async function sonarFicha(ficha, opciones) {
   if (casaOyendo && !casaCola.some(c => c && c.id === ficha.id)) casaOyendo = false;
   /* Canción nueva: se empieza a contar los reintentos desde cero. */
   if (!(opciones && opciones.reintento)) _reintentosAudio = 0;
+  /* La que viene (y en aleatorio, tres candidatas) se resuelve YA, mientras
+     esta se resuelve: antes se lanzaba AL ACABAR, así que la segunda estaba
+     lista ~16 s después de arrancar (18/12/2026: «tarda en cargar»). */
+  try { precargarSiguiente(true); } catch (e) {}
   /* Detector de intros: se prepara para ESTA canción (si ya tiene el punto
      guardado y está activado, la arranca directamente ahí). */
   try { introArrancar(ficha); } catch (e) {}
@@ -5217,12 +5299,15 @@ async function sonarFicha(ficha, opciones) {
   }
   let r;
   /* Si esta canción ya estaba precargada (se resolvió mientras sonaba la
-     anterior), se usa esa dirección: así no hay silencio entre canciones. */
-  const lista = precarga && precarga.id === ficha.id ? precarga : null;
-  if (lista) {
-    r = { ok: true, url: lista.url, mime: lista.mime, tipo: lista.tipo,
-          parcial: lista.parcial, nota: lista.nota };
+     anterior, o al abrir la lista/búsqueda/década), se usa esa dirección:
+     así no hay silencio entre canciones. */
+  const ya = precargas.get(ficha.id)
+    || (precarga && precarga.id === ficha.id ? precarga : null);
+  if (ya && ya.url) {
+    r = { ok: true, url: ya.url, mime: ya.mime, tipo: ya.tipo,
+          parcial: ya.parcial, nota: ya.nota };
     precarga = null;
+    precargas.delete(ficha.id);
   }
   if (!r) {
   /* Resolver cuesta unos segundos y a veces la petición se corta (el móvil

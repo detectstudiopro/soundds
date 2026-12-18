@@ -38,10 +38,11 @@ comprueba('urlDeAudio y precargarSiguiente están en app.js', true,
 
 /* ---------- el arenero: lo mínimo para que el módulo corra ---------- */
 const FUENTE = 'https://rr3---sn-8vq54voxn25po-cjoz.googlevideo.com/videoplayback?expire=1&itag=18&mime=video%2Fmp4&sig=ABC';
-function montar(devuelta) {
+function montar(devuelta, extras) {
   const caja = { pedidos: 0 };
   const aren = {
     precarga: null, precargaT: 0,
+    precargas: new Map(), precargando: new Set(),
     api: async (ruta, datos) => { caja.pedidos++; return devuelta; },
     setTimeout: (f) => { f(); return 1; },       // sin esperar los 2,5 s
     clearTimeout: () => {},
@@ -50,9 +51,11 @@ function montar(devuelta) {
                              id_externo: 'sig', titulo: 'La siguiente',
                              artista: 'Quien sea', duracion: 200 }),
   };
+  Object.assign(aren, extras || {});
   const fn = new Function('aren', 'caja',
     'with (aren) { ' + modulo +
     '\nreturn { get precarga() { return precarga; }, ' +
+    'get precargas() { return precargas; }, ' +
     'precargarSiguiente: precargarSiguiente, urlDeAudio: urlDeAudio }; }');
   const mango = fn(aren, caja);
   return { caja, mango };
@@ -99,6 +102,41 @@ function montar(devuelta) {
             propia === '/musica/mi-tema.m4a', propia);
   const sinNada = urlDeAudio(null);
   comprueba('sin resolvedor no hay dirección', sinNada === '', String(sinNada));
+
+  /* ---------- 4) MODO ALEATORIO: TRES candidatas, no la de al lado ----------
+     La precarga antigua preparaba la de al lado (índice + 1) y en aleatorio
+     sonaba OTRA: cada canción esperaba los ~6,5 s de YouTube (18/12/2026). */
+  const cola = [];
+  for (let n = 0; n < 6; n++) {
+    cola.push({ id: 'm_' + n, fuente: 'youtube',
+                referencia: 'https://www.youtube.com/watch?v=v' + n,
+                id_externo: 'v' + n, titulo: 'C' + n, artista: 'A',
+                duracion: 100 });
+  }
+  const az = montar({ ok: true, tipo: 'remoto', url: FUENTE, mime: 'audio/mp4' },
+                    { estado: { cola, indice: 0, aleatorio: true } });
+  az.mango.precargarSiguiente(true);
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  comprueba('en aleatorio se preparan TRES candidatas',
+            az.caja.pedidos === 3, az.caja.pedidos + ' peticiones');
+  const ids = [...az.mango.precargas.keys()];
+  comprueba('nunca se prepara la que está sonando', !ids.includes('m_0'),
+            ids.join(','));
+  comprueba('las tres guardan la dirección limpia',
+            ids.length === 3 && ids.every(i => az.mango.precargas.get(i).url === FUENTE),
+            ids.join(','));
+
+  /* ---------- 5) no se pide dos veces lo mismo ---------- */
+  const dup = montar({ ok: true, tipo: 'remoto', url: FUENTE, mime: 'audio/mp4' });
+  dup.mango.precargarSiguiente(true);
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  dup.mango.precargarSiguiente(true);
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  comprueba('lo ya preparado no se vuelve a pedir', dup.caja.pedidos === 1,
+            dup.caja.pedidos + ' peticiones');
 
   console.log(fallos ? '\nFALLAS:' + fallos : '\nOK la dirección de audio se envuelve una sola vez');
   process.exit(fallos ? 1 : 0);
