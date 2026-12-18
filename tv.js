@@ -249,7 +249,60 @@ function caratulaDe(f) {
   return 'img/sin-caratula.svg';
 }
 
+/* ===== DIRECCIONES YA RESUELVAS (la tele no espera a YouTube) =====
+   Mismo problema que en la web (18/12/2026): la primera canción de una
+   lista tardaba ~6,5 s en sonar porque la dirección se resolvía AL PULSAR.
+   Aquí se resuelve AL ABRIR, y mientras suena una ya se prepara la que
+   viene, así «siguiente» y el salto automático del final no hacen hueco. */
+const precargasTv = new Map();      // clave -> {t, r} dirección ya resuelta
+const precargandoTv = new Map();    // clave -> promesa en vuelo (sin repetir)
+const PRECARGA_TV_TTL = 8 * 60000;  // 8 min: menos que la caché del servidor
+
+function claveFicha(f) {
+  return String((f && (f.id || f.video || f.referencia || f.id_externo
+                       || f.titulo)) || '');
+}
+
+/* La dirección de ESTA ficha, compartida: si ya está en vuelo se espera a la
+   misma promesa en vez de pedirla otra vez (abrir la lista y pulsar la
+   primera canción es UNA sola petición). */
+function direccionDe(f) {
+  if (!f) return Promise.resolve(null);
+  const k = claveFicha(f);
+  if (!k) return Promise.resolve(null);
+  const g = precargasTv.get(k);
+  if (g && Date.now() - g.t < PRECARGA_TV_TTL) return Promise.resolve(g.r);
+  let p = precargandoTv.get(k);
+  if (!p) {
+    p = api('/api/resolver', { ficha: f })
+      .then((r) => {
+        if (r && r.ok) {
+          precargasTv.set(k, { t: Date.now(), r });
+          while (precargasTv.size > 40) {
+            precargasTv.delete(precargasTv.keys().next().value);
+          }
+        }
+        return r || null;
+      })
+      .catch(() => null)
+      .finally(() => { precargandoTv.delete(k); });
+    precargandoTv.set(k, p);
+  }
+  return p;
+}
+
+/* Las TRES primeras de lo que se acaba de abrir (lista, búsqueda, inicio):
+   así el primer play no espera a YouTube. */
+function precargarTv(lista, n) {
+  try {
+    (lista || []).slice(0, n || 3).forEach((f) => { if (f) direccionDe(f); });
+  } catch (e) {}
+}
+
 async function reproducir(ficha) {
+  /* La que viene se resuelve mientras se resuelve ESTA: sin ella, «siguiente»
+     y el salto automático del final esperaban ~6,5 s (18/12/2026). */
+  try { if (cola[indice + 1]) precargarTv([cola[indice + 1]], 1); } catch (e) {}
   try {
     /* Audio ya precargado en el dispositivo (karaoke): se reproduce desde
        la caché, al instante y sin depender de la red. */
@@ -264,7 +317,9 @@ async function reproducir(ficha) {
       pintarSonando(ficha);
       return;
     }
-    const r = await api('/api/resolver', { ficha });
+    /* Misma dirección que la precarga (si estaba preparada, aquí no se pide
+       otra vez: se comparte la promesa). */
+    const r = await direccionDe(ficha);
     if (!r || !r.ok) { diEstado(r && r.error ? r.error : t('sinAudio')); return; }
     audio.src = urlDeAudio(r);
     try { await audio.play(); } catch (e) { /* autoplay: mando ya dio OK */ }
@@ -508,6 +563,8 @@ let picksInicio = [];
     }
     const cajaP = $('#hero-picks');
     picksInicio = lista;
+    /* Las TRES primeras de «para empezar», ya resueltas. */
+    precargarTv(lista.map(fichaDe), 3);
     if (cajaP) {
       if (lista.length) {
         cajaP.innerHTML = lista.map((c, i) => { c._i = i; return botonCancion(c); }).join('');
@@ -560,6 +617,8 @@ async function buscar(texto) {
   }
   caja.innerHTML = lista.map((c, i) => { c._i = i; return botonCancion(c); }).join('');
   heroMostrar(false);
+  /* Las TRES primeras de la búsqueda, ya resueltas. */
+  precargarTv(lista.map(fichaDe), 3);
   caja.querySelectorAll('[data-ficha]').forEach(b => {
     b.onclick = () => {
       cola = lista.map(fichaDe); indice = Number(b.dataset.indice);
@@ -625,6 +684,9 @@ async function abrirLista(id) {
   if (!canciones.length) { diEstado(''); return; }
   const fichas = canciones.map(fichaDe);
   cola = fichas; indice = 0;
+  /* Las TRES primeras, ya resueltas mientras se pinta la lista: el primer
+     play (lo normal: la primera) no espera a YouTube (18/12/2026). */
+  precargarTv(fichas, 3);
   reproducir(fichas[0]);
   const caja = $('#resultados');
   caja.innerHTML = `<p class="titulo-seccion">${esc((r.lista && r.lista.nombre) || '')}</p>` +

@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.53 - «La tele, también sin espera»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La tele prepara al abrir** | Al abrir una lista, búsqueda o inicio se resuelven ya las 3 primeras: el primer play no espera a YouTube |
+| **La que viene, en paralelo** | Mientras suena una, la siguiente se resuelve en la tele (antes «siguiente» esperaba ~6,5 s) |
+| **Direcciones compartidas** | Abrir la lista y pulsar la primera es UNA sola petición de resolución, no dos |
+
+```novedades-es
+Funciones: La tele prepara las tres primeras canciones de una lista, búsqueda o inicio al abrirlas, así el primer play no espera
+Mejoras: Mientras suena una canción en la tele, la siguiente ya se resuelve (antes «siguiente» esperaba ~6,5 s)
+Correcciones: Al abrir una lista en la tele se pedía la resolución dos veces (una al abrirla y otra al pulsar)
+```
+
+```novedades-ca
+Funcions: La tele prepara les tres primeres cançons d'una llista, cerca o inici en obrir-les, així el primer play no espera
+Millores: Mentre sona una cançó a la tele, la següent ja es resol (abans «següent» esperava ~6,5 s)
+Correccions: En obrir una llista a la tele es demanava la resolució dues vegades (una en obrir-la i una al prémer)
+```
+
+# SoundDS — registro de cambios
 ## 4.3.52 - «Sin espera» — las canciones ya vienen preparadas
 
 | Qué cambia | Qué hace |
