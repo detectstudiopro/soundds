@@ -4339,7 +4339,7 @@ async function abrirLista(id) {
   /* Las TRES primeras se resuelven ya, mientras se pinta la lista: así el
      primer play (lo normal: ▶ o la primera fila) no espera los ~6,5 s de
      YouTube (18/12/2026: «tarda en cargar la 1.ª canción»). */
-  try { precargarPrimeras(canciones, 3); } catch (e) {}
+  try { precargarPrimeras(canciones, 5); } catch (e) {}
   notifListaActual = l && l.nombre ? l.nombre : '';
   $('listas-caja').hidden = true;
   caja.hidden = false;
@@ -5111,7 +5111,15 @@ function falloDeAudio(e) {
     precarga = null;                 // la dirección guardada ya no vale
     if (c) precargas.delete(c.id);   // y la preparada para ESTA canción
     aviso(t('esc.reintentando'), true);
-    _resolverOtraVez = () => sonarFicha(c, { reintento: true });
+    /* Por dónde iba: si la dirección recién resuelta falla a mitad de
+       canción (típico en la primera resolución de YouTube), el reintento
+       NO debe empezar de cero (Albert, 18/12/2026: «a los 3 segundos se
+       para y vuelve a empezar»). Se reanuda en el mismo punto. */
+    const donde = audio.currentTime > 3 ? audio.currentTime : 0;
+    _resolverOtraVez = () => {
+      const p = sonarFicha(c, { reintento: true });
+      if (p && p.then) p.then(ok => { if (ok && donde) reanudarEn(donde); });
+    };
     setTimeout(() => {
       const f = _resolverOtraVez;
       _resolverOtraVez = null;
