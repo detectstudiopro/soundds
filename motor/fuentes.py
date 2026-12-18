@@ -281,6 +281,28 @@ def _ruta_vendida():
     )
 
 
+def _cookies_youtube():
+    """Cookies de YouTube de la cuenta de reparto, si el fichero existe.
+
+    Ruta: datos/youtube-cookies.txt (dentro de datos/, que no se sube al
+    repositorio). Sin el fichero NO cambia nada: yt-dlp trabaja exactamente
+    como hasta hoy. Con él, YouTube deja de pedir «confirma que no eres un
+    bot» a la IP del servidor."""
+    import os
+
+    ruta = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "datos",
+        "youtube-cookies.txt",
+    )
+    try:
+        if os.path.isfile(ruta) and os.path.getsize(ruta) > 0:
+            return ruta
+    except OSError:
+        pass
+    return None
+
+
 def _cargar_ytdlp():
     """El motor yt-dlp: PRIMERO el vendido en el paquete, luego el del sistema.
 
@@ -330,6 +352,9 @@ def _youtube(busqueda, limite):
             "extract_flat": True,
             "socket_timeout": 20,
         }
+        cookies = _cookies_youtube()
+        if cookies:
+            opciones["cookiefile"] = cookies
         with yt_dlp.YoutubeDL(opciones) as ydl:
             # Se piden 40 a YouTube (tarda ~3 s) y el frontal pagina: así se
             # ven TODOS los resultados y no solo los diez primeros.
@@ -1313,7 +1338,12 @@ def _qjs_utilizable():
 
     Así, si el binario no vale para este sistema (en el Mac de desarrollo es
     de Linux y no corre), yt-dlp sigue trabajando como siempre en lugar de
-    probar un runtime muerto."""
+    probar un runtime muerto.
+
+    Se usa --help y NO --version: quickjs no tiene --version y devuelve
+    código de salida 1 también en --help (el mismo detalle que mira yt-dlp
+    en su propio sondeo), así que lo que se comprueba es que la SALIDA
+    diga «QuickJS»."""
     global _qjs_utilizable_cache
     if _qjs_utilizable_cache is not None:
         return _qjs_utilizable_cache
@@ -1323,8 +1353,9 @@ def _qjs_utilizable():
     import subprocess as _sp
 
     try:
-        p = _sp.run([_RUTA_QJS, "--version"], capture_output=True, timeout=8)
-        _qjs_utilizable_cache = p.returncode == 0
+        p = _sp.run([_RUTA_QJS, "--help"], capture_output=True, timeout=8, text=True)
+        salida = (p.stdout or "") + (p.stderr or "")
+        _qjs_utilizable_cache = "QuickJS" in salida
     except Exception:
         _qjs_utilizable_cache = False
     return _qjs_utilizable_cache
@@ -1365,6 +1396,9 @@ def _extraer_youtube(yt_dlp, referencia, cliente):
         "noplaylist": True,
         "socket_timeout": 25,
     }
+    cookies = _cookies_youtube()
+    if cookies:
+        opciones["cookiefile"] = cookies
     # El runtime de JavaScript que pide yt-dlp para YouTube completo
     # (yt-dlp-ejs): llevamos QuickJS en el paquete, pero SOLO se le pasa si
     # este aparato lo puede ejecutar (comprobado arriba). Si no, yt-dlp
@@ -1390,14 +1424,16 @@ def _audio_de_ytdlp(yt_dlp, enlace):
     Si la fuente entrega la dirección pero va lenta, no sirve: se devuelve
     None para que la cadena siga con el siguiente eslabón."""
     try:
-        with yt_dlp.YoutubeDL(
-            {
-                "quiet": True,
-                "no_warnings": True,
-                "noplaylist": True,
-                "socket_timeout": 25,
-            }
-        ) as ydl:
+        opciones = {
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "socket_timeout": 25,
+        }
+        cookies = _cookies_youtube()
+        if cookies:
+            opciones["cookiefile"] = cookies
+        with yt_dlp.YoutubeDL(opciones) as ydl:
             info = ydl.extract_info(enlace, download=False)
     except Exception:
         return None
@@ -1424,15 +1460,17 @@ def _soundcloud_de_respaldo(ficha):
         return None
     busqueda = ((ficha.get("artista") or "").strip() + " " + titulo).strip()
     try:
-        with yt_dlp.YoutubeDL(
-            {
-                "quiet": True,
-                "no_warnings": True,
-                "noplaylist": True,
-                "extract_flat": True,
-                "socket_timeout": 20,
-            }
-        ) as ydl:
+        opciones = {
+            "quiet": True,
+            "no_warnings": True,
+            "noplaylist": True,
+            "extract_flat": True,
+            "socket_timeout": 20,
+        }
+        cookies = _cookies_youtube()
+        if cookies:
+            opciones["cookiefile"] = cookies
+        with yt_dlp.YoutubeDL(opciones) as ydl:
             info = ydl.extract_info("scsearch6:%s" % busqueda, download=False)
     except Exception:
         return None

@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 4.3.54 - «YouTube, sin captchas» — el servidor entra como usuario
+
+| Qué cambia | Qué hace |
+|---|---|
+| **YouTube deja de pedir «confirma que no eres un bot»** | El servidor usa cookies de una cuenta de reparto al bajar el audio: YouTube lo trata como un usuario normal y entrega el audio completo, sin rebotar a la audición de 30 segundos |
+| **Se activan los clientes «web» y «tv»** | Con las cookies funcionando y el QuickJS del paquete activo, el servidor usa los clientes más estables de YouTube (antes solo «android», el más castigado por los bloqueos) |
+| **QuickJS detectado otra vez** | El detector miraba `--version`, que en quickjs no existe: ahora comprueba la salida igual que yt-dlp |
+
+```novedades-es
+Funciones: El servidor resuelve YouTube con cookies de una cuenta de reparto, así deja de pedir «confirma que no eres un bot» y entrega el audio completo
+Mejoras: Al funcionar las cookies se usan los clientes «web» y «tv» de YouTube, más estables que «android», tanto para bajar el audio como para buscar
+Correcciones: El detector de QuickJS del servidor se equivocaba (quickjs no tiene --version) y los retos de JavaScript de YouTube no se podían resolver
+```
+
+```novedades-ca
+Funcions: El servidor resol YouTube amb galetes d'un compte de repartiment, així deixa de demanar «confirma que no ets un bot» i lliura l'àudio complet
+Millores: En funcionar les galetes s'utilitzen els clients «web» i «tv» de YouTube, més estables que «android», tant per baixar l'àudio com per cercar
+Correccions: El detector de QuickJS del servidor es confonia (quickjs no té --version) i els reptes de JavaScript de YouTube no es podien resoldre
+```
+
+# SoundDS — registro de cambios
 ## 4.3.53 - «La tele, también sin espera»
 
 | Qué cambia | Qué hace |
