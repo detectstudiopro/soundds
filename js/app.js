@@ -4450,7 +4450,7 @@ function tarjetaListaHTML(c) {
       <div class="tarjeta-tit">${esc(c.titulo)}</div>
       <div class="tarjeta-sub">${esc(c.artista)}</div>
     </div>
-    <button class="tarjeta-play" data-play-lista="${c.id}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
+    <button class="mini-cancion-play" data-play-lista="${c.id}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
     <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
   </div>`;
 }
@@ -4465,7 +4465,7 @@ function filaListaHTML(c) {
       <div class="fila-tit">${esc(c.titulo)}</div>
       <div class="fila-sub">${esc(c.artista)}</div>
     </div>
-    <button class="tarjeta-play" data-play-lista="${c.id}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
+    <button class="mini-cancion-play" data-play-lista="${c.id}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
     <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
   </div>`;
 }
