@@ -4429,7 +4429,7 @@ async function abrirLista(id) {
 
 function tarjetaListaHTML(c) {
   const i = biblioteca.findIndex(x => x.id === c.id);
-  return `<div class="tarjeta" data-i="${i}">
+  return `<div class="tarjeta" data-i="${i}" data-lista-cancion="${c.id}">
     <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
     <div class="tarjeta-cuerpo">
       <div class="tarjeta-tit">${esc(c.titulo)}</div>
@@ -4443,7 +4443,7 @@ function tarjetaListaHTML(c) {
    lista respete la vista elegida en Biblioteca: iconos o lista. */
 function filaListaHTML(c) {
   const i = biblioteca.findIndex(x => x.id === c.id);
-  return `<div class="fila" data-i="${i}">
+  return `<div class="fila" data-i="${i}" data-lista-cancion="${c.id}">
     <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
     <div class="fila-info">
       <div class="fila-tit">${esc(c.titulo)}</div>
@@ -16648,6 +16648,13 @@ let _reintentosRedSeguidos = 0; /* reintentos de cobertura sin avanzar: tope 3 (
 
 function reanudarEnPosicionSiFalta() {
   if (!_quiereSonar || _micPidiendo || !sonandoAhora || !navigator.onLine) return;
+  /* Cambio de canción en marcha: mientras se resuelve la nueva, el <audio>
+     todavía tiene la ANTERIOR parada y su currentTime es el segundo en el que
+     se quedó. Reintento AQUÍ la nueva se resolvía otra vez y acababa
+     recibiendo esa posición vieja (18/12/2026: «la segunda canción se
+     reproduce desde el mismo segundo donde he parado la primera»). Mientras
+     haya una resolución pendiente no hay nada que reanudar. */
+  if (_resolviendo) return;
   if (Date.now() - _ultimoReintentoRed < 8000) return;
   /* Tope: si la canción sigue sin sonar tras 3 reintentos (p. ej. la
      dirección caduca en cada intento), se desiste con el error a la vista.
