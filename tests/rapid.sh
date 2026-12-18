@@ -1,13 +1,11 @@
 #!/bin/bash
 # Chequeo RÁPIDO (~1-2 min): lo que se puede romper en un cambio pequeño.
 #
-# La SUITE COMPLETA (20+ min en el Mac de Albert) se corre SOLO antes de
-# desplegar, una vez por paquete. Para cada paso del camino, esto:
+# La SUITE COMPLETA (20+ min en el Mac de Albert) se corre SOLO antes de desplegar, una vez por paquete. Para cada paso del camino, esto:
 #
 #   1. todo el JS compila como módulo (el fallo silencioso más caro);
 #   2. todo el Python compila;
-#   3. las pruebas de las piezas que se están tocando HOY (IA, mix, changelog,
-#      sello Hi-Res, arranque del paquete).
+#   3. las pruebas de las piezas que se están tocando HOY (IA, mix, changelog, sello Hi-Res, arranque del paquete).
 #
 # Uso: bash tests/rapid.sh        # desde soundds/
 set -u

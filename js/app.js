@@ -4433,6 +4433,13 @@ async function abrirLista(id) {
       reproducirDesdeLista(id, el.dataset.listaCancion);
     };
   });
+  /* Botón ▶ de cada canción de la lista (se salta el click de la tarjeta). */
+  caja.querySelectorAll('[data-play-lista]').forEach(b => {
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      reproducirDesdeLista(id, b.dataset.playLista);
+    };
+  });
 }
 
 function tarjetaListaHTML(c) {
@@ -4443,6 +4450,7 @@ function tarjetaListaHTML(c) {
       <div class="tarjeta-tit">${esc(c.titulo)}</div>
       <div class="tarjeta-sub">${esc(c.artista)}</div>
     </div>
+    <button class="tarjeta-play" data-play-lista="${c.id}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
     <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
   </div>`;
 }
@@ -4457,6 +4465,7 @@ function filaListaHTML(c) {
       <div class="fila-tit">${esc(c.titulo)}</div>
       <div class="fila-sub">${esc(c.artista)}</div>
     </div>
+    <button class="tarjeta-play" data-play-lista="${c.id}" aria-label="${t('ayuda.reproducirCancion')}">▶</button>
     <button class="tarjeta-quitar" data-quitar="${c.id}" aria-label="${t('listas.quitar')}">✕</button>
   </div>`;
 }
@@ -4850,40 +4859,12 @@ function enlazar(caja) {
     el.onclick = (ev) => {
       if (ev.target.closest('[data-fav]')) return;
       if (ev.target.closest('[data-quitar-bib]')) return;
+      if (ev.target.closest('[data-play-lista]')) return;
       /* Si la tarjeta trae data-seg, es de "seguid escuchando": se
        * reanuda por donde se dejó la canción. */
       const opciones = el.dataset.seg !== undefined
         ? { reanudar: Number(el.dataset.seg) } : undefined;
       reproducir(parseInt(el.dataset.i, 10), opciones);
-    };
-  });
-    /* Añadir una canción a una lista: desde resultados, biblioteca y carrusel.
-   * Si la canción no está en la biblioteca, primero se guarda su ficha (solo
-   * metadatos) y luego se elige la lista. */
-  caja.querySelectorAll('[data-lista]').forEach(b => {
-    b.onclick = async (ev) => {
-      ev.stopPropagation();
-      const tarjeta = b.closest('[data-res], [data-i]');
-      let c = null;
-      if (tarjeta && tarjeta.dataset.res) {
-        try { c = JSON.parse(tarjeta.dataset.res); } catch (e) {}
-      }
-      if (!c && tarjeta && tarjeta.dataset.i !== undefined) {
-        c = biblioteca[parseInt(tarjeta.dataset.i, 10)] || null;
-      }
-      if (!c) return;
-      let ficha = c;
-      if (!biblioteca.some(x => x.id === c.id)) {
-        try {
-          const r = await api('/api/guardar', { ficha: c });
-          if (r.ok) {
-            ficha = r.cancion;
-            await cargarBiblioteca();
-            pintarInicio(); pintarBiblioteca(); pintarFavoritos();
-          } else { aviso(r.error || t('err.red'), true); return; }
-        } catch (e) { aviso(t('err.red'), true); return; }
-      }
-      elegirListaPara(ficha.id);
     };
   });
 
