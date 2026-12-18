@@ -5114,8 +5114,9 @@ function falloDeAudio(e) {
     /* Por dónde iba: si la dirección recién resuelta falla a mitad de
        canción (típico en la primera resolución de YouTube), el reintento
        NO debe empezar de cero (Albert, 18/12/2026: «a los 3 segundos se
-       para y vuelve a empezar»). Se reanuda en el mismo punto. */
-    const donde = audio.currentTime > 3 ? audio.currentTime : 0;
+       para y vuelve a empezar»). Se reanuda en el mismo punto, sin
+       mínimo: el corte llega justo a los 3 s. */
+    const donde = audio.currentTime || 0;
     _resolverOtraVez = () => {
       const p = sonarFicha(c, { reintento: true });
       if (p && p.then) p.then(ok => { if (ok && donde) reanudarEn(donde); });
