@@ -5088,6 +5088,7 @@ let _reintentosAudio = 0;
    quedaba parada hasta desbloquear, y en la pantalla de bloqueo no quedaba
    nada que mostrar («Sin contenido»). */
 let _resolviendo = null;          // {ficha, opciones, quedaba}
+let _primeraResolucion = true;    // ¿aún no se ha sonado nada en la sesión?
 let _resolverOtraVez = null;      // forma de volver a intentarlo
 
 function falloDeAudio(e) {
@@ -5348,7 +5349,34 @@ async function sonarFicha(ficha, opciones) {
    * oye el navegador: así la referencia no caduca en cuanto cambia la fuente.
    * `urlDeAudio` envuelve UNA sola vez, venga la dirección del resolvedor o
    * de la precarga (ver el comentario de `urlDeAudio`). */
-  const url = urlDeAudio(r);
+  let url = urlDeAudio(r);
+  /* Primera canción de la sesión: el resolvedor puede tardar unos segundos
+     (sobre todo YouTube). Se avisa UNA vez para que nadie crea que no suena
+     y toque diez veces (Albert, 18/12/2026). */
+  if (_primeraResolucion && ficha.fuente && ficha.fuente !== 'local') {
+    aviso(t('esc.primeraVez'));
+  }
+  /* Verificación POR DEBAJO: YouTube rechaza a rachas los tramos de audio
+     (502 medidos 18/12/2026: la mitad). Si pedimos el primer pedacito y va
+     bien, arrancamos; si va mal, se re-resuelve ANTES — la canción nunca
+     corta a los 3 segundos porque empezó con una dirección viva. */
+  if (url.startsWith('/api/audio-remoto')) {
+    const fichaResolver = fichaParaResolver(ficha);
+    for (let v = 0; v < 3; v++) {
+      let va = false;
+      try {
+        const rr = await fetch(url, { headers: { Range: 'bytes=0-1' } });
+        va = rr.ok;
+      } catch (e) { va = false; }
+      if (va) break;
+      precargas.delete(ficha.id); precarga = null;
+      aviso(t('esc.reintentando'));
+      const r2 = await api('/api/resolver', { ficha: fichaResolver }).catch(() => null);
+      if (!r2 || !r2.ok) break;
+      url = urlDeAudio(r2);
+    }
+  }
+  _primeraResolucion = false;
   _resolviendo = null;
   player.selectTrack({
     id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),

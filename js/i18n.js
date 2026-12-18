@@ -1393,6 +1393,7 @@ export const TEXTOS = {
     'err.reproducir': 'No se ha podido poner esta canción. Vuelve a darle al Play dentro de un momento.',
     'esc.pulsaPlay': 'El iPhone no deja arrancar el audio solo: pulsa ▶ para que empiece a sonar.',
     'esc.reintentando': 'Reintentando…',
+    'esc.primeraVez': 'Espera: la primera canción que reproduces puede tardar unos segundos en empezar.',
 
     /* --- ayuda: qué hace cada cosa --- */
     'ayuda.abrir': 'Ayuda: explica qué hace cada botón',
@@ -3617,6 +3618,7 @@ export const TEXTOS = {
     'err.reproducir': 'No s’ha pogut posar aquesta cançó. Torna a donar-li al Play d’aquí un moment.',
     'esc.pulsaPlay': 'L’iPhone no deixa arrencar l’àudio sol: pulsa ▶ perquè comenci a sonar.',
     'esc.reintentando': 'Reintentant…',
+    'esc.primeraVez': 'Espera: la primera cançó que reprodueixes pot trigar uns segons a començar.',
 
     /* --- ajuda: què fa cada cosa --- */
     'ayuda.abrir': 'Ajuda: explica què fa cada botó',
