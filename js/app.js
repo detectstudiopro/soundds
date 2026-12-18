@@ -424,6 +424,23 @@ function aviso(texto, mal = false) {
   _avisoT = setTimeout(() => { a.hidden = true; }, 3200);
 }
 
+/* Como `aviso`, pero SIN tiempo de caducidad: se queda hasta que alguien
+   lo oculta con `avisoLargoCerrar()` o lo sustituye otro aviso. Para el
+   «Espera: la primera canción puede tardar…», que debe verse MIENTRAS se
+   resuelve (a veces 30 s, mucho más que los 3,2 s del aviso normal). */
+function avisoLargo(texto) {
+  const a = $('aviso');
+  a.textContent = texto;
+  a.hidden = false;
+  a.style.borderColor = 'var(--borde)';
+  clearTimeout(_avisoT);
+}
+
+function avisoLargoCerrar() {
+  clearTimeout(_avisoT);
+  $('aviso').hidden = true;
+}
+
 /* `sinAcceso` es para las rutas donde un 401 NO significa «sesión caducada»
  * sino «esa credencial no vale»: /api/entrar. Sin esta opción, escribir mal la
  * contraseña sacaba al acceso sin explicar nada y el formulario no podía leer
@@ -5213,6 +5230,7 @@ function pararSonido() {
 function volverAPrevia(previa) {
   if (!previa) return;
   _resolviendo = null;
+  avisoLargoCerrar();   // falló la resolución: fuera el «Espera…»
   sonando = previa;
   pintarPlayer(previa);
   actualizarBotonPlay();
@@ -5223,6 +5241,13 @@ function volverAPrevia(previa) {
 }
 
 async function sonarFicha(ficha, opciones) {
+  /* Aviso ANTES de resolver: la primera canción de la sesión puede tardar
+     unos segundos (sobre todo YouTube). Si se muestra al final ya sonó y
+     no explica nada (Albert, 18/12/2026: «sale al final de todo»). Se
+     quita cuando el audio de verdad arranca (ver «playing» abajo). */
+  if (_primeraResolucion && ficha.fuente && ficha.fuente !== 'local') {
+    avisoLargo(t('esc.primeraVez'));
+  }
   /* Desbloqueo iOS en el MISMO gesto: el resolver tarda segundos y el gesto
      caduca; si el <audio> suena (o suena el silencio) justo al tocar, queda
      desbloqueado y el play() tras resolver ya no lo rechaza. Sin esto,
@@ -5350,22 +5375,17 @@ async function sonarFicha(ficha, opciones) {
    * `urlDeAudio` envuelve UNA sola vez, venga la dirección del resolvedor o
    * de la precarga (ver el comentario de `urlDeAudio`). */
   let url = urlDeAudio(r);
-  /* Primera canción de la sesión: el resolvedor puede tardar unos segundos
-     (sobre todo YouTube). Se avisa UNA vez para que nadie crea que no suena
-     y toque diez veces (Albert, 18/12/2026). */
-  if (_primeraResolucion && ficha.fuente && ficha.fuente !== 'local') {
-    aviso(t('esc.primeraVez'));
-  }
   /* Verificación POR DEBAJO: YouTube rechaza a rachas los tramos de audio
-     (502 medidos 18/12/2026: la mitad). Si pedimos el primer pedacito y va
-     bien, arrancamos; si va mal, se re-resuelve ANTES — la canción nunca
-     corta a los 3 segundos porque empezó con una dirección viva. */
+     (502 medidos 18/12/2026: la mitad). Si pedimos un primer tramo GRANDE
+     (64 KB, como pide el navegador al arrancar) y va bien, arrancamos; si
+     va mal, se re-resuelve ANTES. Con bytes=0-1 YouTube a veces sirve el
+     principio y luego rechaza el resto: la canción moría a los 3 s. */
   if (url.startsWith('/api/audio-remoto')) {
     const fichaResolver = fichaParaResolver(ficha);
     for (let v = 0; v < 3; v++) {
       let va = false;
       try {
-        const rr = await fetch(url, { headers: { Range: 'bytes=0-1' } });
+        const rr = await fetch(url, { headers: { Range: 'bytes=0-65535' } });
         va = rr.ok;
       } catch (e) { va = false; }
       if (va) break;
@@ -5386,6 +5406,7 @@ async function sonarFicha(ficha, opciones) {
   pintarPlayer(ficha);
   if (!$('escucha').hidden) actualizarEscucha(ficha);
   publicarMediaSession(ficha);
+  avisoLargoCerrar();   // la canción ya va a sonar: fuera el «Espera…»
   if (r.parcial) aviso(r.nota || t('buscar.fragmento'));
   if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
   /* El botón de «usar sin conexión» refleja si esta canción ya está en el
