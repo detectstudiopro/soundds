@@ -962,6 +962,13 @@ button.fila:active { background: var(--fondo-alto); }
   background: var(--acento-osc);
 }
 
+/* Detalle de una lista: el botón ▶ va a la izquierda del ✕ de quitar,
+   para que no se pisen (Albert, 18/12/2026). */
+#lista-canciones .mini-cancion-play {
+  position: absolute; bottom: 6px; right: 52px; z-index: 2;
+}
+#lista-canciones .fila { position: relative; }
+
 .ver-todas {
   text-align: center;
   color: var(--acento);
