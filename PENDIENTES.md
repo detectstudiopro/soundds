@@ -33,10 +33,12 @@ Orden acordado con Albert (2:30 de la mañana, queda pendiente de dormir):
    estela completa (web y tele): comprobar que ya NO suena otra canción ni
    salta a los 30 s.
 
-5. **Revisar los 400** — `POST /api/admin/resolver-casa` devolvió 400 tres
-   veces hoy (03:06, 03:09, 03:17). Quién/por qué falló el guardado desde el
-   panel de administración.
+5. **Revisar los 400** — ✅ **RESUELTO (18/12)**: `casaEstado()` en
+   `js/app.js` mandaba `POST` con `{}` («guardar» vacío) en vez de `GET`;
+   el servidor respondía 400 y el panel se tragaba el error (por eso no
+   pintaba «vivo/configurado»). Arreglado: ahora manda GET. Pendiente de
+   desplegar con la 4.3.54.
 
-Opcional (preguntar a Albert): qué hacer cuando SOLO haya audición de 30 s —
-¿sonar igual (actual) o preferir no sonar y decirlo? Odia tanto el audio raro
-como el silencio.
+Opcional (decidido 18/12: **deferido**): qué hacer cuando SOLO haya audición
+de 30 s — dejarlo como está hasta ver si con las cookies vuelve a haber audio
+completo siempre; luego se decide si suena igual o se avisa y no suena.

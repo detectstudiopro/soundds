@@ -6846,7 +6846,12 @@ async function casaEstado() {
   if (!_casa('casa-url')) return;
   let r = null;
   try {
-    r = await api('/api/admin/resolver-casa', {});
+    /* SIN SEGUNDO ARGUMENTO: `api()` manda GET y el servidor devuelve el
+       estado. Con `{}` mandaba POST, el servidor lo interpretaba como
+       «guardar» con los campos vacíos y contestaba 400 (tres veces la
+       madrugada del 18/12/2026); el panel se tragaba el error y no pintaba
+       ni «vivo» ni «configurado». */
+    r = await api('/api/admin/resolver-casa');
   } catch (e) { return; }
   if (!r || !r.ok) return;
   if (!r.configurado) {
