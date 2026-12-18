@@ -38,7 +38,10 @@ from email.utils import formatdate, make_msgid
 # líneas y el cliente la muestra partida; con None llega entera y sin codificar,
 # que es lo que hace falta para que la baja en un clic funcione. El cuerpo se
 # sigue enviando en quoted-printable (`cte_type="7bit"`), como siempre.
-_POLITICA_CORREO = _policy_email.EmailPolicy(max_line_length=None, cte_type="7bit")
+# max_line_length=None rompia set_content en Python 3.11 (comparacion
+# int <= NoneType al codificar el texto, 18/12/2026: los correos no
+# salian). 78 es el estandar RFC 5322; con cte_type 7bit sale bien.
+_POLITICA_CORREO = _policy_email.EmailPolicy(max_line_length=78, cte_type="7bit")
 from functools import partial
 from html import escape
 from urllib.parse import unquote, urlparse, parse_qs, quote
