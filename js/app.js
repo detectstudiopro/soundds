@@ -4425,6 +4425,14 @@ async function abrirLista(id) {
     };
   });
   enlazar($('lista-canciones'));
+  /* Las canciones que NO están en tu biblioteca (data-i=-1) se reproducen
+     directamente desde la lista al hacer click en su tarjeta. */
+  caja.querySelectorAll('[data-i="-1"]').forEach(el => {
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-quitar]')) return;
+      reproducirDesdeLista(id, el.dataset.listaCancion);
+    };
+  });
 }
 
 function tarjetaListaHTML(c) {
