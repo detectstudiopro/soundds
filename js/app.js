@@ -5084,7 +5084,7 @@ function tarjetaBusquedaHTML(c) {
       ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="${t('nav.fav')}">♥</button>
          <button class="tarjeta-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>`
       : `<button class="mini guardar" data-guardar="1" data-i18n-title="ayuda.guardarFicha" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button>
-         <button class="mini lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}">${t('listas.anadirA')}</button>`}
+         <button class="mini lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>`}
   </div>`;
 }
 
@@ -9771,6 +9771,35 @@ async function elegirListaPara(idCancion) {
   const caja = $('el-cuerpo');
   $('elegir-lista').hidden = false;
   caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+  /* Atajo del título del menú: si hay una búsqueda activa, ofrecer crear una
+     lista con TODAS las canciones encontradas (tope 50) con un toque
+     (petición de Albert, 19/12/2026). */
+  if (resultadosBusqueda && resultadosBusqueda.length) {
+    const fichaB = resultadosBusqueda.find(c => c.id === idCancion);
+    const nombreBusqueda = (fichaB && fichaB.artista) ? fichaB.artista :
+                           ((typeof ultimaBusqueda !== 'undefined' && ultimaBusqueda) || '');
+    if (nombreBusqueda) {
+      caja.innerHTML = `<button class="mini primario ancho" id="el-crear-busqueda"
+        style="margin:0 0 12px">🎵 ${t('listas.crearDeBusqueda')
+        .replace('{n}', String(Math.min(50, resultadosBusqueda.length)))
+        .replace('{q}', esc(nombreBusqueda))}</button>` + caja.innerHTML;
+      caja.querySelector('#el-crear-busqueda').onclick = async () => {
+        try {
+          const r = await api('/api/lista-busqueda', {
+            nombre: nombreBusqueda,
+            fichas: resultadosBusqueda.slice(0, 50).map(fichaParaResolver)
+          });
+          if (r && r.ok) {
+            aviso(t('listas.creadaDeBusqueda').replace('{n}', String(r.total || 0)));
+            $('elegir-lista').hidden = true;
+            pintarListas();
+          } else {
+            aviso((r && r.error) || t('err.red'), true);
+          }
+        } catch (e) { aviso(t('err.red'), true); }
+      };
+    }
+  }
   let listas;
   try { listas = (await api('/api/listas')).listas; } catch (e) { return; }
   if (!listas.length) {

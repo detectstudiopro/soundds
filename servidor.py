@@ -9779,6 +9779,60 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             )
             return
 
+        if ruta == "/api/lista-busqueda":
+            """Crear una lista nueva con las fichas de una búsqueda (tope 50).
+
+            Guarda cada ficha en la biblioteca (referencia, sin audio) y la
+            añade a la lista. Los duplicados y las que ya estaban se saltan.
+            Petición del Albert: buscar un artista → un toque → lista con
+            todas sus canciones (19/12/2026)."""
+            nombre = (cuerpo.get("nombre") or "").strip()[:60]
+            fichas = cuerpo.get("fichas") or []
+            if not nombre or not isinstance(fichas, list) or not fichas:
+                self._json({"ok": False, "error": "falta nombre o canciones"}, 400)
+                return
+            lid = "l_" + secrets.token_hex(6)
+            _db(
+                "INSERT INTO listas (id, usuario_id, nombre, compartida, "
+                "publica, cuando) VALUES (?,?,?,?,?,?)",
+                (lid, u["id"], nombre, 0, 0,
+                 time.strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            anadidas = 0
+            for ficha in fichas[:50]:
+                if not isinstance(ficha, dict):
+                    continue
+                fuente = (ficha.get("fuente") or "").strip()
+                titulo = (ficha.get("titulo") or "").strip()
+                if not fuente or not titulo:
+                    continue
+                # La ficha a la biblioteca (reutiliza si ya existe) — la
+                # misma lógica que /api/guardar pero en lote y silenciosa.
+                try:
+                    guardada = _guardar_ficha_candidato(ficha, u["id"])
+                    cid = (guardada or {}).get("id") if isinstance(guardada, dict) else None
+                except Exception:
+                    continue
+                if not cid:
+                    continue
+                if _db(
+                    "SELECT 1 FROM lista_canciones WHERE lista_id=? AND cancion_id=?",
+                    (lid, cid),
+                ):
+                    continue
+                orden = (
+                    _db(
+                        "SELECT MAX(orden) AS m FROM lista_canciones WHERE lista_id=?",
+                        (lid,),
+                    )[0]["m"]
+                    or 0
+                )
+                _db("INSERT INTO lista_canciones VALUES (?,?,?)",
+                    (lid, cid, orden + 1))
+                anadidas += 1
+            self._json({"ok": True, "lista": lid, "total": anadidas})
+            return
+
         if ruta == "/api/lista-anadir":
             # Añadir a una lista guarda una REFERENCIA a la ficha: no copia la
             # canción en la biblioteca y no descarga nada.
