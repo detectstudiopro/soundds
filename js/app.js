@@ -9810,8 +9810,8 @@ async function elegirListaPara(idCancion) {
      tiene texto y no hay resultados cargados, SE RE-BUSCA aquí dentro. */
   const campoBusq = $('campo-buscar');
   const textoBusq = (campoBusq && campoBusq.value || '').trim();
+  let busqueda = null;             // {nombre, fichas} del atajo «crear lista»
   if (!(resultadosBusqueda && resultadosBusqueda.length) && textoBusq.length >= 2) {
-    caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
     try {
       const r = await api('/api/buscar', { texto: textoBusq });
       resultadosBusqueda = r.resultados || [];
@@ -9820,28 +9820,11 @@ async function elegirListaPara(idCancion) {
   }
   if (resultadosBusqueda && resultadosBusqueda.length) {
     const fichaB = resultadosBusqueda.find(c => c.id === idCancion);
-    const nombreBusqueda = (fichaB && fichaB.artista) ? fichaB.artista :
-                           ((typeof ultimaBusqueda !== 'undefined' && ultimaBusqueda) || textoBusq);
-    if (nombreBusqueda) {
-      caja.innerHTML = `<button class="mini primario ancho" id="el-crear-busqueda"
-        style="margin:0 0 12px">🎵 ${t('listas.crearDeBusqueda')
-        .replace('{n}', String(Math.min(50, resultadosBusqueda.length)))
-        .replace('{q}', esc(nombreBusqueda))}</button>` + caja.innerHTML;
-      caja.querySelector('#el-crear-busqueda').onclick = async () => {
-        try {
-          const r = await api('/api/lista-busqueda', {
-            nombre: nombreBusqueda,
-            fichas: resultadosBusqueda.slice(0, 50).map(fichaParaResolver)
-          });
-          if (r && r.ok) {
-            aviso(t('listas.creadaDeBusqueda').replace('{n}', String(r.total || 0)));
-            $('elegir-lista').hidden = true;
-            pintarListas();
-          } else {
-            aviso((r && r.error) || t('err.red'), true);
-          }
-        } catch (e) { aviso(t('err.red'), true); }
-      };
+    const nombre = (fichaB && fichaB.artista) ? fichaB.artista :
+                   ((typeof ultimaBusqueda !== 'undefined' && ultimaBusqueda) || textoBusq);
+    if (nombre) {
+      busqueda = { nombre: nombre,
+                   fichas: resultadosBusqueda.slice(0, 50).map(fichaParaResolver) };
     }
   }
   let listas;
@@ -9860,6 +9843,33 @@ async function elegirListaPara(idCancion) {
       </div>
       <button class="mini" data-elegir-lista="${l.id}">${t('listas.anadirA')}</button>
     </div>`).join('');
+  /* El atajo se inserta DESPUÉS de pintar las listas: antes se pintaba antes
+     y el repintado de abajo lo borraba — «queda detrás, no se ve» (Albert,
+     19/12/2026). Ahora queda el PRIMERO, encima de todas las listas. */
+  if (busqueda) {
+    const btn = document.createElement('button');
+    btn.id = 'el-crear-busqueda';
+    btn.className = 'mini primario ancho';
+    btn.style.cssText = 'margin:0 0 12px';
+    btn.textContent = '🎵 ' + t('listas.crearDeBusqueda')
+      .replace('{n}', String(busqueda.fichas.length))
+      .replace('{q}', busqueda.nombre);
+    btn.onclick = async () => {
+      try {
+        const r = await api('/api/lista-busqueda', {
+          nombre: busqueda.nombre, fichas: busqueda.fichas
+        });
+        if (r && r.ok) {
+          aviso(t('listas.creadaDeBusqueda').replace('{n}', String(r.total || 0)));
+          $('elegir-lista').hidden = true;
+          pintarListas();
+        } else {
+          aviso((r && r.error) || t('err.red'), true);
+        }
+      } catch (e) { aviso(t('err.red'), true); }
+    };
+    caja.insertBefore(btn, caja.firstChild);
+  }
   caja.querySelectorAll('[data-elegir-lista]').forEach(b => {
     b.onclick = async (ev) => {
       ev.stopPropagation();
