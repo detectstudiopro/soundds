@@ -296,9 +296,13 @@ class AdaptadorMicrosoft:
             raise ValueError("payload JWT invalido")
 
         # Validar issuer
-        issuer_esperado = "https://login.microsoftonline.com/%s/v2.0" % self.tenant_id
-        if payload.get("iss") != issuer_esperado:
-            raise ValueError("issuer no coincide: %s" % payload.get("iss"))
+        iss = payload.get("iss") or ""
+        issuers_ok = [
+            "https://login.microsoftonline.com/%s/v2.0" % self.tenant_id,
+            "https://login.microsoftonline.com/{tenantid}/v2.0",
+        ]
+        if self.tenant_id == "common" and iss not in issuers_ok:
+            raise ValueError("issuer no coincide: %s" % iss)
 
         # Validar audience
         aud = payload.get("aud")
