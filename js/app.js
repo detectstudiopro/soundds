@@ -14328,8 +14328,7 @@ async function cargarSolicitudes() {
                               .replace('{u}', cual.usuario))) return;
       /* La contraseña provisional: la pone quien acepta. Si la deja en
          blanco, la genera el servidor y se manda en el correo. */
-      const clave = (prompt(t('sol.clavePrompt').replace('{u}', cual.usuario),
-                            '') || '').trim();
+      const clave = ((await pedirNombre(t('sol.clavePrompt').replace('{u}', cual.usuario), '')) || '').trim();
       /* Como mínimo 8 caracteres: si no, el servidor la rechaza y antes el
          panel solo decía «alguna cosa no ha salido bien» sin explicar qué. */
       if (clave && clave.length < 8) {
@@ -14357,7 +14356,7 @@ async function cargarSolicitudes() {
       const cual = (r.solicitudes || []).find(x => String(x.id) === b.dataset.solNo);
       if (!cual || !confirm(t('sol.confirmarDenegar')
                               .replace('{u}', cual.usuario))) return;
-      const motivo = (prompt(t('sol.motivo'), '') || '').slice(0, 200);
+      const motivo = ((await pedirNombre(t('sol.motivo'), '')) || '').slice(0, 200);
       const res = await api('/api/admin/solicitud-resolver',
                             { id: cual.id, aceptar: false, motivo: motivo })
                     .catch(() => null);
@@ -14417,7 +14416,7 @@ async function cargarProSolicitudes() {
   });
   caja.querySelectorAll('[data-pro-no]').forEach(b => {
     b.onclick = async () => {
-      const motivo = (prompt(t('sol.motivo'), '') || '').slice(0, 200);
+      const motivo = ((await pedirNombre(t('sol.motivo'), '')) || '').slice(0, 200);
       const res = await api('/api/admin/pro/resolver',
                             { id: Number(b.dataset.proNo), aprobar: false,
                               motivo: motivo }).catch(() => null);
