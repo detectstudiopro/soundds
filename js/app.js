@@ -16719,6 +16719,7 @@ let _ultimoPos = 0;            /* última posición conocida del audio */
 let _posDesde = 0;             /* desde cuándo no avanza */
 let _silDesde = 0;             /* desde cuándo no se oye nada (0 = se oye) */
 let _silBuf = null;            /* búfer del analizador para medir silencios */
+let _silUltimaPos = -1;        /* última posición vista por la vigía de silencios */
 let _reintentosRedSeguidos = 0; /* reintentos de cobertura sin avanzar: tope 3 (sin bucle) */
 
 function reanudarEnPosicionSiFalta() {
@@ -16787,7 +16788,18 @@ function vigiaDelFinal() {
     for (let i = 0; i < _silBuf.length; i++) sumaSil += _silBuf[i] * _silBuf[i];
     const rmsSil = Math.sqrt(sumaSil / _silBuf.length);
     const ahoraSil = Date.now();
-    if (rmsSil < 0.01) {
+    /* La posición TAMBIÉN avanza: si el audio corre, no hay silencio real.
+       Sin esta guardia, un analizador sin señal (contexto de audio parado,
+       pestaña de fondo…) daba «silencio» falso y la vigía saltaba +10 s
+       cada pocos segundos: la canción daba brincos (Albert, 19/12/2026,
+       visto en directo: 69.7 → 79.8). */
+    const corriendo = !audio.paused && audio.currentTime > 0 &&
+                      audio.currentTime !== (_silUltimaPos ?? -1);
+    _silUltimaPos = audio.currentTime;
+    if (corriendo) {
+      /* suena y avanza: el audio fluye, nada de saltos por silencio */
+      _silDesde = 0;
+    } else if (rmsSil < 0.01) {
       if (!_silDesde) _silDesde = ahoraSil;
       else if (ahoraSil - _silDesde >= 6000) {
         const destinoSil = audio.currentTime + 10;
