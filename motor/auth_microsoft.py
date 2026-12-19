@@ -155,7 +155,12 @@ class AdaptadorMicrosoft:
         # issuer, audience, expiración, nonce)
         try:
             claims = self._validar_id_token(id_token)
-        except Exception:
+        except Exception as e:
+            # El motivo exacto al log: sin esto, «token_invalido» no dice
+            # nada y cada fallo de validacion parece el mismo (Albert,
+            # 19/12/2026).
+            print("[microsoft] id_token rechazado: %s" % str(e)[:160],
+                  flush=True)
             return ResultadoAuth(False, "token_invalido",
                                  proveedor="microsoft"), None
 
@@ -297,12 +302,14 @@ class AdaptadorMicrosoft:
 
         # Validar issuer
         iss = payload.get("iss") or ""
-        issuers_ok = [
-            "https://login.microsoftonline.com/%s/v2.0" % self.tenant_id,
-            "https://login.microsoftonline.com/{tenantid}/v2.0",
-        ]
-        if self.tenant_id == "common" and iss not in issuers_ok:
-            raise ValueError("issuer no coincide: %s" % iss)
+        # Con tenant «common»: aceptar el tenant de consumidores
+        # (9188040d-…) que emiten las cuentas personales hotmail/outlook
+        # y CUALQUIER tenant de organización, siempre que el dominio sea
+        # login.microsoftonline.com/v2.0 (es lo que hace MSAL).
+        if self.tenant_id == "common":
+            ok_iss = iss.startswith("https://login.microsoftonline.com/")                      and iss.endswith("/v2.0")
+            if not ok_iss:
+                raise ValueError("issuer no coincide: %s" % iss)
 
         # Validar audience
         aud = payload.get("aud")
