@@ -212,8 +212,19 @@ class AdaptadorGoogle:
         # Nombre de usuario válido para SoundDS: sin espacios, solo alfanumérico
         # y . _ -. Se deriva del email (parte antes de @) o del nombre visual.
         nombre = re.sub(r"[^a-zA-Z0-9._-]", "_", email.split("@")[0] if email else nombre_visual)
-        if len(nombre) < 3:
-            nombre = "usuario"
+        # Recorte a 24 (emails largos superaban el limite y la cuenta no
+        # se creaba: error_crear_cuenta con «3-24 caracteres», Albert
+        # 19/12/2026). Si aun asi no cumpliera, se deriva del id externo.
+        nombre = nombre[:24].strip("._-")
+        if len(nombre) < 3 or not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", nombre):
+            nombre = "usuario" + (id_externo or "")[:8].replace("-", "_")
+        # Colision de nombre con una cuenta existente: sufijo numerico.
+        if self.nucleo.usuario_por_nombre(nombre):
+            base_n = nombre[:20]
+            n = 2
+            while self.nucleo.usuario_por_nombre(base_n + str(n)) and n < 100:
+                n += 1
+            nombre = base_n + str(n)
         if not id_externo:
             return ResultadoAuth(False, "identidad_google_faltante",
                                  proveedor="google")
@@ -239,7 +250,9 @@ class AdaptadorGoogle:
                     email=email, id_externo=id_externo)
 
         # 3. Crear cuenta nueva vinculada a Google
-        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "pro")
+        # Como LibraryDS: las cuentas externas nacen FREE con su periodo de
+        # prueba (30 dias en SoundDS), nunca pro directo (Albert, 19/12/2026).
+        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "free")
         if err:
             return ResultadoAuth(False, "error_crear_cuenta: " + err,
                                  proveedor="google")

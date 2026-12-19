@@ -378,7 +378,9 @@ class AdaptadorMicrosoft:
                     email=email, id_externo=id_externo)
 
         # 3. Crear cuenta nueva vinculada a Microsoft
-        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "pro")
+        # Como LibraryDS: las cuentas externas nacen FREE con su periodo de
+        # prueba (30 dias en SoundDS), nunca pro directo (Albert, 19/12/2026).
+        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "free")
         if err:
             return ResultadoAuth(False, "error_crear_cuenta: " + err,
                                  proveedor="microsoft")
