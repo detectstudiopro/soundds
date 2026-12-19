@@ -4896,6 +4896,38 @@ function enlazar(caja) {
     };
   });
 
+  /* El botón ≡ de las tarjetas (biblioteca y resultados): abre el menú de
+     «añadir a lista». Este bloque se perdió con el arreglo de las llaves
+     (19/12/2026) y las ≡ quedaron muertas: al tocar, el click se iba a la
+     tarjeta y ponía la canción a sonar. Se RESTAURA tal cual era, con la
+     mejora de guardar la ficha si no está en la biblioteca. */
+  caja.querySelectorAll('[data-lista]').forEach(b => {
+    b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const tarjeta = b.closest('[data-res], [data-i]');
+      let c = null;
+      if (tarjeta && tarjeta.dataset.res) {
+        try { c = JSON.parse(tarjeta.dataset.res); } catch (e) {}
+      }
+      if (!c && tarjeta && tarjeta.dataset.i !== undefined) {
+        c = biblioteca[parseInt(tarjeta.dataset.i, 10)] || null;
+      }
+      if (!c) return;
+      let ficha = c;
+      if (!biblioteca.some(x => x.id === c.id)) {
+        try {
+          const r = await api('/api/guardar', { ficha: c });
+          if (r.ok) {
+            ficha = r.cancion;
+            await cargarBiblioteca();
+            pintarInicio(); pintarBiblioteca(); pintarFavoritos();
+          } else { aviso(r.error || t('err.red'), true); return; }
+        } catch (e) { aviso(t('err.red'), true); return; }
+      }
+      elegirListaPara(ficha.id);
+    };
+  });
+
 /* Resultado de búsqueda que NO es de casa: se escucha al momento, sin
    * guardarlo y sin descargarlo. */
   caja.querySelectorAll('[data-res]').forEach(el => {
