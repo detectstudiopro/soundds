@@ -5398,6 +5398,11 @@ async function sonarFicha(ficha, opciones) {
       try {
         const rr = await fetch(url, { headers: { Range: 'bytes=0-65535' } });
         va = rr.ok;
+        /* IMPORTANTE: cerrar la conexión del probe. Si queda abierta, Safari
+           ve dos streams del mismo recurso (probe + <audio>) y mata el del
+           reproductor: la canción se corta a los pocos segundos y salta
+           (Albert, 19/12/2026). */
+        try { rr.body && rr.body.cancel(); } catch (x) {}
       } catch (e) { va = false; }
       if (va) break;
       precargas.delete(ficha.id); precarga = null;
