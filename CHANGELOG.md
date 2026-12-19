@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 4.3.67 - «Cuántas canciones tiene cada lista»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **El sub de cada lista muestra cuántas canciones tiene** | «Privada · 50 canciones · Tuya» — el contador ya existía en la API, ahora se pinta |
+
+```novedades-es
+mejoras:
+- Cada lista muestra cuántas canciones tiene (Privada · 50 canciones)
+funciones:
+- Crear una lista con toda la búsqueda de un artista con un toque (tope 50)
+correcciones:
+- El renombrar listas ya funciona en navegadores nuevos
+```
+
+```novedades-ca
+millores:
+- Cada llista mostra quantes cançons té (Privada · 50 cançons)
+funcions:
+- Crear una llista amb tota la cerca d'un artista amb un sol toc (tope 50)
+correccions:
+- El renomenar llistes ja funciona en navegadors nous
+```
+
 ## 4.3.59 - «El cielo detrás de los menús»
 
 | Qué cambia | Qué hace |

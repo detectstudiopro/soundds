@@ -9583,9 +9583,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # Las mías, las que me han compartido y las PÚBLICAS de
                 # otros. Las privadas de otro, ni se ven.
                 listas = _db(
-                    "SELECT * FROM listas WHERE usuario_id=? OR id IN "
+                    "SELECT l.*, (SELECT COUNT(*) FROM lista_canciones x "
+                    "WHERE x.lista_id = l.id) AS n_canciones "
+                    "FROM listas l WHERE l.usuario_id=? OR l.id IN "
                     "(SELECT lista_id FROM lista_compartida WHERE usuario_id=?) "
-                    "OR publica=1 ORDER BY cuando DESC LIMIT 100",
+                    "OR l.publica=1 ORDER BY l.cuando DESC LIMIT 100",
                     (u["id"], u["id"]),
                 )
                 self._json({"listas": listas})

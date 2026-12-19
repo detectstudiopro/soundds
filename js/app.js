@@ -4094,7 +4094,7 @@ async function pintarListas() {
     return `<div class="fila lista-fila" data-lista="${l.id}">
       <div class="fila-info">
         <div class="fila-tit">${esc(l.nombre)}</div>
-        <div class="fila-sub">${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}${mia ? ' · ' + t('listas.mia') : ''}</div>
+        <div class="fila-sub">${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${l.n_canciones != null ? ' · ' + t('listas.cancionesN').replace('{n}', String(l.n_canciones)) : ''}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}${mia ? ' · ' + t('listas.mia') : ''}</div>
       </div>
       <div class="fila-acciones">
         <button class="mini" id="lista-expandir-${l.id}" data-lista="${l.id}" aria-label="${t('listas.verContenido')}">▼</button>
