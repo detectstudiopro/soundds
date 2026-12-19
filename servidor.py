@@ -7463,8 +7463,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         try:
             c.load(self.headers.get("Cookie") or "")
         except Exception:
-            return None
-        return c["soundds_sesion"].value if "soundds_sesion" in c else None
+            pass
+        if "soundds_sesion" in c:
+            return c["soundds_sesion"].value
+        # Alternativa: header X-Sesion con el token (OAuth externo cuando el
+        # navegador no guarda la cookie del redirect de Google/Microsoft).
+        h = (self.headers.get("X-Sesion") or "").strip()
+        return h or None
 
     def _usuario(self):
         return usuario_por_sesion(self._token())
@@ -8684,13 +8689,20 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if resultado.ok and token:
                 oauth_marcar_verificado("microsoft")
                 oauth_marcar_verificado("google")
-                # Redirige al frontend con la cookie de sesión ya establecida.
+                # Cookie normal (por si el navegador la acepta) y ADEMAS el
+                # token en el fragmento de la URL: el front lo guarda en
+                # localStorage y construye su propia cookie JS. El fragmento
+                # no viaja en red: solo el navegador lo ve (Albert,
+                # 19/12/2026: Safari/Chrome tiraban la cookie del redirect).
                 self._cookie = (
                     "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
                     "Max-Age=%d" % (token, TTL_SESION)
                 )
                 self.send_response(302)
-                self.send_header("Location", "/index.html#auth_ok=google")
+                self.send_header(
+                    "Location",
+                    "/index.html#auth_ok=google&token=" + urllib.parse.quote(token),
+                )
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return

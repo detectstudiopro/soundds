@@ -445,9 +445,20 @@ function avisoLargoCerrar() {
  * sino «esa credencial no vale»: /api/entrar. Sin esta opción, escribir mal la
  * contraseña sacaba al acceso sin explicar nada y el formulario no podía leer
  * el cuerpo con el motivo real. */
+/* Token de sesión externo (Google/Microsoft): guardado en localStorage
+   cuando la cookie del redirect no la acepta el navegador. Cada llamada lo
+   manda como header y el servidor lo acepta como alternativa a la cookie. */
+let _tokenExterno = null;
+try { _tokenExterno = localStorage.getItem('soundds.token'); } catch (x) {}
+function api_token_activar(token) {
+  _tokenExterno = token;
+  try { localStorage.setItem('soundds.token', token); } catch (x) {}
+}
+
 async function api(ruta, datos, { sinAcceso = false } = {}) {
   const opciones = { method: datos === undefined ? 'GET' : 'POST',
                      headers: { 'Content-Type': 'application/json' } };
+  if (_tokenExterno) opciones.headers['X-Sesion'] = _tokenExterno;
   if (datos !== undefined) opciones.body = JSON.stringify(datos);
   const r = await fetch(API + ruta, opciones);
   if (r.status === 401 && !sinAcceso) {
@@ -9981,6 +9992,18 @@ function manejarResultadoAuthExterno() {
   const errMatch = hash.match(/#auth_err=([^&]*)/);
   if (okMatch) {
     const proveedor = okMatch[1];
+    /* El token de sesión puede venir en el fragmento (OAuth externo): el
+       callback lo pasa por #auth_ok=…&token=… porque los navegadores tiran
+       la cookie Set-Cookie del redirect cross-site. Se guarda en
+       localStorage y se convierte en cookie de la app (Albert, 19/12/2026). */
+    const tokenMatch = hash.match(/[&?]token=([^&]*)/);
+    if (tokenMatch) {
+      const token = decodeURIComponent(tokenMatch[1]);
+      try { localStorage.setItem('soundds.token', token); } catch (x) {}
+      document.cookie = 'soundds_sesion=' + token +
+        '; Path=/; SameSite=Lax; Secure; Max-Age=2592000';
+      api_token_activar(token);
+    }
     let texto = t('auth.entrado_ok');
     texto = texto.replace('{proveedor}', proveedor === 'google' ? t('auth.google') : t('auth.microsoft'));
     aviso(texto);
