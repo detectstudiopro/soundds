@@ -219,10 +219,12 @@ class AdaptadorGoogle:
         if len(nombre) < 3 or not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", nombre):
             nombre = "usuario" + (id_externo or "")[:8].replace("-", "_")
         # Colision de nombre con una cuenta existente: sufijo numerico.
-        if self.nucleo.usuario_por_nombre(nombre):
+        usuarios_existentes = self._usuarios().get("usuarios", [])
+        ocupados = {str(x.get("usuario") or "").lower() for x in usuarios_existentes}
+        if nombre.lower() in ocupados:
             base_n = nombre[:20]
             n = 2
-            while self.nucleo.usuario_por_nombre(base_n + str(n)) and n < 100:
+            while (base_n + str(n)).lower() in ocupados and n < 100:
                 n += 1
             nombre = base_n + str(n)
         if not id_externo:
