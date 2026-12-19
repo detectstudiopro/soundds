@@ -9803,13 +9803,25 @@ async function elegirListaPara(idCancion) {
   const caja = $('el-cuerpo');
   $('elegir-lista').hidden = false;
   caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
-  /* Atajo del título del menú: si hay una búsqueda activa, ofrecer crear una
-     lista con TODAS las canciones encontradas (tope 50) con un toque
-     (petición de Albert, 19/12/2026). */
+  /* Atajo del título del menú: crear una lista con TODAS las canciones de
+     la búsqueda (tope 50) con un toque (petición de Albert, 19/12/2026).
+     Tras una recarga de página la búsqueda interna está vacía y el botón no
+     salía nunca (Albert: «queda detrás, no se ve»): si el campo de buscar
+     tiene texto y no hay resultados cargados, SE RE-BUSCA aquí dentro. */
+  const campoBusq = $('campo-buscar');
+  const textoBusq = (campoBusq && campoBusq.value || '').trim();
+  if (!(resultadosBusqueda && resultadosBusqueda.length) && textoBusq.length >= 2) {
+    caja.innerHTML = `<div class="vacio">${t('buscar.buscando')}</div>`;
+    try {
+      const r = await api('/api/buscar', { texto: textoBusq });
+      resultadosBusqueda = r.resultados || [];
+      paginaBusqueda = 1;
+    } catch (e) { resultadosBusqueda = []; }
+  }
   if (resultadosBusqueda && resultadosBusqueda.length) {
     const fichaB = resultadosBusqueda.find(c => c.id === idCancion);
     const nombreBusqueda = (fichaB && fichaB.artista) ? fichaB.artista :
-                           ((typeof ultimaBusqueda !== 'undefined' && ultimaBusqueda) || '');
+                           ((typeof ultimaBusqueda !== 'undefined' && ultimaBusqueda) || textoBusq);
     if (nombreBusqueda) {
       caja.innerHTML = `<button class="mini primario ancho" id="el-crear-busqueda"
         style="margin:0 0 12px">🎵 ${t('listas.crearDeBusqueda')
