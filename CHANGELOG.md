@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 4.3.59 - «El cielo detrás de los menús»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La nieve y la luna se atenúan con un menú abierto** | Los copos y la luna se veían a través del velo de los menús y parecían pegotes blancos sobre los botones; ahora el cielo baja su intensidad al abrir cualquier menú |
+
+```novedades-es
+mejoras:
+- Al abrir un menú, la nieve y la luna se atenúan: ya no estorban sobre los botones
+funciones:
+- Las tres rayitas (≡) restauradas en todas las tarjetas
+correcciones:
+- El botón de «crear lista con la búsqueda» ya sale siempre dentro del menú
+```
+
+```novedades-ca
+millores:
+- En obrir un menú, la neu i la lluna s'atenuen: ja no molesten sobre els botons
+funcions:
+- Tres ratlletes (≡) restaurades a totes les targetes
+correccions:
+- El botó de «crear llista amb la cerca» ja surt sempre dins del menú
+```
+
 ## 4.3.56 - «Las ≡ vuelven a la vida»
 
 | Qué cambia | Qué hace |

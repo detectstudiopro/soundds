@@ -317,3 +317,18 @@ if (typeof window !== 'undefined') {
     if (menosMovimiento()) cieloArrancar();
   });
 }
+
+
+/* Con un modal o capa de diálogo abierto, el cielo se atenúa: la luna y los
+   copos se ven a través del velo semitransparente y parecían pegotes blancos
+   sobre los botones (Albert, 19/12/2026). Al cerrarse, vuelve a su sitio. */
+(function () {
+  function cieloRevisar() {
+    if (!lonaCielo) return;
+    const abierto = !!document.querySelector(
+      '.capa:not([hidden]), .modal-velo:not([hidden])');
+    lonaCielo.style.opacity = abierto ? '0.25' : '1';
+  }
+  setInterval(cieloRevisar, 500);
+  document.addEventListener('visibilitychange', cieloRevisar);
+})();
