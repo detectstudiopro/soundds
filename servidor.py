@@ -8740,7 +8740,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     "Max-Age=%d" % (token, TTL_SESION)
                 )
                 self.send_response(302)
-                self.send_header("Location", "/index.html#auth_ok=microsoft")
+                # Igual que Google: el token en el fragmento para que el front
+                # lo guarde en localStorage y lo mande como header X-Sesion
+                # (la cookie del redirect no siempre se queda, Albert
+                # 19/12/2026).
+                self.send_header(
+                    "Location",
+                    "/index.html#auth_ok=microsoft&token="
+                    + __import__("urllib.parse", fromlist=["quote"]).quote(token),
+                )
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
