@@ -691,7 +691,12 @@ button.fila:active { background: var(--fondo-alto); }
 /* La nieve cae por delante del contenido, pero DETRÁS de cualquier modal
    o capa de diálogo: los copos grandes pasando sobre los botones parecían
    pegotes blancos (Albert, 19/12/2026). El velo (z 300+) los tapa. */
+/* Con un modal abierto el cielo se oculta (js/cielo.js) PERO el velo es
+   semitransparente: la capita de nieve del buscador (tema nadal) y los copos
+   se veían A TRAVÉS del cuerpo del menú y parecían pegotes blancos encima
+   de los botones (Albert, 19/12/2026). El cuerpo de los menús va OPACO. */
 .modal-velo, .capa { z-index: 300 !important; }
+.capa > div, .modal-caja, #el-cuerpo { background: var(--panel2); }
 
 /* ===== CABECERA EN DOS FILAS FIJAS =====
    Fila 1: logo + marca + versión. Fila 2: idioma, ayuda, configuración,
