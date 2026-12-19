@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 4.3.56 - «Las ≡ vuelven a la vida»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Las ≡ de las tarjetas funcionan otra vez** | Un arreglo anterior las había dejado muertas: al tocarlas no abría nada (se restauró el código perdido) |
+
+```novedades-es
+mejoras:
+- Crear una lista con toda la búsqueda de un artista con un solo toque (hasta 50 canciones)
+- El botón ≡ de los resultados es redondo y compacto: ya no suena la canción al tocarlo
+funciones:
+- La notificación en el iPhone se puede apagar desde tu cuenta
+correcciones:
+- Las tres rayitas (≡) de las canciones vuelven a abrir el menú de listas
+- La canción ya no da saltos mientras suena
+```
+
+```novedades-ca
+mejoras:
+- Crear una llista amb tota la cerca d'un artista amb un sol toc (fins a 50 cançons)
+- El botó ≡ dels resultats és rodó i compacte: ja no sona la cançó en tocar-lo
+funcions:
+- La notificació a l'iPhone es pot apagar des del teu compte
+correccions:
+- Les tres ratlletes (≡) de les cançons tornen a obrir el menú de llistes
+- La cançó ja no dona salts mentre sona
+```
+
 ## 4.3.55 - «El patín de ruedas y las listas de un toque»
 
 | Qué cambia | Qué hace |
@@ -8,6 +36,30 @@
 | **La canción ya no da saltos** | La vigía de silencios saltaba +10 s cuando el analizador no tenía señal (daba «silencio» falso): ahora comprueba si la posición avanza antes de saltar |
 | **OAuth Google/Microsoft funcionando de punta a punta** | Token por fragmento de URL + header X-Sesion; cuentas externas nacen FREE con 30 días de prueba |
 | **Arreglo de correo** | max_line_length=None rompía el envío en Python 3.11: los correos de SoundDS no salían |
+
+```novedades-es
+mejoras:
+- «Crear lista con la búsqueda»: busca un artista, toca ≡ y con un toque tienes una lista con hasta 50 canciones
+- El botón ≡ de los resultados ahora es redondo y compacto: ya no se dispara la canción al tocarlo
+- La canción ya no da saltos mientras suena
+- Acceso con Google y Microsoft de punta a punta
+funciones:
+- La notificación en el iPhone se puede apagar de verdad desde tu cuenta
+correcciones:
+- Los correos de SoundDS volvían a salir: arreglo en el envío
+```
+
+```novedades-ca
+mejoras:
+- «Crear llista amb la cerca»: busca un artista, toca ≡ i amb un toc tens una llista amb fins a 50 cançons
+- El botó ≡ dels resultats ara és rodó i compacte: ja no es dispara la cançó en tocar-lo
+- La cançó ja no dona salts mentre sona
+- Accés amb Google i Microsoft de punta a punta
+funcions:
+- La notificació a l'iPhone es pot apagar de debò des del teu compte
+correccions:
+- Els correus de SoundDS tornaven a sortir: arreglo en l'envi
+```
 
 ## 4.3.54 - «YouTube, sin captchas» — el servidor entra como usuario
 

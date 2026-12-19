@@ -688,6 +688,11 @@ button.fila:active { background: var(--fondo-alto); }
 }
 .elegir-crear .primario { flex: 0 0 auto; }
 
+/* La nieve cae por delante del contenido, pero DETRÁS de cualquier modal
+   o capa de diálogo: los copos grandes pasando sobre los botones parecían
+   pegotes blancos (Albert, 19/12/2026). El velo (z 300+) los tapa. */
+.modal-velo, .capa { z-index: 300 !important; }
+
 /* ===== CABECERA EN DOS FILAS FIJAS =====
    Fila 1: logo + marca + versión. Fila 2: idioma, ayuda, configuración,
    admin y salir. Ninguna de las dos cambia al cambiar de pestaña. */
