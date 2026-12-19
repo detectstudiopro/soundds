@@ -4205,7 +4205,7 @@ async function pintarListas() {
       const lid = btn.dataset.lista;
       const fila = btn.closest('.lista-fila');
       const actual = ((fila && fila.querySelector('.fila-tit')) || {}).textContent || '';
-      const nombre = (window.prompt(t('listas.phNombre'), actual) || '').trim();
+      const nombre = await pedirNombre(t('listas.phNombre'), actual);
       if (!nombre || nombre === actual) return;
       const r = await api('/api/lista-renombrar', { lista: lid, nombre: nombre })
         .catch(() => ({ ok: false }));
@@ -4437,7 +4437,7 @@ async function abrirLista(id) {
     pintarListas();
   };
   $('lista-renombrar').onclick = async () => {
-    const nombre = window.prompt(t('listas.phNombre'), l.nombre);
+    const nombre = await pedirNombre(t('listas.phNombre'), l.nombre);
     if (!nombre || !nombre.trim()) return;
     await api('/api/lista-renombrar', { lista: id, nombre: nombre.trim() }).catch(() => {});
     aviso(t('est.guardado'));
@@ -9885,6 +9885,39 @@ async function elegirListaPara(idCancion) {
 }
 $('el-cerrar').onclick = () => { $('elegir-lista').hidden = true; };
 
+
+/* Pedir un nombre sin window.prompt: los navegadores nuevos (Chrome/Edge
+   2025+) lo bloquean («prompt() is not supported») y el renombrar listas
+   quedaba muerto (Albert, 19/12/2026). Mini-modal propio con el estilo de
+   la app. Devuelve (Promise<string|null>). */
+function pedirNombre(titulo, valorActual) {
+  return new Promise((resolver) => {
+    const velo = document.createElement('div');
+    velo.className = 'capa';
+    velo.id = 'pedir-nombre-capa';
+    velo.innerHTML = '<div class="modal-caja" style="max-width:420px">' +
+      '<p class="elegir-crear-tit" style="font-size:14px">' + esc(titulo) + '</p>' +
+      '<input type="text" id="pn-campo" maxlength="60" value="' + esc(valorActual || '') + '"' +
+      ' style="width:100%;padding:12px;font:inherit;color:var(--texto);background:var(--panel2);border:1px solid var(--borde);border-radius:11px">' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">' +
+      '<button class="mini" id="pn-cancelar">Cancelar</button>' +
+      '<button class="mini primario" id="pn-aceptar">' + (t('comun.guardar') || 'Guardar') + '</button>' +
+      '</div></div>';
+    document.body.appendChild(velo);
+    const campo = velo.querySelector('#pn-campo');
+    campo.focus();
+    campo.select();
+    const cerrar = (valor) => { velo.remove(); resolver(valor); };
+    velo.querySelector('#pn-cancelar').onclick = () => cerrar(null);
+    velo.querySelector('#pn-aceptar').onclick = () => cerrar(campo.value.trim());
+    velo.onclick = (ev) => { if (ev.target === velo) cerrar(null); };
+    campo.onkeydown = (ev) => {
+      if (ev.key === 'Enter') cerrar(campo.value.trim());
+      if (ev.key === 'Escape') cerrar(null);
+    };
+  });
+}
+
 /* ================= EVENTOS ================= 
 
 /* Desde "Seguid escuchando" se salta a la biblioteca completa. */
@@ -13108,7 +13141,7 @@ $('imp-lista-si').onclick = async () => {
     // crear una lista nueva con el nombre de la plataforma (o uno puesto a mano)
     let nombre = T.nombreOrigen || '';
     if (!nombre) {
-      nombre = (window.prompt(t('impLista.nombreNueva')) || '').trim();
+      nombre = (await pedirNombre(t('impLista.nombreNueva'), '')) || '';
       if (!nombre) { p.textContent = t('impLista.pegaAlgo'); return; }
     }
     /* El nombre de una lista de otra plataforma puede ser largo (65 letras,
