@@ -1,4 +1,14 @@
 # SoundDS — registro de cambios
+## 4.3.55 - «El patín de ruedas y las listas de un toque»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Listas desde la búsqueda con un toque** | Al tocar ≡ en un resultado, arriba del todo sale «Crear lista con la búsqueda: [artista] (hasta 50 canciones)» — un toque y lista nueva con todas las canciones encontradas (tope 50) |
+| **El botón ≡ de los resultados ya no reproduce la canción** | En el iPhone el toque se iba a la tarjeta y ponía a sonar; ahora es un botón redondo compacto (como en la biblioteca) con área táctil propia |
+| **La canción ya no da saltos** | La vigía de silencios saltaba +10 s cuando el analizador no tenía señal (daba «silencio» falso): ahora comprueba si la posición avanza antes de saltar |
+| **OAuth Google/Microsoft funcionando de punta a punta** | Token por fragmento de URL + header X-Sesion; cuentas externas nacen FREE con 30 días de prueba |
+| **Arreglo de correo** | max_line_length=None rompía el envío en Python 3.11: los correos de SoundDS no salían |
+
 ## 4.3.54 - «YouTube, sin captchas» — el servidor entra como usuario
 
 | Qué cambia | Qué hace |
