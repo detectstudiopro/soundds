@@ -477,3 +477,9 @@ class NucleoAuthExterno:
         """
         usuario, err = self._crear_usuario(nombre, "", email, rol)
         return usuario, err
+
+    def crear_usuario_sin_clave_free(self, nombre, email):
+        """Cuenta externa nacida FREE con su periodo de prueba (30 dias),
+        como las solicitudes de LibraryDS. Nunca nace pro."""
+        usuario, err = self._crear_usuario(nombre, "", email, "pro", "free")
+        return usuario, err

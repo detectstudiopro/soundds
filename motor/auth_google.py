@@ -254,7 +254,9 @@ class AdaptadorGoogle:
         # 3. Crear cuenta nueva vinculada a Google
         # Como LibraryDS: las cuentas externas nacen FREE con su periodo de
         # prueba (30 dias en SoundDS), nunca pro directo (Albert, 19/12/2026).
-        usuario, err = self.nucleo.crear_usuario_sin_clave(nombre, email, "free")
+        # En SoundDS el «free» es la MODALIDAD (el rol solo admite admin|pro):
+        # crear_usuario con modalidad='free' pone el periodo de prueba.
+        usuario, err = self.nucleo.crear_usuario_sin_clave_free(nombre, email)
         if err:
             return ResultadoAuth(False, "error_crear_cuenta: " + err,
                                  proveedor="google")
