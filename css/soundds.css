@@ -686,7 +686,14 @@ button.fila:active { background: var(--fondo-alto); }
   color: var(--texto); background: var(--panel2);
   border: 1px solid var(--borde); border-radius: var(--radio);
 }
-.elegir-crear .primario { flex: 0 0 auto; }
+.elegir-crear .primario {
+  flex: 0 0 auto;
+  background: var(--acento); color: var(--acento-texto);
+  border: 0; border-radius: 11px; padding: 12px 18px;
+  font-size: 14.5px; font-weight: 700; font-family: inherit;
+  min-height: var(--tactil); cursor: pointer;
+}
+.elegir-crear .primario:active { transform: scale(.98); }
 
 /* La nieve cae por delante del contenido, pero DETRÁS de cualquier modal
    o capa de diálogo: los copos grandes pasando sobre los botones parecían
