@@ -8701,7 +8701,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self.send_response(302)
                 self.send_header(
                     "Location",
-                    "/index.html#auth_ok=google&token=" + urllib.parse.quote(token),
+                    "/index.html#auth_ok=google&token=" + __import__("urllib.parse", fromlist=["quote"]).quote(token),
                 )
                 self.send_header("Content-Length", "0")
                 self.end_headers()
