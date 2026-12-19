@@ -327,7 +327,7 @@ if (typeof window !== 'undefined') {
     if (!lonaCielo) return;
     const abierto = !!document.querySelector(
       '.capa:not([hidden]), .modal-velo:not([hidden])');
-    lonaCielo.style.opacity = abierto ? '0.25' : '1';
+    lonaCielo.style.opacity = abierto ? '0' : '1';   /* fuera del todo */
   }
   setInterval(cieloRevisar, 500);
   document.addEventListener('visibilitychange', cieloRevisar);
