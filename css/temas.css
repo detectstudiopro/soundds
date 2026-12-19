@@ -286,6 +286,10 @@
    de gust escoltar?» la lleva también, pedida expresamente. */
 :root[data-tema="nadal"] .primario,
 :root[data-tema="nadal"] .v3-buscador { position: relative; }
+/* La capita de nieve NO va en los botones dentro de menús/modales: sobre
+   fondo oscuro parecía un pegote blanco (Albert, 19/12/2026). */
+:root[data-tema="nadal"] .capa .primario::before,
+:root[data-tema="nadal"] .modal-velo .primario::before { content: none; }
 :root[data-tema="nadal"] .primario::before,
 :root[data-tema="nadal"] .v3-buscador::before,
 :root[data-tema="nadal"] .v3-hero::before {
