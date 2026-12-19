@@ -8138,7 +8138,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             token = crear_sesion(cand["id"])
             # httpOnly: el JavaScript no puede leerla, solo el navegador la envía.
             self._cookie = (
-                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
                 "Max-Age=%d" % (token, TTL_SESION)
             )
             self._json(
@@ -8160,7 +8160,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # Se revoca el token en el servidor además de borrar la cookie: si
             # solo se borrara la cookie, el token seguiría valiendo.
             borrar_sesion(self._token())
-            self._cookie = "soundds_sesion=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+            self._cookie = "soundds_sesion=; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=0"
             self._json({"ok": True})
             return
 
@@ -8344,7 +8344,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             token = crear_sesion(cand["id"])
             # httpOnly: el JavaScript no puede leerla, solo el navegador la envía.
             self._cookie = (
-                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
                 "Max-Age=%d" % (token, TTL_SESION)
             )
             self._json(
@@ -8366,7 +8366,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # Se revoca el token en el servidor además de borrar la cookie: si
             # solo se borrara la cookie, el token seguiría valiendo.
             borrar_sesion(self._token())
-            self._cookie = "soundds_sesion=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+            self._cookie = "soundds_sesion=; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=0"
             self._json({"ok": True})
             return
 
@@ -8505,7 +8505,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             token = crear_sesion(cand["id"])
             # httpOnly: el JavaScript no puede leerla, solo el navegador la envía.
             self._cookie = (
-                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
                 "Max-Age=%d" % (token, TTL_SESION)
             )
             self._json(
@@ -8527,7 +8527,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # Se revoca el token en el servidor además de borrar la cookie: si
             # solo se borrara la cookie, el token seguiría valiendo.
             borrar_sesion(self._token())
-            self._cookie = "soundds_sesion=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+            self._cookie = "soundds_sesion=; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=0"
             self._json({"ok": True})
             return
 
@@ -8686,7 +8686,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 oauth_marcar_verificado("google")
                 # Redirige al frontend con la cookie de sesión ya establecida.
                 self._cookie = (
-                    "soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                    "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
                     "Max-Age=%d" % (token, TTL_SESION)
                 )
                 self.send_response(302)
@@ -8724,7 +8724,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             resultado, token = ADAPTADOR_MICROSOFT.procesar_callback(query)
             if resultado.ok and token:
                 self._cookie = (
-                    "soundds_sesion=%s; Path=/; HttpOnly; SameSite=Lax; "
+                    "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
                     "Max-Age=%d" % (token, TTL_SESION)
                 )
                 self.send_response(302)
