@@ -9851,9 +9851,12 @@ async function elegirListaPara(idCancion) {
     btn.id = 'el-crear-busqueda';
     btn.className = 'mini primario ancho';
     btn.style.cssText = 'margin:0 0 12px';
-    btn.textContent = '🎵 ' + t('listas.crearDeBusqueda')
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" ' +
+      'fill="currentColor" style="vertical-align:-4px;margin-right:8px" ' +
+      'aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg> ' +
+      esc(t('listas.crearDeBusqueda')
       .replace('{n}', String(busqueda.fichas.length))
-      .replace('{q}', busqueda.nombre);
+      .replace('{q}', busqueda.nombre));
     btn.onclick = async () => {
       try {
         const r = await api('/api/lista-busqueda', {
