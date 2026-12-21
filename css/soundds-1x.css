@@ -1335,3 +1335,16 @@ body.jugando-karaoke .miniplayer { display: none !important; }
   border-radius: 999px; background: var(--peligro, #ff4d6d);
   color: #fff; font-size: 11.5px; font-weight: 800; line-height: 1;
 }
+
+/* Detalles disco (21/12/2026): el título/artista va sobre la pintura y se
+   superponía a la carátula; pastilla oscura detrás y aire inferior para
+   que se lea sin cambiar el diseño. El tiempo de la vista expandida
+   quedaba pegado al borde derecho: margen interior. */
+.x-disco-tit, .x-disco-art {
+  max-width: calc(100% - 32px);
+  padding: 2px 14px; border-radius: 999px;
+  background: rgba(7, 7, 14, .55);
+  text-shadow: 0 1px 6px rgba(0,0,0,.8);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.caja-escucha .player-tiempo { margin-right: 20px; padding-right: 2px; }

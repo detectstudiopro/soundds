@@ -1070,6 +1070,17 @@ button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-t
 }
 .tabla-scroll .admin-tabla { min-width: 620px; }
 .tabla-scroll .admin-tabla td:last-child { white-space: nowrap; }
-.caja-admin { width: min(560px, 100%); }
+/* 21/12/2026 (re-auditoría): esta regla dejaba el modal en 560px siempre,
+   pisando el ancho de escritorio (1140px) y obligando a desplazar la tabla
+   de usuarios sin indicador claro. El modal de Admin crece en pantalla
+   ancha y la tabla cabe entera; en estrecha se desplaza con barra visible. */
+@media (min-width: 900px) {
+  .caja-admin { width: min(1140px, 100%); }
+  .tabla-scroll { -webkit-mask-image: none; mask-image: none; }
+}
+.tabla-scroll::-webkit-scrollbar { height: 10px; }
+.tabla-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .28); border-radius: 8px;
+}
 /* Ajuda: el texto llegaba cortado al borde inferior del modal. */
 .ayuda-cuerpo { padding-bottom: 44px; }
