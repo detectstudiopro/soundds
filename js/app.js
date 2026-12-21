@@ -16989,54 +16989,35 @@ const SILENCIO_WAV =
 
 window.silencioMantener = function () {
   if (window.__silencio) return;
-  let a;
-  try { a = new Audio(); } catch (e) { return; }
-  a.loop = true;
-  a.preload = 'auto';
-  a.volume = 0.0001;
-  a.src = 'data:audio/wav;base64,' + SILENCIO_WAV;
-  a.id = 'silencio';
-  a.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(a);
-  window.__silencio = a;
   /* En iOS 17+ se puede declarar además que esta página es de reproducción. */
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  const sonar = () => {
-    try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-  };
-  sonar();
-  /* Al pausar a mano, el silencio también se para (con un respiro): si sigue
-     sonando, iOS lo toma como la fuente Now Playing, el botón vuelve a ⏸
-     aunque la música esté en pausa y para reanudar hay que pulsar dos veces
-     (Albert, 21/12/2026). Al volver a sonar la música, el silencio vuelve. */
-  if (typeof audio !== 'undefined' && audio) {
-    audio.addEventListener('play', () => {
-      /* Con retraso: si el silencio arranca a la vez que la música al
-         reanudar, iOS le pasa el contador y empieza de cero aunque la
-         canción siga por donde iba (Albert, 21/12/2026). */
-      setTimeout(() => {
-        if (!audio.paused) {
-          sonar();
-          setTimeout(() => {
-            try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
-            if (typeof publicarPosicionSistema === 'function') publicarPosicionSistema();
-          }, 600);
-        }
-      }, 1500);
-    });
-    audio.addEventListener('pause', () => {
-      setTimeout(() => {
-        if (audio.paused && typeof _quiereSonar !== 'undefined' && !_quiereSonar) {
-          try { a.pause(); } catch (e) {}
-          try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
-        }
-      }, 400);
-    });
-  }
-  /* Si el sistema lo para (corte de batería, otra app), se vuelve a poner en
-     la siguiente oportunidad buena: al desbloquear o al tocar la pantalla. */
-  ['pointerdown', 'keydown', 'visibilitychange'].forEach(ev =>
-    document.addEventListener(ev, () => { if (a.paused) sonar(); }, true));
+  /* ANTES: un <audio> de silencio en bucle. Era la raíz de los saltos: iOS lo
+     tomaba como otra fuente Now Playing en 0:00 y el contador de la pantalla
+     de bloqueo y de CarPlay saltaba a cero, el botón de pausa volvía solo a
+     ⏸ y al pausar la canción desaparecía de la pantalla de bloqueo
+     (Albert, 21/12/2026). AHORA: un oscilador WebAudio casi inaudible, que
+     mantiene la sesión de audio sin ser un elemento multimedia y sin
+     competir por el Now Playing. */
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const gan = ctx.createGain();
+    osc.frequency.value = 20;
+    gan.gain.value = 0.0001;
+    osc.connect(gan); gan.connect(ctx.destination);
+    osc.start();
+    window.__silencio = ctx;
+    const despertar = () => { try { if (ctx.state !== 'running') ctx.resume(); } catch (e) {} };
+    despertar();
+    ['pointerdown', 'keydown', 'visibilitychange'].forEach(ev =>
+      document.addEventListener(ev, despertar, true));
+    if (typeof audio !== 'undefined' && audio) {
+      audio.addEventListener('play', despertar);
+      audio.addEventListener('pause', despertar);
+    }
+  } catch (e) { /* sin WebAudio, la app sigue igual */ }
 };
 
 /* ================= EL TECLADO EN EL IPHONE =================
