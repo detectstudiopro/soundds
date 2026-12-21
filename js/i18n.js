@@ -1388,6 +1388,7 @@ export const TEXTOS = {
     'est.noFavorito': 'Quitado de favoritos.',
     'est.guardado': 'Guardado.',
     'err.usuarioClave': 'Usuario o contraseña incorrectos.',
+    'err.esperaLogin': 'Demasiados intentos. Espera {n} minuto(s) y vuelve a probar, o restablece tu contraseña.',
     'err.sesion': 'Tu sesión ha caducado. Entra de nuevo.',
     'err.red': 'No se ha podido conectar con el servidor.',
     /* Pantalla encendida mientras trabaja (Wake Lock). */
@@ -3616,6 +3617,7 @@ export const TEXTOS = {
     'est.noFavorito': 'Tret de favorits.',
     'est.guardado': 'Desat.',
     'err.usuarioClave': 'Usuari o contrasenya incorrectes.',
+    'err.esperaLogin': 'Massa intents. Espera {n} minut(s) i torna-ho a provar, o restableix la contrasenya.',
     'err.sesion': 'La sessió ha caducat. Entra de nou.',
     'err.red': 'No s’ha pogut connectar amb el servidor.',
     /* Pantalla encesa mentre treballa (Wake Lock). */

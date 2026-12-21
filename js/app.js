@@ -10057,7 +10057,7 @@ $('form-entrar').onsubmit = async (ev) => {
       { usuario: $('campo-usuario').value, clave: $('campo-clave').value },
       { sinAcceso: true });
     if (!r.ok) {
-      err.textContent = (r.clave && t(r.clave)) || r.error || t('err.usuarioClave');
+      err.textContent = ((r.clave && t(r.clave)) || r.error || t('err.usuarioClave')).replace('{n}', String(r.espera || 1));
       err.hidden = false;
       return;
     }
