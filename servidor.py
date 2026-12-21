@@ -7892,6 +7892,11 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # nombre del fichero (un identificador aleatorio), así no se puede
         # adivinar dónde están las credenciales.
         if ruta.startswith("/musica/"):
+            # Solo con sesión (auditoría 21/12/2026): el enlace suelto ya no
+            # descarga la música subida por la familia.
+            if not self._usuario():
+                self._json({"error": "sesión no válida"}, 401)
+                return
             rel = _nombre_seguro(unquote(urlparse(self.path).path)[len("/musica/") :])
             archivo = os.path.join(RUTA_MUSICA, rel)
             if not os.path.isfile(archivo):
