@@ -5132,6 +5132,7 @@ function nombreFuente(f) {
 /* ================= REPRODUCTOR ================= */
 const player = new SoundDSPlayer(audio, {
   seekStep: 10,
+  mediaSession: false,   /* la MediaSession la lleva app.js, un solo dueño */
   onStateChange: () => actualizarBotonPlay(),
   onTrackEnded: () => siguienteAutomatico(),
   onError: (e) => falloDeAudio(e)
@@ -5505,17 +5506,15 @@ let _guardadoT = null;
  * tiempo corriendo»). Cada 5 segundos, y al parar, se le dice la verdad. */
 let _sesionT = null;
 function sesionRefrescar() {
-  if (!('mediaSession' in navigator)) return;
-  if (!navigator.mediaSession.setPositionState) return;
-  const c = cancionSonando() || sonandoAhora;
-  if (!c) return;
-  publicarMediaSession(c, audio && audio.paused ? 'paused' : 'playing');
+  /* NO republicar metadatos/handlers cada 5 s: recrear la metadata hace que
+     iOS redibuje el Now Playing y la barra salte. iOS extrapola la posición
+     solo; solo se le corrige en play/pausa/seek/cambio de velocidad. */
+  publicarPosicionSistema();
 }
 function sesionAlDia() {
   clearInterval(_sesionT);
   _sesionT = setInterval(() => {
     if (!audio || audio.paused) return;
-    sesionRefrescar();
     audioCtxDespertar();          // y que el sonido no se quede dormido
   }, 5000);
 }
@@ -6225,7 +6224,10 @@ function publicarPosicionSistema() {
   try {
     if (!('mediaSession' in navigator)
         || !navigator.mediaSession.setPositionState) return;
-    const dur = audio.duration;
+    const c = (typeof cancionSonando === 'function' && cancionSonando()) || sonandoAhora;
+    let dur = (c && typeof c.duracion === 'number' && isFinite(c.duracion) && c.duracion > 5)
+      ? c.duracion : 0;
+    if (!dur && typeof duracionFiable === 'function') dur = duracionFiable() || 0;
     if (!dur || !isFinite(dur) || dur <= 0) return;
     const vel = Number(audio.playbackRate) || 1;
     navigator.mediaSession.setPositionState({
@@ -6240,7 +6242,23 @@ function publicarPosicionSistema() {
    la barra de la pantalla bloqueada aparece desde el principio. */
 audio.addEventListener('durationchange', publicarPosicionSistema);
 audio.addEventListener('loadedmetadata', publicarPosicionSistema);
-audio.addEventListener('play', publicarPosicionSistema);
+audio.addEventListener('play', () => {
+  try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
+  publicarPosicionSistema();
+});
+audio.addEventListener('pause', () => {
+  try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+  publicarPosicionSistema();
+});
+audio.addEventListener('playing', () => {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.setActionHandler('play', () => player.resume());
+    navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
+    navigator.mediaSession.setActionHandler('previoustrack', anterior);
+    navigator.mediaSession.setActionHandler('nexttrack', siguiente);
+  } catch (e) {}
+});
 audio.addEventListener('seeked', publicarPosicionSistema);
 audio.addEventListener('ratechange', publicarPosicionSistema);
 
@@ -10276,8 +10294,8 @@ $('p-barra').onclick = (ev) => {
 };
 audio.addEventListener('timeupdate', () => {
   if (!audio.duration || audio.duration === Infinity) return;
-  /* La posición en la sesión del sistema (pantalla de bloqueo, CarPlay). */
-  publicarPosicionSistema();
+  /* La posición del sistema NO se publica en timeupdate: iOS extrapola
+     solo y republicarla 4 veces/s hacía parpadear la barra a 0. */
   const dfp = duracionFiable();
   const pct = (audio.currentTime / (dfp || audio.duration) * 100).toFixed(2) + '%';
   $('p-progreso').style.width = pct;
@@ -16987,6 +17005,21 @@ window.silencioMantener = function () {
     try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   };
   sonar();
+  /* Al pausar a mano, el silencio también se para (con un respiro): si sigue
+     sonando, iOS lo toma como la fuente Now Playing, el botón vuelve a ⏸
+     aunque la música esté en pausa y para reanudar hay que pulsar dos veces
+     (Albert, 21/12/2026). Al volver a sonar la música, el silencio vuelve. */
+  if (typeof audio !== 'undefined' && audio) {
+    audio.addEventListener('play', sonar);
+    audio.addEventListener('pause', () => {
+      setTimeout(() => {
+        if (audio.paused && typeof _quiereSonar !== 'undefined' && !_quiereSonar) {
+          try { a.pause(); } catch (e) {}
+          try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+        }
+      }, 400);
+    });
+  }
   /* Si el sistema lo para (corte de batería, otra app), se vuelve a poner en
      la siguiente oportunidad buena: al desbloquear o al tocar la pantalla. */
   ['pointerdown', 'keydown', 'visibilitychange'].forEach(ev =>
