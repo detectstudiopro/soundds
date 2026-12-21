@@ -7152,6 +7152,37 @@ def usuario_por_sesion(token):
 
 
 # --------------------------------------------------- códigos de recuperación
+# --------------------------------------------------- límite de intentos
+# Fuerza bruta: sin límite, una clave familiar corta se prueba miles de
+# veces por minuto. Con esto: 5 fallos (usuario+IP) y espera creciente
+# 1, 5, 15 minutos. Acertar pone el contador a cero (Albert, 21/12/2026).
+_INTENTOS_ENTRADA = {}
+_ESPERAS_ENTRADA = (60, 300, 900)
+
+
+def _espera_entrada(clave):
+    fila = _INTENTOS_ENTRADA.get(clave)
+    if not fila:
+        return 0
+    return max(0, int(fila[1] - time.time()))
+
+
+def _fallo_entrada(clave):
+    ahora = time.time()
+    n, _hasta = _INTENTOS_ENTRADA.get(clave, (0, 0))
+    n += 1
+    if n >= 5:
+        espera = _ESPERAS_ENTRADA[min(n - 5, len(_ESPERAS_ENTRADA) - 1)]
+        _INTENTOS_ENTRADA[clave] = (n, ahora + espera)
+        return espera
+    _INTENTOS_ENTRADA[clave] = (n, 0)
+    return 0
+
+
+def _acierto_entrada(clave):
+    _INTENTOS_ENTRADA.pop(clave, None)
+
+
 def emitir_codigo(email):
     """Código de un solo uso. Se guarda su HASH, nunca el código en claro."""
     codigo = "".join(secrets.choice(string.digits) for _ in range(6))
@@ -7170,9 +7201,17 @@ def validar_codigo(email, codigo):
     fila = d.get(email.lower())
     if not fila or fila["expira"] < _ahora():
         return False
-    return hmac.compare_digest(
+    if hmac.compare_digest(
         fila["hash"], hashlib.sha256(codigo.encode()).hexdigest()
-    )
+    ):
+        return True
+    # 5 intentos y el código muere: 6 dígitos sin límite se aciertan
+    # probando (21/12/2026).
+    fila["usos"] = int(fila.get("usos") or 0) + 1
+    if fila["usos"] >= 5:
+        d.pop(email.lower(), None)
+    _escribir_json(RUTA_RECUP, d)
+    return False
 
 
 def consumir_codigo(email):
@@ -7448,7 +7487,19 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             "/tv",
             "/version.txt",
         ):
-            self.send_header("Cache-Control", "no-cache")
+            # Con ?v=versión la dirección cambia en cada despliegue: se
+            # puede cachear para siempre y la siguiente obertura no baja
+            # nada. Sin versión (HTML, sw.js) se revalida siempre.
+            if "v=" in urlparse(self.path).query and ruta.endswith(
+                (".js", ".css", ".webmanifest")
+            ):
+                self.send_header(
+                    "Cache-Control", "public, max-age=31536000, immutable")
+            else:
+                self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "same-origin")
         super().end_headers()
 
     # --------------------------------------------- utilidades de respuesta
@@ -7871,8 +7922,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
         return super().do_GET()
 
+    def _ip(self):
+        # Detrás de nginx la IP real viene en X-Forwarded-For (la primera).
+        xff = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        return xff or self.client_address[0]
+
     def do_POST(self):
         ruta = urlparse(self.path).path
+        # Anti-CSRF: un navegador siempre manda Origin en POST; si no es el
+        # nuestro (ni local), fuera. Sin Origin (app nativa/TV) se deja:
+        # eso no es un navegador y no hay cookie que robar por CSRF.
+        origen = (self.headers.get("Origin") or "").strip()
+        if origen:
+            host_o = urlparse(origen).hostname or ""
+            host = (self.headers.get("Host") or "").split(":")[0]
+            if host_o not in (host, "localhost", "127.0.0.1"):
+                self._leer_bytes(2 * 1024 * 1024)
+                self._json({"ok": False, "error": "origen no válido"}, 403)
+                return
         self._ruta = ruta
         # Las subidas llevan el fichero en crudo en el cuerpo: no se pueden
         # leer como JSON (y si se leyera antes, el fichero ya no estaría).
@@ -8124,6 +8191,17 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
 
         if ruta == "/api/entrar":
+            clave_intentos = "%s|%s" % (
+                str(cuerpo.get("usuario") or "").strip().lower(), self._ip())
+            espera = _espera_entrada(clave_intentos)
+            if espera:
+                self._json(
+                    {"ok": False, "clave": "err.esperaLogin",
+                     "espera": max(1, round(espera / 60)),
+                     "error": "demasiados intentos, espera un poco"},
+                    429,
+                )
+                return
             cand = usuario_por_nombre(cuerpo.get("usuario"))
             if (
                 not cand
@@ -8132,6 +8210,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     cuerpo.get("clave") or "", cand["sal"], cand["hash"]
                 )
             ):
+                _fallo_entrada(clave_intentos)
                 self._json(
                     {
                         "ok": False,
@@ -8141,6 +8220,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     401,
                 )
                 return
+            _acierto_entrada(clave_intentos)
             if _prueba_vencida(cand):
                 # La prueba Free se acabó: no se puede entrar, pero no se
                 # borra nada. El administrador puede ampliarla.
@@ -8625,6 +8705,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 
         if ruta == "/api/recordar":
             email = (cuerpo.get("email") or "").strip().lower()
+            clave_cod = "codigo|%s|%s" % (email, self._ip())
+            if _espera_entrada(clave_cod):
+                self._json({"ok": True, "estado": "enviado"})
+                return
+            for _ in range(2):
+                _fallo_entrada(clave_cod)
+            _fallo_entrada(clave_cod)
             cand = usuario_por_email(email)
             # Respuesta SIEMPRE genérica: no se revela si el correo existe.
             if not cand:
