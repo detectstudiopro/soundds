@@ -3221,7 +3221,7 @@ async function muroCargar() {
   const cg = $('muro-generos');
   if (cg) {
     cg.innerHTML = (r.generos || []).length
-      ? r.generos.map(g => `<span class="muro-genero">${esc(g.genero)}</span>`).join('')
+      ? r.generos.map(g => `<span class="muro-genero">${esc(generoVisible(g.genero))}</span>`).join('')
       : `<p class="ayuda">${t('muro.vacio')}</p>`;
   }
 }
@@ -6350,6 +6350,17 @@ function esc(s) {
     "'": '&#39;'
   };
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return TABLA[m]; });
+}
+
+/* El género viene del servidor en castellano («Rock y Alternativo»,
+   «Electrónica»…): al pintarlo se traduce si hay clave; si no, tal cual
+   (21/12/2026, castellano residual con CA seleccionado). */
+function generoVisible(g) {
+  const clave = 'genero.' + String(g || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const v = t(clave);
+  return v === clave ? g : v;
 }
 
 
@@ -9842,11 +9853,11 @@ function _crearListaBloque(idCancion, caja) {
   div.innerHTML = `
     <p class="elegir-crear-tit">${t('listas.crearOtra')}</p>
     <input type="text" id="el-nueva-lista" maxlength="60"
-           data-i18n-ph="listas.nuevaPh" placeholder="Nombre de la lista nueva">
+           placeholder="${esc(t('listas.nuevaPh'))}">
     <label class="interruptor" for="el-capsula">
       <input type="checkbox" id="el-capsula">
       <span class="interruptor-caja" aria-hidden="true"></span>
-      <span data-i18n="capsula.opcion">Abrirla solo cuando llegue su fecha</span>
+      <span>${esc(t('capsula.opcion'))}</span>
     </label>
     <div id="el-capsula-fecha" hidden>
       <input type="date" id="el-capsula-cuando">
@@ -12168,7 +12179,7 @@ async function cargarNovedades() {
         <div class="panel">
           <div class="fila">
             <img src="${portada({ portada: g.portada })}" alt="" width="44" height="44" ${FALLA_CARATULA}>
-            <div style="flex:1"><b>${esc(g.genero)}</b></div>
+            <div style="flex:1"><b>${esc(generoVisible(g.genero))}</b></div>
           </div>
           ${g.canciones.map(c => fila(c, 'genero:' + g.genero)).join('')}
         </div>`).join('')
