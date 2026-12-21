@@ -461,6 +461,9 @@ async function api(ruta, datos, { sinAcceso = false } = {}) {
   if (_tokenExterno) opciones.headers['X-Sesion'] = _tokenExterno;
   if (datos !== undefined) opciones.body = JSON.stringify(datos);
   const r = await fetch(API + ruta, opciones);
+  if (!r.ok && r.status !== 401 && typeof reportarFallo === 'function') {
+    reportarFallo('api', ruta + ' -> ' + r.status, null);
+  }
   if (r.status === 401 && !sinAcceso) {
     mostrarAcceso(t('err.sesion'));
     throw new Error(t('err.sesion'));
@@ -1606,7 +1609,13 @@ function musicaEvento(tipo, cancion, segundos, origen) {
  * captura de música. Sirve para leer en el log de producción qué le pasa al
  * iPhone cuando no suena nada (Albert, 12/12/2026: «no arranca ni reproduce
  * nada»): aquí queda el motivo real del aparato, no una suposición. */
+const _fallosReportados = new Set();
 function reportarFallo(motivo, detalle, ficha) {
+  // Freno: máximo 10 por sesión y sin repetir el mismo fallo, para que un
+  // bucle de errores no inunde el servidor (21/12/2026, auditoría).
+  const clave = String(motivo) + '|' + String(detalle).slice(0, 80);
+  if (_fallosReportados.has(clave) || _fallosReportados.size >= 10) return;
+  _fallosReportados.add(clave);
   try {
     fetch(API + '/api/reporte-fallo', {
       method: 'POST',
@@ -1619,6 +1628,17 @@ function reportarFallo(motivo, detalle, ficha) {
     }).catch(() => {});
   } catch (_) {}
 }
+
+/* Ningún error en silencio (auditoría 21/12/2026): lo que reviente en la
+ * página se reporta al servidor en vez de morir en la consola que nadie
+ * ve en el móvil. Es la causa raíz de «no sona i calla». */
+window.addEventListener('error', (e) => {
+  reportarFallo('js', (e.message || 'error') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0), null);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  reportarFallo('promesa', (r && r.message) || String(r || 'rechazo'), null);
+});
 
 /* Evento detallado para la memoria musical individual (fase 3).
  * Guarda duración, porcentaje, dispositivo y sesión si el reproductor
