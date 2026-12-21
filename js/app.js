@@ -17010,7 +17010,20 @@ window.silencioMantener = function () {
      aunque la música esté en pausa y para reanudar hay que pulsar dos veces
      (Albert, 21/12/2026). Al volver a sonar la música, el silencio vuelve. */
   if (typeof audio !== 'undefined' && audio) {
-    audio.addEventListener('play', sonar);
+    audio.addEventListener('play', () => {
+      /* Con retraso: si el silencio arranca a la vez que la música al
+         reanudar, iOS le pasa el contador y empieza de cero aunque la
+         canción siga por donde iba (Albert, 21/12/2026). */
+      setTimeout(() => {
+        if (!audio.paused) {
+          sonar();
+          setTimeout(() => {
+            try { navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
+            if (typeof publicarPosicionSistema === 'function') publicarPosicionSistema();
+          }, 600);
+        }
+      }, 1500);
+    });
     audio.addEventListener('pause', () => {
       setTimeout(() => {
         if (audio.paused && typeof _quiereSonar !== 'undefined' && !_quiereSonar) {
