@@ -1,4 +1,33 @@
 # SoundDS — registro de cambios
+## 4.5.1 - «La TV también avisa»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **La TV reporta sus fallos** | Si una canción falla en la tele, queda en el registro del servidor como en la app |
+| **Admin cabe entero** | La ventana de administración crece en pantalla ancha y la tabla de usuarios se ve sin desplazar |
+| **Catalán sin restos** | Géneros, «Què sona?» y el pie de «Afegir a una llista» en el idioma elegido |
+| **Disco legible** | Título y artista sobre pastilla oscura; el tiempo ya no se pega al borde |
+
+```novedades-es
+mejoras:
+- La ventana de administración aprovecha la pantalla ancha
+funciones:
+- La TV avisa al servidor cuando una canción falla
+correcciones:
+- Sin castellano residual con el catalán elegido
+- El artista ya no se superpone a la carátula en el modo disco
+```
+
+```novedades-ca
+millores:
+- La finestra d'administració aprofita la pantalla ampla
+funcions:
+- La TV avisa el servidor quan una cançó falla
+correccions:
+- Sense castellà residual amb el català triat
+- L'artista ja no se superposa a la caràtula en el mode disc
+```
+
 ## 4.5.0 - «Auditoría física: todo en orden»
 
 | Qué cambia | Qué hace |

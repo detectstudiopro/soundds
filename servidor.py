@@ -8918,7 +8918,16 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     {"ok": False, "error": "faltan la dirección o el token"}, 400
                 )
                 return
-            config_guardar({"resolvedor_casa_url": url, "resolvedor_casa_token": token})
+            # Dirección fija por tailnet (Pi, 21/12/2026): si la guardada
+            # ya es de la tailnet, el anuncio del túnel temporal NO la
+            # pisa; solo se actualiza el token.
+            actual = (config_leer().get("resolvedor_casa_url") or "").strip()
+            if ".ts.net" in actual or actual.startswith("http://100."):
+                config_guardar({"resolvedor_casa_token": token})
+            else:
+                config_guardar(
+                    {"resolvedor_casa_url": url, "resolvedor_casa_token": token}
+                )
             # se despierta el gancho: si estaba dormido por fallos, ya no.
             # OJO: `_CASA_NO_RESPONDE` y `_CASA_FALLOS` son de ESTE módulo
             # (servidor), no de `fuentes`: escribirlos prefijados con

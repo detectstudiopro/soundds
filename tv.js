@@ -191,8 +191,38 @@ async function api(ruta, datos) {
   return r.json();
 }
 
+/* Ningún fallo en silencio (21/12/2026): la TV avisaba en pantalla pero
+   no reportaba al servidor, así que un fallo en la tele era invisible en
+   el log. Mismo freno que la app: máximo 10 por sesión y sin repetir. */
+const _fallosTv = new Set();
+function reportarFallo(motivo, detalle, ficha) {
+  const clave = String(motivo) + '|' + String(detalle).slice(0, 80);
+  if (_fallosTv.has(clave) || _fallosTv.size >= 10) return;
+  _fallosTv.add(clave);
+  try {
+    fetch('/api/reporte-fallo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        motivo: 'tv-' + String(motivo || '').slice(0, 50),
+        detalle: String(detalle || '').slice(0, 140),
+        cancion: String((ficha && ficha.id) || '').slice(0, 40),
+      }),
+    }).catch(() => {});
+  } catch (e) {}
+}
+
 /* ===== estado de reproducción ===== */
 const audio = $('#audio');
+/* Error del elemento de audio (formato, red): se reporta con la ficha que
+   sonaba; el silencio de despertarAudio no cuenta. */
+audio.addEventListener('error', () => {
+  if (!audio.src || audio.src.indexOf('data:') === 0) return;
+  const err = audio.error;
+  reportarFallo('audio', 'codigo ' + (err ? err.code : '?') + ' ' +
+    ((err && err.message) || ''), fichaActual());
+});
 let cola = [];
 let indice = -1;
 
@@ -284,7 +314,7 @@ function direccionDe(f) {
         }
         return r || null;
       })
-      .catch(() => null)
+      .catch((e) => { reportarFallo('resolver', (e && e.message) || e, f); return null; })
       .finally(() => { precargandoTv.delete(k); });
     precargandoTv.set(k, p);
   }
@@ -320,11 +350,17 @@ async function reproducir(ficha) {
     /* Misma dirección que la precarga (si estaba preparada, aquí no se pide
        otra vez: se comparte la promesa). */
     const r = await direccionDe(ficha);
-    if (!r || !r.ok) { diEstado(r && r.error ? r.error : t('sinAudio')); return; }
+    if (!r || !r.ok) {
+      reportarFallo('resolver', (r && r.error) || 'sin dirección', ficha);
+      diEstado(r && r.error ? r.error : t('sinAudio')); return;
+    }
     audio.src = urlDeAudio(r);
     try { await audio.play(); } catch (e) { /* autoplay: mando ya dio OK */ }
     pintarSonando(ficha);
-  } catch (e) { diEstado(t('errorRedAudio')); }
+  } catch (e) {
+    reportarFallo('reproducir', (e && e.message) || e, ficha);
+    diEstado(t('errorRedAudio'));
+  }
 }
 
 function pintarSonando(f) {
