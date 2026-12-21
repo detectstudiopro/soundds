@@ -66,7 +66,21 @@ TIMEOUT = 15
 # cadena de respaldo acaba donde acaba.
 CASA_DISPONIBLE = None
 
-CLIENTES_YOUTUBE = ("android", "web", "tv", "mweb", None)
+# Orden medido en producción (21/12/2026): «android» y «web» ya no entregan
+# audio (formato no disponible, ~1,5 s perdidos cada uno) y «tv»/«mweb»
+# tardan ~12 s por el reto JS. «android_vr» entrega en ~1,3 s a 5 MB/s.
+# El último cliente que funcionó se prueba primero: si YouTube cambia,
+# el orden se adapta solo sin gastar los intentos lentos.
+CLIENTES_YOUTUBE = ("android_vr", "tv", "mweb", "android", "web", None)
+_ultimo_cliente_bueno = None
+
+
+def _clientes_en_orden():
+    if _ultimo_cliente_bueno in CLIENTES_YOUTUBE:
+        return (_ultimo_cliente_bueno,) + tuple(
+            c for c in CLIENTES_YOUTUBE if c != _ultimo_cliente_bueno
+        )
+    return CLIENTES_YOUTUBE
 VELOCIDAD_MINIMA_KBS = 150  # por debajo suena a trompicones: se salta
 PROBA_TAMANO = 96 * 1024  # bytes que se tiran para medir la velocidad
 PROBA_SEGUNDOS = 3.0  # tope de la medición (no se puede colgar)
@@ -1895,7 +1909,7 @@ def _resolver_sin_cache(ficha, sin_casa=False):
         estrangulado = False
         sin_audio = False
         vencida = False
-        for cliente in CLIENTES_YOUTUBE:
+        for cliente in _clientes_en_orden():
             info = _extraer_youtube(yt_dlp, referencia, cliente)
             r = _formato_de_audio(info)
             if not r:
@@ -1916,6 +1930,8 @@ def _resolver_sin_cache(ficha, sin_casa=False):
                 )
                 estrangulado = True
                 continue
+            global _ultimo_cliente_bueno
+            _ultimo_cliente_bueno = cliente
             return r
         # YouTube no ha dejado sacar el audio (con las IP de centro de datos
         # pasa a menudo) o va lento. Antes de rendirse sube la cadena de
