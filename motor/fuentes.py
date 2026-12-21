@@ -72,11 +72,11 @@ CASA_DISPONIBLE = None
 # El último cliente que funcionó se prueba primero: si YouTube cambia,
 # el orden se adapta solo sin gastar los intentos lentos.
 CLIENTES_YOUTUBE = ("android_vr", "tv", "mweb", "android", "web", None)
-_ultimo_cliente_bueno = None
+_ultimo_cliente_bueno = 'sin-probar'
 
 
 def _clientes_en_orden():
-    if _ultimo_cliente_bueno in CLIENTES_YOUTUBE:
+    if _ultimo_cliente_bueno != 'sin-probar' and _ultimo_cliente_bueno in CLIENTES_YOUTUBE:
         return (_ultimo_cliente_bueno,) + tuple(
             c for c in CLIENTES_YOUTUBE if c != _ultimo_cliente_bueno
         )
