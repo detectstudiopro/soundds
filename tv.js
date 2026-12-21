@@ -98,7 +98,10 @@ const TX = {
     preguntaMarca: 'Quina marca anunciava?', cerrar: 'Tancar',
     carregantSo: 'Preparant el so…',
     idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.",
-    appTit: 'Aplicació', version: 'Versió', },
+    appTit: 'Aplicació', version: 'Versió',
+    repNo: 'Sense repetició', repLista: 'Repetint la llista', repUna: 'Repetint aquesta cançó',
+    aleSi: 'Aleatori activat', aleNo: 'Aleatori desactivat',
+    saltando: 'Aquesta cançó no sona, passo a la següent…', cargandoCancion: 'Preparant la cançó…', },
   es: { buscar: 'Buscar', buscarPh: 'Canción o artista…', listas: 'Listas',
     juegos: 'Juegos', ajustes: 'Ajustes', salir: 'Salir',
     reproducir: 'Reproducir lista', sinListas: 'Todavía no tienes listas.',
@@ -155,7 +158,10 @@ const TX = {
     preguntaMarca: '¿Qué marca anunciaba?', cerrar: 'Cerrar',
     carregantSo: 'Preparando el sonido…',
     idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.',
-    appTit: 'Aplicación', version: 'Versión', },
+    appTit: 'Aplicación', version: 'Versión',
+    repNo: 'Sin repetición', repLista: 'Repitiendo la lista', repUna: 'Repitiendo esta canción',
+    aleSi: 'Aleatorio activado', aleNo: 'Aleatorio desactivado',
+    saltando: 'Esta canción no suena, paso a la siguiente…', cargandoCancion: 'Preparando la canción…', },
 };
 
 /* Las 7 tarjetas de Jocs: [id, título, descripción] */
@@ -181,10 +187,19 @@ let token = credenciales && credenciales.usuario ? credenciales.usuario : null;
 
 async function api(ruta, datos) {
   const cab = { 'Content-Type': 'application/json' };
+  /* Tope de espera (21/12/2026): en la tele vieja una petición colgada
+     dejaba la app muda esperando para siempre. 15 s y a otra cosa. */
+  let senal;
+  try {
+    const ctl = new AbortController();
+    senal = ctl.signal;
+    setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 15000);
+  } catch (e) {}
   const r = await fetch(ruta, {
     method: datos ? 'POST' : 'GET',
     headers: cab,
     credentials: 'same-origin',
+    signal: senal,
     body: datos ? JSON.stringify(datos) : undefined,
   });
   if (r.status === 401) { mostrarLogin(); throw new Error('sin sesión'); }
@@ -222,9 +237,26 @@ audio.addEventListener('error', () => {
   const err = audio.error;
   reportarFallo('audio', 'codigo ' + (err ? err.code : '?') + ' ' +
     ((err && err.message) || ''), fichaActual());
+  /* Y no quedarse muda: salto a la siguiente con aviso (21/12/2026). */
+  if (!enJuegoOKaraoke() && cola.length > 1 && saltosSeguidos < 3) {
+    saltosSeguidos++;
+    diEstado(t('saltando'));
+    setTimeout(() => siguienteDeCola(true), 600);
+  } else if (!enJuegoOKaraoke()) diEstado(t('sinAudio'));
 });
 let cola = [];
 let indice = -1;
+/* Repetición y aleatorio tipo Spotify (21/12/2026, pedido de Albert):
+   repeticion 'no' | 'lista' | 'una'; se recuerdan en la tele. */
+let repeticion = 'no', aleatorio = false;
+try {
+  repeticion = localStorage.getItem('soundds.tv.repeticion') || 'no';
+  aleatorio = localStorage.getItem('soundds.tv.aleatorio') === '1';
+} catch (e) {}
+if (['no', 'lista', 'una'].indexOf(repeticion) < 0) repeticion = 'no';
+let saltosSeguidos = 0;   /* saltos por error seguidos: tope, sin bucle */
+let intentoSonar = 0;     /* generación: un intento viejo no pisa al nuevo */
+let vigilante = 0;        /* temporizador anti-mudez */
 
 /* En la tele el navegador solo deja sonar lo que empiece con un TOQUE de
    verdad. Al abrir un juego se esperan unos segundos a que el servidor
@@ -235,6 +267,9 @@ let indice = -1;
 let audioDespierto = false;
 function despertarAudio() {
   if (audioDespierto) return;
+  /* Si ya suena algo, no hay nada que despertar: tocar el src aquí
+     reiniciaba la canción y la dejaba en pausa (21/12/2026). */
+  if (!audio.paused && audio.currentTime > 0) { audioDespierto = true; return; }
   audioDespierto = true;
   const silencio = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   const guardado = audio.src;
@@ -329,7 +364,42 @@ function precargarTv(lista, n) {
   } catch (e) {}
 }
 
+/* Nunca muda ni esperando eternamente (21/12/2026): si resolver falla,
+   si el audio da error o si a los 12 s no ha empezado a sonar, se avisa
+   y se salta a la siguiente (máximo 3 saltos seguidos, como la app
+   móvil). En juegos y karaoke no se salta: manda su propio flujo. */
+function enJuegoOKaraoke() {
+  return !!juegoActivo || !$('#karaoke-tv').hidden || !$('#karaoke-elegir').hidden;
+}
+function falloYSaltar(ficha, motivo) {
+  reportarFallo('reproducir', motivo, ficha);
+  if (enJuegoOKaraoke() || cola.length < 2 || saltosSeguidos >= 3) {
+    diEstado(t('sinAudio'));
+    return;
+  }
+  saltosSeguidos++;
+  diEstado(t('saltando'));
+  setTimeout(() => siguienteDeCola(true), 600);
+}
+function vigilarArranque(ficha, intento) {
+  clearTimeout(vigilante);
+  vigilante = setTimeout(() => {
+    if (intento !== intentoSonar) return;
+    if (audio.paused || audio.currentTime < 0.2) {
+      falloYSaltar(ficha, 'no arranca en 12 s');
+    }
+  }, 12000);
+}
+audio.addEventListener('playing', () => {
+  saltosSeguidos = 0;
+  clearTimeout(vigilante);
+  diEstado('');
+});
+
 async function reproducir(ficha) {
+  const intento = ++intentoSonar;
+  diEstado(t('cargandoCancion'));
+  pintarSonando(ficha);
   /* La que viene se resuelve mientras se resuelve ESTA: sin ella, «siguiente»
      y el salto automático del final esperaban ~6,5 s (18/12/2026). */
   try { if (cola[indice + 1]) precargarTv([cola[indice + 1]], 1); } catch (e) {}
@@ -337,32 +407,32 @@ async function reproducir(ficha) {
     /* Audio ya precargado en el dispositivo (karaoke): se reproduce desde
        la caché, al instante y sin depender de la red. */
     const ya = await keAudioCachado(ficha.video || ficha.referencia || ficha.id_externo);
+    if (intento !== intentoSonar) return;
     if (ya) {
       try {
         const prev = audio.src;
         if (prev && prev.indexOf('blob:') === 0) URL.revokeObjectURL(prev);
       } catch (e) {}
       audio.src = ya;
+      vigilarArranque(ficha, intento);
       try { await audio.play(); } catch (e) { /* el mando ya dio OK */ }
-      pintarSonando(ficha);
       return;
     }
     /* Misma dirección que la precarga (si estaba preparada, aquí no se pide
        otra vez: se comparte la promesa). */
     const r = await direccionDe(ficha);
+    if (intento !== intentoSonar) return;
     if (!r || !r.ok) {
-      reportarFallo('resolver', (r && r.error) || 'sin dirección', ficha);
-      diEstado(r && r.error ? r.error : t('sinAudio')); return;
+      falloYSaltar(ficha, (r && r.error) || 'sin dirección');
+      return;
     }
     audio.src = urlDeAudio(r);
+    vigilarArranque(ficha, intento);
     try { await audio.play(); } catch (e) { /* autoplay: mando ya dio OK */ }
-    pintarSonando(ficha);
   } catch (e) {
-    reportarFallo('reproducir', (e && e.message) || e, ficha);
-    diEstado(t('errorRedAudio'));
+    if (intento === intentoSonar) falloYSaltar(ficha, (e && e.message) || e);
   }
 }
-
 function pintarSonando(f) {
   $('#sonando-titulo').textContent = f.titulo || '';
   $('#sonando-artista').textContent = f.artista || '';
@@ -746,12 +816,22 @@ function repSincronizar() {
   $('#rep-t-actual').textContent = fmt(c);
   $('#rep-t-total').textContent = fmt(d);
 }
+let ultimoIconoPlay = '';
 audio.addEventListener('timeupdate', () => {
   if (!$('#reproduciendo').hidden) repSincronizar();
   const nom = audio.paused ? '▶' : '⏸';
+  if (nom !== ultimoIconoPlay) {
+    ultimoIconoPlay = nom;
+    $('#mini-play').textContent = nom;
+    $('#rep-play').textContent = nom;
+  }
+});
+['play', 'pause'].forEach((ev) => audio.addEventListener(ev, () => {
+  const nom = audio.paused ? '▶' : '⏸';
+  ultimoIconoPlay = nom;
   $('#mini-play').textContent = nom;
   $('#rep-play').textContent = nom;
-});
+}));
 function repAbrir() {
   if (!fichaActual()) return;
   $('#reproduciendo').hidden = false;
@@ -773,21 +853,70 @@ $('#rep-barra').onclick = (e) => {
   audio.currentTime = (e.clientX - r.left) / r.width * audio.duration;
 };
 function playPause() { if (audio.paused) { audio.play().catch(() => {}); } else audio.pause(); }
-function siguienteDeCola() {
-  if (cola.length && indice + 1 < cola.length) { indice++; reproducir(cola[indice]); }
-  else if (cola.length) { indice = 0; reproducir(cola[0]); }
+/* Siguiente con aleatorio/repetición (21/12/2026). `automatico` = vino
+   del final de la canción o de un salto por error; el botón manual
+   siempre avanza aunque esté «repetir esta canción». */
+function siguienteDeCola(automatico) {
+  if (!cola.length) return;
+  if (aleatorio && cola.length > 1) {
+    let n = indice;
+    while (n === indice) n = Math.floor(Math.random() * cola.length);
+    indice = n;
+  } else if (indice + 1 < cola.length) indice++;
+  else if (automatico && repeticion === 'no' && !aleatorio) {
+    diEstado(''); return; /* fin de la lista: para, como Spotify */
+  } else indice = 0;
+  reproducir(cola[indice]);
 }
 function anteriorDeCola() {
+  /* Como Spotify: si lleva más de 3 s, «anterior» reinicia la canción. */
+  if (audio.currentTime > 3) { audio.currentTime = 0; return; }
   if (indice > 0) { indice--; reproducir(cola[indice]); }
   else if (cola.length) { indice = cola.length - 1; reproducir(cola[indice]); }
 }
+function pintarModos() {
+  const rep = repeticion === 'una' ? '🔂' : '🔁';
+  ['#rep-repetir', '#mini-repetir'].forEach((sel) => {
+    const b = $(sel); if (!b) return;
+    b.textContent = rep;
+    b.classList.toggle('modo-activo', repeticion !== 'no');
+    b.title = t(repeticion === 'una' ? 'repUna' : repeticion === 'lista' ? 'repLista' : 'repNo');
+  });
+  ['#rep-aleatorio', '#mini-aleatorio'].forEach((sel) => {
+    const b = $(sel); if (!b) return;
+    b.classList.toggle('modo-activo', aleatorio);
+    b.title = t(aleatorio ? 'aleSi' : 'aleNo');
+  });
+}
+function ciclarRepeticion() {
+  repeticion = repeticion === 'no' ? 'lista' : repeticion === 'lista' ? 'una' : 'no';
+  try { localStorage.setItem('soundds.tv.repeticion', repeticion); } catch (e) {}
+  pintarModos();
+  diEstado(t(repeticion === 'una' ? 'repUna' : repeticion === 'lista' ? 'repLista' : 'repNo'));
+}
+function alternarAleatorio() {
+  aleatorio = !aleatorio;
+  try { localStorage.setItem('soundds.tv.aleatorio', aleatorio ? '1' : '0'); } catch (e) {}
+  pintarModos();
+  diEstado(t(aleatorio ? 'aleSi' : 'aleNo'));
+}
 $('#mini-play').onclick = playPause;
+$('#rep-repetir').onclick = ciclarRepeticion;
+$('#mini-repetir').onclick = ciclarRepeticion;
+$('#rep-aleatorio').onclick = alternarAleatorio;
+$('#mini-aleatorio').onclick = alternarAleatorio;
+$('#rep-karaoke').onclick = () => { const f = fichaActual(); $('#reproduciendo').hidden = true; if (f) arrancarKaraokeCon(f); };
+pintarModos();
 $('#mini-next').onclick = siguienteDeCola;
 $('#mini-prev').onclick = anteriorDeCola;
 $('#rep-play').onclick = playPause;
 $('#rep-next').onclick = siguienteDeCola;
 $('#rep-prev').onclick = anteriorDeCola;
-audio.addEventListener('ended', () => { if (cola.length > 1) siguienteDeCola(); });
+audio.addEventListener('ended', () => {
+  if (enJuegoOKaraoke()) return;
+  if (repeticion === 'una') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+  if (cola.length > 1 || repeticion === 'lista') siguienteDeCola(true);
+});
 
 /* ===== VOZ DEL PRESENTADOR =====
    Los M4A ya están grabados en tv/voz/ca/ y tv/voz/es/: el presentador no gasta clave ni
@@ -1095,6 +1224,10 @@ document.addEventListener('keydown', (e) => {
      de inicio si no estás ya en ella. Era la única navegación que faltaba:
      desde Jocs o Ajustos no había vuelta atrás sin el logo (Albert). */
   if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') {
+    /* Atrás cierra primero lo que está encima (21/12/2026): karaoke,
+       reproductor grande; si no hay nada, vuelve al inicio. */
+    if (!$('#karaoke-tv').hidden) { cerrarKaraoke(); e.preventDefault(); return; }
+    if (!$('#reproduciendo').hidden) { repCerrar(); e.preventDefault(); return; }
     const enInicio = !$('#pan-buscar').hidden && !$('#hero-tv').hidden;
     if (!enInicio) { irA('buscar'); arribaDelTodo(); e.preventDefault(); }
   }
@@ -2206,6 +2339,7 @@ async function arrancarKaraokeCon(f) {
     return;
   }
   $('#k-activa').className = 'k-linea activa';
+  kLineaPintada = -2;
   clearInterval(karaokeTimer);
   /* La letra puede llegar ANTES de que el audio empiece a sonar de verdad:
      si el intervalo arranca con audio.currentTime = 0, pinta la primera
@@ -2221,12 +2355,19 @@ async function arrancarKaraokeCon(f) {
     mira();
   });
   esperarAudio().then(() => {
-    karaokeTimer = setInterval(pintarKaraoke, 200);
+    karaokeTimer = setInterval(pintarKaraoke, 120);
     pintarKaraoke();
   });
   pintarKaraoke();
 }
 
+/* Karaoke palabra a palabra (21/12/2026, como la muestra que aprobó
+   Albert): la línea actual grande y centrada, el color avanzando dentro
+   de la línea interpolando entre su inicio y el de la siguiente (la
+   letra trae tiempos por línea, no por palabra). Cada palabra se reparte
+   el tiempo según su longitud. Solo se toca el DOM cuando cambia la
+   línea o la palabra: ligero para el FireTV viejo. */
+let kLineaPintada = -2, kPalabraPintada = -2;
 function pintarKaraoke() {
   const pos = Math.max(0, (audio.currentTime || 0) - keAjuste);
   let i = -1;
@@ -2235,10 +2376,52 @@ function pintarKaraoke() {
   }
   // Antes de la primera línea se enseña la que va a sonar, no un hueco.
   const actual = i >= 0 ? i : 0;
-  $('#k-activa').textContent = karaokeLineas[actual].texto;
-  $('#k-prev').textContent = actual > 0 ? karaokeLineas[actual - 1].texto : '';
-  $('#k-sig').textContent =
-    actual + 1 < karaokeLineas.length ? karaokeLineas[actual + 1].texto : '';
+  const linea = karaokeLineas[actual];
+  if (!linea) return;
+  if (actual !== kLineaPintada) {
+    kLineaPintada = actual;
+    kPalabraPintada = -2;
+    $('#k-prev').textContent = actual > 0 ? karaokeLineas[actual - 1].texto : '';
+    $('#k-sig').textContent =
+      actual + 1 < karaokeLineas.length ? karaokeLineas[actual + 1].texto : '';
+    const caja = $('#k-activa');
+    caja.innerHTML = linea.texto.split(/\s+/).filter(Boolean)
+      .map((w) => '<span class="k-palabra">' + esc(w) + '</span>').join(' ');
+  }
+  /* Progreso dentro de la línea: de su marca a la de la siguiente
+     (o +4 s si es la última). Antes de que empiece, 0. */
+  const t0 = linea.t;
+  const t1 = actual + 1 < karaokeLineas.length ? karaokeLineas[actual + 1].t : t0 + 4;
+  const avance = t1 > t0 ? Math.min(1, Math.max(0, (pos - t0) / (t1 - t0))) : 1;
+  const palabras = $('#k-activa').children;
+  const pesos = [];
+  let total = 0;
+  for (let j = 0; j < palabras.length; j++) {
+    const w = palabras[j].textContent.length + 1;
+    pesos.push(w); total += w;
+  }
+  let acumulado = 0, palabraActual = -1;
+  for (let j = 0; j < palabras.length; j++) {
+    const ini = acumulado / total, finP = (acumulado + pesos[j]) / total;
+    acumulado += pesos[j];
+    if (avance >= finP) {
+      if (!palabras[j].classList.contains('cantada')) {
+        palabras[j].classList.add('cantada');
+        palabras[j].classList.remove('cantando');
+        palabras[j].style.backgroundSize = '';
+      }
+    } else if (avance > ini) {
+      palabraActual = j;
+      const dentro = Math.round(((avance - ini) / (finP - ini)) * 100);
+      palabras[j].classList.add('cantando');
+      palabras[j].style.backgroundSize = dentro + '% 100%';
+    } else if (palabras[j].classList.contains('cantada') ||
+               palabras[j].classList.contains('cantando')) {
+      palabras[j].classList.remove('cantada', 'cantando');
+      palabras[j].style.backgroundSize = '';
+    }
+  }
+  kPalabraPintada = palabraActual;
   const barra = $('#k-barra');
   if (barra) {
     const d = audio.duration || 0;

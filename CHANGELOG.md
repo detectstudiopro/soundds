@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 4.6.0 - «La TV, espectacular y sin tropiezos»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Karaoke palabra a palabra** | En la tele la letra se colorea palabra a palabra dentro de la línea, como un karaoke de verdad |
+| **Repetir y aleatorio** | Botones tipo Spotify en el reproductor de la TV: repetir lista, repetir esta canción sin parar y aleatorio; se recuerdan |
+| **Nunca muda ni esperando** | Si una canción no suena en la TV, avisa y salta a la siguiente (máximo 3); ninguna espera es eterna |
+| **Ligera en teles viejas** | Fondos difuminados más baratos y menos trabajo por segundo: todo fluido en el FireTV antiguo |
+| **Atrás cierra lo de encima** | El botón Atrás cierra el karaoke o el reproductor antes de volver al inicio |
+
+```novedades-es
+mejoras:
+- La TV va más ligera en teles viejas
+funciones:
+- Karaoke en la TV palabra a palabra
+- Repetir lista, repetir canción y aleatorio en la TV
+correcciones:
+- La TV ya no se queda muda esperando una canción que no suena
+- El botón Atrás cierra el karaoke y el reproductor
+```
+
+```novedades-ca
+millores:
+- La TV va més lleugera en teles velles
+funcions:
+- Karaoke a la TV paraula a paraula
+- Repetir llista, repetir cançó i aleatori a la TV
+correccions:
+- La TV ja no es queda muda esperant una cançó que no sona
+- El botó Enrere tanca el karaoke i el reproductor
+```
+
 ## 4.5.1 - «La TV también avisa»
 
 | Qué cambia | Qué hace |

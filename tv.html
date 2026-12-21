@@ -250,7 +250,7 @@
   #rep-fondo {
     position: absolute; inset: -70px; z-index: 0;
     background-position: center; background-size: cover;
-    filter: blur(64px) saturate(1.3) brightness(.3);
+    filter: blur(30px) saturate(1.3) brightness(.3); /* 30px: el blur de 64 ahogaba el FireTV viejo (21/12/2026) */
     transform: scale(1.15);
   }
   #reproduciendo::after {
@@ -297,6 +297,13 @@
     font-size: 31px !important; padding: 22px 54px !important;
     box-shadow: 0 12px 36px rgba(232,181,77,.35);
   }
+  /* Repetición/aleatorio activos: dorados y con punto, como Spotify. */
+  #rep-controles button.modo-activo, #sonando .controles button.modo-activo {
+    color: var(--oro-claro); border-color: var(--oro);
+    background: rgba(232,181,77,.16);
+    box-shadow: inset 0 -6px 0 -2px var(--oro);
+  }
+  #rep-controles button:not(#rep-play) { opacity: .92; }
   #rep-cerrar { position: fixed; top: 24px; right: 30px; padding: 12px 24px;
     font-size: 20px; border-radius: 999px; }
 
@@ -329,7 +336,7 @@
   #k-fondo {
     position: absolute; inset: -60px; z-index: 0;
     background-position: center; background-size: cover;
-    filter: blur(52px) saturate(1.35) brightness(.34);
+    filter: blur(28px) saturate(1.35) brightness(.34);
     transform: scale(1.18);
   }
   #karaoke-tv::after {
@@ -479,6 +486,20 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
     font-size: 72px; opacity: 1;
     filter: drop-shadow(0 6px 34px rgba(232,181,77,.35));
+  }
+  /* Palabra a palabra (21/12/2026): la cantada en dorado, la que suena
+     se rellena de izquierda a derecha (background-size lo pone el JS),
+     la que falta apagada. Sin animaciones caras: solo color. */
+  #karaoke-tv .k-linea.activa { background: none; color: #8a978a;
+    -webkit-text-fill-color: currentColor; filter: none; }
+  #karaoke-tv .k-palabra { color: #8a978a; }
+  #karaoke-tv .k-palabra.cantada { color: var(--oro-claro);
+    text-shadow: 0 4px 26px rgba(232,181,77,.45); }
+  #karaoke-tv .k-palabra.cantando {
+    background: linear-gradient(90deg, var(--oro-claro), var(--oro));
+    background-repeat: no-repeat; background-size: 0% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
   }
   #karaoke-tv .k-vacia { color: #6f7d6c; font-size: 34px; }
   #karaoke-tv .k-sin { color: var(--suave); font-size: 30px; -webkit-text-fill-color: currentColor; }
@@ -1063,9 +1084,12 @@
         <div id="rep-tiempos"><span id="rep-t-actual">0:00</span><span id="rep-t-total">0:00</span></div>
       </div>
       <div id="rep-controles">
+        <button id="rep-aleatorio" title="Aleatori">🔀</button>
         <button id="rep-prev">⏮</button>
         <button id="rep-play">▶</button>
         <button id="rep-next">⏭</button>
+        <button id="rep-repetir" title="Repetir">🔁</button>
+        <button id="rep-karaoke" title="Karaoke">🎤</button>
       </div>
       <button id="rep-cerrar">✕</button>
     </div>
@@ -1074,9 +1098,11 @@
       <img id="sonando-img" alt="">
       <span class="textos" id="sonando-abrir"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
       <span class="controles">
+        <button id="mini-aleatorio" title="Aleatori">🔀</button>
         <button id="mini-prev">⏮</button>
         <button id="mini-play">▶</button>
         <button id="mini-next">⏭</button>
+        <button id="mini-repetir" title="Repetir">🔁</button>
       </span>
     </div>
 
