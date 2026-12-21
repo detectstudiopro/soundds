@@ -4094,7 +4094,7 @@ async function pintarListas() {
     return `<div class="fila lista-fila" data-lista="${l.id}">
       <div class="fila-info">
         <div class="fila-tit">${esc(l.nombre)}</div>
-        <div class="fila-sub">${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${l.n_canciones != null ? ' · ' + t('listas.cancionesN').replace('{n}', String(l.n_canciones)) : ''}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}${mia ? ' · ' + t('listas.mia') : ''}</div>
+        <div class="fila-sub">${l.publica ? t('listas.publica') : (l.compartida ? t('listas.compartidaConmigo') : t('listas.privada'))}${l.n_canciones != null ? ' · ' + t('listas.cancionesN').replace('{n}', String(l.n_canciones)) : ''}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}${mia ? ' · ' + t('listas.mia') : ''}</div>
       </div>
       <div class="fila-acciones">
         <button class="mini" id="lista-expandir-${l.id}" data-lista="${l.id}" aria-label="${t('listas.verContenido')}">▼</button>
@@ -4375,16 +4375,16 @@ async function abrirLista(id) {
     <div class="lista-cab">
       <button class="mini" id="lista-volver">‹ ${t('comun.volver')}</button>
       <h3>${esc(l.nombre)}</h3>
-      <span class="suave">${canciones.length} ${t('listas.canciones')} · ${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}</span>
+      <span class="suave">${canciones.length} ${t('listas.canciones')} · ${l.publica ? t('listas.publica') : (l.compartida ? t('listas.compartidaConmigo') : t('listas.privada'))}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}</span>
     </div>
-    <div class="lista-acciones">
+    ${r.puedoEditar ? `<div class="lista-acciones">
       <button class="mini" id="lista-anadir">+ ${t('listas.anadirCanciones')}</button>
       <button class="mini" id="lista-orden">${t('listas.elegirOrden')}</button>
       <button class="mini" id="lista-importar">${t('listas.importar')}</button>
       ${l.regla ? `<button class="mini primario" id="lista-actualizar">${t('intel.actualizar')}</button>` : ''}
       <button class="mini" id="lista-renombrar">${t('listas.renombrar')}</button>
       <button class="mini peligro" id="lista-borrar">${t('listas.borrar')}</button>
-    </div>
+    </div>` : ''}
     <div class="lista-vista-toggle">
       <button class="toggle ${modoVista === 'iconos' ? 'activo' : ''}" data-lista-vista="iconos">${t('bib.iconos')}</button>
       <button class="toggle ${modoVista === 'lista' ? 'activo' : ''}" data-lista-vista="lista">${t('bib.lista')}</button>
@@ -4405,11 +4405,11 @@ async function abrirLista(id) {
   });
   $('lista-volver').onclick = () => { listaAbierta = null; caja.hidden = true;
     $('listas-caja').hidden = false; pintarListas(); };
-  $('lista-anadir').onclick = () => elegirCanciones(id);
+  if ($('lista-anadir')) $('lista-anadir').onclick = () => elegirCanciones(id);
   /* Elegir el orden es la EXCEPCIÓN (lo normal es que ▶ la reproduzca tal
      cual). Este botón abre la ventana del orden para esta lista. */
-  $('lista-orden').onclick = () => abrirOrdenLista(id);
-  $('lista-importar').onclick = () => abrirImportarALista(id);
+  if ($('lista-orden')) $('lista-orden').onclick = () => abrirOrdenLista(id);
+  if ($('lista-importar')) $('lista-importar').onclick = () => abrirImportarALista(id);
   /* Las listas que se actualizan solas tienen su botón: la recalcule AHORA,
      no cuando toque (Albert, 04/12/2026: «listas inteligentes que se
      actualicen solas… esta tb YA»). */
@@ -4427,7 +4427,7 @@ async function abrirLista(id) {
       finally { btActualizar.disabled = false; }
     };
   }
-  $('lista-borrar').onclick = async () => {
+  if ($('lista-borrar')) $('lista-borrar').onclick = async () => {
     // Borrar una lista no se deshace: se pregunta siempre con el nombre.
     if (!window.confirm(t('listas.confirmarBorrada').replace('{n}', l.nombre))) return;
     const r = await api('/api/lista-borrar', { lista: id }).catch(() => null);
@@ -4436,7 +4436,7 @@ async function abrirLista(id) {
     listaAbierta = null; caja.hidden = true; $('listas-caja').hidden = false;
     pintarListas();
   };
-  $('lista-renombrar').onclick = async () => {
+  if ($('lista-renombrar')) $('lista-renombrar').onclick = async () => {
     const nombre = await pedirNombre(t('listas.phNombre'), l.nombre);
     if (!nombre || !nombre.trim()) return;
     await api('/api/lista-renombrar', { lista: id, nombre: nombre.trim() }).catch(() => {});
@@ -9857,7 +9857,7 @@ async function elegirListaPara(idCancion) {
     <div class="fila elegir-fila" data-lista-id="${l.id}">
       <div class="fila-info">
         <div class="fila-tit">${esc(l.nombre)}</div>
-        <div class="fila-sub">${l.compartida ? t('listas.compartidaConmigo') : t('listas.privada')}</div>
+        <div class="fila-sub">${l.publica ? t('listas.publica') : (l.compartida ? t('listas.compartidaConmigo') : t('listas.privada'))}</div>
       </div>
       <button class="mini" data-elegir-lista="${l.id}">${t('listas.anadirA')}</button>
     </div>`).join('');
