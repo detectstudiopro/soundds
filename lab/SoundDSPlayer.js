@@ -39,7 +39,10 @@ export class SoundDSPlayer {
     this.boundListeners = {};
 
     this.initAudioSession();
-    this.claimMediaSessionOwnership();
+    /* Un solo dueño de la MediaSession: si la app la gestiona (metadatos,
+       handlers y posición), el Player no debe reclamarla ni publicar
+       posición por su cuenta. Dos escritores = parpadeo en iOS. */
+    if (options.mediaSession !== false) this.claimMediaSessionOwnership();
     this.bindDomSignals();
   }
 
