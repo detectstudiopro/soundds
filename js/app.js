@@ -5456,7 +5456,7 @@ async function sonarFicha(ficha, opciones) {
   if (!$('escucha').hidden) actualizarEscucha(ficha);
   publicarMediaSession(ficha);
   avisoLargoCerrar();   // la canción ya va a sonar: fuera el «Espera…»
-  if (r.parcial) aviso(r.nota || t('buscar.fragmento'));
+  if (r.parcial) aviso(t('buscar.fragmento'), true);
   if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
   /* El botón de «usar sin conexión» refleja si esta canción ya está en el
    * dispositivo (las fichas resueltas también pasan por aquí). */
