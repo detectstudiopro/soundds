@@ -2818,7 +2818,20 @@ def _cancion_visible(u, cid):
     dueno = filas[0]["usuario_id"]
     if not dueno:
         return True  # es de la casa: la ve todo el mundo
-    return bool(u) and (dueno == u["id"] or u.get("rol") == "admin")
+    if not u:
+        return False
+    if dueno == u["id"] or u.get("rol") == "admin":
+        return True
+    # Si la canción está en una lista que esta cuenta puede ver (pública,
+    # compartida con ella o suya), también puede escucharla: sin esto, una
+    # lista pública de otro se veía pero no sonaba («esa canción no está en
+    # tu biblioteca», Albert/Estela 21/12/2026).
+    return bool(_db(
+        "SELECT 1 FROM lista_canciones x JOIN listas l ON l.id=x.lista_id "
+        "WHERE x.cancion_id=? AND (l.publica=1 OR l.usuario_id=? OR l.id IN "
+        "(SELECT lista_id FROM lista_compartida WHERE usuario_id=?)) LIMIT 1",
+        (cid, u["id"], u["id"]),
+    ))
 
 
 # Palabras que delatan el idioma. No pretenden ser exhaustivas: bastan para
