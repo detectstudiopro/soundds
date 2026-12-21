@@ -247,7 +247,7 @@ function cieloCuadro() {
 function cieloCapa(modo) {
   if (!lonaCielo) return;
   if (modo === 'nieve') {
-    lonaCielo.style.zIndex = '1';        /* la nieve cae por delante */
+    lonaCielo.style.zIndex = '0';        /* detrás del contenido: por delante tapaba botones (21/12/2026) */
   } else {
     /* Las estrellas van en la capa 0: con -1 se quedaban detrás del fondo de
        la app y no se veían (09/12/2026). En 0 se ven por todas partes y las

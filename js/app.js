@@ -3751,10 +3751,21 @@ function radPublicarSesion(nombre, etq, logo) {
 
 /* El botón que abre el dial con la emisora que suena (o con la primera). */
 const _radDialPuerta = $('rad-abrir-dial');
-if (_radDialPuerta) _radDialPuerta.onclick = () => {
-  const uuid = radDialUuid || (document.querySelector('.rad-emo') || {}).dataset
-    ? (radDialUuid || (document.querySelector('.rad-emo') || {}).dataset.rad)
-    : null;
+if (_radDialPuerta) _radDialPuerta.onclick = async () => {
+  /* Con las categorías cerradas no hay ningún .rad-emo en pantalla y el
+     dial decía «no consigo hablar con el directorio» teniendo mil emisoras
+     cargadas (auditoría 21/12/2026). La primera sale de los DATOS, no del
+     DOM; y si aún no han llegado, se piden y se abre al llegar. */
+  let uuid = radDialUuid
+    || (document.querySelector('.rad-emo') || {}).dataset?.rad
+    || (radFavDatos[0] && radFavDatos[0].uuid)
+    || (radDatos && radDatos.categorias
+        && radDatos.categorias.flatMap(c => c.emisoras)[0]?.uuid);
+  if (!uuid) {
+    await radCargar();
+    uuid = radDatos && radDatos.categorias
+      && radDatos.categorias.flatMap(c => c.emisoras)[0]?.uuid;
+  }
   if (!uuid) { aviso(t('rad.sinEmisoras'), true); return; }
   radDialAbrir(uuid);
 };
@@ -4013,7 +4024,7 @@ function abrirCola() {
       <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
       <div class="fila-info">
         <div class="fila-tit">${esc(c.titulo)}</div>
-        <div class="fila-sub">${dentro ? t('cola.siguiente') : t('cola.despues')} · ${esc(c.artista)}</div>
+        <div class="fila-sub">${dentro ? t(audio.paused ? 'cola.enPausa' : 'cola.siguiente') : t('cola.despues')} · ${esc(c.artista)}</div>
       </div>
       <span class="cola-mover">
         <button class="mini" data-cola-subir="${i}" title="${t('cola.subir')}" aria-label="${t('cola.subir')}">▲</button>
@@ -5163,6 +5174,7 @@ const player = new SoundDSPlayer(audio, {
    vale. Antes nos quedábamos en silencio con «Error de audio: The operation is
    not supported.» y la canción no sonaba (incidencia del 29/11/2026). */
 let _reintentosAudio = 0;
+let _saltosPorError = 0;   /* saltos seguidos por error: tope, sin bucle (21/12/2026) */
 /* Lo que se está RESOLVIENDO ahora mismo, para poder seguir cuando la
    pantalla estaba bloqueada. Con el móvil bloqueado iOS suspende los
    temporizadores y la red de la app: la petición de la siguiente canción se
@@ -5188,7 +5200,7 @@ function falloDeAudio(e) {
   }
   reportarFallo('audio', nombre + ': ' + corto, sonandoAhora);
   const c = sonandoAhora || cancionSonando();
-  if (c && c.fuente && !c.archivo && _reintentosAudio < 2) {
+  if (c && c.fuente && !c.archivo && _reintentosAudio < 1) {
     _reintentosAudio++;
     precarga = null;                 // la dirección guardada ya no vale
     if (c) precargas.delete(c.id);   // y la preparada para ESTA canción
@@ -5211,13 +5223,31 @@ function falloDeAudio(e) {
     return;
   }
   _reintentosAudio = 0;
+  /* Sin recuperación posible (fichero propio roto, o el reintento ya falló):
+     NO quedarse en pausa con el título/tiempo de otra canción (auditoría
+     21/12/2026: «—», 1:07 heredado y la cola diciendo «Sonant ara»). Se
+     salta a la siguiente de la cola, con tope de saltos seguidos; si no hay
+     siguiente o se llega al tope, parada coherente: título real, 0:00 y ▶. */
   aviso(t('err.audio') + corto, true);
+  _quiereSonar = false;
+  const haySiguiente = estado.cola && estado.indice >= 0
+    && estado.indice + 1 < estado.cola.length;
+  if (haySiguiente && _saltosPorError < 3) {
+    _saltosPorError++;
+    mover(estado.indice + 1);
+    return;
+  }
+  _saltosPorError = 0;
+  if (c) pintarPlayer(c);
+  pintarPlayerVaciaTiempos();
+  actualizarBotonPlay();
 }
 
 function reproducir(i, opciones) {
   if (enMuestras()) pararMuestras();
   if (i < 0 || i >= biblioteca.length) return;
   _reintentosAudio = 0;           // canción nueva: reintentos desde cero
+  _saltosPorError = 0;
   _reintentosRedSeguidos = 0;     // y la vigía de cobertura también empieza de cero
   const c = biblioteca[i];
   /* La canción que suena, apuntada aquí también: este camino (canciones con
@@ -5446,7 +5476,7 @@ async function sonarFicha(ficha, opciones) {
      principio y luego rechaza el resto: la canción moría a los 3 s. */
   if (url.startsWith('/api/audio-remoto')) {
     const fichaResolver = fichaParaResolver(ficha);
-    for (let v = 0; v < 3; v++) {
+    for (let v = 0; v < 2; v++) {
       let va = false;
       try {
         const rr = await fetch(url, { headers: { Range: 'bytes=0-65535' } });
@@ -6012,7 +6042,22 @@ function anterior() {
 /* Se vacía el reproductor en cuanto se pide una canción nueva. Así, si la
  * nueva tarda en resolverse (o no se puede reproducir), nunca se queda visible
  * la portada y el título de la pista anterior. */
+function pintarPlayerVaciaTiempos() {
+  /* Tiempos y barra a cero: sin esto la canción nueva heredaba el 1:07 de
+     la anterior mientras cargaba o si fallaba (auditoría 21/12/2026). */
+  for (const id of ['p-tiempo', 'esc-tiempo']) {
+    if ($(id)) $(id).textContent = '0:00 / 0:00';
+  }
+  for (const id of ['p-progreso', 'esc-progreso']) {
+    if ($(id)) $(id).style.width = '0%';
+  }
+  if (typeof _durFija !== 'undefined') { _durFija = 0; _durDe = ''; }
+}
+
 function pintarPlayerVacia() {
+  pintarPlayerVaciaTiempos();
+  if ($('p-play')) $('p-play').textContent = '▶';
+  if ($('esc-play')) $('esc-play').textContent = '▶';
   $('p-titulo').textContent = '—';
   $('p-artista').textContent = '';
   for (const id of ['p-caratula', 'esc-caratula']) {
@@ -6271,6 +6316,7 @@ audio.addEventListener('pause', () => {
   publicarPosicionSistema();
 });
 audio.addEventListener('playing', () => {
+  _saltosPorError = 0;   /* suena: los saltos por error se olvidan */
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.setActionHandler('play', () => player.resume());
@@ -6977,6 +7023,7 @@ const _casaAviso = (texto) => {
 
 async function casaEstado() {
   if (!_casa('casa-url')) return;
+  if (!usuario || usuario.rol !== 'admin') return;  /* sin esto: 403 en el log en cada entrada */
   let r = null;
   try {
     /* SIN SEGUNDO ARGUMENTO: `api()` manda GET y el servidor devuelve el
@@ -9879,7 +9926,7 @@ async function elegirListaPara(idCancion) {
         <div class="fila-tit">${esc(l.nombre)}</div>
         <div class="fila-sub">${l.publica ? t('listas.publica') : (l.compartida ? t('listas.compartidaConmigo') : t('listas.privada'))}</div>
       </div>
-      <button class="mini" data-elegir-lista="${l.id}">${t('listas.anadirA')}</button>
+      <button class="mini" data-elegir-lista="${l.id}">${t('listas.anadir')}</button>
     </div>`).join('');
   /* El atajo se inserta DESPUÉS de pintar las listas: antes se pintaba antes
      y el repintado de abajo lo borraba — «queda detrás, no se ve» (Albert,
@@ -10050,7 +10097,7 @@ function repintarPorIdioma() {
   else if (v === 'tumusica') pintarTuMusica();
   else if (v === 'experience') experienceEstado();
   else if (v === 'favoritos') pintarFavoritos();
-  else if (v === 'biblioteca') pintarBiblioteca();
+  else if (v === 'biblioteca') bibliotecaV3();
   else if (v === 'inicio') pintarInicio();
   /* La lista abierta se repinta ABIERTA: si no, el cambio de idioma te
      devolvería al listado de listas. */
@@ -10058,6 +10105,8 @@ function repintarPorIdioma() {
     if (listaAbierta) abrirLista(listaAbierta); else pintarListas();
   } else if (v === 'buscar' && ultimaBusqueda) {
     buscar(ultimaBusqueda);
+  } else if (v === 'radios') {
+    radAmbitoPintar(); radPintar();
   }
   /* El reproductor también tiene texto hecho por JavaScript. */
   const sonando = cancionSonando();
@@ -16880,6 +16929,7 @@ let _reintentosRedSeguidos = 0; /* reintentos de cobertura sin avanzar: tope 3 (
 
 function reanudarEnPosicionSiFalta() {
   if (!_quiereSonar || _micPidiendo || !sonandoAhora || !navigator.onLine) return;
+  if (!sonandoAhora.fuente || sonandoAhora.archivo) return;  /* fichero propio: re-resolver no arregla nada */
   /* Cambio de canción en marcha: mientras se resuelve la nueva, el <audio>
      todavía tiene la ANTERIOR parada y su currentTime es el segundo en el que
      se quedó. Reintento AQUÍ la nueva se resolvía otra vez y acababa
@@ -16894,7 +16944,7 @@ function reanudarEnPosicionSiFalta() {
      (Albert, 14/12/2026: «error y reintentos constantes y no me reproduce»).
      El contador se pone a cero cuando la posición avanza de verdad o al
      elegir una canción a mano. */
-  if (_reintentosRedSeguidos >= 3) {
+  if (_reintentosRedSeguidos >= 2) {
     _quiereSonar = false;
     return;
   }

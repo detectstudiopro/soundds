@@ -212,10 +212,10 @@ export function bibliotecaV3Pintar() {
 }
 
 export async function bibliotecaV3() {
-  /* El armazón (pestañas y «+») se pinta una vez; el CONTENIDO de la pestaña
-     abierta se refresca cada vez que se entra, para que no se quede con los
-     datos de cuando se abrió la sesión. */
-  if (!document.querySelector('#biblioteca-v3')) bibliotecaV3Pintar();
+  /* El armazón (pestañas y «+») se repinta en cada entrada: pintado una
+     sola vez se quedaba en el idioma de arranque («Tus canciones»,
+     «Importar») aunque la cuenta estuviera en catalán (21/12/2026). */
+  bibliotecaV3Pintar();
   await pintarActual();
 }
 
