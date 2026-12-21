@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 4.4.3 - «Seguridad y arranque rápido»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Límite de intentos de entrada** | 5 contraseñas mal y toca esperar; el código de recuperación muere tras 5 fallos |
+| **Arranque mucho más rápido** | La app baja un tercio de lo que bajaba y se cachea por versión |
+| **Primera canción en ~2 segundos** | Puerta rápida primero; aviso claro si solo pueden sonar 30 segundos |
+| **Ningún error en silencio** | Lo que falle se reporta al servidor |
+| **La música subida, solo con sesión** | El enlace suelto ya no descarga |
+
+```novedades-es
+mejoras:
+- La app arranca mucho más rápido y la primera canción suena en unos 2 segundos
+funciones:
+- Aviso claro cuando una canción solo puede sonar 30 segundos
+correcciones:
+- La pantalla de bloqueo ya pausa y el contador no salta
+- Las listas públicas de otros usuarios ya suenan
+```
+
+```novedades-ca
+millores:
+- L'app arrenca molt més ràpid i la primera cançó sona en uns 2 segons
+funcions:
+- Avís clar quan una cançó només pot sonar 30 segons
+correccions:
+- La pantalla de bloqueig ja pausa i el comptador no salta
+- Les llistes públiques d'altres usuaris ja sonen
+```
+
 ## 4.3.67 - «Cuántas canciones tiene cada lista»
 
 | Qué cambia | Qué hace |
