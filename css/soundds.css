@@ -1569,3 +1569,32 @@ svg .oculto { display: none; }
 }
 .letra p { cursor: pointer; transition: background .15s ease; }
 .letra p:active { background: rgba(255,255,255,.06); }
+
+/* ===== Auditoría física 21/12/2026: desbordamientos =====
+   Detalle de lista: ▶ y ✕ van absolutos abajo a la derecha; sin hueco
+   reservado, el título largo se metía DEBAJO del ▶ y el botón tapaba el
+   texto. Se reserva el ancho de los dos botones y el título corta con «…»
+   (como ya hacía Biblioteca). */
+#lista-canciones .tarjeta-cuerpo { padding-right: 102px; }
+#lista-canciones .fila { padding-right: 102px; }
+#lista-canciones .fila-info { min-width: 0; }
+.mini-cancion-info { min-width: 0; }
+.mini-cancion-tit, .mini-cancion-sub {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Cabecera de lista: nombre largo cortado a media palabra sin «…». */
+.lista-cab h3 {
+  min-width: 0; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lista-fila .fila-info { min-width: 0; }
+.lista-fila .fila-acciones { flex: none; }
+/* Cercar: el ≡ absoluto pisaba el final del título/artista. Hueco a la
+   derecha del cuerpo y botón despegado del borde inferior. */
+.tarjeta.resultado .tarjeta-cuerpo { padding-right: 58px; }
+.resultado .mini.lista, .tarjeta.resultado .tarjeta-lista {
+  bottom: 10px; right: 10px;
+}
+/* Menú Més: la última fila quedaba pegada/cortada en el borde inferior. */
+.mas-hoja { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+.mas-lista { padding-bottom: 10px; }
