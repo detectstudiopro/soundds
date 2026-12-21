@@ -7649,7 +7649,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         for intento in range(6):
             try:
                 req = urllib.request.Request(url, headers=cab)
-                f = urllib.request.urlopen(req, timeout=30)
+                f = urllib.request.urlopen(req, timeout=10)  # 30 s por intento = arranque eterno (21/12/2026)
                 break
             except Exception as e:
                 ultimo_error = e
@@ -7912,16 +7912,50 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             )
             try:
                 tamaño = os.path.getsize(archivo)
+                # Rangos (21/12/2026): sin ellos el navegador bajaba el
+                # fichero ENTERO para arrancar o saltar, y una subida grande
+                # tardaba decenas de segundos en sonar.
+                desde, hasta = 0, tamaño - 1
+                rango = (self.headers.get("Range") or "").strip()
+                parcial = False
+                if rango.startswith("bytes=") and "," not in rango:
+                    trozo = rango[6:].split("-", 1)
+                    try:
+                        if trozo[0]:
+                            desde = int(trozo[0])
+                        if len(trozo) > 1 and trozo[1]:
+                            hasta = min(int(trozo[1]), tamaño - 1)
+                        parcial = 0 <= desde <= hasta
+                    except ValueError:
+                        parcial = False
+                if rango and not parcial:
+                    self.send_response(416)
+                    self.send_header("Content-Range", "bytes */%d" % tamaño)
+                    self.end_headers()
+                    return
                 with open(archivo, "rb") as f:
-                    self.send_response(200)
+                    f.seek(desde)
+                    quedan = hasta - desde + 1
+                    self.send_response(206 if parcial else 200)
                     self.send_header("Content-Type", tipo)
-                    self.send_header("Content-Length", str(tamaño))
+                    self.send_header("Content-Length", str(quedan))
+                    self.send_header("Accept-Ranges", "bytes")
+                    if parcial:
+                        self.send_header(
+                            "Content-Range",
+                            "bytes %d-%d/%d" % (desde, hasta, tamaño),
+                        )
                     # los ficheros no cambian: el nombre lleva el identificador
                     self.send_header(
                         "Cache-Control", "private, max-age=31536000, immutable"
                     )
                     self.end_headers()
-                    shutil.copyfileobj(f, self.wfile)
+                    while quedan > 0:
+                        bloque = f.read(min(65536, quedan))
+                        if not bloque:
+                            break
+                        self.wfile.write(bloque)
+                        quedan -= len(bloque)
             except Exception:
                 pass
             return
@@ -9733,13 +9767,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             if len(nombre) > 60:
                 nombre = nombre[:60]
             if not nombre:
-                nombre = {
-                    "mas_escuchadas": "Lo que más escucho",
-                    "descubiertas": "Descubrimientos recientes",
-                    "favoritas": "Mis favoritas",
-                    "sin_escuchar": "Para reencontrar",
-                    "artista_top": "Mi artista de siempre",
-                }[criterio]
+                # En el idioma de la cuenta: en catalán salía «Descubrimientos
+                # recientes» en castellano (auditoría 21/12/2026).
+                if ((u.get("pref") or {}).get("idioma") or "es") == "ca":
+                    nombre = {
+                        "mas_escuchadas": "El que més escolto",
+                        "descubiertas": "Descobriments recents",
+                        "favoritas": "Les meves favorites",
+                        "sin_escuchar": "Per retrobar",
+                        "artista_top": "El meu artista de sempre",
+                    }[criterio]
+                else:
+                    nombre = {
+                        "mas_escuchadas": "Lo que más escucho",
+                        "descubiertas": "Descubrimientos recientes",
+                        "favoritas": "Mis favoritas",
+                        "sin_escuchar": "Para reencontrar",
+                        "artista_top": "Mi artista de siempre",
+                    }[criterio]
             ids = _canciones_inteligentes(u["id"], criterio, cuerpo.get("limite") or 50)
             if not ids:
                 self._json(

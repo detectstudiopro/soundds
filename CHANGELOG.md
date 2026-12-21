@@ -1,4 +1,38 @@
 # SoundDS — registro de cambios
+## 4.5.0 - «Auditoría física: todo en orden»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Si una canción falla, salta a la siguiente** | Nada de quedarse en pausa con el tiempo de la anterior; la cola dice «En pausa» si está en pausa |
+| **Arranque sin esperas eternas** | Menos reintentos en cadena y la música subida se sirve por rangos |
+| **El dial de radios abre siempre** | Antes decía que el directorio no respondía teniendo las emisoras cargadas |
+| **Títulos largos con «…»** | En el detalle de lista ya no se meten debajo del botón ▶ |
+| **Admin, nieve e idioma** | La tabla de usuarios se desplaza con pista visual, la nieve ya no tapa controles y el catalán no se mezcla |
+
+```novedades-es
+mejoras:
+- Si una canción no puede sonar, salta sola a la siguiente
+- La música subida arranca y salta al instante
+funciones:
+- El dial de radios abre con la primera emisora aunque las categorías estén cerradas
+correcciones:
+- Los títulos largos ya no se esconden debajo del botón de reproducir
+- La nieve de Navidad ya no tapa los botones
+- Biblioteca, Buscar y Radios respetan el idioma elegido
+```
+
+```novedades-ca
+millores:
+- Si una cançó no pot sonar, salta sola a la següent
+- La música pujada arrenca i salta a l'instant
+funcions:
+- El dial de ràdios obre amb la primera emissora encara que les categories estiguin tancades
+correccions:
+- Els títols llargs ja no s'amaguen sota el botó de reproduir
+- La neu de Nadal ja no tapa els botons
+- Biblioteca, Cercar i Ràdios respecten l'idioma triat
+```
+
 ## 4.4.3 - «Seguridad y arranque rápido»
 
 | Qué cambia | Qué hace |
