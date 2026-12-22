@@ -1,4 +1,31 @@
 # SoundDS — registro de cambios
+## 4.6.1 - «En el coche, como debe ser»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Anterior como Spotify** | Si la canción lleva más de 3 segundos, «anterior» la pone desde el principio; solo si acaba de empezar pasa a la anterior. Igual en la app, la pantalla de bloqueo y CarPlay |
+| **Android no se apaga al bloquear** | Al bloquear la pantalla en Android se sueltan los grafos de análisis y el oscilador de sesión, y si el sistema pausa la canción sin que la hayas pausado tú, se reanuda sola |
+
+```novedades-es
+mejoras:
+- En el móvil, «anterior» se comporta como en Spotify
+funciones:
+- La música sigue sonando en Android con la pantalla bloqueada
+correcciones:
+- «Anterior» reinicia la canción si lleva más de 3 segundos, como Spotify
+- En Android la canción ya no se para al bloquear la pantalla
+```
+
+```novedades-ca
+millores:
+- Al mòbil, «anterior» es comporta com a Spotify
+funcions:
+- La música continua sonant a Android amb la pantalla bloquejada
+correccions:
+- «Anterior» reinicia la cançó si porta més de 3 segons, com Spotify
+- A Android la cançó ja no s'atura en bloquejar la pantalla
+```
+
 ## 4.6.0 - «La TV, espectacular y sin tropiezos»
 
 | Qué cambia | Qué hace |
