@@ -87,6 +87,7 @@ const NO_CACHear = (pathname) =>
      navegador pide la versión nueva y este mismo service worker le responde
      con la vieja, así que nunca se entera de que hay una versión nueva y
      sigue sirviendo el JavaScript antiguo. */
+  pathname.startsWith('/vistes/') ||
   pathname === '/sw.js' ||
   /\.(mp3|m4a|ogg|wav|flac)$/i.test(pathname);
 

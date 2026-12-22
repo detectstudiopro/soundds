@@ -7620,12 +7620,24 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             return
         q = parse_qs(urlparse(self.path).query)
         url = (q.get("url") or [""])[0]
-        if not url.startswith("https://") or _host_privado(url):
+        # La dirección de casa (Pi por tailnet, http) es la ÚNICA privada
+        # permitida, y solo si es exactamente la configurada + /audio:
+        # el token lo pone este proxy, nunca viaja al cliente (22/12/2026).
+        _cfg_casa = config_leer()
+        _url_casa = (_cfg_casa.get("resolvedor_casa_url") or "").strip().rstrip("/")
+        es_de_casa = bool(_url_casa) and url.startswith(_url_casa + "/audio?")
+        if not es_de_casa and (
+            not url.startswith("https://") or _host_privado(url)
+        ):
             self._json({"ok": False, "error": "dirección no permitida"}, 403)
             return
         import urllib.request
 
         cab = {"User-Agent": "Mozilla/5.0 (SoundDS; uso familiar privado)"}
+        if es_de_casa:
+            cab["X-Token"] = (
+                _cfg_casa.get("resolvedor_casa_token") or ""
+            ).strip()
         rango = self.headers.get("Range")
         if rango:
             cab["Range"] = rango
@@ -7673,6 +7685,17 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         # para la IP de casa y aquí dan 403 siempre (medido
                         # el 14/12/2026: «solo reproduce la del karaoke»).
                         nueva = fuentes.resolver(ficha_vieja, sin_casa=True)
+                        if not (
+                            nueva.get("ok")
+                            and nueva.get("url")
+                            and nueva["url"] != url
+                        ):
+                            # 22/12/2026: si ni la dirección fresca local
+                            # sirve (la IP del VPS está rechazada), que
+                            # resuelva la casa y sirva ella el audio. Antes
+                            # aquí se rompía el bucle y el usuario recibía
+                            # el error crudo en 0:00.
+                            nueva = fuentes.resolver(ficha_vieja)
                         if nueva.get("ok") and nueva.get("url") and nueva["url"] != url:
                             print(
                                 "[audio-remoto] dirección caducada: "
@@ -7682,6 +7705,13 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                             )
                             _apuntar_url_ficha(nueva["url"], ficha_vieja)
                             url = nueva["url"]
+                            if _url_casa and url.startswith(
+                                _url_casa + "/audio?"
+                            ):
+                                cab["X-Token"] = (
+                                    _cfg_casa.get("resolvedor_casa_token")
+                                    or ""
+                                ).strip()
                             continue
                     break
                 if intento < 2:
@@ -17701,6 +17731,33 @@ class Servidor(socketserver.ThreadingTCPServer):
 
 _CASA_NO_RESPONDE = [0.0]  # hasta cuándo no se vuelve a preguntar
 _CASA_FALLOS = 0
+_CASA_SIRVE_AUDIO = [0.0, False]  # [cuándo se comprobó, sirve /audio]
+
+
+def _casa_sirve_audio(url, token):
+    """¿El resolvedor de casa sabe servir el audio él mismo (/audio)?
+
+    Desde la v1.2 del resolvedor (22/12/2026) sí. Se comprueba en /salud
+    y se recuerda 10 minutos: con una Pi vieja no se transforma nada y
+    todo sigue como antes, sin romper el camino que ya funcionaba."""
+    if time.time() - _CASA_SIRVE_AUDIO[0] < 600:
+        return _CASA_SIRVE_AUDIO[1]
+    sirve = False
+    try:
+        import urllib.request
+
+        pet = urllib.request.Request(
+            url.rstrip("/") + "/salud", headers={"X-Token": token}
+        )
+        with urllib.request.urlopen(pet, timeout=5) as f:
+            d = json.loads(f.read().decode("utf-8", "replace"))
+        partes = str(d.get("version") or "0").split(".")
+        sirve = (int(partes[0]), int(partes[1] if len(partes) > 1 else 0)) >= (1, 2)
+    except Exception:
+        sirve = False
+    _CASA_SIRVE_AUDIO[0] = time.time()
+    _CASA_SIRVE_AUDIO[1] = sirve
+    return sirve
 
 
 def _preguntar_a_casa(ficha):
@@ -17731,6 +17788,22 @@ def _preguntar_a_casa(ficha):
             r = json.loads(f.read().decode("utf-8", "replace"))
         if isinstance(r, dict) and r.get("ok"):
             _CASA_FALLOS = 0
+            # 22/12/2026: la dirección que devuelve la casa viene firmada
+            # para la IP de casa; pedida desde el VPS, googlevideo da 403
+            # siempre. Si la casa sabe servir el audio (/audio, v1.2+), la
+            # dirección que viaja es la de la casa y el proxy de audio la
+            # pide por la tailnet con token: la fuente solo ve la IP
+            # residencial. El token NO va en la dirección (lo pone el
+            # proxy al pedirla), así no sale al cliente.
+            destino = str(r.get("url") or "")
+            if destino.startswith("https://") and _casa_sirve_audio(url, token):
+                from urllib.parse import quote as _quote
+
+                r = dict(r)
+                r["url"] = (
+                    url.rstrip("/") + "/audio?url=" + _quote(destino, safe="")
+                )
+                r["via_casa"] = True
             return r
     except Exception:
         pass

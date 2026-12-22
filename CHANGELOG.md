@@ -1,4 +1,56 @@
 # SoundDS — registro de cambios
+## 4.7.1 - «Que suene aunque YouTube rechace al servidor»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **403 ya no deja la canción muda** | Si YouTube entrega la dirección pero la rechaza al pedirla desde el servidor, se detecta al resolver y entra la cadena de respaldo, con el resolvedor de casa primero |
+| **La casa sirve el audio** | El resolvedor de casa (Pi) sirve él mismo el audio por la red privada: la fuente solo ve la IP de casa y ya no rechaza |
+| **Aviso claro** | Si una canción no puede sonar, el aviso sale en tu idioma, nunca el error crudo del navegador en inglés |
+
+```novedades-es
+mejoras:
+- Si YouTube rechaza al servidor, la canción suena igual por el resolvedor de casa
+funciones:
+- El resolvedor de casa sirve él mismo el audio por la red privada
+correcciones:
+- Fuera el «Error de audio: The operation is not supported» en 0:00
+```
+
+```novedades-ca
+millores:
+- Si YouTube rebutja el servidor, la cançó sona igual pel resolvedor de casa
+funcions:
+- El resolvedor de casa serveix ell mateix l'àudio per la xarxa privada
+correccions:
+- Fora l'«Error d'àudio: The operation is not supported» en 0:00
+```
+
+## 4.7.0 - «Las vistas del disco, de foto»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Seis vistas fotográficas** | Lava, Cara, Cub, Vinil, Marcs y Caràtula en bucle de vídeo espectacular, tocando para cambiar como siempre |
+| **Diez vistas en total** | Las seis nuevas más Flocs, Boles, Roda del Temps y Cassette, mejoradas con más luz y movimiento |
+| **Ligeras con tus datos** | Solo se descarga la vista que miras (máx. 1,25 MB); el vídeo se pausa si la música para o sales de la vista |
+
+```novedades-es
+mejoras:
+- Las vistas del disco ahora son fotográficas y se mueven por dentro
+funciones:
+- Seis vistas nuevas en bucle: Lava, Cara, Cubo, Vinilo, Marcos y Carátula
+correcciones:
+- Fuera las vistas dibujadas del cubo y la lámpara, sustituidas por las nuevas
+```
+
+```novedades-ca
+millores:
+- Les vistes del disc ara són fotogràfiques i es mouen per dins
+funcions:
+- Sis vistes noves en bucle: Lava, Cara, Cub, Vinil, Marcs i Caràtula
+correccions:
+- Fora les vistes dibuixades del cub i la làmpada, substituïdes per les noves
+```
+
 ## 4.6.1 - «En el coche, como debe ser»
 
 | Qué cambia | Qué hace |
