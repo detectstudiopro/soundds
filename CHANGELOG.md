@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 4.7.3 - «Las vistas del disco, enteras y limpias»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Escena vertical** | La zona del disco es alta y casi vertical: los vídeos 9:16 se ven enteros, sin el recorte de antes, sobre su propio póster desenfocado |
+| **Imagen limpia** | Fuera las pastillas de título, artista, nombre y pista de encima de la imagen; el nombre de la vista y «toca para cambiar» van debajo, en una línea discreta |
+
+```novedades-es
+mejoras:
+- Las vistas del disco se ven enteras y sin textos encima; el nombre va debajo de la imagen
+funciones:
+- Tocar la imagen sigue cambiando de vista, igual que antes
+correcciones:
+- Las vistas fotográficas ya no se ven recortadas en el móvil
+```
+
+```novedades-ca
+millores:
+- Les vistes del disc es veuen senceres i sense textos al damunt; el nom va sota la imatge
+funcions:
+- Tocar la imatge segueix canviant de vista, igual que abans
+correccions:
+- Les vistes fotogràfiques ja no es veuen retallades al mòbil
+```
+
 ## 4.7.2 - «La casa entra también con la dirección caducada»
 
 | Qué cambia | Qué hace |
