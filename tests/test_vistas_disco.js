@@ -37,18 +37,28 @@ comprueba('.x-disco ocupa el 100 % del ancho', /\.x-disco \{[^}]*width:\s*100%/.
 
 /* ---------- 2) el cubo: detrás del texto y sin anillo ---------- */
 console.log('el cubo va detrás de la letra y sin aro:');
-comprueba('el lienzo del cubo llena TODO el panel',
-          /\[data-vista="cubo"\] \.x-lava-lona[^}]*position:\s*absolute/.test(CSS));
-comprueba('el anillo DESAPARECE en la vista del cubo',
-          /\[data-vista="cubo"\] \.x-disco-anillo\s*\{\s*display:\s*none/.test(CSS));
-comprueba('el texto baja abajo, sobre el cubo',
-          /\[data-vista="cubo"\] \.x-disco\s*\{[^}]*justify-content:\s*flex-end/.test(CSS));
+comprueba('el vídeo de las vistas fotográficas llena el panel (cover)',
+          /\.x-vista-video \{[^}]*object-fit:\s*cover/.test(CSS));
+comprueba('las diez vistas están en la lista, Lava primero',
+          (APP.match(/\{ id: '/g) || []).length >= 10
+          && APP.indexOf("id: 'lavafoto'") < APP.indexOf("id: 'copos'"));
+comprueba('fuera el cubo y la lámpara de canvas',
+          !APP.includes("id: 'cubo'") && !APP.includes("id: 'lampara'"));
+comprueba('el vídeo es mudo, en línea y perezoso',
+          INDEX.includes('id="x-vista-video"') && INDEX.includes('muted loop')
+          && INDEX.includes('playsinline') && INDEX.includes('preload="none"'));
+const fs2 = require('fs');
+for (const v of ['lava','cara','cub','vinil','marcs','caratula']) {
+  comprueba('existe vistes/' + v + '.mp4 y su póster',
+            fs2.existsSync(path.join(BASE, 'vistes', v + '.mp4'))
+            && fs2.existsSync(path.join(BASE, 'vistes', v + '.webp')));
+}
 
 /* ---------- 3) el cassette vuelve a su pestaña ---------- */
 console.log('el cassette no se cuela en las otras vistas:');
-const ramaDali = APP.slice(APP.indexOf("if (vista.id === 'dali')"),
-                           APP.indexOf("if (vista.id === 'dali')") + 400);
-comprueba('al entrar en el derretido se devuelve el cassette',
+const ramaDali = APP.slice(APP.indexOf('if (vista.video)'),
+                           APP.indexOf('if (vista.video)') + 200);
+comprueba('al entrar en una vista de vídeo se devuelve el cassette',
           ramaDali.includes('cintaDevolver()'));
 comprueba('existe la función que lo devuelve',
           APP.includes('function cintaDevolver()'));

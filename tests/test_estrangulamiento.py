@@ -60,7 +60,8 @@ class PruebasEstrangulamiento(unittest.TestCase):
         for _ in range(3):
             r = self._resolver()
             self.assertTrue(r.get("ok"), r)
-        self.assertEqual(self.intentos["yt"], 15, "tres canciones x 5 clientes")
+        self.assertEqual(self.intentos["yt"], 3 * len(fuentes.CLIENTES_YOUTUBE),
+                         "tres canciones x todos los clientes")
         self.assertTrue(fuentes.youtube_estrangulado())
 
         # a partir de aquí, ni se llama a yt-dlp: respaldo directo
