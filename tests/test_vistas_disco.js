@@ -37,8 +37,15 @@ comprueba('.x-disco ocupa el 100 % del ancho', /\.x-disco \{[^}]*width:\s*100%/.
 
 /* ---------- 2) el cubo: detrás del texto y sin anillo ---------- */
 console.log('el cubo va detrás de la letra y sin aro:');
-comprueba('el vídeo de las vistas fotográficas llena el panel (cover)',
-          /\.x-vista-video \{[^}]*object-fit:\s*cover/.test(CSS));
+comprueba('el vídeo se ve ENTERO, sin recorte (contain)',
+          /\.x-vista-video \{[^}]*object-fit:\s*contain/.test(CSS));
+comprueba('la escena es vertical (9/13) y limpia',
+          CSS.includes('.x-disco-escena') && CSS.includes('aspect-ratio: 9 / 13'));
+comprueba('nombre y pista van en el pie, fuera de la imagen',
+          INDEX.includes('x-disco-pie')
+          && INDEX.indexOf('x-disco-pie') > INDEX.indexOf('x-disco-escena'));
+comprueba('sin título/artista repetidos sobre la imagen',
+          !INDEX.includes('x-disco-tit') && !INDEX.includes('x-disco-art'));
 comprueba('las diez vistas están en la lista, Lava primero',
           (APP.match(/\{ id: '/g) || []).length >= 10
           && APP.indexOf("id: 'lavafoto'") < APP.indexOf("id: 'copos'"));
