@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 4.7.2 - «La casa entra también con la dirección caducada»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **403 en el proxy va a la casa primero** | Si la dirección guardada de una canción de biblioteca está caducada y la fuente la rechaza, la re-resolución pregunta primero al resolvedor de casa (Pi), que sirve él el audio; nunca re-resuelve solo en local |
+| **Sin bucles** | Máximo 2 re-resoluciones por canción; después, respaldo o aviso claro |
+
+```novedades-es
+mejoras:
+- Si YouTube rechaza al servidor, la canción suena igual por el resolvedor de casa
+funciones:
+- El resolvedor de casa sirve él mismo el audio por la red privada
+correcciones:
+- Las canciones con la dirección caducada suenan por el resolvedor de casa en vez de quedarse en «Reintentando…»
+```
+
+```novedades-ca
+millores:
+- Si YouTube rebutja el servidor, la cançó sona igual pel resolvedor de casa
+funcions:
+- El resolvedor de casa serveix ell mateix l'àudio per la xarxa privada
+correccions:
+- Les cançons amb l'adreça caducada sonen pel resolvedor de casa en comptes de quedar-se en «Reintentant…»
+```
+
 ## 4.7.1 - «Que suene aunque YouTube rechace al servidor»
 
 | Qué cambia | Qué hace |

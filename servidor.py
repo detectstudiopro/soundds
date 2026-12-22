@@ -174,6 +174,30 @@ def _ficha_de_url(url):
         return None
 
 
+def _re_resolver_tras_403(ficha, url_vieja):
+    """Re-resolución tras un 403 del proxy: CASA (Pi) primero, nunca solo
+    local (22/12/2026, lista «comare», BODYPAINTING).
+
+    Antes el proxy re-resolvía con sin_casa=True y, si salía una dirección
+    distinta, la daba por buena sin probarla: con la IP del VPS rechazada
+    era otra dirección muerta 403, el bucle repetía 6 veces y la Pi no
+    recibía ni una llamada (resoluciones=3, última antigua). Ahora: primero
+    la casa —que sirve ella el audio por /audio desde la IP residencial— y,
+    si no contesta, la cadena completa de fuentes.resolver() (sin sin_casa:
+    incluye respaldo). Devuelve la resolución o None."""
+    if fuentes.CASA_DISPONIBLE:
+        try:
+            r = fuentes.CASA_DISPONIBLE(ficha)
+        except Exception:
+            r = None
+        if r and r.get("ok") and r.get("url") and r["url"] != url_vieja:
+            return r
+    nueva = fuentes.resolver(ficha)
+    if nueva.get("ok") and nueva.get("url") and nueva["url"] != url_vieja:
+        return nueva
+    return None
+
+
 def _completar_fichas(lista):
     """Rellena las fichas que llegan a medias desde el recomendador.
 
@@ -7658,6 +7682,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
         # reproduce nada» — el navegador recibía 403 y el audio salía mudo).
         ultimo_error = None
         f = None
+        re_resoluciones = 0  # máximo 2 por canción: sin bucles (22/12/2026)
         for intento in range(6):
             try:
                 req = urllib.request.Request(url, headers=cab)
@@ -7666,7 +7691,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 ultimo_error = e
                 f = None
-                if "403" in str(e) and intento < 5:
+                if "403" in str(e) and re_resoluciones < 2:
                     # Las DOS cachés fuera (la de fuentes y la del servidor):
                     # si solo cae una, la otra sigue sirviendo la dirección
                     # mala en la siguiente petición.
@@ -7680,23 +7705,14 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     # (17/12/2026: 194 × 403 y solo 16 re-resueltas).
                     ficha_vieja = ficha_vieja or _ficha_de_url(url)
                     if ficha_vieja:
-                        # sin_casa: la dirección fresca tiene que ser pedible
-                        # desde ESTE servidor. Las de la casa vienen firmadas
-                        # para la IP de casa y aquí dan 403 siempre (medido
-                        # el 14/12/2026: «solo reproduce la del karaoke»).
-                        nueva = fuentes.resolver(ficha_vieja, sin_casa=True)
-                        if not (
-                            nueva.get("ok")
-                            and nueva.get("url")
-                            and nueva["url"] != url
-                        ):
-                            # 22/12/2026: si ni la dirección fresca local
-                            # sirve (la IP del VPS está rechazada), que
-                            # resuelva la casa y sirva ella el audio. Antes
-                            # aquí se rompía el bucle y el usuario recibía
-                            # el error crudo en 0:00.
-                            nueva = fuentes.resolver(ficha_vieja)
-                        if nueva.get("ok") and nueva.get("url") and nueva["url"] != url:
+                        # 22/12/2026 (BODYPAINTING): re-resolver SOLO en
+                        # local daba otra dirección distinta pero muerta
+                        # (403) y la casa nunca entraba. Ahora casa primero
+                        # (sirve ella el audio por /audio) y, si no, cadena
+                        # completa. Máximo 2 re-resoluciones por canción.
+                        re_resoluciones += 1
+                        nueva = _re_resolver_tras_403(ficha_vieja, url)
+                        if nueva:
                             print(
                                 "[audio-remoto] dirección caducada: "
                                 "se vuelve a resolver (%s)"
