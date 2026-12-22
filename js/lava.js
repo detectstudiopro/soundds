@@ -29,9 +29,7 @@
    La «Lava» de siempre son bolas que saltan: se llamó BOLAS (Albert,
    04/12/2026) y la LAMPARA es la lámpara de lava de verdad, nueva. */
 export const ESCENAS = [
-  { id: 'cubo', clave: 'vistas.cubo' },
   { id: 'lava', clave: 'vistas.lava' },
-  { id: 'lampara', clave: 'vistas.lampara' },
   { id: 'rueda', clave: 'vistas.rueda' },
   /* La vista ELEGIDA por Albert para sustituir la de la portada
      derritida (04/12/2026): copos de nieve cayendo alrededor de la carátula. */
@@ -484,6 +482,21 @@ export class Lava {
                      2 + Math.random() * 4, col);
     }
     this.gotasDibujar(dt, 1.2);
+    /* Orbes de resplandor que suben del mar (22/12/2026): pocos y
+       deterministas, sin shadowBlur (caro en móvil viejo). */
+    for (let i = 0; i < 18; i++) {
+      const f = (this.t * (0.05 + (i % 5) * 0.013) + i / 18) % 1;
+      const ox = cx + Math.sin(i * 2.7 + this.t * 0.4) * w * 0.36;
+      const oy = base - f * h * 0.42;
+      const orad = 3 + (i % 4) * 2.2 + d.nivel * 3;
+      g.beginPath();
+      g.fillStyle = 'rgba(255,' + (150 + (i % 3) * 30) + ',70,'
+        + (0.30 * (1 - f) * (0.5 + d.nivel)) + ')';
+      g.arc(ox, oy, orad, 0, Math.PI * 2); g.fill();
+      g.beginPath();
+      g.fillStyle = 'rgba(255,240,200,' + (0.5 * (1 - f)) + ')';
+      g.arc(ox, oy, orad * 0.35, 0, Math.PI * 2); g.fill();
+    }
   }
 
   /* 3) RUEDA DEL TIEMPO: la carátula dentro de un círculo y el aro va
@@ -555,6 +568,17 @@ export class Lava {
           Math.PI / 2 + pct * Math.PI * 2);
     g.stroke();
 
+    /* Luz que gira alrededor del aro, con cabeza de cometa (22/12/2026). */
+    const ga = this.t * 0.9;
+    g.strokeStyle = 'rgba(255,255,255,' + (0.35 + d.nivel * 0.4) + ')';
+    g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath();
+    g.arc(cx, cy, r + grosor * 0.75, ga, ga + 0.9); g.stroke();
+    g.beginPath();
+    g.fillStyle = 'rgba(255,255,255,.95)';
+    g.arc(cx + Math.cos(ga + 0.9) * (r + grosor * 0.75),
+          cy + Math.sin(ga + 0.9) * (r + grosor * 0.75),
+          4 + d.nivel * 3, 0, Math.PI * 2); g.fill();
     /* la carátula dentro */
     this.caratula(cx, cy, r, d);
   }
@@ -861,6 +885,20 @@ export class Lava {
                      blanco[Math.floor(Math.random() * blanco.length)]);
     }
     this.gotasDibujar(dt, 0.55);          /* la gravedad de toda la vida: caen */
+    /* Centelleos con profundidad (22/12/2026): cruces de luz que laten,
+       deterministas y baratas (24 líneas, sin blur). */
+    for (let i = 0; i < 24; i++) {
+      const px = ((i * 137.5) % 100) / 100 * w;
+      const py = ((i * 89.3 + this.t * (6 + (i % 4) * 3)) % 100) / 100 * h;
+      const brillo = 0.25 + 0.55 * Math.abs(Math.sin(this.t * 1.6 + i * 1.7));
+      const brazo = 3 + (i % 3) * 2.5;
+      g.strokeStyle = 'rgba(220,235,255,' + brillo + ')';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(px - brazo, py); g.lineTo(px + brazo, py);
+      g.moveTo(px, py - brazo); g.lineTo(px, py + brazo);
+      g.stroke();
+    }
     /* la portada, con su halo frío */
     const ancho = Math.min(w * 0.5, h * 0.42);
     const cx = w / 2, cy = h * 0.46;
@@ -877,7 +915,7 @@ export class Lava {
   /* ---------- el bucle ---------- */
   dibujar(dt) {
     const d = this.leer();
-    const escena = ESCENAS[this.escena] ? ESCENAS[this.escena].id : 'cubo';
+    const escena = ESCENAS[this.escena] ? ESCENAS[this.escena].id : 'copos';
     if (escena === 'cubo') this.escCubo(d, dt);
     else if (escena === 'lava') this.escLava(d, dt);
     else if (escena === 'copos') this.escCopos(d, dt);

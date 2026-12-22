@@ -5228,7 +5228,10 @@ function falloDeAudio(e) {
      21/12/2026: «—», 1:07 heredado y la cola diciendo «Sonant ara»). Se
      salta a la siguiente de la cola, con tope de saltos seguidos; si no hay
      siguiente o se llega al tope, parada coherente: título real, 0:00 y ▶. */
-  aviso(t('err.audio') + corto, true);
+  /* Nunca el error crudo del navegador en inglés («The operation is not
+     supported», Albert 22/12/2026): aviso claro en su idioma. El detalle
+     técnico ya va en reportarFallo, que es donde sirve. */
+  aviso(t('err.noSuena'), true);
   _quiereSonar = false;
   const haySiguiente = estado.cola && estado.indice >= 0
     && estado.indice + 1 < estado.cola.length;
@@ -15104,7 +15107,7 @@ function cambiarModoEscucha(m) {
   /* La carátula derritiéndose es el FONDO del modo disco: se enciende al
      entrar y se apaga al salir. Antes vivía en una pestaña propia («Dalí»);
      Albert pidió que fuera aquí, donde se ve de verdad (01/12/2026). */
-  if (m !== 'disco') { daliParar(); cintaDevolver(); }
+  if (m !== 'disco') { daliParar(); cintaDevolver(); xVideoSincronizar(); }
   if (m === 'disco') {
     xDiscoPreparar();
     /* El analizador NO se fuerza aquí. En el iPhone meter el audio en el
@@ -17928,17 +17931,57 @@ function abrirOrdenListaDe(id) {
    quinta no las dibuja el motor de la lava: se encienden o se apagan aquí.
    El motor (js/lava.js) dibuja cubo, lava y rueda. */
 
+/* Diez vistas (Albert, 22/12/2026): las seis fotográficas en bucle de
+   vídeo primero (empieza por Lava) y de las dibujadas solo quedan Flocs,
+   Boles, Roda del Temps y Cassette. Fuera el Cubo y la Lámpara de canvas:
+   las nuevas las sustituyen. */
 const VISTAS_DISCO = [
-  /* «Copos» sustituye a la vista de la portada derritiéndose, que Albert
-     encontró fea (04/12/2026): la carátula en el centro y copos de nieve
-     cayendo a su alrededor, al ritmo de la música. */
-  { id: 'copos',  clave: 'vistas.copos' },
-  { id: 'cubo',  clave: 'vistas.cubo' },
-  { id: 'lava',  clave: 'vistas.lava' },
-  { id: 'lampara', clave: 'vistas.lampara' },
-  { id: 'rueda', clave: 'vistas.rueda' },
-  { id: 'cinta', clave: 'vistas.cinta' },
+  { id: 'lavafoto', clave: 'vistas.lavaFoto', video: 'vistes/lava' },
+  { id: 'cara',     clave: 'vistas.cara',     video: 'vistes/cara' },
+  { id: 'cubfoto',  clave: 'vistas.cubFoto',  video: 'vistes/cub' },
+  { id: 'vinil',    clave: 'vistas.vinil',    video: 'vistes/vinil' },
+  { id: 'marcs',    clave: 'vistas.marcs',    video: 'vistes/marcs' },
+  { id: 'caratula', clave: 'vistas.caratulaFoto', video: 'vistes/caratula' },
+  { id: 'copos',    clave: 'vistas.copos' },
+  { id: 'lava',     clave: 'vistas.lava' },
+  { id: 'rueda',    clave: 'vistas.rueda' },
+  { id: 'cinta',    clave: 'vistas.cinta' },
 ];
+
+/* ---- vistas de vídeo: perezosas y mudas (22/12/2026) ----
+   Solo se descarga la vista activa; de la siguiente solo el póster
+   (~50 KB), nunca el vídeo. El vídeo va muted+playsinline y sin
+   controles: en iOS un vídeo mudo en línea no roba la sesión de audio
+   ni pausa la música (la sesión sigue siendo de app.js, como siempre).
+   Se pausa si la vista no se ve, la app se oculta o la música para. */
+let _vistaVideoActual = '';
+function xVideoSincronizar() {
+  const v = $('x-vista-video');
+  if (!v || !_vistaVideoActual) return;
+  const debe = escModo === 'disco' && !document.hidden
+    && audio && !audio.paused && !audio.ended;
+  if (debe) { const pr = v.play(); if (pr) pr.catch(() => {}); }
+  else if (!v.paused) v.pause();
+}
+function xVideoPoner(vista) {
+  const v = $('x-vista-video');
+  if (!v) return;
+  if (!vista.video) { _vistaVideoActual = ''; v.pause(); return; }
+  if (_vistaVideoActual !== vista.video) {
+    _vistaVideoActual = vista.video;
+    v.poster = vista.video + '.webp';
+    v.src = vista.video + '.mp4';
+    /* Si el vídeo falla, queda el póster fijo y la vista sigue existiendo. */
+    v.onerror = () => { v.removeAttribute('src'); v.load(); };
+    const i = VISTAS_DISCO.findIndex(x => x.id === vista.id);
+    const sig = VISTAS_DISCO[(i + 1) % VISTAS_DISCO.length];
+    if (sig && sig.video) { const im = new Image(); im.src = sig.video + '.webp'; }
+  }
+  xVideoSincronizar();
+}
+audio.addEventListener('play', xVideoSincronizar);
+audio.addEventListener('pause', xVideoSincronizar);
+document.addEventListener('visibilitychange', xVideoSincronizar);
 let xVistaDisco = 0;          /* la vista puesta, para volver a ella */
 
 /* Pone una vista: enseña lo suyo y esconde lo demás. */
@@ -17958,22 +18001,14 @@ function xDiscoVista(i, avisar) {
   if (caja) caja.textContent = nombre;
   if (avisar) aviso(nombre);
 
-  /* Motores: solo se enciende lo que se ve. */
-  if (vista.id === 'dali') {
-    xLavaParar();
-    /* El cassette vuelve a su pestaña SIEMPRE que no es su vista: si no, se
-       quedaba dentro del disco flotando sobre el derretido (Albert,
-       03/12/2026: «se mezcla el cassette con la primera vista»). */
-    cintaDevolver();
-    daliArrancar();
+  /* Motores: solo se enciende lo que se ve. El cassette vuelve a su
+     pestaña SIEMPRE que no es su vista (Albert, 03/12/2026). */
+  if (vista.video) {
+    xLavaParar(); daliParar(); cintaDevolver(); xVideoPoner(vista);
   } else if (vista.id === 'cinta') {
-    xLavaParar();
-    daliParar();
-    cintaALlevar();
+    xLavaParar(); daliParar(); xVideoPoner(vista); cintaALlevar();
   } else {
-    daliParar();
-    if (vista.id !== 'cinta') cintaDevolver();
-    xLavaArrancar();
+    daliParar(); xVideoPoner(vista); cintaDevolver(); xLavaArrancar();
     if (lava) {
       const cual = Math.max(0, ESCENAS.findIndex(e => e.id === vista.id));
       lava.escena = cual;
