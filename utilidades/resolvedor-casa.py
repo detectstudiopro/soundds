@@ -23,6 +23,7 @@ import os
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -85,12 +86,61 @@ class Manejador(BaseHTTPRequestHandler):
         self.wfile.write(cuerpo)
 
     def do_GET(self):
+        # 22/12/2026: /audio — la Pi sirve el audio ella misma. La
+        # dirección de googlevideo viene firmada para la IP de casa: si
+        # el VPS la pide directamente recibe 403 siempre (medido el
+        # 14/12/2026). El servidor pide aquí (tailnet, con token) y la
+        # Pi pide a la fuente desde la IP residencial, con rangos.
+        if self.path.split("?")[0] == "/audio":
+            if not TOKEN or self.headers.get("X-Token") != TOKEN:
+                self._json({"ok": False, "error": "token no válido"}, 403)
+                return
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            url = (q.get("url") or [""])[0]
+            host = (urllib.parse.urlparse(url).hostname or "").lower()
+            if not url.startswith("https://") or host in (
+                "localhost", "127.0.0.1", "::1"
+            ) or host.startswith(("192.168.", "10.", "172.16.", "172.17.",
+                                   "172.18.", "172.19.", "172.2", "172.30.",
+                                   "172.31.", "100.")):
+                self._json({"ok": False, "error": "dirección no permitida"}, 403)
+                return
+            cab = {"User-Agent": "Mozilla/5.0 (SoundDS; uso familiar privado)"}
+            if self.headers.get("Range"):
+                cab["Range"] = self.headers["Range"]
+            try:
+                f = urllib.request.urlopen(
+                    urllib.request.Request(url, headers=cab), timeout=15
+                )
+            except Exception as e:
+                self._json({"ok": False, "error": str(e)[:120]}, 502)
+                return
+            try:
+                with f:
+                    self.send_response(f.status)
+                    self.send_header(
+                        "Content-Type",
+                        f.headers.get("Content-Type") or "audio/mp4",
+                    )
+                    for h in ("Content-Length", "Content-Range",
+                              "Accept-Ranges"):
+                        if f.headers.get(h):
+                            self.send_header(h, f.headers[h])
+                    self.end_headers()
+                    while True:
+                        bloque = f.read(65536)
+                        if not bloque:
+                            break
+                        self.wfile.write(bloque)
+            except Exception:
+                pass
+            return
         if self.path.split("?")[0] in ("/salud", "/"):
             self._json(
                 {
                     "ok": True,
                     "servicio": "resolvedor-casa",
-                    "version": "1.1",
+                    "version": "1.2",
                     "resoluciones": ULTIMA.get("segundos", 0),
                     "total": ULTIMA.get("total", 0),
                     "ultima": ULTIMA.get("cuando", 0),
