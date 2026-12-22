@@ -5298,6 +5298,7 @@ function reproducir(i, opciones) {
   if (desde > 1) reanudarEn(desde);
   programarGuardado();
   pintarSiguiente();
+  _quiereSonar = true;   /* como en sonarFicha: la vigía puede resucitarla */
 }
 
 /* ================= SONAR UNA FICHA (RESUELTA AL MOMENTO) =================
@@ -6036,6 +6037,21 @@ function siguiente() {
 
 function anterior() {
   if (estado.indice < 0) return;
+  /* Como Spotify (Albert, 22/12/2026, en CarPlay): si la canción lleva
+     más de 3 s, «anterior» la pone desde el principio; solo si acaba de
+     empezar pasa a la anterior. Vale igual para el botón de la app y
+     para la pantalla de bloqueo/CarPlay: es la misma función. La
+     repetición y el dúo no se tocan: solo se busca el segundo 0. */
+  if (audio && (audio.currentSrc || audio.src) && audio.currentTime > 3) {
+    try { player.seekTo(0); } catch (e) {
+      try { audio.currentTime = 0; } catch (e2) {}
+    }
+    if (typeof pintarTiempos === 'function') pintarTiempos();
+    if (typeof publicarPosicionSistema === 'function') {
+      publicarPosicionSistema();
+    }
+    return;
+  }
   mover((estado.indice - 1 + estado.cola.length) % estado.cola.length);
 }
 
@@ -6191,7 +6207,7 @@ function publicarMediaSession(c, estado) {
       notifQuitar();
       _notifUltimaId = null;
     }
-    navigator.mediaSession.setActionHandler('play', () => player.resume());
+    navigator.mediaSession.setActionHandler('play', () => { _quiereSonar = true; player.resume(); });
     /* Al pausar desde la pantalla de bloqueo también se guarda el punto. */
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
     /* «stop» es de Android: iOS no lo muestra, pero Android Auto y la
@@ -6319,7 +6335,7 @@ audio.addEventListener('playing', () => {
   _saltosPorError = 0;   /* suena: los saltos por error se olvidan */
   if (!('mediaSession' in navigator)) return;
   try {
-    navigator.mediaSession.setActionHandler('play', () => player.resume());
+    navigator.mediaSession.setActionHandler('play', () => { _quiereSonar = true; player.resume(); });
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
@@ -14958,6 +14974,7 @@ let audioCtx = null, analizador = null, freq = null, rafEsc = 0;
    cada 50 ms, durante un rato. Si la medida no es clara, no se guarda. */
 let tempoMedidor = null, tempoMidiendo = null, tempoReloj = null;
 let salidaSilenciosa = null;   /* donde acaba el grafo cuando solo ANALIZA */
+let fuenteAnalizador = null;   /* la copia (captureStream) que alimenta el grafo */
 
 /* La canción que está sonando de verdad. La guarda pintarPlayer(), que es por
    donde pasa todo lo que se pone en pantalla. Hace falta porque el índice de
@@ -15362,6 +15379,7 @@ function asegurarAnalizador(pedido) {
            y las medidas no distinguían nada. */
         analizador.minDecibels = -75;
         analizador.maxDecibels = -12;
+        fuenteAnalizador = fuente;
         fuente.connect(analizador);
         if (capturado) {
           /* El sonido se COPIÓ: la salida del grafo tiene que ir al silencio.
@@ -15399,6 +15417,62 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) audioCtxDespertar();
 });
 audio.addEventListener('play', audioCtxDespertar);
+
+/* ---- Android: bloquear la pantalla NO puede parar la canción ----
+   Albert, 22/12/2026: «Amb el bloqueig de pantalla, s'apaga la cançó».
+   Nada en la app llama a pause() al esconderse; los sospechosos son los
+   grafos WebAudio que conviven con el elemento:
+   1) el analizador alimentado por captureStream (tempo/ecualizador en
+      Android): si Chrome suspende ese contexto al bloquear, la copia
+      puede arrastrar al elemento. Como el sonido sale DIRECTO a los
+      altavoces (salidaSilenciosa), al esconderse se suelta la copia y se
+      suspende el grafo; al volver se reconecta. Si el elemento fuera
+      POR el grafo (sin salidaSilenciosa, iPhone), no se toca nada:
+      suspenderlo sí cortaría el sonido.
+   2) el oscilador casi inaudible que mantiene la sesión: en Android se
+      suspende limpiamente al esconderse y se reanuda al volver (en iOS
+      se deja como estaba: allí es el que mantiene el permiso).
+   Y una red de seguridad: si aun así el sistema pausa la canción con la
+   pantalla bloqueada y la persona no había pausado (la pausa a mano y la
+   de la pantalla de bloqueo ponen _quiereSonar a false), se reanuda una
+   vez. Sin elemento silencioso en bucle: eso ya nos costó el 21/12. */
+const _esAndroid = /android/i.test(navigator.userAgent || '');
+let _reanudacionesBloqueo = 0;
+document.addEventListener('visibilitychange', () => {
+  if (!_esAndroid) return;
+  if (document.hidden) {
+    if (salidaSilenciosa && fuenteAnalizador && analizador) {
+      try { fuenteAnalizador.disconnect(analizador); } catch (e) {}
+    }
+    if (salidaSilenciosa && audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+    if (window.__silencio && window.__silencio.state === 'running') {
+      window.__silencio.suspend().catch(() => {});
+    }
+  } else {
+    if (salidaSilenciosa && fuenteAnalizador && analizador) {
+      try { fuenteAnalizador.connect(analizador); } catch (e) {}
+    }
+    audioCtxDespertar();
+    if (window.__silencio && window.__silencio.state !== 'running'
+        && audio && !audio.paused) {
+      window.__silencio.resume().catch(() => {});
+    }
+  }
+});
+audio.addEventListener('playing', () => { _reanudacionesBloqueo = 0; });
+audio.addEventListener('pause', () => {
+  if (!_esAndroid || !document.hidden) return;
+  if (!_quiereSonar || _micPidiendo || audio.ended) return;
+  if (!audio.currentSrc || _reanudacionesBloqueo >= 2) return;
+  _reanudacionesBloqueo++;
+  setTimeout(() => {
+    if (_quiereSonar && audio.paused && !audio.ended) {
+      try { player.resume(); } catch (e) {}
+    }
+  }, 600);
+});
 
 /* ---- ecualizador: lee el espectro real del audio ---- */
 function arrancarEcualizador() {
@@ -17090,7 +17164,13 @@ window.silencioMantener = function () {
     osc.connect(gan); gan.connect(ctx.destination);
     osc.start();
     window.__silencio = ctx;
-    const despertar = () => { try { if (ctx.state !== 'running') ctx.resume(); } catch (e) {} };
+    const despertar = () => {
+      /* Al esconder/bloquear NO se reanuda: en Android, reanudar un
+         AudioContext justo al bloquear puede hacer que Chrome pare la
+         canción (Albert, 22/12/2026). Solo al volver a verse o al play. */
+      if (document.hidden) return;
+      try { if (ctx.state !== 'running') ctx.resume(); } catch (e) {}
+    };
     despertar();
     ['pointerdown', 'keydown', 'visibilitychange'].forEach(ev =>
       document.addEventListener(ev, despertar, true));
