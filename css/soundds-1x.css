@@ -1348,3 +1348,57 @@ body.jugando-karaoke .miniplayer { display: none !important; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .caja-escucha .player-tiempo { margin-right: 20px; padding-right: 2px; }
+
+/* ---- vistas fotográficas en bucle de vídeo (22/12/2026) ----
+   El vídeo llena el panel (cover centrado: en ordenador recorta, no
+   deforma) y va DETRÁS del título/artista/nombre, que llevan pastilla
+   oscura para leerse sobre cualquier imagen. */
+.x-vista-video {
+  position: absolute; inset: 0; z-index: 0; display: none;
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  background: #07070e; pointer-events: none;
+}
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .x-vista-video,
+.esc-panel[data-modo="disco"][data-vista="cara"] .x-vista-video,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .x-vista-video,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .x-vista-video,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .x-vista-video,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .x-vista-video { display: block; }
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="cara"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .dali-lona,
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="cara"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="cara"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .x-disco-anillo,
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="cara"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .x-disco-ondas,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .x-disco-ondas { display: none; }
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="cara"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .x-disco,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .x-disco { justify-content: flex-end; }
+.esc-panel[data-modo="disco"] .x-disco-tit,
+.esc-panel[data-modo="disco"] .x-disco-art,
+.esc-panel[data-modo="disco"] .x-lava-nombre,
+.esc-panel[data-modo="disco"] .x-lava-pista {
+  background: rgba(5,5,12,.55); border-radius: 999px;
+  padding: 3px 14px; text-shadow: 0 1px 6px rgba(0,0,0,.8);
+  max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

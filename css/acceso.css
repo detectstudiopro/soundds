@@ -1084,3 +1084,19 @@ button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-t
 }
 /* Ajuda: el texto llegaba cortado al borde inferior del modal. */
 .ayuda-cuerpo { padding-bottom: 44px; }
+
+/* Cassette más vivo (22/12/2026): brillo que corre por la cinta y halo
+   cálido en las bobinas. Solo transform/background, sin blur pesado. */
+.cinta-cinta { position: relative; overflow: hidden; }
+.cinta-cinta::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%,
+    rgba(255,220,170,.28) 50%, transparent 70%);
+  background-size: 200% 100%; animation: cinta-brillo 2.6s linear infinite; }
+@keyframes cinta-brillo { from { background-position: 120% 0; }
+                          to { background-position: -80% 0; } }
+.cinta-bob { will-change: transform;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.55))
+          drop-shadow(0 0 10px rgba(255,170,80,.25)); }
+@media (prefers-reduced-motion: reduce) {
+  .cinta-cinta::after { animation: none; }
+}
