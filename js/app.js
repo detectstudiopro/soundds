@@ -15139,36 +15139,13 @@ function karFondoPoner(c) {
 let xOndasTimer = null;
 
 function xDiscoMedir() {
-  /* El disco se mide contra el panel REAL: si la ventana es baja, el panel es
-     bajo y el disco se hace pequeño en vez de salirse por arriba —que era lo
-     que pasaba: la carátula tapaba los títulos de Carátula/Ecualizador—. */
+  /* El anillo se mide contra la ESCENA vertical real (22/12/2026): cabe
+     entero dentro sin salirse, sea cual sea el alto de la ventana. */
   const anillo = $('x-disco-anillo');
-  const panel = document.querySelector('.esc-panel[data-modo="disco"]');
-  if (!anillo || !panel) return;
-  const caja = anillo.parentElement;
-  const lona = $('x-lava-lona');
-  const LAVA_MIN = 90;          /* la lava NUNCA baja de esto */
-  /* Lo que ocupan los demás hijos del disco, medido de verdad (títulos,
-     barras, nombre y pista) y no a ojo: si no, el anillo se come el panel y
-     la lava —lo único flexible— se queda a CERO píxeles, que es lo que pasaba
-     y dejaba el modo disco sin lava, solo la carátula (29/11/2026). */
-  let fijo = 0, cuantos = 0;
-  if (caja) {
-    for (const el of caja.children) {
-      /* El lienzo del derretido es el FONDO: mide el alto entero del panel y
-         es absoluto, así que no ocupa sitio en la fila. Contarlo aquí
-         desbarataba la medida y dejaba el anillo mal de tamaño (cortado por
-         arriba), que es justo lo que se quejó Albert el 01/12/2026. */
-      if (el === anillo || el === lona || el.id === 'dali-lona') continue;
-      cuantos++;
-      fijo += el.offsetHeight;
-    }
-    fijo += Math.max(0, cuantos - 1) * 6;      /* los huecos entre hermanos */
-  } else {
-    fijo = window.innerWidth > 700 ? 118 : 104;
-  }
-  const alto = Math.max(150, Math.min(panel.clientHeight - fijo - LAVA_MIN,
-                                      window.innerWidth * 0.82, 330));
+  const escena = $('x-disco-escena');
+  if (!anillo || !escena) return;
+  const alto = Math.max(140, Math.min(escena.clientHeight - 90,
+                                      escena.clientWidth * 0.84, 330));
   anillo.style.height = alto + 'px';
   anillo.style.width = alto + 'px';
 }
@@ -15223,9 +15200,8 @@ function xDiscoPintar() {
       };
       cara.src = portada(c);
     }
-    const t1 = $('x-disco-tit'), a1 = $('x-disco-art');
-    if (t1) t1.textContent = c.titulo || '';
-    if (a1) a1.textContent = c.artista || '';
+    /* Título y artista ya están en la cabecera «Suena ahora»: no se
+       repiten sobre la imagen (Albert, 22/12/2026). */
   }
 }
 
@@ -17970,6 +17946,9 @@ function xVideoPoner(vista) {
   if (_vistaVideoActual !== vista.video) {
     _vistaVideoActual = vista.video;
     v.poster = vista.video + '.webp';
+    const escena = $('x-disco-escena');
+    if (escena) escena.style.setProperty('--vista-poster',
+      'url("' + vista.video + '.webp")');
     v.src = vista.video + '.mp4';
     /* Si el vídeo falla, queda el póster fijo y la vista sigue existiendo. */
     v.onerror = () => { v.removeAttribute('src'); v.load(); };
@@ -17999,7 +17978,7 @@ function xDiscoVista(i, avisar) {
   const nombre = t(vista.clave);
   const caja = $('x-lava-nombre');
   if (caja) caja.textContent = nombre;
-  if (avisar) aviso(nombre);
+  /* Sin aviso emergente: el nombre ya se ve en el pie, fuera de la imagen. */
 
   /* Motores: solo se enciende lo que se ve. El cassette vuelve a su
      pestaña SIEMPRE que no es su vista (Albert, 03/12/2026). */
@@ -18026,7 +18005,7 @@ function xVistaSiguiente() {
    mientras se ve y vuelve al suyo al salir. No se duplica nunca. */
 function cintaALlevar() {
   const bloque = document.querySelector('.cinta');
-  const destino = document.querySelector('.esc-panel[data-modo="disco"] .x-disco');
+  const destino = $('x-disco-escena');
   if (!bloque || !destino) return;
   if (bloque.parentElement === destino) { cintaArrancar(); return; }
   destino.insertBefore(bloque, $('x-disco-anillo'));
