@@ -862,6 +862,17 @@ def _medir_velocidad(url, cabeceras=None):
                 leidos += len(trozo)  # conexión: no se cuenta
                 if time.time() - t0 >= PROBA_SEGUNDOS:
                     break
+    except urllib.error.HTTPError as e:
+        # 22/12/2026: YouTube entregaba la dirección pero googlevideo la
+        # rechazaba con 403 al pedirla desde el VPS. Esto devolvía None
+        # («no se puede medir, no se juzga»), el resolvedor daba la
+        # dirección por buena, nunca entraba la cadena de respaldo ni el
+        # resolvedor de casa, y el usuario acababa con «The operation is
+        # not supported» en 0:00. Un rechazo explícito NO es «no se sabe»:
+        # es velocidad cero, dirección inservible desde este servidor.
+        if e.code in (401, 403, 410):
+            return 0.0
+        return None
     except Exception:
         return None
     if t0 is None or leidos <= 0:
@@ -1909,6 +1920,7 @@ def _resolver_sin_cache(ficha, sin_casa=False):
         estrangulado = False
         sin_audio = False
         vencida = False
+        rechazos = 0  # 403 seguidos: la IP está rechazada, no el cliente
         for cliente in _clientes_en_orden():
             info = _extraer_youtube(yt_dlp, referencia, cliente)
             r = _formato_de_audio(info)
@@ -1923,6 +1935,22 @@ def _resolver_sin_cache(ficha, sin_casa=False):
                 vencida = True
                 continue
             velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
+            if velocidad == 0.0:
+                # La fuente rechaza la dirección desde esta IP (403):
+                # inservible, que entre la cadena de respaldo (casa
+                # primero) en vez de entregar una dirección muerta.
+                print(
+                    "[respaldo] YouTube rechaza la dirección con el "
+                    "cliente %s (403)" % (cliente or "normal")
+                )
+                estrangulado = True
+                rechazos += 1
+                if rechazos >= 2:
+                    # Dos clientes rechazados: es la IP, no el cliente.
+                    # No se gastan los intentos lentos (tv/mweb, ~12 s):
+                    # directo a la cadena de respaldo (22/12/2026).
+                    break
+                continue
             if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
                 print(
                     "[respaldo] YouTube va lento con el cliente %s: "
