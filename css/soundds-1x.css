@@ -1402,3 +1402,59 @@ body.jugando-karaoke .miniplayer { display: none !important; }
   padding: 3px 14px; text-shadow: 0 1px 6px rgba(0,0,0,.8);
   max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+
+/* ---- disco: escena vertical y limpia (Albert, 22/12/2026) ----
+   «Es veu tallat i el nom de caràtula, vinil, marcs… i el toca a dins
+   per canviar la vista hauria d'estar fora de la imatge». La zona del
+   disco era apaisada y los vídeos verticales 9:16 se recortaban mucho,
+   con pastillas de título/artista/nombre/pista tapando la imagen.
+   Ahora: escena alta casi vertical, vídeo ENTERO (contain) sobre su
+   propio póster desenfocado que rellena los lados, y el nombre de la
+   vista con la pista DEBAJO de la imagen, en una línea discreta. */
+.esc-panel[data-modo="disco"].activo { justify-content: flex-start; }
+.x-disco { justify-content: flex-start; gap: 8px; }
+.x-disco-escena {
+  position: relative; overflow: hidden; flex: none;
+  width: min(100%, 440px, calc(min(58dvh, 620px) * 9 / 13));
+  aspect-ratio: 9 / 13;
+  margin: 0 auto; border-radius: var(--x-radio);
+  background: #07070e;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 10px;
+  cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+/* El relleno: el póster de la vista, desenfocado y oscurecido, detrás
+   del vídeo entero. La dirección la pone el JS (--vista-poster). */
+.x-disco-escena::before {
+  content: ""; position: absolute; inset: -24px; z-index: 0;
+  background-image: var(--vista-poster, none);
+  background-size: cover; background-position: center;
+  filter: blur(22px) brightness(.55) saturate(1.2);
+}
+.x-vista-video {
+  object-fit: contain; background: transparent; z-index: 1;
+}
+/* El lienzo dibujado y el derretido llenan la escena (ya eran absolutos
+   inset:0; ahora su caja es la escena, no todo el panel). */
+.x-disco-escena .x-lava-lona { border-radius: 0; }
+.x-disco-escena .x-disco-ondas { margin-top: auto; padding-bottom: 10px; }
+.esc-panel[data-modo="disco"] .x-disco .cinta { width: 100%; }
+/* El pie: fuera de la imagen, sin pastilla. */
+.x-disco-pie {
+  margin: 0; flex: none; text-align: center;
+  display: flex; flex-wrap: wrap; justify-content: center;
+  align-items: baseline; gap: 4px 10px;
+}
+.esc-panel[data-modo="disco"] .x-lava-nombre,
+.esc-panel[data-modo="disco"] .x-lava-pista {
+  background: none; border-radius: 0; padding: 0;
+  text-shadow: none; max-width: none;
+}
+.x-disco-pie .x-lava-nombre { color: var(--x-texto-suave); }
+.x-disco-pie .x-lava-pista { color: var(--x-texto-sordo); }
+@media (min-width: 900px) {
+  .x-disco-escena {
+    width: min(100%, 460px, calc(min(64dvh, 660px) * 9 / 13));
+  }
+}
