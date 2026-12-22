@@ -74,3 +74,40 @@ def test_403_entra_cadena_de_respaldo_con_casa():
         r = fuentes.resolver(ficha)
     assert r == casa
     preguntar.assert_called_once()
+
+
+def test_proxy_403_re_resuelve_por_casa_primero():
+    """22/12/2026 BODYPAINTING: dirección guardada caducada, proxy 403.
+
+    La re-resolución debe llamar a la casa (Pi) PRIMERO y servir su /audio,
+    nunca re-resolver solo en local (daba otra dirección muerta en bucle).
+    """
+    import servidor
+
+    ficha = {"id": "m_bodypainting", "fuente": "youtube",
+             "referencia": "xyz", "titulo": "BODYPAINTING"}
+    vieja = "https://rr3---sn.googlevideo.com/videoplayback?expire=1"
+    casa = {"ok": True, "tipo": "remoto", "via_casa": True,
+            "url": "http://100.108.175.104:8787/audio?url=https%3A%2F%2Fgv",
+            "mime": "audio/mp4"}
+    with mock.patch.object(fuentes, "CASA_DISPONIBLE",
+                           return_value=casa) as preguntar, \
+         mock.patch.object(fuentes, "resolver") as resolver_local:
+        r = servidor._re_resolver_tras_403(ficha, vieja)
+    assert r == casa
+    preguntar.assert_called_once_with(ficha)
+    resolver_local.assert_not_called()
+
+
+def test_proxy_403_sin_casa_cadena_completa_nunca_sin_casa():
+    import servidor
+
+    ficha = {"id": "m_x", "fuente": "youtube", "referencia": "xyz"}
+    vieja = "https://rr3---sn.googlevideo.com/videoplayback?expire=1"
+    respaldo = {"ok": True, "url": "https://sc.example/audio.mp3"}
+    with mock.patch.object(fuentes, "CASA_DISPONIBLE", return_value=None), \
+         mock.patch.object(fuentes, "resolver",
+                           return_value=respaldo) as resolver:
+        r = servidor._re_resolver_tras_403(ficha, vieja)
+    assert r == respaldo
+    resolver.assert_called_once_with(ficha)  # sin sin_casa=True
