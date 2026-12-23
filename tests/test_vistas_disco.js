@@ -89,5 +89,22 @@ comprueba('la bobina tiene los seis dientes', (SVG.match(/<rect/g) || []).length
 comprueba('lleva etiqueta de cassette', INDEX.includes('cinta-etiqueta'));
 comprueba('y tornillos en las esquinas', INDEX.includes('cinta-tornillos'));
 
+
+/* ---------- 6) centradas y enteras (Albert, 23/12/2026) ---------- */
+console.log('las vistas centradas, enteras y sin estirar:');
+comprueba('la escena cabe en el panel (alto disponible manda)',
+          CSS.includes('100cqh') && CSS.includes('container-type: size'));
+comprueba('sin desplazamiento del panel del disco',
+          /data-modo="disco"\]\.activo \{ overflow: hidden/.test(CSS));
+comprueba('el vídeo no se estira (contain centrado)',
+          /x-disco-escena \.x-vista-video \{[^}]*object-fit: contain/.test(CSS));
+comprueba('sin póster en Flocs/Boles/Roda/Cassette',
+          CSS.includes('[data-vista="copos"] .x-disco-escena::before'));
+const LAVA = fs.readFileSync(path.join(BASE, 'js', 'lava.js'), 'UTF8');
+comprueba('la rueda dibuja la carátula centrada',
+          LAVA.includes('this.caratula(cx, cy, r, d)'));
+comprueba('el nombre del pie no se repinta con el idioma viejo',
+          APP.includes("caja.removeAttribute('data-i18n')"));
+
 console.log('\n' + (fallos ? 'FALLOS: ' + fallos : 'OK las vistas del disco'));
 process.exit(fallos ? 1 : 0);

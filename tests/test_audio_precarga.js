@@ -43,6 +43,10 @@ function montar(devuelta, extras) {
   const aren = {
     precarga: null, precargaT: 0,
     precargas: new Map(), precargando: new Set(),
+    precargaAudio: null, _precargandoAudioId: null, PRECARGA_AUDIO_MAX: 30 * 1024 * 1024,
+    fetch: async () => ({ ok: true, headers: { get: () => '10' }, blob: async () => ({ size: 10 }) }),
+    navigator: { onLine: true, connection: {} },
+    URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} },
     api: async (ruta, datos) => { caja.pedidos++; return devuelta; },
     setTimeout: (f) => { f(); return 1; },       // sin esperar los 2,5 s
     clearTimeout: () => {},
