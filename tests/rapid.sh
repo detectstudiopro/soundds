@@ -30,12 +30,12 @@ verde "servidor.py + motor/"
 
 paso "3) Pruebas de lo que se toca hoy (rápidas)"
 python3 tests/test_animo.py >/dev/null 2>&1 && verde "test_animo.py" || rojo "test_animo.py"
-for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equilibrado.js tests/test_temas_default.js tests/test_media_session.js tests/test_espera_cobertura.js tests/test_vistas_disco.js tests/test_audio_precarga.js tests/test_intro.js tests/test_anterior.js; do
+for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equilibrado.js tests/test_temas_default.js tests/test_media_session.js tests/test_espera_cobertura.js tests/test_vistas_disco.js tests/test_audio_precarga.js tests/test_intro.js tests/test_anterior.js tests/test_buscar_inicio.js; do
   node "$t" >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
 done
 for t in tests/test_orquestador_ia.py tests/test_novedades_changelog.py \
          tests/test_audio_specs.py tests/test_arranque_js.py \
-         tests/test_tv_referencias.py tests/test_rechazo_403.py; do
+         tests/test_tv_referencias.py tests/test_rechazo_403.py tests/test_estrangulamiento.py tests/test_cola_casa.py; do
   python3 -m pytest "$t" -q >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
 done
 
