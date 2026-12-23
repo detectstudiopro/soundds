@@ -17807,6 +17807,15 @@ class Servidor(socketserver.ThreadingTCPServer):
 _CASA_NO_RESPONDE = [0.0]  # hasta cuándo no se vuelve a preguntar
 _CASA_FALLOS = 0
 _CASA_SIRVE_AUDIO = [0.0, False]  # [cuándo se comprobó, sirve /audio]
+# 23/12/2026 (Albert): la Pi es la casa y lleva la domótica. Como mucho 3
+# resoluciones a la vez hacia ella; el resto espera en cola con límite y,
+# si no le toca en 12 s, sigue por la cadena de respaldo (SoundCloud…)
+# en vez de tumbar la Pi con 50 peticiones simultáneas.
+import threading as _threading_casa
+
+_CASA_SEMAFORO = _threading_casa.BoundedSemaphore(3)
+CASA_MAX_SIMULTANEAS = 3
+CASA_ESPERA_COLA_SEGUNDOS = 12
 
 
 def _casa_sirve_audio(url, token):
@@ -17835,7 +17844,7 @@ def _casa_sirve_audio(url, token):
     return sirve
 
 
-def _preguntar_a_casa(ficha):
+def _preguntar_a_casa_sin_cola(ficha):
     """Le pide la dirección del audio al resolvedor de casa (el Mac).
 
     Devuelve el contrato de siempre o None si no contesta. Si no contesta NO
@@ -17888,6 +17897,21 @@ def _preguntar_a_casa(ficha):
         _CASA_NO_RESPONDE[0] = time.time() + 600
         _CASA_FALLOS = 0
     return None
+
+
+def _preguntar_a_casa(ficha):
+    """Como _preguntar_a_casa_sin_cola, pero con cola hacia la Pi.
+
+    Máximo CASA_MAX_SIMULTANEAS resoluciones a la vez; quien no entra en
+    CASA_ESPERA_COLA_SEGUNDOS devuelve None y la cadena de respaldo sigue
+    por SoundCloud/archive.org. La domótica manda (23/12/2026)."""
+    if not _CASA_SEMAFORO.acquire(timeout=CASA_ESPERA_COLA_SEGUNDOS):
+        print("[casa] cola llena: se sigue por el respaldo sin tocar la Pi")
+        return None
+    try:
+        return _preguntar_a_casa_sin_cola(ficha)
+    finally:
+        _CASA_SEMAFORO.release()
 
 
 # El gancho está puesto SIEMPRE: dentro se mira si hay dirección y token, y

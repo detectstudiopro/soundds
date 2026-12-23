@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 4.7.6 - «La primera canción ya no espera media canción»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Corte al primer señal claro** | Si YouTube estrangula la IP del servidor (403, formato no disponible del cliente bueno o velocidad estrangulada), ya no se prueban los 6 clientes en secuencia (13-29 s medidos): se va directo al resolvedor de casa. Primera canción estrangulada: de 13-29 s a unos 5 s |
+| **Memoria de 30 minutos** | Una señal clara marca el servidor 30 minutos: dentro de esa ventana, caché primero y si no, directo a la casa. Pasados los 30, una canción vuelve a probar el servidor |
+| **Caché larga** | Una canción ya pedida se guarda mientras su dirección siga viva (hasta 4 h): repetir suena al instante sin tocar la Pi. La misma canción pedida por varias personas a la vez se resuelve una sola vez |
+| **Cola hacia la casa** | Como mucho 3 resoluciones a la vez hacia la Pi; el resto espera con límite o sigue por SoundCloud/archive.org. La domótica manda |
+| **Buscar desde el Inicio** | «¿Qué te apetece escuchar?» es un campo de verdad: se escribe allí mismo y los resultados salen debajo, sin saltar a la pestaña Buscar ni hacer scroll en el móvil |
+
+```novedades-es
+mejoras:
+- La primera canción cuando YouTube estrangula el servidor tarda unos 5 segundos en vez de hasta medio minuto
+- Buscar desde el Inicio sin cambiar de pestaña: escribes y los resultados salen allí mismo
+funciones:
+- La pestaña Buscar sigue igual, con sus vibraciones y herramientas
+correcciones:
+- Repetir una canción ya pedida suena al instante durante horas
+```
+
+```novedades-ca
+millores:
+- La primera cançó quan YouTube estrangula el servidor triga uns 5 segons en lloc de fins a mig minut
+- Cercar des de l'Inici sense canviar de pestanya: escrius i els resultats surten allà mateix
+funcions:
+- La pestanya Cercar continua igual, amb les seves vibracions i eines
+correccions:
+- Repetir una cançó ja demanada sona a l'instant durant hores
+```
+
 ## 4.7.5 - «Las vistas del disco, grandes y visibles»
 
 | Qué cambia | Qué hace |
