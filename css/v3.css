@@ -438,6 +438,31 @@ body::before {
   -webkit-backdrop-filter: blur(10px);
 }
 .v3-buscador svg { flex: 0 0 auto; opacity: 0.8; }
+/* Campo real del Inicio (23/12/2026): se escribe aquí mismo. 16px para
+   que iOS no haga zoom al enfocar. */
+.v3-buscador input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 0;
+}
+.v3-buscador input::placeholder { color: rgba(255, 255, 255, .75); }
+.v3-buscador:focus-within {
+  border-color: rgba(255, 255, 255, .55);
+}
+.v3-resultados-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -8px 0 18px;
+}
+.v3-resultados-inicio[hidden] { display: none; }
 
 /* ============ 9 · LA PORTADA HERO ============ */
 /* Lo primero que se ve al entrar: la foto manda. */
