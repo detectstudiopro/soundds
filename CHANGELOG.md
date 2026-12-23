@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 4.7.4 - «Las vistas del disco, centradas»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Vistas centradas** | La escena del disco cabe entera en el panel y queda centrada en vertical: Flocs, Boles, Roda del Temps y Cassette ya no quedan desplazadas hacia arriba ni recortadas |
+| **Sin deformar** | El Cub y las demás vistas de vídeo conservan su proporción original, sin estirar |
+| **Repetir** | Botón de repetir en la app (sin repetir → lista → esta canción), guardado en el aparato y respetado al acabar también con pantalla bloqueada/CarPlay. CarPlay no enseña botón de repetir para webs: MediaSession no tiene esa acción |
+| **Fondo limpio** | Sin restos del póster anterior en las vistas dibujadas; nombre y pista siempre debajo, sin solaparse |
+| **Sin cobertura** | La siguiente canción se baja entera mientras suena la actual (solo la siguiente segura, con tope y respetando el ahorro de datos): si al cambiar no hay cobertura, suena desde el aparato. Y si aun así no puede cargar, no finge reproducción: tiempo parado, aviso «sin cobertura» y reintento solo al volver la conexión |
+
+```novedades-es
+mejoras:
+- Las vistas del disco quedan centradas en la pantalla
+funciones:
+- Tocar la imagen sigue cambiando de vista, igual que antes
+correcciones:
+- Las vistas del disco se ven centradas y enteras, también Flocs, Boles, Roda del Tiempo y Cassette
+- El Cubo ya no se ve estirado
+- Si se pierde la cobertura justo al cambiar de canción, la siguiente suena igual o espera sin fingir que suena, y arranca sola al volver la conexión
+```
+
+```novedades-ca
+millores:
+- Les vistes del disc queden centrades a la pantalla
+funcions:
+- Tocar la imatge segueix canviant de vista, igual que abans
+correccions:
+- Les vistes del disc es veuen centrades i senceres, també Flocs, Boles, Roda del Temps i Cassette
+- El Cub ja no es veu allargat
+- Si es perd la cobertura just en canviar de cançó, la següent sona igual o espera sense fingir que sona, i arrenca sola quan torna la connexió
+```
+
 ## 4.7.3 - «Las vistas del disco, enteras y limpias»
 
 | Qué cambia | Qué hace |
