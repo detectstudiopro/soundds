@@ -38,16 +38,26 @@ fuente es tocar esa lista, nada más. Se pueden desactivar por nombre.
 
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 # Caché de resoluciones: la dirección del audio de YouTube caduca, pero no en
-# seguida. Guardarla un rato evita resolver la misma canción una y otra vez
-# (resolver cuesta segundos y memoria) y hace que repetir sea inmediato.
-CACHE_RESOLUCION_SEGUNDOS = 1200  # 20 minutos
+# seguida (su propio parámetro `expire` suele dar horas). Guardarla mientras
+# la dirección siga viva evita resolver la misma canción una y otra vez y
+# hace que repetir sea inmediato sin tocar la Pi (23/12/2026: antes 20 min y
+# se repagaba el bucle entero de clientes). Tope de 4 h y, para direcciones
+# sin caducidad conocida (SoundCloud, archive.org…), 1 h por prudencia.
+# Solo se guardan direcciones (texto), no audio: 500 entradas no pesan.
+CACHE_RESOLUCION_SEGUNDOS = 4 * 3600
+CACHE_SIN_CADUCIDAD_SEGUNDOS = 3600
 _CACHE_RESOLUCION = {}
+# Resoluciones en vuelo: si 50 personas piden la misma canción a la vez, se
+# resuelve UNA vez y las demás esperan ese resultado (23/12/2026).
+_EN_VUELO = {}
+_EN_VUELO_LOCK = threading.Lock()
 
 UA = {"User-Agent": "SoundDS/0.6 (musica familiar, contacto: familia)"}
 TIMEOUT = 15
@@ -92,22 +102,70 @@ PROBA_SEGUNDOS = 3.0  # tope de la medición (no se puede colgar)
 # seguidos se va DIRECTO a la cadena de respaldo durante unos minutos, y se
 # vuelve a probar YouTube cuando toca (Albert, 06/12/2026: el aviso rojo del
 # panel y el correo de alarma ya existen; esto es para que no se note).
-FALLOS_PARA_ESTRANGULAR = 3  # fallos de YouTube seguidos
+FALLOS_PARA_ESTRANGULAR = 3  # fallos «suaves» de YouTube seguidos
 VENTANA_ESTRANGULACION = 600  # segundos que se miran hacia atrás (10 min)
-ESTRANGULADO_DURANTE = 300  # segundos que se evita YouTube (5 min)
+# 23/12/2026 (Albert): una señal CLARA (403, formato no disponible del
+# cliente bueno o velocidad estrangulada) marca la IP 30 minutos de golpe.
+# Antes hacían falta 3 canciones pagando el bucle entero (13-29 s medidos)
+# y la memoria duraba 5 min, así que se repagaba enseguida. Dentro de la
+# ventana: caché primero y, si no, directo a la Pi/respaldo. Pasados los
+# 30 min, una canción vuelve a probar la VPS y, si sigue estrangulada,
+# renueva la ventana pagando solo el primer cliente (~5 s).
+ESTRANGULADO_DURANTE = 1800  # segundos que se evita YouTube (30 min)
 _fallos_youtube = []  # marcas de tiempo de los fallos recientes
 _estrangulado_hasta = 0.0  # hasta cuándo se considera estrangulada la IP
 
 
-def _anotar_fallo_youtube():
-    """Apunta un fallo de YouTube y decide si la IP está estrangulada."""
+def _anotar_fallo_youtube(clara=False):
+    """Apunta un fallo de YouTube y decide si la IP está estrangulada.
+
+    clara=True: señal inequívoca de estrangulamiento (403 al medir, formato
+    no disponible del cliente bueno, velocidad por debajo del mínimo).
+    Marca 30 minutos al instante, sin esperar a tres canciones."""
     global _estrangulado_hasta
     ahora = time.time()
+    if clara:
+        _estrangulado_hasta = ahora + ESTRANGULADO_DURANTE
+        _fallos_youtube.clear()
+        return
     _fallos_youtube.append(ahora)
     while _fallos_youtube and _fallos_youtube[0] < ahora - VENTANA_ESTRANGULACION:
         _fallos_youtube.pop(0)
     if len(_fallos_youtube) >= FALLOS_PARA_ESTRANGULAR:
         _estrangulado_hasta = ahora + ESTRANGULADO_DURANTE
+
+
+def _youtube_responde_bien():
+    """Una resolución local ha salido bien: la IP ya no está estrangulada."""
+    global _estrangulado_hasta
+    _estrangulado_hasta = 0.0
+    _fallos_youtube.clear()
+
+
+def _senal_clara_estrangulamiento(info):
+    """¿La info (o el error) de yt-dlp dice «IP estrangulada» sin ambigüedad?
+
+    403/Forbidden y «format is not available» / «Requested format is not
+    available» son la firma medida el 23/12/2026. Un vídeo privado o
+    borrado NO es estrangulamiento: no marca nada."""
+    if not isinstance(info, dict):
+        return False
+    error = str(info.get("_error") or "").lower()
+    if not error:
+        # Sin error pero sin ningún formato de audio: formato no disponible.
+        return not _formato_de_audio(info)
+    return any(
+        marca in error
+        for marca in (
+            "403",
+            "forbidden",
+            "format is not available",
+            "requested format is not available",
+            "no video formats found",
+            "sign in to confirm",
+            "not a bot",
+        )
+    )
 
 
 def youtube_estrangulado():
@@ -945,7 +1003,12 @@ def url_vencida(url):
     y no se tocan."""
     try:
         u = urllib.parse.urlparse(str(url or ""))
+        # La dirección de la casa (/audio?url=<googlevideo>) lleva la de
+        # Google dentro: su caducidad es la que manda también en caché.
         if "googlevideo.com" not in (u.netloc or ""):
+            dentro = (urllib.parse.parse_qs(u.query).get("url") or [""])[0]
+            if dentro and "googlevideo.com" in dentro:
+                return url_vencida(dentro)
             return False
         exp = int((urllib.parse.parse_qs(u.query).get("expire") or ["0"])[0])
         # 120 s de margen: una URL que caduca en un minuto tampoco sirve,
@@ -953,6 +1016,25 @@ def url_vencida(url):
         return bool(exp) and exp < time.time() + 120
     except Exception:
         return False
+
+
+def _cache_vigente(guardado):
+    """¿La resolución guardada sigue sirviendo? (23/12/2026)
+
+    Con caducidad conocida (googlevideo, también dentro de /audio de la
+    casa): sirve hasta que la dirección caduca, con tope de 4 h. Sin
+    caducidad conocida: 1 h. Así una canción ya pedida suena al instante
+    sin tocar la Pi, y nunca se sirve una dirección muerta."""
+    if not guardado:
+        return False
+    guardado_en, resultado = guardado[0], guardado[1]
+    url = str((resultado or {}).get("url") or "")
+    if url_vencida(url):
+        return False
+    edad = time.time() - guardado_en
+    if "googlevideo.com" in url or "googlevideo.com" in urllib.parse.unquote(url):
+        return edad < CACHE_RESOLUCION_SEGUNDOS
+    return edad < CACHE_SIN_CADUCIDAD_SEGUNDOS
 
 
 def invalidar_por_url(url):
@@ -999,35 +1081,66 @@ def resolver(ficha, sin_casa=False):
     sin_casa=True (lo usa el proxy de audio tras un 403): NO se lee la
     caché — puede guardar una dirección de la casa, firmada para su IP e
     impidible desde el servidor — y la cadena de respaldo salta el paso
-    de casa. El resultado SÍ se guarda: cura la caché para todos."""
+    de casa. El resultado SÍ se guarda: cura la caché para todos.
+
+    23/12/2026: caché larga mientras la dirección viva (ver
+    _cache_vigente) y dedupe en vuelo — la misma canción pedida por
+    varias personas a la vez se resuelve una sola vez."""
     clave = "|".join(
         [
             str((ficha or {}).get(k) or "")
             for k in ("id", "referencia", "audio", "fuente")
         ]
     )
-    if "".join(clave.split("|")):
-        guadado = _CACHE_RESOLUCION.get(clave)
-        if (
-            not sin_casa
-            and guadado
-            and time.time() - guadado[0] < CACHE_RESOLUCION_SEGUNDOS
-            and not url_vencida(guadado[1].get("url"))
-        ):
-            return guadado[1]
-        if guadado:
+    con_clave = bool("".join(clave.split("|")))
+    if con_clave and not sin_casa:
+        guardado = _CACHE_RESOLUCION.get(clave)
+        if _cache_vigente(guardado):
+            return guardado[1]
+        if guardado:
             del _CACHE_RESOLUCION[clave]
-    resultado = _resolver_sin_cache(ficha, sin_casa=sin_casa)
+    # Dedupe: quien llega segundo espera el resultado del primero en vez
+    # de lanzar otra resolución (y otra visita a la Pi) en paralelo.
+    vuelo = None
+    if con_clave:
+        clave_vuelo = clave + ("|sin_casa" if sin_casa else "")
+        with _EN_VUELO_LOCK:
+            vuelo = _EN_VUELO.get(clave_vuelo)
+            if vuelo is None:
+                vuelo = {"evento": threading.Event(), "resultado": None}
+                _EN_VUELO[clave_vuelo] = vuelo
+                dueno = True
+            else:
+                dueno = False
+        if not dueno:
+            vuelo["evento"].wait(timeout=60)
+            if vuelo["resultado"] is not None:
+                return vuelo["resultado"]
+            # Si el dueño tardó demasiado o murió, se resuelve por cuenta
+            # propia: mejor eso que quedarse colgado.
+            vuelo = None
+    try:
+        resultado = _resolver_sin_cache(ficha, sin_casa=sin_casa)
+    except Exception:
+        resultado = {"ok": False, "error": "no se ha podido resolver"}
     if (
         resultado.get("ok")
-        and "".join(clave.split("|"))
+        and con_clave
         and not url_vencida(resultado.get("url"))
     ):
         if len(_CACHE_RESOLUCION) > 500:  # no crece sin límite
-            _CACHE_RESOLUCION.clear()
+            # Fuera las 100 más viejas, no toda la caché de golpe.
+            for vieja in sorted(_CACHE_RESOLUCION,
+                                key=lambda k: _CACHE_RESOLUCION[k][0])[:100]:
+                del _CACHE_RESOLUCION[vieja]
         # La ficha se guarda con la resolución: si la dirección sale 403,
         # el proxy necesita la ficha para volver a resolver (12/12/2026).
         _CACHE_RESOLUCION[clave] = (time.time(), resultado, dict(ficha or {}))
+    if vuelo is not None:
+        vuelo["resultado"] = resultado
+        vuelo["evento"].set()
+        with _EN_VUELO_LOCK:
+            _EN_VUELO.pop(clave + ("|sin_casa" if sin_casa else ""), None)
     return resultado
 
 
@@ -1439,8 +1552,11 @@ def _extraer_youtube(yt_dlp, referencia, cliente):
     try:
         with yt_dlp.YoutubeDL(opciones) as ydl:
             return ydl.extract_info(referencia, download=False)
-    except Exception:
-        return None
+    except Exception as e:
+        # El error viaja: «403» o «format is not available» del cliente
+        # bueno es la señal clara de estrangulamiento y corta el bucle
+        # (23/12/2026). Antes se tragaba y se probaban los 6 clientes.
+        return {"_error": str(e)[:300]}
 
 
 def _audio_de_ytdlp(yt_dlp, enlace):
@@ -1920,13 +2036,27 @@ def _resolver_sin_cache(ficha, sin_casa=False):
         estrangulado = False
         sin_audio = False
         vencida = False
-        rechazos = 0  # 403 seguidos: la IP está rechazada, no el cliente
-        for cliente in _clientes_en_orden():
+        senal_clara = False
+        # 23/12/2026 (Albert): al primer señal CLARO de estrangulamiento
+        # se corta el bucle y se va directo a la Pi/respaldo. Antes se
+        # probaban los 6 clientes en secuencia (13-29 s medidos) y solo
+        # se cortaba con dos 403 seguidos al medir velocidad.
+        for indice, cliente in enumerate(_clientes_en_orden()):
             info = _extraer_youtube(yt_dlp, referencia, cliente)
             r = _formato_de_audio(info)
             if not r:
                 if isinstance(info, dict):
                     sin_audio = True
+                # Formato no disponible / 403 del cliente bueno (el
+                # primero, android_vr o el último que funcionó): es la
+                # IP, no la canción. Cortar aquí.
+                if indice == 0 and _senal_clara_estrangulamiento(info):
+                    print("[respaldo] señal clara de estrangulamiento con "
+                          "el cliente %s: directo al respaldo"
+                          % (cliente or "normal"))
+                    estrangulado = True
+                    senal_clara = True
+                    break
                 continue
             if url_vencida(r.get("url")):
                 # Dirección caducada: el navegador recibiría 403 y el audio
@@ -1937,37 +2067,38 @@ def _resolver_sin_cache(ficha, sin_casa=False):
             velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
             if velocidad == 0.0:
                 # La fuente rechaza la dirección desde esta IP (403):
-                # inservible, que entre la cadena de respaldo (casa
-                # primero) en vez de entregar una dirección muerta.
+                # inservible y señal clara. Directo a la cadena de
+                # respaldo (casa primero), sin gastar los clientes lentos.
                 print(
                     "[respaldo] YouTube rechaza la dirección con el "
                     "cliente %s (403)" % (cliente or "normal")
                 )
                 estrangulado = True
-                rechazos += 1
-                if rechazos >= 2:
-                    # Dos clientes rechazados: es la IP, no el cliente.
-                    # No se gastan los intentos lentos (tv/mweb, ~12 s):
-                    # directo a la cadena de respaldo (22/12/2026).
-                    break
-                continue
+                senal_clara = True
+                break
             if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
                 print(
                     "[respaldo] YouTube va lento con el cliente %s: "
                     "%.0f KB/s" % (cliente or "normal", velocidad)
                 )
                 estrangulado = True
+                if indice == 0:
+                    # El cliente bueno estrangulado en velocidad: señal
+                    # clara, no se prueban los demás.
+                    senal_clara = True
+                    break
                 continue
             global _ultimo_cliente_bueno
             _ultimo_cliente_bueno = cliente
+            _youtube_responde_bien()
             return r
         # YouTube no ha dejado sacar el audio (con las IP de centro de datos
         # pasa a menudo) o va lento. Antes de rendirse sube la cadena de
         # respaldo: SoundCloud → archive.org → audición de 30 s. Suena algo
         # en lugar de nada (Albert, 02/12/2026: «necesito que funcione»).
-        # Y se apunta el fallo: con varios seguidos, la IP está estrangulada y
-        # las próximas van directas al respaldo (no se gastan 30 s en balde).
-        _anotar_fallo_youtube()
+        # Señal clara: la IP queda marcada 30 min y las próximas van
+        # directas al respaldo (caché primero, luego Pi).
+        _anotar_fallo_youtube(clara=senal_clara)
         respaldo = _con_respaldo(ficha, sin_casa=sin_casa)
         if respaldo:
             return respaldo
