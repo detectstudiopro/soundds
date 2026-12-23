@@ -1520,3 +1520,116 @@ body.jugando-karaoke .miniplayer { display: none !important; }
   position: relative; z-index: 2; background: transparent;
 }
 .x-disco-pie .x-lava-nombre { display: inline-block; }
+
+/* ---- disco: escena GRANDE y nunca negra (Albert, 23/12/2026) ----
+   «A part de petit. Mooolt petit. Hi ha vistes q no es veuen res» y
+   «la vista del cassette tallada». La escena 9/13 mandaba por el alto
+   del panel (~200 px con el bloque A-B y la ayuda debajo) y quedaba
+   un sello de ~115 px. Ahora en modo disco el bloque A-B y la ayuda
+   se apartan (siguen en las demás pestañas), la escena ocupa casi
+   todo el ancho útil y todo el alto disponible, el vídeo la llena
+   sin estirar (cover) sobre su póster visible —si el vídeo no puede
+   sonar en iOS, se ve el póster, nunca un negro vacío— y el cassette
+   cabe entero, sin corte lateral. */
+.caja-escucha:has(.esc-panel[data-modo="disco"].activo) .esc-ab,
+.caja-escucha:has(.esc-panel[data-modo="disco"].activo) .esc-ayuda {
+  display: none;
+}
+.esc-panel[data-modo="disco"].activo { padding: 8px 8px 4px; }
+.esc-panel[data-modo="disco"] .x-disco { gap: 6px; padding: 0; }
+.x-disco-escena {
+  width: min(92vw, 100%, 560px);
+  flex: 1 1 auto; min-height: 0; max-height: none;
+  aspect-ratio: auto; margin: 0 auto;
+}
+/* El póster de la vista, SIEMPRE visible debajo del vídeo: es el
+   fallback si iOS no deja sonar el mp4. Nunca negro vacío. */
+.x-vista-poster {
+  position: absolute; inset: 0; z-index: 0; display: none;
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  pointer-events: none;
+}
+.esc-panel[data-modo="disco"][data-vista="lavafoto"] .x-vista-poster,
+.esc-panel[data-modo="disco"][data-vista="cara"] .x-vista-poster,
+.esc-panel[data-modo="disco"][data-vista="cubfoto"] .x-vista-poster,
+.esc-panel[data-modo="disco"][data-vista="vinil"] .x-vista-poster,
+.esc-panel[data-modo="disco"][data-vista="marcs"] .x-vista-poster,
+.esc-panel[data-modo="disco"][data-vista="caratula"] .x-vista-poster {
+  display: block;
+}
+/* El vídeo llena la escena sin deformar; solo se ve cuando de verdad
+   está sonando (.sonando lo pone el JS al evento playing). */
+.x-disco-escena .x-vista-video {
+  object-fit: cover; opacity: 0; transition: opacity .35s ease;
+}
+.x-disco-escena .x-vista-video.sonando { opacity: 1; }
+/* Las dibujadas llenan la escena grande igual que el vídeo. */
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+/* Cassette ENTERO: con el padding sumando al ancho se salía por los
+   laterales y la escena (overflow hidden) lo cortaba. */
+.esc-panel[data-modo="disco"] .x-disco .cinta {
+  box-sizing: border-box;
+  width: min(94%, 360px); max-width: 94%;
+  max-height: calc(100% - 12px); overflow: visible; margin: auto;
+}
+.esc-panel[data-modo="disco"] .cinta-bobinas { max-width: 100%; }
+.esc-panel[data-modo="disco"] .cinta-bob {
+  width: min(96px, 30vw); height: auto; aspect-ratio: 1 / 1; flex: none;
+}
+
+/* ---- disco: GRANDE como antes, sin nombre de vista (Albert, 23/12/2026) ----
+   «Ha de ser gran com abans, donant amplitud a la vista… com si et
+   complica i li treus el nom de la vista, no passa res si no surt. El
+   nom de la cançó i l'artista sí que estaria bé que es veiés… dins la
+   vista abaix de tot». Fuera el pie con nombre+pista (ese alto ahora es
+   imagen), la escena manda a toda la amplitud del panel y lo único
+   escrito dentro es la canción y el artista, abajo del todo. */
+.esc-panel[data-modo="disco"].activo { padding: 0; }
+.esc-panel[data-modo="disco"] .x-disco { gap: 0; }
+.x-disco-escena {
+  width: 100%; max-width: 560px; border-radius: 0;
+  flex: 1 1 auto; min-height: 0; margin: 0 auto;
+}
+.x-disco-cancion {
+  position: absolute; z-index: 6; pointer-events: none;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  max-width: calc(100% - 28px); margin: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 8px 18px 9px; border-radius: 999px;
+  background: rgba(5, 5, 12, .58);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  text-align: center;
+}
+.x-disco-cancion:empty, .x-disco-cancion.sin-cancion { display: none; }
+.x-disco-cancion-tit {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: #fff;
+  font-size: 16px; font-weight: 800; line-height: 1.25;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+.x-disco-cancion-art {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: rgba(255, 255, 255, .82);
+  font-size: 13px; font-weight: 600; line-height: 1.25;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+.x-disco-cancion-art:empty { display: none; }
+
+/* ---- disco: la vista SENCERA, nunca tallada (Albert, 23/12/2026) ----
+   «Q la vista es vegi sencera, no tallada. Si és un vinil, q es vegi el
+   vinil com es desfà sencer, no mig vinil; igual que la roda del temps,
+   q es vegi el cercle complert». Nada de cover recortando el motivo:
+   vídeo y póster ENTEROS (contain) y, si la proporción no llena la
+   escena, alrededor va el propio póster desenfocado (::before), que es
+   el fondo coherente de la vista. */
+.x-disco-escena .x-vista-video,
+.x-disco-escena .x-vista-poster {
+  object-fit: contain; object-position: center;
+  background: transparent;
+}
