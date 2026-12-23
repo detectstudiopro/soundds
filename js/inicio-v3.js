@@ -123,9 +123,15 @@ export function inicioV3Pintar(datos) {
   </div>`;
 
   /* el buscador protagonista */
+  /* 23/12/2026 (Albert): campo REAL. Se escribe aquí mismo y los
+     resultados salen debajo, sin saltar a la pestaña Buscar ni hacer
+     scroll para encontrar el foco en el móvil. */
   html += `<div class="v3-buscador" id="v3-buscador-caja">
       ${LUPA}
-      <span>${T('v3.buscador', '¿Qué te apetece escuchar?')}</span>
+      <input type="search" id="v3-buscador-campo" autocomplete="off"
+             enterkeyhint="search"
+             placeholder="${esc(T('v3.buscador', '¿Qué te apetece escuchar?'))}"
+             aria-label="${esc(T('v3.buscador', '¿Qué te apetece escuchar?'))}">
         <div class="muneco-navidad" aria-hidden="true"><svg viewBox="0 -8 100 122">
           <ellipse cx="50" cy="113" rx="34" ry="6" fill="#ffffff" opacity="0.85"/>
           <path d="M33 66 L15 50 M19 46 l-6 -4 M21 52 l-7 -1" stroke="#7a4a21" stroke-width="3.5" fill="none" stroke-linecap="round"/>
@@ -151,7 +157,8 @@ export function inicioV3Pintar(datos) {
             <path d="M76 12 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8 z"/>
           </g>
         </svg></div>
-    </div>`;
+    </div>
+    <div id="v3-resultados-inicio" class="v3-resultados-inicio" hidden></div>`;
 
   /* la portada: la foto manda — y TOCARLA LA PONE (Albert, 12/12/2026:
      tocaba Jenifer en el inicio y «no hace nada»: la tarjeta grande no tenía
@@ -232,13 +239,57 @@ export function inicioV3Pintar(datos) {
       else if (window.irA) window.irA(ir);
     };
   });
-  const bs = document.querySelector('#v3-buscador-caja');
-  if (bs) bs.onclick = () => {
-    const real = document.querySelector('#campo-buscar');
-    const nav = document.querySelector('nav button[data-ir="buscar"]');
-    if (nav) nav.click();
-    if (real) setTimeout(() => real.focus(), 250);
-  };
+  /* Buscar desde el Inicio, allí mismo (23/12/2026). Nada de navegar a
+     la pestaña Buscar: escribir, ver resultados debajo y tocar para oír. */
+  const campoInicio = bloque.querySelector('#v3-buscador-campo');
+  const cajaRes = bloque.querySelector('#v3-resultados-inicio');
+  if (campoInicio && cajaRes) {
+    let temporizador = null;
+    let numeroBusqueda = 0;
+    const pintarResultados = (lista) => {
+      if (!lista.length) {
+        cajaRes.innerHTML = `<div class="vacio">${esc(T('est.sinResultados', 'Sin resultados.'))}</div>`;
+        cajaRes.hidden = false;
+        return;
+      }
+      cajaRes.innerHTML = lista.slice(0, 12).map((c, i) => `
+        <button class="v3-cancion" data-res-inicio="${i}">
+          <span class="v3-c-foto">
+            ${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          </span>
+          <b>${esc(c.titulo || '')}</b>
+          <i>${esc(c.artista || '')}</i>
+        </button>`).join('');
+      cajaRes.hidden = false;
+      cajaRes.querySelectorAll('[data-res-inicio]').forEach((b) => {
+        b.onclick = () => {
+          const ficha = lista[Number(b.dataset.resInicio)];
+          if (ficha && window.oirDesdeInicio) window.oirDesdeInicio(ficha, lista);
+        };
+      });
+    };
+    campoInicio.oninput = () => {
+      const q = campoInicio.value.trim();
+      clearTimeout(temporizador);
+      numeroBusqueda += 1;
+      const mio = numeroBusqueda;
+      if (q.length < 2) { cajaRes.hidden = true; cajaRes.innerHTML = ''; return; }
+      cajaRes.innerHTML = `<div class="vacio">${esc(T('buscar.buscando', 'Buscando…'))}</div>`;
+      cajaRes.hidden = false;
+      temporizador = setTimeout(async () => {
+        try {
+          const lista = window.buscarDesdeInicio
+            ? await window.buscarDesdeInicio(q) : [];
+          if (mio !== numeroBusqueda) return;
+          pintarResultados(lista || []);
+        } catch (e) {
+          if (mio !== numeroBusqueda) return;
+          cajaRes.innerHTML = `<div class="vacio">${esc(T('err.red', 'Sin red'))}</div>`;
+          cajaRes.hidden = false;
+        }
+      }, 320);
+    };
+  }
   /* Poner una canción de la portada con la FICHA en la mano (bib/recientes
      ya la traen completa). El puente por id (`desdeInicio`) busca en la
      biblioteca de la app, que puede no haber cargado todavía al pintar la

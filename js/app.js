@@ -783,6 +783,23 @@ window.buscarArtista = (texto) => {                   // buscar un artista
   setTimeout(() => c.focus(), 200);
 };
 window.irA = irA;                                    // cambiar de pestaña
+/* BUSCAR DESDE EL INICIO (23/12/2026, Albert): el cuadro «¿Qué te apetece
+   escuchar?» es un campo de verdad, se escribe y se ven los resultados
+   allí mismo, SIN saltar a la pestaña Buscar (antes era un div que
+   navegaba y en el móvil el foco quedaba abajo, tras scroll). Misma API
+   y misma reproducción que la pestaña de siempre. */
+window.buscarDesdeInicio = async (texto) => {
+  const txt = (texto || '').trim();
+  if (txt.length < 2) return [];
+  const r = await api('/api/buscar', { texto: txt });
+  const resultados = (r && r.resultados) || [];
+  resultadosBusqueda = resultados;
+  paginaBusqueda = 1;
+  ultimaBusqueda = txt;
+  try { precargarPrimeras(resultados, 3); } catch (e) {}
+  return resultados;
+};
+window.oirDesdeInicio = (ficha, lista) => oirResultado(ficha, null, lista);
 /* Más puentes para la Biblioteca v3 (pestañas Canciones / Listas / Artistas):
    la pestaña de listas y la de artistas reutilizan el pintado de siempre. */
 window.pintarBiblioteca = pintarBiblioteca;   // volver a la lista de canciones
@@ -5180,14 +5197,18 @@ async function buscar(q, numero) {
 /* Oír un resultado de búsqueda SIN guardarlo y SIN descargarlo. Los
  * resultados visibles hacen de cola, así que siguiente y anterior recorren
  * la búsqueda en lugar de la biblioteca. */
-async function oirResultado(ficha, caja) {
+async function oirResultado(ficha, caja, listaPrevia) {
   if (ficha.fuente === 'local') {
     const i = biblioteca.findIndex(x => x.id === ficha.id);
     if (i >= 0) { estado.cola = biblioteca.slice(); reproducir(i); return; }
   }
-  const lista = [...caja.querySelectorAll('[data-res]')].map(el => {
-    try { return JSON.parse(el.dataset.res); } catch (e) { return null; }
-  }).filter(Boolean);
+  /* listaPrevia: la búsqueda del Inicio (23/12/2026) pinta sus resultados
+     allí mismo y pasa la lista en la mano, sin depender del DOM de la
+     pestaña Buscar. */
+  const lista = (listaPrevia && listaPrevia.length) ? listaPrevia.slice()
+    : [...caja.querySelectorAll('[data-res]')].map(el => {
+        try { return JSON.parse(el.dataset.res); } catch (e) { return null; }
+      }).filter(Boolean);
   /* Si la canción es de una fuente que solo deja 30 segundos (el top de
      Deezer, por ejemplo), se busca la versión ENTERA antes de sonar: es lo
      que Albert pidió. La cola se queda con la original resuelta para que
