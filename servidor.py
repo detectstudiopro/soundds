@@ -8005,6 +8005,65 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             except Exception:
                 pass
             return
+        # Las vistas del disco (/vistes/*.mp4): CON rangos. Sin
+        # Accept-Ranges/206, iOS Safari no reproduce el mp4 y la vista
+        # salía NEGRA en el iPhone de Albert (23/12/2026), aunque el
+        # fichero y el códec (H.264, moov delante) eran correctos.
+        if ruta.startswith("/vistes/"):
+            rel = _nombre_seguro(unquote(urlparse(self.path).path)[len("/vistes/"):])
+            archivo = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   "vistes", rel)
+            if not os.path.isfile(archivo):
+                self._json({"error": "no encontrado"}, 404)
+                return
+            ext = os.path.splitext(archivo)[1].lower()
+            tipo = {".mp4": "video/mp4", ".webp": "image/webp"}.get(
+                ext, "application/octet-stream")
+            try:
+                tamaño = os.path.getsize(archivo)
+                desde, hasta = 0, tamaño - 1
+                rango = (self.headers.get("Range") or "").strip()
+                parcial = False
+                if rango.startswith("bytes=") and "," not in rango:
+                    trozo = rango[6:].split("-", 1)
+                    try:
+                        if trozo[0]:
+                            desde = int(trozo[0])
+                        elif len(trozo) > 1 and trozo[1]:
+                            desde = max(0, tamaño - int(trozo[1]))
+                        if trozo[0] and len(trozo) > 1 and trozo[1]:
+                            hasta = min(int(trozo[1]), tamaño - 1)
+                        parcial = 0 <= desde <= hasta
+                    except ValueError:
+                        parcial = False
+                if rango and not parcial:
+                    self.send_response(416)
+                    self.send_header("Content-Range", "bytes */%d" % tamaño)
+                    self.end_headers()
+                    return
+                with open(archivo, "rb") as f:
+                    f.seek(desde)
+                    quedan = hasta - desde + 1
+                    self.send_response(206 if parcial else 200)
+                    self.send_header("Content-Type", tipo)
+                    self.send_header("Content-Length", str(quedan))
+                    self.send_header("Accept-Ranges", "bytes")
+                    if parcial:
+                        self.send_header(
+                            "Content-Range",
+                            "bytes %d-%d/%d" % (desde, hasta, tamaño))
+                    self.send_header(
+                        "Cache-Control", "public, max-age=604800")
+                    self.end_headers()
+                    while quedan > 0:
+                        bloque = f.read(min(65536, quedan))
+                        if not bloque:
+                            break
+                        self.wfile.write(bloque)
+                        quedan -= len(bloque)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
         return super().do_GET()
 
     def _ip(self):

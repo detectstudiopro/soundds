@@ -2476,11 +2476,12 @@
              se mantiene como referencia para el anillo. -->
         <div class="esc-panel" data-modo="disco" data-vista="lavafoto">
           <div class="x-disco">
-            <!-- LA ESCENA: vertical y limpia (Albert, 22/12/2026: «es veu
-                 tallat… el nom i el toca a dins haurien d'estar fora de la
-                 imatge»). Dentro solo va la imagen; el nombre de la vista y
-                 la pista van DEBAJO, en el pie. El título y el artista ya
-                 están en la cabecera «Suena ahora»: no se repiten encima. -->
+            <!-- LA ESCENA: grande, como antes (Albert, 23/12/2026: «ha de
+                 ser gran com abans, donant amplitud a la vista»). Sin nombre
+                 de vista escrito: «si et complica i li treus el nom de la
+                 vista, no passa res si no surt». Lo único escrito dentro es
+                 la canción y el artista, abajo del todo en una pastilla
+                 legible. Nada más sobre la imagen. -->
             <div class="x-disco-escena" id="x-disco-escena">
               <!-- LA CARÁTULA DERRITIÉNDOSE. Es el fondo de todo el modo disco:
                    la propia carátula fluye y gotea alrededor del anillo, como
@@ -2493,6 +2494,8 @@
                    música. Solo se descarga la vista activa (preload=none y
                    la dirección la pone el JS al entrar en la vista). Se ve
                    ENTERO (contain) sobre su propio póster desenfocado. -->
+              <img class="x-vista-poster" id="x-vista-poster" alt=""
+                   aria-hidden="true">
               <video class="x-vista-video" id="x-vista-video" muted loop
                      playsinline webkit-playsinline preload="none"
                      disablepictureinpicture disableremoteplayback
@@ -2508,11 +2511,15 @@
               <canvas class="x-lava-lona" id="x-lava-lona" role="img"
                 aria-label="Visualización de la música que está sonando"></canvas>
               <div class="x-disco-ondas" id="x-disco-ondas" aria-hidden="true"></div>
+              <!-- La canción y el artista, dentro de la vista y abajo del
+                   todo (Albert, 23/12/2026). Pastilla oscura con desenfoque:
+                   se lee sobre cualquier imagen sin tapar el centro. No
+                   captura el toque: tocar sigue cambiando de vista. -->
+              <p class="x-disco-cancion" id="x-disco-cancion" aria-hidden="true">
+                <span class="x-disco-cancion-tit" id="x-disco-cancion-tit"></span>
+                <span class="x-disco-cancion-art" id="x-disco-cancion-art"></span>
+              </p>
             </div>
-            <p class="x-disco-pie">
-              <span class="x-lava-nombre" id="x-lava-nombre" data-i18n="vistas.lavaFoto">Lava</span>
-              <span class="x-lava-pista" data-i18n="esc.lavaPista">Toca dentro para cambiar de vista</span>
-            </p>
           </div>
         </div>
 

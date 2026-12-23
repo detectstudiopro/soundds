@@ -1,4 +1,46 @@
 # SoundDS — registro de cambios
+## 4.7.5 - «Las vistas del disco, grandes y visibles»
+
+| Qué cambia | Qué hace |
+|---|---|
+| **Escena grande** | La vista del disco ocupa toda la amplitud del panel y todo el alto disponible, como antes: en modo disco el bloque de repetir trozo y la ayuda se apartan (siguen en las demás pestañas), sin nombre de vista escrito y con la canción y el artista dentro de la vista, abajo del todo, en una pastilla legible |
+| **Vídeos visibles en iPhone** | El servidor sirve /vistes/*.mp4 con rangos (206/Accept-Ranges), que iOS Safari exige para reproducir mp4: sin eso las vistas de vídeo salían negras. Rutas absolutas (la del póster desenfocado daba 404) |
+| **Nunca negro vacío** | El póster de la vista se ve siempre debajo del vídeo y el vídeo solo aparece cuando suena de verdad: si no puede sonar, queda la imagen fija |
+| **Vista entera** | Cada vista se ve completa dentro de la escena, sin recorte: el vinilo entero deshaciéndose, el círculo completo de la Rueda del Tiempo, el cassette entero. Si la proporción no llena la escena, alrededor va su propio fondo desenfocado |
+| **Cassette entero** | Ya no se corta por los laterales: cabe completo dentro de la escena |
+| **Sin vista dentro de otra** | Flocs, Boles y Roda del Temps ya no llevan la carátula como un cuadrado con bordes en el centro, y el fondo es el de la vista misma, nunca la carátula difuminada |
+| **Carátula en rodó dins del cercle** | En Flocs, Boles y Roda del Temps la carátula de la canción que suena va redonda dentro del círculo de la vista, grande, nítida y reconocible, con el círculo completo sin recorte y la nieve y las bolas cayendo encima |
+
+```novedades-es
+mejoras:
+- Las vistas del disco ahora son grandes, ocupan toda la pantalla, con la canción y el artista abajo dentro de la vista
+funciones:
+- Tocar la imagen sigue cambiando de vista, igual que antes
+correcciones:
+- Las vistas de vídeo ya no salen negras en el iPhone
+- La vista del cassette ya no se corta por los lados
+```
+
+```novedades-ca
+millores:
+- Les vistes del disc ara són grans, ocupen tota la pantalla, amb la cançó i l'artista a baix dins la vista
+funcions:
+- Tocar la imatge continua canviant de vista, igual que abans
+correccions:
+- Les vistes de vídeo ja no surten negres a l'iPhone
+- La vista del cassette ja no es talla pels laterals
+```
+
+```novedades-en
+improvements:
+- Disc views are now big, filling the whole screen, with the song and artist at the bottom inside the view
+features:
+- Tapping the image still switches views, as before
+fixes:
+- Video views no longer show black on iPhone
+- The cassette view is no longer cut off at the sides
+```
+
 ## 4.7.4 - «Las vistas del disco, centradas»
 
 | Qué cambia | Qué hace |
