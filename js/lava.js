@@ -32,7 +32,7 @@ export const ESCENAS = [
   { id: 'lava', clave: 'vistas.lava' },
   { id: 'rueda', clave: 'vistas.rueda' },
   /* La vista ELEGIDA por Albert para sustituir la de la portada
-     derritida (04/12/2026): copos de nieve cayendo alrededor de la carátula. */
+     derritida (04/12/2026): copos de nieve cayendo sobre la carátula que llena la escena. */
   { id: 'copos', clave: 'vistas.copos' },
 ];
 
@@ -228,6 +228,36 @@ export class Lava {
     g.restore();
   }
 
+
+  /* La carátula RODONA dentro del CÍRCULO de la vista (Albert,
+     23/12/2026: «la caratula ha d'estar en rodó dins del cercle», como
+     en las capturas que aprobó). Nada de cuadrado redondeado grande ni
+     de ambiente desenfocado como sustituto: la foto, nítida y grande,
+     recortada en redondo dentro del aro de cada vista. El motivo
+     (nieve, bolas) se dibuja DESPUÉS, encima. Sin foto, caratula()
+     deja un vinilo de mentira: nunca un círculo vacío ni negro. */
+  caratulaEnCirculo(cx, cy, r, d, aro, brillo) {
+    const g = this.ctx;
+    this.caratula(cx, cy, r, d);
+    const grosor = Math.max(10, r * 0.11);
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r + grosor * 0.55, 0, Math.PI * 2);
+    g.strokeStyle = aro;
+    g.lineWidth = grosor;
+    g.shadowColor = brillo || aro;
+    g.shadowBlur = 22 + (d ? d.nivel * 18 : 0);
+    g.stroke();
+    g.shadowBlur = 0;
+    /* un hilo de luz por dentro del aro, como el borde del círculo */
+    g.beginPath();
+    g.arc(cx, cy, r + 1.5, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(255,255,255,.35)';
+    g.lineWidth = 2;
+    g.stroke();
+    g.restore();
+  }
+
   /* ---------- partículas ---------- */
   nuevaGota(x, y, vx, vy, r, color) {
     this.gotas.push({ x, y, vx, vy, r, color, vida: 1 });
@@ -382,9 +412,10 @@ export class Lava {
     this.gotasDibujar(dt, 1);
   }
 
-  /* 2) LAVA: el panel entero es un mar de lava y la carátula flota encima.
-        La lava sube, salpica y GOLPEA la carátula (las salpicaduras se
-        dibujan después, por encima de ella). */
+  /* 2) BOLAS: la carátula de la canción, REDONDA dentro del círculo de
+        lava, y las bolas suben por todo el panel sobre un mar de lava
+        (Albert, 23/12/2026: «la caratula ha d'estar en rodó dins del
+        cercle», como en las capturas que aprobó). */
   escLava(d, dt) {
     const g = this.ctx, w = this.w, h = this.h;
     const cx = w / 2, cy = h * 0.42;
@@ -398,15 +429,41 @@ export class Lava {
     g.fillStyle = fondo;
     g.fillRect(0, 0, w, h);
 
-    /* el calor de la lava ilumina la carátula desde abajo */
+    /* el calor de la lava ilumina la escena desde abajo */
     const calor = g.createRadialGradient(cx, cy + r, r * 0.4, cx, cy + r, r * 2.6);
     calor.addColorStop(0, 'rgba(255,90,50,' + (0.35 + d.nivel * 0.4) + ')');
     calor.addColorStop(1, 'rgba(255,60,40,0)');
     g.fillStyle = calor;
     g.fillRect(0, 0, w, h);
 
-    /* la carátula, flotando */
-    this.caratula(cx, cy, r, d);
+    /* la carátula en rodó dins del cercle de lava, gran i nítida. Las
+       bolas y el mar van encima, así la lava la envuelve. El círculo
+       entero cabe: ni recortado por los lados ni tapado por el mar. */
+    this.caratulaEnCirculo(cx, h * 0.34,
+                           Math.min(w * 0.35, h * 0.24) *
+                           (1 + d.graves * 0.02),
+                           d, 'rgba(255,90,50,0.95)',
+                           'rgba(255,90,50,0.8)');
+
+    /* bolas grandes subiendo por TODA la escena: el motivo manda y
+       llena el panel, sin ninguna imagen pequeña dentro */
+    for (let i = 0; i < 26; i++) {
+      const f = (this.t * (0.045 + (i % 5) * 0.014) + i / 26) % 1;
+      const ox = w * (0.06 + ((i * 37) % 88) / 100)
+        + Math.sin(i * 2.3 + this.t * 0.5) * w * 0.03;
+      const oy = h * (0.94 - f * 0.88);
+      const orad = (7 + (i % 5) * 6) * (1 + d.graves * 0.35);
+      const colB = COLOR_LAVA[i % COLOR_LAVA.length];
+      const bola = g.createRadialGradient(ox - orad * 0.3, oy - orad * 0.3,
+                                          orad * 0.1, ox, oy, orad);
+      bola.addColorStop(0, 'rgba(255,240,200,' + (0.85 * (1 - f * 0.5)) + ')');
+      bola.addColorStop(0.45, 'rgba(' + (colB[0]|0) + ',' + (colB[1]|0) + ','
+                        + (colB[2]|0) + ',' + (0.75 * (1 - f * 0.5)) + ')');
+      bola.addColorStop(1, 'rgba(' + (colB[0]|0) + ',' + (colB[1]|0) + ','
+                        + (colB[2]|0) + ',0)');
+      g.fillStyle = bola;
+      g.beginPath(); g.arc(ox, oy, orad, 0, Math.PI * 2); g.fill();
+    }
 
     /* el mar de lava: tres capas de olas, la de delante más brillante */
     const base = h * (0.60 + 0.03 * Math.sin(this.t * 0.3));
@@ -448,35 +505,12 @@ export class Lava {
       g.stroke();
     }
 
-    /* lo que gotea de la carátula: la lava que le ha salpicado y se
-       descuelga por abajo, justo por donde el espectro tiene fuerza */
-    const lomo = cy + r * 0.97;
-    for (let i = 0; i < 34; i++) {
-      const t = i / 34;
-      const ang = Math.PI * (0.06 + t * 0.88);
-      const px = cx - Math.cos(ang) * r;
-      const py = lomo - Math.sin(ang) * r * 0.25;
-      const espec = this.espectro
-        ? (this.espectro[Math.floor(t * this.espectro.length * 0.55)] || 0) / 255
-        : 0;
-      const largo = 3 + espec * r * 0.4;
-      const col = COLOR_LAVA[Math.floor(t * COLOR_LAVA.length) %
-                            COLOR_LAVA.length];
-      const grd = g.createLinearGradient(px, py, px, py + largo);
-      grd.addColorStop(0, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
-                          (col[2] | 0) + ',' + (0.3 + espec * 0.6) + ')');
-      grd.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' +
-                          (col[2] | 0) + ',0)');
-      g.fillStyle = grd;
-      g.fillRect(px - 2.5, py, 5, largo);
-    }
-
     /* salpicaduras que SUBEN desde el mar y golpean la carátula: se dibujan
        DESPUÉS, así que caen por encima de ella. */
     if (Math.random() < 0.35 + d.nivel * 0.65) {
       const col = COLOR_LAVA[Math.floor(Math.random() * COLOR_LAVA.length)];
       const x = cx + (Math.random() - 0.5) * w * 0.7;
-      const altura = base - r * (0.2 + Math.random() * 1.6);
+      const altura = base * (0.25 + Math.random() * 0.7);
       this.nuevaGota(x, base, (Math.random() - 0.5) * 120,
                      -Math.sqrt(Math.max(20, altura)) * 26,
                      2 + Math.random() * 4, col);
@@ -503,8 +537,9 @@ export class Lava {
         CAMBIANDO DE COLOR con el tiempo de la canción. */
   escRueda(d, dt) {
     const g = this.ctx, w = this.w, h = this.h;
-    const cx = w / 2, cy = h * 0.50;
-    const r = Math.min(w * 0.34, h * 0.30);
+    const cx = w / 2, cy = h * 0.47;
+    /* grande: el círculo completo manda en la escena, sin recorte */
+    const r = Math.min(w * 0.395, h * 0.335);
     const audio = this.audio;
     const dur = audio && audio.duration && isFinite(audio.duration)
               ? audio.duration : 0;
@@ -579,7 +614,7 @@ export class Lava {
     g.arc(cx + Math.cos(ga + 0.9) * (r + grosor * 0.75),
           cy + Math.sin(ga + 0.9) * (r + grosor * 0.75),
           4 + d.nivel * 3, 0, Math.PI * 2); g.fill();
-    /* la carátula dentro */
+    /* la carátula de la canción, redonda y grande, en el centro del aro */
     this.caratula(cx, cy, r, d);
   }
 
@@ -832,84 +867,75 @@ export class Lava {
      montadas como vistas del modo disco. Cuando elija una, las otras tres se
      van y la elegida se queda con su nombre de siempre. */
 
-  /* La portada en rectángulo, para las vistas que no la quieren redonda. */
-  portadaRect(cx, cy, w, h, d) {
-    const g = this.ctx;
-    const img = this.imagen();
-    g.save();
-    g.shadowColor = 'rgba(255,46,99,' + (0.25 + (d ? d.nivel : 0) * 0.35) + ')';
-    g.shadowBlur = 30 + (d ? d.graves * 30 : 0);
-    g.fillStyle = '#14141f';
-    const r = Math.min(w, h) * 0.06;
-    g.beginPath();
-    g.moveTo(cx - w / 2 + r, cy - h / 2);
-    g.arcTo(cx + w / 2, cy - h / 2, cx + w / 2, cy + h / 2, r);
-    g.arcTo(cx + w / 2, cy + h / 2, cx - w / 2, cy + h / 2, r);
-    g.arcTo(cx - w / 2, cy + h / 2, cx - w / 2, cy - h / 2, r);
-    g.arcTo(cx - w / 2, cy - h / 2, cx + w / 2, cy - h / 2, r);
-    g.closePath();
-    g.fill();
-    g.shadowBlur = 0;
-    if (img) {
-      g.clip();
-      const esc = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-      const aw = img.naturalWidth * esc, ah = img.naturalHeight * esc;
-      g.drawImage(img, cx - aw / 2, cy - ah / 2, aw, ah);
-    }
-    g.restore();
-  }
 
 
 
 
-  /* COPOS: la carátula en el centro y copos de nieve CAYENDO a su alrededor,
-     que se mueven con la música. La eligió Albert (04/12/2026): «si en vez de
-     estrellas le ponemos Copos, es más parecido a copos de nieve». */
+  /* FLOCOS: la carátula de la canción, REDONDA dentro del círculo de
+     hielo, y los copos caen por TODO el panel encima de ella (Albert,
+     23/12/2026: «la caratula ha d'estar en rodó dins del cercle»). */
   escCopos(d, dt) {
     const g = this.ctx, w = this.w, h = this.h;
     g.clearRect(0, 0, w, h);
-    const fondo = g.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h * 0.45,
-                                         Math.max(w, h) * 0.7);
-    fondo.addColorStop(0, '#120e1e');
+    const fondo = g.createRadialGradient(w / 2, h * 0.42, 10, w / 2, h * 0.42,
+                                         Math.max(w, h) * 0.72);
+    fondo.addColorStop(0, '#161226');
     fondo.addColorStop(1, '#06050c');
     g.fillStyle = fondo;
     g.fillRect(0, 0, w, h);
-    /* los copos: nacen ARRIBA y caen, más con los agudos */
-    if (Math.random() < 0.12 + (d ? d.agudos : 0) * 0.5) {
+    /* velo frío de invierno sobre el fondo, y la nieve se lee */
+    const frio = g.createLinearGradient(0, 0, 0, h);
+    frio.addColorStop(0, 'rgba(40,60,140,.22)');
+    frio.addColorStop(1, 'rgba(10,16,48,.42)');
+    g.fillStyle = frio;
+    g.fillRect(0, 0, w, h);
+    /* la carátula en rodó dins del cercle de gel, gran i nítida, amb
+       la neu caient per sobre. El cercle sencer hi cap, sense tallar. */
+    this.caratulaEnCirculo(w / 2, h * 0.42,
+                           Math.min(w * 0.36, h * 0.27) *
+                           (1 + (d ? d.graves : 0) * 0.02),
+                           d, 'rgba(190,220,255,0.95)',
+                           'rgba(150,190,255,0.8)');
+    /* los copos: nacen ARRIBA y caen por toda la escena, más con los
+       agudos; tamaños variados para que haya profundidad */
+    if (Math.random() < 0.30 + (d ? d.agudos : 0) * 0.6) {
       const blanco = [[255, 255, 255], [224, 236, 255], [186, 210, 255],
                       [214, 198, 255]];
-      this.nuevaGota(Math.random() * w, -10,
-                     (Math.random() - 0.5) * 22,
-                     25 + Math.random() * 55 * (1 + (d ? d.nivel : 0)),
-                     1.6 + Math.random() * 3.0,
+      this.nuevaGota(Math.random() * w, -12,
+                     (Math.random() - 0.5) * 26,
+                     30 + Math.random() * 70 * (1 + (d ? d.nivel : 0)),
+                     1.8 + Math.random() * 4.2,
                      blanco[Math.floor(Math.random() * blanco.length)]);
     }
     this.gotasDibujar(dt, 0.55);          /* la gravedad de toda la vida: caen */
-    /* Centelleos con profundidad (22/12/2026): cruces de luz que laten,
-       deterministas y baratas (24 líneas, sin blur). */
-    for (let i = 0; i < 24; i++) {
+    /* Centelleos con profundidad: cruces de luz que laten por toda la
+       escena, deterministas y baratas (sin blur). */
+    for (let i = 0; i < 34; i++) {
       const px = ((i * 137.5) % 100) / 100 * w;
-      const py = ((i * 89.3 + this.t * (6 + (i % 4) * 3)) % 100) / 100 * h;
-      const brillo = 0.25 + 0.55 * Math.abs(Math.sin(this.t * 1.6 + i * 1.7));
-      const brazo = 3 + (i % 3) * 2.5;
-      g.strokeStyle = 'rgba(220,235,255,' + brillo + ')';
-      g.lineWidth = 1.2;
+      const py = ((i * 89.3 + this.t * (7 + (i % 4) * 3)) % 100) / 100 * h;
+      const brillo = 0.30 + 0.60 * Math.abs(Math.sin(this.t * 1.6 + i * 1.7));
+      const brazo = 3.5 + (i % 3) * 3;
+      g.strokeStyle = 'rgba(225,238,255,' + brillo + ')';
+      g.lineWidth = 1.3;
       g.beginPath();
       g.moveTo(px - brazo, py); g.lineTo(px + brazo, py);
       g.moveTo(px, py - brazo); g.lineTo(px, py + brazo);
       g.stroke();
     }
-    /* la portada, con su halo frío */
-    const ancho = Math.min(w * 0.5, h * 0.42);
-    const cx = w / 2, cy = h * 0.50;
-    const col = [122, 92, 255];
-    const halo = g.createRadialGradient(cx, cy, ancho * 0.3, cx, cy, ancho * 1.3);
-    halo.addColorStop(0, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' +
-                           (0.28 + (d ? d.nivel : 0) * 0.3) + ')');
-    halo.addColorStop(1, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',0)');
-    g.fillStyle = halo;
-    g.fillRect(0, 0, w, h);
-    this.portadaRect(cx, cy, ancho, ancho, d);
+    /* la nieve acumulada abajo: dos lomas suaves que cierran la escena */
+    for (let k = 0; k < 2; k++) {
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += Math.max(4, w / 40)) {
+        const y = h * (0.93 - k * 0.035)
+          + Math.sin((x / w) * Math.PI * (1.6 + k) + k * 2.1) * h * 0.016;
+        g.lineTo(x, y);
+      }
+      g.lineTo(w, h);
+      g.closePath();
+      g.fillStyle = k ? 'rgba(235,242,255,.30)' : 'rgba(220,232,255,.16)';
+      g.fill();
+    }
   }
 
   /* ---------- el bucle ---------- */

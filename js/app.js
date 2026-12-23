@@ -15186,6 +15186,7 @@ function actualizarEscucha(c) {
   djPresentarSiToca(c);          /* el DJ presenta la canción que entra */
   $('esc-titulo').textContent = c.titulo;
   $('esc-artista').textContent = [c.artista, c.album].filter(Boolean).join(' · ');
+  xDiscoCancionPintar(c);        // la pastilla de dentro de la vista disco
   calidadPintar(c);      // el sello Hi-Res, si esta canción lo es de verdad
   const img = $('esc-caratula');
   img.onerror = () => { img.onerror = null; img.src = SIN_CARATULA; };
@@ -15345,6 +15346,19 @@ function xDiscoPreparar() {
   xOndasTimer = setInterval(xDiscoOndas, 90);
 }
 
+/* La canción y el artista dentro de la vista, abajo del todo (Albert,
+   23/12/2026). Es lo único escrito sobre la imagen: el nombre de la
+   vista ya no sale. */
+function xDiscoCancionPintar(c) {
+  const caja = $('x-disco-cancion');
+  if (!caja) return;
+  const tit = $('x-disco-cancion-tit');
+  const art = $('x-disco-cancion-art');
+  if (tit) tit.textContent = c ? (c.titulo || '') : '';
+  if (art) art.textContent = c ? (c.artista || '') : '';
+  caja.classList.toggle('sin-cancion', !(c && c.titulo));
+}
+
 function xDiscoPintar() {
   const anillo = $('x-disco-anillo');
   if (!anillo) return;
@@ -15366,8 +15380,9 @@ function xDiscoPintar() {
       };
       cara.src = portada(c);
     }
-    /* Título y artista ya están en la cabecera «Suena ahora»: no se
-       repiten sobre la imagen (Albert, 22/12/2026). */
+    /* Título y artista dentro de la vista, abajo del todo, en pastilla
+       legible (Albert, 23/12/2026). Nada más escrito sobre la imagen. */
+    xDiscoCancionPintar(c);
   }
 }
 
@@ -18109,6 +18124,7 @@ const VISTAS_DISCO = [
    ni pausa la música (la sesión sigue siendo de app.js, como siempre).
    Se pausa si la vista no se ve, la app se oculta o la música para. */
 let _vistaVideoActual = '';
+let _vistaVideoVigia = 0;
 function xVideoSincronizar() {
   const v = $('x-vista-video');
   if (!v || !_vistaVideoActual) return;
@@ -18119,23 +18135,45 @@ function xVideoSincronizar() {
 }
 function xVideoPoner(vista) {
   const v = $('x-vista-video');
+  const poster = $('x-vista-poster');
   if (!v) return;
+  clearTimeout(_vistaVideoVigia);
   if (!vista.video) { _vistaVideoActual = ''; v.pause();
+    v.classList.remove('sonando');
+    if (poster) poster.removeAttribute('src');
     const esc = $('x-disco-escena');
     if (esc) esc.style.removeProperty('--vista-poster');
     return; }
   if (_vistaVideoActual !== vista.video) {
     _vistaVideoActual = vista.video;
-    v.poster = vista.video + '.webp';
+    /* Rutas ABSOLUTAS: la del póster desenfocado (--vista-poster) se
+       resuelve contra css/ y «vistes/…» daba 404 (fondo negro). Y el
+       póster va también como <img> visible debajo del vídeo: si iOS
+       no deja sonar el mp4, se ve la imagen, nunca un negro vacío
+       (Albert, 23/12/2026: «hi ha vistes q no es veuen res»). */
+    const base = '/' + vista.video;
+    v.classList.remove('sonando');
+    if (poster) poster.src = base + '.webp';
+    v.poster = base + '.webp';
     const escena = $('x-disco-escena');
     if (escena) escena.style.setProperty('--vista-poster',
-      'url("' + vista.video + '.webp")');
-    v.src = vista.video + '.mp4';
-    /* Si el vídeo falla, queda el póster fijo y la vista sigue existiendo. */
-    v.onerror = () => { v.removeAttribute('src'); v.load(); };
+      'url("' + base + '.webp")');
+    v.muted = true; v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    v.preload = 'auto';
+    v.src = base + '.mp4';
+    v.load();
+    /* Solo se enseña el vídeo cuando de verdad suena; si falla o no
+       arranca, queda el póster fijo y la vista sigue existiendo. */
+    v.onplaying = () => v.classList.add('sonando');
+    v.onerror = () => { v.classList.remove('sonando'); };
+    _vistaVideoVigia = setTimeout(() => {
+      if (v.readyState < 2) v.classList.remove('sonando');
+    }, 3000);
     const i = VISTAS_DISCO.findIndex(x => x.id === vista.id);
     const sig = VISTAS_DISCO[(i + 1) % VISTAS_DISCO.length];
-    if (sig && sig.video) { const im = new Image(); im.src = sig.video + '.webp'; }
+    if (sig && sig.video) { const im = new Image(); im.src = '/' + sig.video + '.webp'; }
   }
   xVideoSincronizar();
 }
@@ -18156,10 +18194,11 @@ function xDiscoVista(i, avisar) {
   xVistaDisco = n;
   panel.dataset.vista = vista.id;
 
-  const nombre = t(vista.clave);
-  const caja = $('x-lava-nombre');
-  if (caja) { caja.removeAttribute('data-i18n'); caja.textContent = nombre; }
-  /* Sin aviso emergente: el nombre ya se ve en el pie, fuera de la imagen. */
+  /* El nombre de la vista NO se escribe sobre la imagen ni debajo
+     (Albert, 23/12/2026: «si no surt, no passa res»). Queda solo como
+     etiqueta accesible de la escena, para quien no ve la pantalla. */
+  const escena = $('x-disco-escena');
+  if (escena) escena.setAttribute('aria-label', t(vista.clave));
 
   /* Motores: solo se enciende lo que se ve. El cassette vuelve a su
      pestaña SIEMPRE que no es su vista (Albert, 03/12/2026). */
