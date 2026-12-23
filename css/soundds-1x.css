@@ -1458,3 +1458,65 @@ body.jugando-karaoke .miniplayer { display: none !important; }
     width: min(100%, 460px, calc(min(64dvh, 660px) * 9 / 13));
   }
 }
+
+/* ---- disco: vistas CENTRADAS y enteras (Albert, 23/12/2026) ----
+   «No es veuen les vistes xq estan cap adalt» y «el cub és allargat».
+   La escena medía 58dvh de alto pero el panel real es mucho más bajo:
+   desbordaba, el panel se desplazaba y solo se veía una banda de abajo
+   (Flocs/Boles casi vacías, Roda recortada, Cassette sin nombre).
+   Ahora la escena cabe SIEMPRE en el panel: su ancho manda también por
+   el alto disponible (unidades de contenedor), conserva 9/13 sin
+   estirar nada y queda centrada en vertical, con el pie debajo. */
+.esc-panel[data-modo="disco"].activo { overflow: hidden; }
+.esc-panel[data-modo="disco"] .x-disco {
+  height: 100%; min-height: 0; justify-content: center;
+  container-type: size;
+}
+.x-disco-escena {
+  flex: none; margin: auto auto 0;
+  width: min(100%, 440px, calc((100cqh - 34px) * 9 / 13));
+  max-height: calc(100% - 34px);
+  aspect-ratio: 9 / 13;
+}
+@media (min-width: 900px) {
+  .x-disco-escena {
+    width: min(100%, 460px, calc((100cqh - 34px) * 9 / 13));
+  }
+}
+/* El vídeo entero y sin deformar: contain + centro, nunca estirado. */
+.x-disco-escena .x-vista-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: center;
+}
+/* El póster desenfocado es solo de las vistas de vídeo: en Flocs, Boles,
+   Roda y Cassette dejaba restos de la carátula anterior. */
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-disco-escena::before,
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-disco-escena::before,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-disco-escena::before,
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco-escena::before {
+  background-image: none;
+}
+/* El lienzo clásico llena la escena y dibuja centrado en ella. */
+.esc-panel[data-modo="disco"][data-vista="copos"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="lava"] .x-lava-lona,
+.esc-panel[data-modo="disco"][data-vista="rueda"] .x-lava-lona {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%; min-height: 0;
+}
+/* Cassette centrado en la escena, entero, con su nombre en el pie. */
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco-escena {
+  justify-content: center;
+}
+.esc-panel[data-modo="disco"] .x-disco .cinta {
+  width: min(92%, 330px); max-height: calc(100% - 16px);
+  margin: auto; overflow: hidden; flex: none;
+}
+.esc-panel[data-modo="disco"][data-vista="cinta"] .x-disco .cinta {
+  margin: auto;
+}
+/* Pie limpio y estable: nombre + pista siempre debajo, sin solapes. */
+.x-disco-pie {
+  flex: none; min-height: 20px; width: 100%;
+  position: relative; z-index: 2; background: transparent;
+}
+.x-disco-pie .x-lava-nombre { display: inline-block; }
