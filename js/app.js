@@ -145,6 +145,33 @@ let favoritos = new Set();
 let modoVista = localStorage.getItem('soundds.vista') || 'iconos';
 
 const estado = { cola: [], indice: -1, aleatorio: false, repeticion: 'no' };
+/* Repetir (23/12/2026): MediaSession NO tiene acción de repetir ni de
+   aleatorio para la web, así que CarPlay y la pantalla de bloqueo no
+   pueden enseñar ese botón en una webapp. El máximo real: botón en la
+   app (sin repetir → lista → esta canción), guardado en el aparato, y
+   `siguienteAutomatico` lo respeta al acabar también bloqueado/CarPlay,
+   porque el fin de canción lo lleva la app, no el sistema. */
+try {
+  const _rep = localStorage.getItem('soundds.repeticion');
+  if (_rep === 'toda' || _rep === 'una') estado.repeticion = _rep;
+} catch (e) {}
+function pintarRepetir() {
+  const b = $('esc-repetir'); if (!b) return;
+  const uno = $('esc-repetir-uno');
+  b.setAttribute('aria-pressed', estado.repeticion !== 'no' ? 'true' : 'false');
+  b.title = t('repetir.' + estado.repeticion);
+  b.setAttribute('aria-label', t('repetir.' + estado.repeticion));
+  b.style.opacity = estado.repeticion === 'no' ? '.55' : '1';
+  b.style.color = estado.repeticion === 'no' ? '' : 'var(--acento, #ff2e63)';
+  if (uno) uno.hidden = estado.repeticion !== 'una';
+}
+function cicloRepetir() {
+  estado.repeticion = estado.repeticion === 'no' ? 'toda'
+    : estado.repeticion === 'toda' ? 'una' : 'no';
+  try { localStorage.setItem('soundds.repeticion', estado.repeticion); } catch (e) {}
+  pintarRepetir();
+  aviso(t('repetir.' + estado.repeticion));
+}
 /* La canción que está SONANDO, guardada aquí en cuanto empieza. No es lo mismo
    que `estado.cola[estado.indice]`: al darle a una canción desde una búsqueda,
    una lista o el DJ, la cola puede ser otra, y la lava enseñaba la carátula de
@@ -166,6 +193,17 @@ let precargaT = 0;
    candidatas de un aleatorio. Misma forma que `precarga`. */
 let precargas = new Map();
 let precargando = new Set();     // ids que ya se están resolviendo (sin repetir)
+/* El AUDIO de la siguiente, bajado entero mientras suena la actual
+   (23/12/2026, Albert: al salir de casa hay una zona sin cobertura justo
+   cuando cambia la canción; la dirección estaba resuelta pero los bytes
+   no, y la siguiente se veía con el tiempo corriendo y sin sonar).
+   Solo LA siguiente segura (nada de candidatas al azar: gastar datos en
+   canciones que quizá no suenen, no), con tope de tamaño y respetando el
+   ahorro de datos del navegador. La canción se iba a bajar igual al
+   sonar; el único gasto extra es si se salta antes de que llegue. */
+let precargaAudio = null;        // {id, url(blob:), bytes}
+let _precargandoAudioId = null;
+const PRECARGA_AUDIO_MAX = 30 * 1024 * 1024;
 
 /* La dirección que oye el navegador: SIEMPRE por el paso de audio del
    servidor (/api/audio-remoto), nunca la de la fuente, que caduca en minutos
@@ -185,6 +223,47 @@ function urlDeAudio(r) {
   return '/api/audio-remoto?url=' + encodeURIComponent(r.url) +
     (r.mime ? '&mime=' + encodeURIComponent(r.mime) : '');
 }
+
+async function precargarAudioDe(p) {
+  if (!p || !p.id || !p.url || p.tipo !== 'remoto') return;
+  if (precargaAudio && precargaAudio.id === p.id) return;
+  if (_precargandoAudioId === p.id) return;
+  if (typeof navigator !== 'undefined') {
+    if (navigator.onLine === false) return;
+    const con = navigator.connection;
+    if (con && con.saveData) return;   /* ahorro de datos: no se precarga */
+  }
+  _precargandoAudioId = p.id;
+  try {
+    const r = await fetch(urlDeAudio(p));
+    if (!r.ok) return;
+    const total = Number(r.headers.get('content-length')) || 0;
+    if (total > PRECARGA_AUDIO_MAX) {
+      try { r.body && r.body.cancel(); } catch (e) {}
+      return;
+    }
+    const blob = await r.blob();
+    if (!blob || !blob.size || blob.size > PRECARGA_AUDIO_MAX) return;
+    if (precargaAudio && precargaAudio.url) {
+      try { URL.revokeObjectURL(precargaAudio.url); } catch (e) {}
+    }
+    precargaAudio = { id: p.id, url: URL.createObjectURL(blob),
+                      bytes: blob.size };
+  } catch (e) { /* sin precarga: sonará por red, como antes */ }
+  finally { if (_precargandoAudioId === p.id) _precargandoAudioId = null; }
+}
+
+/* ¿Es un fallo de RED (sin cobertura) y no de la fuente? Sin red no se
+   salta ni se finge: se espera y se reintenta solo al volver. */
+function esFalloDeRed(e) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  return !!e && (e.name === 'TypeError' || /fetch|network|load failed/i.test(String(e.message || e)));
+}
+/* Espera entre reintentos sin cobertura: 5, 10, 20 y luego 30 s. */
+function esperaRedSegundos(intentos) {
+  return Math.min(30, 5 * Math.pow(2, Math.max(0, intentos || 0)));
+}
+
 
 /* La ficha tal como la espera /api/resolver (nada más). */
 function fichaParaResolver(f) {
@@ -249,8 +328,15 @@ async function resolverCandidatas(cands) {
    que la que viene se resuelva JUNTO con la actual y no 16 s después. */
 function precargarSiguiente(inmediato) {
   clearTimeout(precargaT);
-  precargaT = setTimeout(() => {
-    resolverCandidatas(candidatosPrecarga());
+  precargaT = setTimeout(async () => {
+    const cands = candidatosPrecarga();
+    await resolverCandidatas(cands);
+    /* Y el audio entero de LA siguiente segura (una sola candidata y sin
+       aleatorio): si al cambiar no hay cobertura, suena desde el aparato. */
+    if (cands.length === 1 && !(typeof estado !== 'undefined' && estado.aleatorio)) {
+      const p = precargas.get(cands[0].id);
+      if (p) precargarAudioDe(p);
+    }
   }, inmediato ? 0 : 2500);
 }
 
@@ -5181,6 +5267,60 @@ let _saltosPorError = 0;   /* saltos seguidos por error: tope, sin bucle (21/12/
    quedaba parada hasta desbloquear, y en la pantalla de bloqueo no quedaba
    nada que mostrar («Sin contenido»). */
 let _resolviendo = null;          // {ficha, opciones, quedaba}
+/* ESPERA SIN COBERTURA (23/12/2026): la siguiente canción no se puede
+   cargar porque no hay red. Nada de fingir reproducción (tiempo y barra
+   corriendo en silencio, como le pasaba a Albert al salir de casa): se
+   enseña la canción, el tiempo queda parado en 0:00 (o donde se cortó),
+   el sistema la ve en pausa y se reintenta solo al volver la cobertura
+   (evento online + reintentos con espera), sin tirar atrás a mano. */
+let _esperaRed = null;            // {ficha, opciones, intentos, timer}
+function salirEsperaRed() {
+  if (_esperaRed && _esperaRed.timer) clearTimeout(_esperaRed.timer);
+  _esperaRed = null;
+  avisoLargoCerrar();
+}
+function programarReintentoRed() {
+  if (!_esperaRed) return;
+  clearTimeout(_esperaRed.timer);
+  _esperaRed.timer = setTimeout(reintentarEsperaRed,
+    esperaRedSegundos(_esperaRed.intentos) * 1000);
+}
+function reintentarEsperaRed() {
+  if (!_esperaRed) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    _esperaRed.intentos++;
+    programarReintentoRed();
+    return;
+  }
+  const { ficha, opciones } = _esperaRed;
+  _esperaRed.intentos++;
+  sonarFicha(ficha, Object.assign({}, opciones,
+    { reintento: true, desdeEspera: true }));
+}
+function entrarEsperaRed(ficha, opciones) {
+  if (!ficha) return;
+  const intentos = (_esperaRed && _esperaRed.ficha
+    && _esperaRed.ficha.id === ficha.id) ? _esperaRed.intentos : 0;
+  if (_esperaRed && _esperaRed.timer) clearTimeout(_esperaRed.timer);
+  _esperaRed = { ficha, opciones: opciones || {}, intentos, timer: null };
+  _quiereSonar = true;
+  _resolviendo = null;
+  pararSonido();                 /* el reloj no corre en silencio */
+  sonandoAhora = ficha;
+  pintarPlayer(ficha);
+  pintarPlayerVaciaTiempos();
+  const pos = (opciones && opciones.reanudar) || 0;
+  if (pos > 0) {
+    const txt = fmtTiempo(pos) + ' / '
+      + (ficha.duracion ? fmtTiempo(ficha.duracion) : '0:00');
+    if ($('p-tiempo')) $('p-tiempo').textContent = txt;
+    if ($('esc-tiempo')) $('esc-tiempo').textContent = txt;
+  }
+  actualizarBotonPlay();
+  avisoLargo(t('esc.esperandoCobertura'));
+  publicarMediaSession(ficha, 'paused');   /* el sistema: en pausa, verdad */
+  programarReintentoRed();
+}
 let _primeraResolucion = true;    // ¿aún no se ha sonado nada en la sesión?
 let _resolverOtraVez = null;      // forma de volver a intentarlo
 
@@ -5200,6 +5340,12 @@ function falloDeAudio(e) {
   }
   reportarFallo('audio', nombre + ': ' + corto, sonandoAhora);
   const c = sonandoAhora || cancionSonando();
+  /* Sin cobertura no se salta a la siguiente ni se finge: se espera a que
+     vuelva la red y la canción arranca sola (23/12/2026). */
+  if (c && esFalloDeRed(e)) {
+    entrarEsperaRed(c, { reanudar: audio.currentTime || 0 });
+    return;
+  }
   if (c && c.fuente && !c.archivo && _reintentosAudio < 1) {
     _reintentosAudio++;
     precarga = null;                 // la dirección guardada ya no vale
@@ -5339,6 +5485,9 @@ function volverAPrevia(previa) {
 }
 
 async function sonarFicha(ficha, opciones) {
+  /* Elegir otra canción cancela la espera sin cobertura de la anterior. */
+  if (_esperaRed && !(opciones && opciones.desdeEspera)
+      && _esperaRed.ficha && _esperaRed.ficha.id !== ficha.id) salirEsperaRed();
   /* Aviso ANTES de resolver: la primera canción de la sesión puede tardar
      unos segundos (sobre todo YouTube). Si se muestra al final ya sonó y
      no explica nada (Albert, 18/12/2026: «sale al final de todo»). Se
@@ -5416,16 +5565,24 @@ async function sonarFicha(ficha, opciones) {
                                      lanzar por API sin abrir la escucha
                                      callaba la presentación (22:45) */
       _quiereSonar = true;
+      salirEsperaRed();
       return true;              // suena desde el aparato: todo en orden
     }
   }
   let r;
+  /* Si el audio entero ya se bajó mientras sonaba la anterior, suena desde
+     el aparato: ni resolver ni red, aunque justo ahora no haya cobertura. */
+  if (precargaAudio && precargaAudio.id === ficha.id && precargaAudio.url) {
+    r = { ok: true, url: precargaAudio.url, tipo: 'blob', mime: null };
+    precargaAudio = null;
+    precargas.delete(ficha.id);
+  }
   /* Si esta canción ya estaba precargada (se resolvió mientras sonaba la
      anterior, o al abrir la lista/búsqueda/década), se usa esa dirección:
      así no hay silencio entre canciones. */
   const ya = precargas.get(ficha.id)
     || (precarga && precarga.id === ficha.id ? precarga : null);
-  if (ya && ya.url) {
+  if (!r && ya && ya.url) {
     r = { ok: true, url: ya.url, mime: ya.mime, tipo: ya.tipo,
           parcial: ya.parcial, nota: ya.nota };
     precarga = null;
@@ -5456,8 +5613,14 @@ async function sonarFicha(ficha, opciones) {
     }
   }
   if (ultimoError) {
-    aviso(t('err.reproducir'), true);
     reportarFallo('resolver', (ultimoError && ultimoError.message) || ultimoError, ficha);
+    /* Sin cobertura: espera honesta y reintento solo, no volver a la
+       anterior ni dejar el tiempo corriendo en silencio. */
+    if (esFalloDeRed(ultimoError)) {
+      entrarEsperaRed(ficha, opciones);
+      return false;
+    }
+    aviso(t('err.reproducir'), true);
     volverAPrevia(previa);
     return false;               // NO ha arrancado: que no se pinte la victoria
   }
@@ -5524,6 +5687,8 @@ async function sonarFicha(ficha, opciones) {
                                     lanzar por API sin abrir la escucha
                                     callaba la presentación (22:45) */
   _quiereSonar = true;
+  salirEsperaRed();              /* ya suena: fuera el «sin cobertura» */
+  if (opciones && opciones.reanudar > 2) reanudarEn(opciones.reanudar);
   return true;                   // resuelta y en marcha
 }
 
@@ -10359,6 +10524,7 @@ $('form-restablecer').onsubmit = async (ev) => {
  * currentTime con garantía de que sea el último). */
 function pausarYGuardar() {
   _quiereSonar = false;   /* pausa a mano: el vigilante de cobertura no debe resucitarla */
+  salirEsperaRed();       /* y tampoco la espera sin cobertura */
   const seg = audio.currentTime;
   player.pause();
   const c = cancionSonando();
@@ -16868,6 +17034,7 @@ if (_abQuitar) _abQuitar.onclick = abQuitar;
 audio.addEventListener('timeupdate', abComprobar);
 audio.addEventListener('loadedmetadata', abPintar);
 $('esc-siguiente').onclick = siguiente;
+if ($('esc-repetir')) { $('esc-repetir').onclick = cicloRepetir; pintarRepetir(); }
 $('esc-prior').onclick = anterior;
 $('esc-barra').onclick = (ev) => {
   const r = ev.currentTarget.getBoundingClientRect();
@@ -16992,6 +17159,7 @@ let _silUltimaPos = -1;        /* última posición vista por la vigía de silen
 let _reintentosRedSeguidos = 0; /* reintentos de cobertura sin avanzar: tope 3 (sin bucle) */
 
 function reanudarEnPosicionSiFalta() {
+  if (_esperaRed) return;   /* ya hay espera con su reintento programado */
   if (!_quiereSonar || _micPidiendo || !sonandoAhora || !navigator.onLine) return;
   if (!sonandoAhora.fuente || sonandoAhora.archivo) return;  /* fichero propio: re-resolver no arregla nada */
   /* Cambio de canción en marcha: mientras se resuelve la nueva, el <audio>
@@ -17032,14 +17200,20 @@ function vigiaDelFinal() {
      (o lleva 8 s sin avanzar habiendo red), se re-resuelve y se sigue en
      el mismo segundo. La URL de la canción caduca sin red y el <audio>
      solo no vuelve nunca (Albert, 14/12/2026). */
-  if (_quiereSonar && !_micPidiendo && sonandoAhora && navigator.onLine) {
+  if (_quiereSonar && !_micPidiendo && sonandoAhora && !_esperaRed) {
     const ahoraRed = Date.now();
     if (!audio.paused && audio.currentTime !== _ultimoPos) {
       _ultimoPos = audio.currentTime;
       _posDesde = ahoraRed;
       _reintentosRedSeguidos = 0;   /* suena y avanza: la red ya no es el problema */
     }
-    if ((audio.paused || ahoraRed - _posDesde > 8000) &&
+    if (!navigator.onLine) {
+      /* Sin cobertura y la posición lleva 8 s sin avanzar: no fingir que
+         suena. Espera honesta y reintento solo al volver la red. */
+      if (_posDesde && ahoraRed - _posDesde > 8000) {
+        entrarEsperaRed(sonandoAhora, { reanudar: audio.currentTime || 0 });
+      }
+    } else if ((audio.paused || ahoraRed - _posDesde > 8000) &&
         ahoraRed - _ultimoReintentoRed > 8000) {
       reanudarEnPosicionSiFalta();
     }
@@ -17106,7 +17280,11 @@ function vigiaDelFinal() {
   }
 }
 setInterval(vigiaDelFinal, 250);
-window.addEventListener('online', () => reanudarEnPosicionSiFalta());
+window.addEventListener('online', () => {
+  /* Volvió la cobertura: la canción en espera arranca sola, ya. */
+  if (_esperaRed) { reintentarEsperaRed(); return; }
+  reanudarEnPosicionSiFalta();
+});
 
 /* ================= EL SILENCIO QUE MANTIENE EL AUDIO =================
    En el iPhone, si pasa un rato sin que suene NADA, iOS le retira al navegador
@@ -17942,7 +18120,10 @@ function xVideoSincronizar() {
 function xVideoPoner(vista) {
   const v = $('x-vista-video');
   if (!v) return;
-  if (!vista.video) { _vistaVideoActual = ''; v.pause(); return; }
+  if (!vista.video) { _vistaVideoActual = ''; v.pause();
+    const esc = $('x-disco-escena');
+    if (esc) esc.style.removeProperty('--vista-poster');
+    return; }
   if (_vistaVideoActual !== vista.video) {
     _vistaVideoActual = vista.video;
     v.poster = vista.video + '.webp';
@@ -17977,7 +18158,7 @@ function xDiscoVista(i, avisar) {
 
   const nombre = t(vista.clave);
   const caja = $('x-lava-nombre');
-  if (caja) caja.textContent = nombre;
+  if (caja) { caja.removeAttribute('data-i18n'); caja.textContent = nombre; }
   /* Sin aviso emergente: el nombre ya se ve en el pie, fuera de la imagen. */
 
   /* Motores: solo se enciende lo que se ve. El cassette vuelve a su

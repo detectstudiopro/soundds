@@ -1409,6 +1409,7 @@ export const TEXTOS = {
     'err.reproducir': 'No se ha podido poner esta canción. Vuelve a darle al Play dentro de un momento.',
     'esc.pulsaPlay': 'El iPhone no deja arrancar el audio solo: pulsa ▶ para que empiece a sonar.',
     'esc.reintentando': 'Reintentando…',
+    'esc.esperandoCobertura': 'Sin cobertura: la canción empezará sola en cuanto vuelva la conexión.',
     'esc.primeraVez': 'Espera: la primera canción que reproduces puede tardar unos segundos en empezar.',
 
     /* --- ayuda: qué hace cada cosa --- */
@@ -1431,6 +1432,9 @@ export const TEXTOS = {
     'ayuda.anterior': 'Canción anterior',
     'ayuda.play': 'Reproducir o pausar',
     'ayuda.siguiente': 'Canción siguiente',
+    'repetir.no': 'Sin repetir',
+    'repetir.toda': 'Repetir la lista',
+    'repetir.una': 'Repetir esta canción',
     'ayuda.barra': 'Barra de progreso: toca para buscar dentro de la canción',
     'ayuda.perfilPanel': 'Tu cuenta y tus preferencias. El idioma y la vista también se pueden cambiar aquí.',
     'ayuda.cambiarClave': 'Se pide la actual por seguridad. Al guardar, los demás aparatos tendrán que entrar de nuevo.',
@@ -3645,6 +3649,7 @@ export const TEXTOS = {
     'err.reproducir': 'No s’ha pogut posar aquesta cançó. Torna a donar-li al Play d’aquí un moment.',
     'esc.pulsaPlay': 'L’iPhone no deixa arrencar l’àudio sol: pulsa ▶ perquè comenci a sonar.',
     'esc.reintentando': 'Reintentant…',
+    'esc.esperandoCobertura': 'Sense cobertura: la cançó començarà sola quan torni la connexió.',
     'esc.primeraVez': 'Espera: la primera cançó que reprodueixes pot trigar uns segons a començar.',
 
     /* --- ajuda: què fa cada cosa --- */
@@ -3667,6 +3672,9 @@ export const TEXTOS = {
     'ayuda.anterior': 'Cançó anterior',
     'ayuda.play': 'Reproduir o pausar',
     'ayuda.siguiente': 'Cançó següent',
+    'repetir.no': 'Sense repetir',
+    'repetir.toda': 'Repetir la llista',
+    'repetir.una': 'Repetir aquesta cançó',
     'ayuda.barra': 'Barra de progrés: toca per buscar dins de la cançó',
     'ayuda.perfilPanel': 'El teu compte i les teves preferències. L’idioma i la vista també es poden canviar aquí.',
     'ayuda.cambiarClave': 'Es demana l’actual per seguretat. En desar, els altres aparells hauran d’entrar de nou.',

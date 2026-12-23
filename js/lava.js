@@ -387,7 +387,7 @@ export class Lava {
         dibujan después, por encima de ella). */
   escLava(d, dt) {
     const g = this.ctx, w = this.w, h = this.h;
-    const cx = w / 2, cy = h * 0.33;
+    const cx = w / 2, cy = h * 0.42;
     const r = Math.min(w * 0.32, h * 0.24);
 
     /* fondo: cielo oscuro con un respiro cálido donde está la carátula */
@@ -503,8 +503,8 @@ export class Lava {
         CAMBIANDO DE COLOR con el tiempo de la canción. */
   escRueda(d, dt) {
     const g = this.ctx, w = this.w, h = this.h;
-    const cx = w / 2, cy = h * 0.42;
-    const r = Math.min(w * 0.30, h * 0.23);
+    const cx = w / 2, cy = h * 0.50;
+    const r = Math.min(w * 0.34, h * 0.30);
     const audio = this.audio;
     const dur = audio && audio.duration && isFinite(audio.duration)
               ? audio.duration : 0;
@@ -901,7 +901,7 @@ export class Lava {
     }
     /* la portada, con su halo frío */
     const ancho = Math.min(w * 0.5, h * 0.42);
-    const cx = w / 2, cy = h * 0.46;
+    const cx = w / 2, cy = h * 0.50;
     const col = [122, 92, 255];
     const halo = g.createRadialGradient(cx, cy, ancho * 0.3, cx, cy, ancho * 1.3);
     halo.addColorStop(0, 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' +
