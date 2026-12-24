@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(BASE, "tests", "simulado"))
 import motor                                                 # noqa: E402
 
 from motor import plataformas                      # noqa: E402
-from motor.plataformas import base, spotify, youtube  # noqa: E402
+from motor.plataformas import apple, base, spotify, youtube  # noqa: E402
 
 SPOTIFY_URL = "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
 YOUTUBE_URL = ("https://music.youtube.com/playlist?list="
@@ -62,7 +62,8 @@ class PruebasContrato(unittest.TestCase):
 
     def test_viables_son_las_que_no_necesitan_credenciales(self):
         self.assertEqual(set(plataformas.VIABLES),
-                         {"spotify", "youtube", "youtube_music", "deezer"})
+                         {"spotify", "youtube", "youtube_music", "deezer",
+                          "apple"})
 
     def test_reconocimiento_de_enlaces(self):
         self.assertTrue(plataformas.reconoce("spotify", SPOTIFY_URL))
@@ -233,13 +234,76 @@ class PruebasYoutube(unittest.TestCase):
                          "Take Five (Live)")
 
 
+def _html_apple(nombre="Today’s Hits", pistas=None):
+    pistas = pistas if pistas is not None else [
+        ("Housewife", "Tate McRae", "Housewife - Single", 208810, "111"),
+        ("Otra", "Bad Bunny", "Álbum", 180000, "222")]
+    items = [{"title": ti, "artistName": ar, "duration": du,
+              "tertiaryLinks": [{"title": al}],
+              "artwork": {"dictionary": {"url": "https://img.test/{w}x{h}bb.{f}"}},
+              "contentDescriptor": {"kind": "song",
+                                    "identifiers": {"storeAdamID": i}}}
+             for ti, ar, al, du, i in pistas]
+    datos = {"data": [{"data": {"sections": [
+        {"id": "playlist-detail-header-section - pl.x",
+         "items": [{"title": nombre}]},
+        {"id": "track-list - pl.x", "items": items}]}}]}
+    return ('<html><script type="application/json" '
+            'id="serialized-server-data">' + json.dumps(datos)
+            + "</script></html>")
+
+
+class PruebasApple(unittest.TestCase):
+    """Apple se lee de su página pública (mockeada), sin token."""
+
+    URL = "https://music.apple.com/us/playlist/todays-hits/pl.abc123"
+
+    def setUp(self):
+        self._http = base.http_texto
+        base.http_texto = lambda url, cabeceras=None, timeout=25: self.html
+
+    def tearDown(self):
+        base.http_texto = self._http
+
+    def test_lee_nombre_y_canciones(self):
+        self.html = _html_apple()
+        r = apple.obtener(self.URL)
+        self.assertEqual(r["nombre"], "Today’s Hits")
+        self.assertEqual(r["plataforma"], "apple")
+        self.assertEqual(len(r["canciones"]), 2)
+        c = r["canciones"][0]
+        self.assertEqual((c["titulo"], c["artista"], c["album"]),
+                         ("Housewife", "Tate McRae", "Housewife - Single"))
+        self.assertAlmostEqual(c["duracion"], 208.81, places=1)
+        self.assertEqual(c["origen"], "apple")
+        self.assertEqual(c["id_externo"], "111")
+        self.assertIn("500x500bb.jpg", c["portada"])
+        self.assertNotIn("archivo", c)
+
+    def test_lista_privada_explica_el_motivo(self):
+        self.html = "<html>Page not found</html>"
+        with self.assertRaises(base.Limitacion) as ctx:
+            apple.obtener(self.URL)
+        self.assertEqual(ctx.exception.clave, "importar.appleNoPublica")
+
+    def test_sin_red_explica_el_motivo(self):
+        self.html = None
+        with self.assertRaises(base.Limitacion) as ctx:
+            apple.obtener(self.URL)
+        self.assertEqual(ctx.exception.clave, "importar.sinRespuesta")
+
+    def test_enlace_que_no_es_de_apple(self):
+        self.html = None
+        with self.assertRaises(base.Limitacion) as ctx:
+            apple.obtener("https://example.com/playlist/pl.1")
+        self.assertEqual(ctx.exception.clave, "importar.enlaceApple")
+
+
 class PruebasPlataformasLimitadas(unittest.TestCase):
     """Las plataformas sin salida explican su motivo: nada de fingir."""
 
-    def test_apple_amazon_tidal_soundcloud_qobuz_no_leen(self):
-        casos = (("apple", "https://music.apple.com/us/playlist/x/pl.1",
-                  "importar.limiteApple"),
-                 ("amazon", "https://music.amazon.com/playlists/B07VQZ2M6B",
+    def test_amazon_tidal_soundcloud_qobuz_no_leen(self):
+        casos = (("amazon", "https://music.amazon.com/playlists/B07VQZ2M6B",
                   "importar.limiteAmazon"),
                  ("tidal", "https://tidal.com/playlist/aaaa-bbbb",
                   "importar.limiteTidal"),
@@ -254,13 +318,17 @@ class PruebasPlataformasLimitadas(unittest.TestCase):
                     plataformas.obtener(plataforma, url)
                 self.assertEqual(ctx.exception.clave, clave)
 
-    def test_un_enlace_de_apple_pegado_en_spotify_sigue_explicandolo(self):
-        """El enlace manda: si el usuario elige mal el desplegable, el
-        motivo honesto de la plataforma REAL es el que se ve."""
-        with self.assertRaises(base.Limitacion) as ctx:
-            plataformas.obtener(
-                "spotify", "https://music.apple.com/us/playlist/x/pl.1")
-        self.assertEqual(ctx.exception.clave, "importar.limiteApple")
+    def test_un_enlace_de_apple_pegado_en_spotify_se_lee_como_apple(self):
+        """El enlace manda: si el usuario elige mal el desplegable, se lee
+        con el adaptador de la plataforma REAL del enlace."""
+        viejo = base.http_texto
+        base.http_texto = lambda url, cabeceras=None, timeout=25: _html_apple()
+        try:
+            r = plataformas.obtener(
+                "spotify", "https://music.apple.com/us/playlist/x/pl.abc123")
+        finally:
+            base.http_texto = viejo
+        self.assertEqual(r["plataforma"], "apple")
 
     def test_plataforma_desconocida(self):
         with self.assertRaises(base.Limitacion) as ctx:
@@ -319,9 +387,9 @@ class PruebasCableado(unittest.TestCase):
             c = Cliente(srv.puerto)
             assert c.entrar("admin", srv.clave_admin)[0] == 200
             estado, js = c.post("/api/importar",
-                                {"origen": "apple",
-                                 "datos": "https://music.apple.com/us/"
-                                          "playlist/x/pl.1"})
+                                {"origen": "amazon",
+                                 "datos": "https://music.amazon.com/"
+                                          "playlists/B07VQZ2M6B"})
             # con el motor simulado el motivo viene del adaptador real de
             # limitadas: se comprueba que llega CLAVE traducible, no un
             # error genérico

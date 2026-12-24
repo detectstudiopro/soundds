@@ -25,6 +25,7 @@ class Pruebas(unittest.TestCase):
     def setUp(self):
         fuentes._fallos_youtube.clear(); fuentes._estrangulado_hasta = 0.0
         fuentes._CACHE_RESOLUCION.clear()
+        fuentes._ultimo_cliente_bueno = 'sin-probar'
         self.intentos = {"yt": 0, "respaldo": 0}
         self.viejos = (fuentes._extraer_youtube, fuentes._cargar_ytdlp,
                        fuentes._cadena_de_respaldo, fuentes._medir_velocidad)
@@ -50,28 +51,42 @@ class Pruebas(unittest.TestCase):
         fuentes._extraer_youtube = extraer
         r = self._resolver()
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 1, "solo el cliente bueno")
+        self.assertEqual(self.intentos["yt"], 2, "cliente bueno + reserva ios_producer")
         self.assertTrue(fuentes.youtube_estrangulado())
         self.assertGreater(fuentes._estrangulado_hasta - time.time(), 1700)
         # dentro de la ventana: ni yt-dlp, directo al respaldo
         r = self._resolver("otra")
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 1)
+        self.assertEqual(self.intentos["yt"], 2)
 
     def test_403_al_medir_corta_y_marca(self):
         fuentes._extraer_youtube = lambda yt, ref, c: (self.intentos.__setitem__("yt", self.intentos["yt"]+1), INFO_OK)[1]
         fuentes._medir_velocidad = lambda url, cab=None: 0.0
         r = self._resolver()
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 1)
+        self.assertEqual(self.intentos["yt"], 2)
         self.assertTrue(fuentes.youtube_estrangulado())
+
+    def test_ios_producer_rescata_antes_de_la_pi(self):
+        # Medido 24/12/2026: android_vr 403 al medir, ios_producer suena.
+        def extraer(yt, ref, cliente):
+            self.intentos["yt"] += 1
+            return INFO_OK
+        fuentes._extraer_youtube = extraer
+        velocidades = iter([0.0, 500.0])
+        fuentes._medir_velocidad = lambda url, cab=None: next(velocidades)
+        r = self._resolver()
+        self.assertTrue(r.get("ok"))
+        self.assertEqual(self.intentos["yt"], 2)
+        self.assertEqual(self.intentos["respaldo"], 0, "sin tocar la Pi")
+        self.assertFalse(fuentes.youtube_estrangulado())
 
     def test_velocidad_estrangulada_del_cliente_bueno_corta(self):
         fuentes._extraer_youtube = lambda yt, ref, c: (self.intentos.__setitem__("yt", self.intentos["yt"]+1), INFO_OK)[1]
         fuentes._medir_velocidad = lambda url, cab=None: 32.0
         r = self._resolver()
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 1)
+        self.assertEqual(self.intentos["yt"], 2)
         self.assertTrue(fuentes.youtube_estrangulado())
 
     def test_video_privado_no_marca_estrangulamiento(self):
