@@ -20,7 +20,7 @@ const modulo = APP.slice(INICIO, FIN);
   let pedidosAudio = 0;
   const aren = {
     precarga: null, precargaT: 0, precargas: new Map(), precargando: new Set(),
-    precargaAudio: null, _precargandoAudioId: null, PRECARGA_AUDIO_MAX: 30 * 1024 * 1024,
+    precargaAudio: null, precargasAudio: new Map(), _precargandoAudioIds: new Set(), PRECARGA_AUDIO_MAX: 30 * 1024 * 1024,
     api: async () => ({ ok: true, tipo: 'remoto', url: 'https://fuente/x', mime: 'audio/mp4' }),
     fetch: async () => { pedidosAudio++; return { ok: true,
       headers: { get: () => '1234567' },
@@ -42,6 +42,32 @@ const modulo = APP.slice(INICIO, FIN);
      && m.precargaAudio.id === 'm_sig' && m.precargaAudio.url === 'blob:precargada',
      pedidosAudio + ' peticiones, ' + JSON.stringify(m.precargaAudio));
 
+  /* Aleatorio: el audio ENTERO de las tres candidatas, una a una */
+  let pedidosAzar = 0;
+  const colaAzar = [];
+  for (let n = 0; n < 6; n++) colaAzar.push({ id: 'm_' + n, fuente: 'youtube', titulo: 'C' + n });
+  const arenAzar = {
+    precarga: null, precargaT: 0, precargas: new Map(), precargando: new Set(),
+    precargaAudio: null, precargasAudio: new Map(), _precargandoAudioIds: new Set(),
+    PRECARGA_AUDIO_MAX: 30 * 1024 * 1024,
+    api: async (ruta, datos) => ({ ok: true, tipo: 'remoto',
+      url: 'https://fuente/' + datos.ficha.id, mime: 'audio/mp4' }),
+    fetch: async () => { pedidosAzar++; return { ok: true,
+      headers: { get: () => '1000' }, blob: async () => ({ size: 1000 }) }; },
+    navigator: { onLine: true, connection: {} },
+    URL: { createObjectURL: () => 'blob:' + pedidosAzar, revokeObjectURL: () => {} },
+    setTimeout: (f) => { f(); return 1; }, clearTimeout: () => {},
+    siguienteFicha: () => colaAzar[1],
+    estado: { cola: colaAzar, indice: 0, aleatorio: true },
+  };
+  const mAzar = fn(arenAzar);
+  mAzar.precargarSiguiente(true);
+  for (let n = 0; n < 12; n++) await new Promise(r => setImmediate(r));
+  ok('en aleatorio bajan enteras las tres candidatas',
+     pedidosAzar === 3 && arenAzar.precargasAudio.size === 3
+     && !arenAzar.precargasAudio.has('m_0'),
+     pedidosAzar + ' bajadas, ' + [...arenAzar.precargasAudio.keys()].join(','));
+
   /* Ahorro de datos: no se precarga */
   aren.navigator.connection = { saveData: true };
   aren.precargaAudio = null;
@@ -61,7 +87,16 @@ const modulo = APP.slice(INICIO, FIN);
   ok('error de audio sin red entra en espera', APP.includes('if (c && esFalloDeRed(e))'));
   ok('en espera el sistema ve pausa', APP.includes("publicarMediaSession(ficha, 'paused');   /* el sistema: en pausa, verdad */"));
   ok('en espera el tiempo no corre', APP.includes('pararSonido();                 /* el reloj no corre en silencio */'));
-  ok('al volver la cobertura reintenta solo', APP.includes('if (_esperaRed) { reintentarEsperaRed(); return; }'));
+  ok('al volver la cobertura reintenta solo', APP.includes('if (_esperaRed) { reintentarEsperaRed(); precargarSiguiente(); return; }'));
+  ok('al volver la red se completa la precarga', APP.includes('reanudarEnPosicionSiFalta();\n  precargarSiguiente();'));
+  ok('desde copia sin conexión se precarga la siguiente',
+     APP.includes('precargarSiguiente();   /* la que viene también desde copia'));
+  ok('encallada sin red pasa a la siguiente entera',
+     APP.includes('const entera = siguienteEnteraEnAparato();')
+     && APP.includes('mover(entera.indice);'));
+  ok('en aleatorio se baja el audio de las candidatas',
+     APP.includes('for (const c of cands) {')
+     && APP.includes('await precargarAudioDe(p);'));
   ok('la precargada suena desde el aparato', APP.includes("tipo: 'blob'"));
   ok('pausa a mano cancela la espera', APP.includes('salirEsperaRed();       /* y tampoco la espera sin cobertura */'));
 

@@ -17,8 +17,10 @@ assert(app.includes('preferir_album: typeof preferirAlbum'), 'resolver pide álb
 assert(app.includes('filtrarExplicitas(resultados)'), 'inicio filtra');
 assert(app.includes('filtrarExplicitas(r.resultados)'), 'buscar filtra');
 assert(app.includes("s.categoria === 'outro'"), 'outro salta a la siguiente');
-assert(app.includes('saltarSilencioFinal && !audio.paused && analizador'),
-       'silencio final medido, sin inventar');
+assert(!app.includes('_silFinDesde'), 'silencio final por analizador retirado');
+assert(app.includes('let saltarSilencioFinal = false'), 'outro apagado por defecto');
+assert(app.includes('pref.silencio_final_manual === true'),
+       'outro solo opt-in manual, no heredado encendido');
 assert(app.includes('createChannelSplitter(2)'), 'voz: canal central');
 assert(app.includes('abQuitar()'), 'A-B se limpia al cambiar de canción');
 assert(css.includes('body.mini-player .player-info'), 'mini compacto');
