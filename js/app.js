@@ -270,7 +270,9 @@ function fichaParaResolver(f) {
   return { id: f.id, fuente: f.fuente, archivo: f.archivo,
            referencia: f.referencia, previa: f.previa,
            id_externo: f.id_externo, titulo: f.titulo,
-           artista: f.artista, duracion: f.duracion };
+           artista: f.artista, duracion: f.duracion,
+           version_album: !!f.version_album,
+           preferir_album: typeof preferirAlbum !== 'undefined' && !!preferirAlbum };
 }
 
 /* QUIÉN se prepara: la que viene; y con el modo aleatorio puesto, TRES
@@ -440,8 +442,15 @@ function siguienteFicha() {
   }
   if (estado.indice < 0 || estado.indice + 1 >= estado.cola.length) return null;
   const k = mixSalto();
-  if (k > 1 && estado.indice + k < estado.cola.length) return estado.cola[estado.indice + k];
-  return estado.cola[estado.indice + 1] || null;
+  if (k > 1 && estado.indice + k < estado.cola.length &&
+      !(typeof esconderExplicitas !== 'undefined' && esconderExplicitas && esExplicita(estado.cola[estado.indice + k]))) {
+    return estado.cola[estado.indice + k];
+  }
+  for (let i = estado.indice + 1; i < estado.cola.length; i++) {
+    if (typeof esconderExplicitas !== 'undefined' && esconderExplicitas && esExplicita(estado.cola[i])) continue;
+    return estado.cola[i];
+  }
+  return null;
 }
 
 /* Portada: si una canción no trae, se muestra el dibujo del ecualizador en
@@ -702,6 +711,7 @@ function entrar() {
   if (typeof crossfadeAplicar === 'function') {
     crossfadeAplicar(usuario.pref && usuario.pref.crossfade_segundos);
   }
+  if (typeof aeriAplicarPrefs === 'function') aeriAplicarPrefs(usuario.pref || {});
   /* Los dos desplegables de abajo se restauran AQUÍ, al entrar, y no solo al
      abrir el panel: si no, el desplegable se queda con su valor del HTML
      aunque la persona haya cambiado el ajuste. Incidencia del 29/11/2026. */
@@ -734,6 +744,7 @@ function entrar() {
   if ($('ayuda-version')) $('ayuda-version').textContent = v ? 'SoundDS ' + v : 'SoundDS';
   if ($('cab-version')) $('cab-version').textContent = v ? 'v' + v : 'v—';
   pintarTodo();
+  enlaceCompartidoAlEntrar();
   comprobarNovedades();
   experienceEstado();
   recordarVelocidad();          // el ritmo guardado, ya con la interfaz lista
@@ -805,10 +816,10 @@ window.buscarDesdeInicio = async (texto) => {
   if (txt.length < 2) return [];
   const r = await api('/api/buscar', { texto: txt });
   const resultados = (r && r.resultados) || [];
-  resultadosBusqueda = resultados;
+  resultadosBusqueda = filtrarExplicitas(resultados);
   paginaBusqueda = 1;
   ultimaBusqueda = txt;
-  try { precargarPrimeras(resultados, 3); } catch (e) {}
+  try { precargarPrimeras(resultadosBusqueda, 3); } catch (e) {}
   return resultados;
 };
 window.oirDesdeInicio = (ficha, lista) => oirResultado(ficha, null, lista);
@@ -2212,8 +2223,6 @@ function tarjetaDescargaHTML(d) {
       <div class="fila-sub">${esc(d.artista)} · ${offline.textoBytes(d.bytes)}</div>
     </div>
     <span class="chip-baixada">${t('descargas.descargada')}</span>
-    <button class="mini" data-exportar-descarga="${d.id}"
-            title="${t('descargas.exportarAyuda')}">${t('descargas.exportar')}</button>
     <button class="mini peligro" data-borrar-descarga="${d.id}">${t('descargas.quitar')}</button>
   </div>`;
 }
@@ -2245,34 +2254,39 @@ async function oirDescarga(d) {
 async function pintarDescargas() {
   const caja = $('biblioteca-lista');
   caja.className = 'lista';
-  if (!descargas.length) {
-    caja.innerHTML = `<div class="vacio">${t('descargas.vacia')}</div>`;
-    return;
-  }
   const usados = await offline.espacioUsado();
   const queda = offline.cuantoQueda(descargas);
   caja.innerHTML = `
+    <p class="ayuda">${t('descargas.temporal')}</p>
     <p class="ayuda">${t('descargas.espacio')}: <b>${offline.textoBytes(usados)}</b>
       · ${t('descargas.queda')}: <b>${queda.canciones}</b>
-      ${t('descargas.canciones')} / ${queda.megas} MB</p>
-    <div class="lista-descargas">${descargas.map(tarjetaDescargaHTML).join('')}</div>`;
-  caja.querySelectorAll('[data-exportar-descarga]').forEach(b => {
-    b.onclick = async () => {
-      const d = descargas.find(x => String(x.id) === b.dataset.exportarDescarga);
-      if (!d) return;
-      b.disabled = true;
-      try {
-        const como = await offline.exportarFichero(d);
-        if (como !== 'cancelado') {
-          aviso(como === 'compartido' ? t('descargas.exportadaOk')
-                                      : t('descargas.exportadaArchivo'), false);
-        }
-      } catch (e) {
-        aviso(t('descargas.exportarMal'), true);
-      }
-      b.disabled = false;
-    };
-  });
+      ${t('descargas.canciones')} / ${queda.megas} MB
+      · ${t('descargas.limite')}</p>
+    <div class="fila">
+      <button class="ancho primario" id="descargas-preparar">${t(_prepararActivo ? 'descargas.pararPreparar' : 'descargas.prepararBiblioteca')}</button>
+      <button class="ancho" id="descargas-preparar-cola">${t('descargas.prepararCola')}</button>
+      <button class="ancho peligro" id="descargas-borrar-todo">${t('descargas.borrarTodo')}</button>
+    </div>
+    <p class="ayuda" id="descargas-progreso" ${_prepararActivo ? '' : 'hidden'}>${esc(_prepararTexto)}</p>
+    ${descargas.length
+      ? `<div class="lista-descargas">${descargas.map(tarjetaDescargaHTML).join('')}</div>`
+      : `<div class="vacio">${t('descargas.vacia')}</div>`}`;
+  const bp = $('descargas-preparar');
+  if (bp) bp.onclick = () => {
+    if (_prepararActivo) { pararPreparar(); return; }
+    prepararSinCobertura(biblioteca.slice());
+  };
+  const bc = $('descargas-preparar-cola');
+  if (bc) bc.onclick = () => prepararSinCobertura((estado.cola || []).slice());
+  const bt = $('descargas-borrar-todo');
+  if (bt) bt.onclick = async () => {
+    if (!descargas.length) return;
+    if (!confirm(t('descargas.borrarTodoSeguro'))) return;
+    pararPreparar();
+    await offline.borrarTodas();
+    aviso(t('descargas.borradasTodas'));
+    refrescarDescargas();
+  };
   caja.querySelectorAll('[data-borrar-descarga]').forEach(b => {
     b.onclick = async (ev) => {
       ev.stopPropagation();
@@ -2316,6 +2330,86 @@ async function botonOffline(ficha, boton) {
   }
   boton.textContent = t('descargas.usar');
   boton.disabled = false;
+}
+
+/* PREPARAR PARA SIN COBERTURA (24/12/2026, Albert): copia temporal en el
+   dispositivo, una a una y SIN competir nunca con la canción tocada.
+   En estrangulamiento la Pi tiene cola de 3: una preparación en vuelo
+   ocuparía un sitio y ancho de banda, y la primera canción volvería a
+   pagar segundos. Por eso: (1) no se empieza ninguna mientras algo se
+   resuelve o se precarga la siguiente, y (2) si la persona toca una
+   canción, la preparación en vuelo se ABORTA al momento y vuelve a la
+   cola para cuando haya calma. La tocada manda, siempre. */
+let _prepararActivo = false;
+let _prepararParar = false;
+let _prepararControl = null;
+let _prepararTexto = '';
+
+function pararPreparar() {
+  _prepararParar = true;
+  if (_prepararControl) { try { _prepararControl.abort(); } catch (e) {} }
+}
+
+async function _esperarCalma() {
+  for (;;) {
+    if (_prepararParar) return false;
+    const ocupado = (typeof _resolviendo !== 'undefined' && _resolviendo)
+      || (typeof precargando !== 'undefined' && precargando.size)
+      || (typeof _precargandoAudioId !== 'undefined' && _precargandoAudioId);
+    if (!ocupado) return true;
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+
+async function prepararSinCobertura(canciones) {
+  if (_prepararActivo) return;
+  const ya = new Set((await offline.listarDescargas()).map(d => d.id));
+  const cola = (canciones || []).filter(c => {
+    const clave = offline.claveDescarga(c);
+    return clave && !ya.has(clave);
+  });
+  if (!cola.length) { aviso(t('descargas.nadaQuePreparar')); return; }
+  _prepararActivo = true;
+  _prepararParar = false;
+  let hechas = 0;
+  const total = cola.length;
+  const pintar = () => {
+    _prepararTexto = t('descargas.preparando')
+      .replace('{n}', String(hechas)).replace('{total}', String(total));
+    const p = $('descargas-progreso');
+    if (p) { p.hidden = false; p.textContent = _prepararTexto; }
+    const b = $('descargas-preparar');
+    if (b) b.textContent = t('descargas.pararPreparar');
+  };
+  pintar();
+  while (cola.length && !_prepararParar) {
+    if (!(await _esperarCalma())) break;
+    const ficha = cola[0];
+    const limite = offline.limiteDeDescarga(await offline.listarDescargas(), ficha);
+    if (!limite.ok) { aviso(t(limite.motivo), true); break; }
+    _prepararControl = (typeof AbortController !== 'undefined')
+      ? new AbortController() : null;
+    try {
+      await offline.descargar(ficha, null,
+        _prepararControl ? _prepararControl.signal : null);
+      cola.shift();
+      hechas += 1;
+      pintar();
+    } catch (e) {
+      if (e && e.name === 'AbortError' && !_prepararParar) {
+        /* La tocada mandó: esta vuelve a la cola y se espera calma. */
+        continue;
+      }
+      if (_prepararParar) break;
+      cola.shift();   // esta no se pudo: se sigue con la siguiente
+    } finally {
+      _prepararControl = null;
+    }
+  }
+  _prepararActivo = false;
+  _prepararTexto = '';
+  aviso(t('descargas.preparadas').replace('{n}', String(hechas)));
+  refrescarDescargas();
 }
 
 async function descargarOffline(ficha, boton) {
@@ -5027,8 +5121,10 @@ function pintarBiblioteca() {
   const viendo = viendoDescargas ? 'descargas' : modoVista;
   document.querySelectorAll('.vistas-toggle .toggle').forEach(b =>
     b.classList.toggle('activo', b.dataset.modo === viendo));
+  /* El chip de sin cobertura se ve SIEMPRE (24/12/2026): escondido con
+     cero descargas, nadie podía llegar a «Preparar mi biblioteca». */
   const chipDescargas = document.querySelector('.vistas-toggle .toggle[data-modo=descargas]');
-  if (chipDescargas) chipDescargas.hidden = descargas.length === 0;
+  if (chipDescargas) chipDescargas.hidden = false;
   if (viendoDescargas) { pintarDescargas(); return; }
   const fn = modoVista === 'lista' ? filaHTML : tarjetaHTML;
   caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
@@ -5256,12 +5352,12 @@ async function buscar(q, numero) {
       seleccionada: ''
     }).catch(() => {});
   }
-  resultadosBusqueda = r.resultados;
+  resultadosBusqueda = filtrarExplicitas(r.resultados);
   paginaBusqueda = 1;
   pintarPaginaBusqueda();
   /* Las TRES primeras, ya resueltas: quien las pinta y pulsa la primera no
      espera a YouTube (18/12/2026). */
-  try { precargarPrimeras(r.resultados, 3); } catch (e) {}
+  try { precargarPrimeras(resultadosBusqueda, 3); } catch (e) {}
 }
 
 /* Oír un resultado de búsqueda SIN guardarlo y SIN descargarlo. Los
@@ -5598,6 +5694,9 @@ function volverAPrevia(previa) {
 }
 
 async function sonarFicha(ficha, opciones) {
+  /* La tocada manda: si se estaba preparando copia temporal, se aborta
+     en el acto para no competir por la Pi ni por la red (24/12/2026). */
+  if (_prepararControl) { try { _prepararControl.abort(); } catch (e) {} }
   /* Elegir otra canción cancela la espera sin cobertura de la anterior. */
   if (_esperaRed && !(opciones && opciones.desdeEspera)
       && _esperaRed.ficha && _esperaRed.ficha.id !== ficha.id) salirEsperaRed();
@@ -5617,6 +5716,7 @@ async function sonarFicha(ficha, opciones) {
     const pUnlock = audio.play();
     if (pUnlock && pUnlock.catch) pUnlock.catch(() => {});
   } catch (e) {}
+  try { if (typeof abQuitar === 'function') abQuitar(); } catch (e) {}
   callejonAnotar(ficha);      // para el callejón sin salida
   /* Se anota YA, antes de resolver: si el disco o la lava preguntan mientras
      se busca la dirección de audio, tienen la canción buena. */
@@ -5714,7 +5814,8 @@ async function sonarFicha(ficha, opciones) {
         referencia: ficha.referencia, previa: ficha.previa,
         id_externo: ficha.id_externo,
         titulo: ficha.titulo, artista: ficha.artista,
-        duracion: ficha.duracion } });
+        duracion: ficha.duracion, version_album: !!ficha.version_album,
+        preferir_album: typeof preferirAlbum !== 'undefined' && !!preferirAlbum } });
       ultimoError = null;
       break;
     } catch (e) {
@@ -6303,9 +6404,16 @@ function siguiente() {
     }
   }
   if (estado.aleatorio) {
-    let n; do { n = Math.floor(Math.random() * estado.cola.length); }
-    while (n === estado.indice && estado.cola.length > 1);
-    mover(n);
+    const candidatas = estado.cola.map((c, i) => i).filter(i =>
+      i !== estado.indice &&
+      !(esconderExplicitas && esExplicita(estado.cola[i])));
+    if (!candidatas.length) return;
+    mover(candidatas[Math.floor(Math.random() * candidatas.length)]);
+  } else if (esconderExplicitas) {
+    for (let paso = 1; paso <= estado.cola.length; paso++) {
+      const n = (estado.indice + paso) % estado.cola.length;
+      if (!esExplicita(estado.cola[n])) { mover(n); return; }
+    }
   } else {
     /* MODO MIX: si entre las que vienen hay una con un tempo más cercano
        (y a menos de 10 BPM), es esa la que suena. Se avisa con un aviso
@@ -6831,6 +6939,12 @@ function aplicarSaltoSegmento() {
   if (!saltarIntro || !audio || audio.paused) return false;
   const ahora = audio.currentTime || 0;
   for (const s of _segmentosSaltar) {
+    if (s.categoria === 'outro' && saltarSilencioFinal &&
+        ahora >= s.inicio - 0.3 && audio.duration &&
+        s.fin >= audio.duration - 1.5) {
+      siguienteAutomatico();   // créditos/silencio final: entra la siguiente
+      return true;
+    }
     if (ahora >= s.inicio - 0.3 && ahora < s.fin - 0.5) {
       try { player.seekTo(s.fin + 0.05); } catch (e) { return false; }
       return true;
@@ -10902,6 +11016,147 @@ if ($('perfil-crossfade')) {
   };
 }
 
+
+/* ================= IDEAS DE AERI (24/12/2026) =================
+ * Versión de álbum, esconder explícitas, silencio final, mini y bajar
+ * la voz. La normalización («que todas suenen igual de fuerte»), el A-B
+ * y los temas ya existían; aquí se cierran los huecos. */
+let preferirAlbum = true;
+let esconderExplicitas = false;
+let saltarSilencioFinal = true;
+let miniPlayer = false;
+
+function esExplicita(c) {
+  if (!c) return false;
+  if (c.explicita) return true;
+  return /\bexplicit\b/i.test(String(c.titulo || ''));
+}
+function filtrarExplicitas(lista) {
+  const l = lista || [];
+  return esconderExplicitas ? l.filter(c => !esExplicita(c)) : l;
+}
+function miniAplicar(si) {
+  miniPlayer = !!si;
+  document.body.classList.toggle('mini-player', miniPlayer);
+  const b = $('p-mini');
+  if (b) {
+    b.textContent = miniPlayer ? '▴' : '▾';
+    b.setAttribute('aria-pressed', miniPlayer ? 'true' : 'false');
+    b.title = t(miniPlayer ? 'mini.quitar' : 'mini.poner');
+  }
+  if ($('perfil-mini')) $('perfil-mini').value = miniPlayer ? '1' : '0';
+}
+function aeriAplicarPrefs(pref) {
+  preferirAlbum = !(pref && pref.preferir_album === false);
+  esconderExplicitas = !!(pref && pref.esconder_explicitas);
+  saltarSilencioFinal = !(pref && pref.saltar_silencio_final === false);
+  if ($('perfil-album')) $('perfil-album').value = preferirAlbum ? '1' : '0';
+  if ($('perfil-explicitas')) {
+    $('perfil-explicitas').value = esconderExplicitas ? '1' : '0';
+  }
+  if ($('perfil-silencio-final')) {
+    $('perfil-silencio-final').value = saltarSilencioFinal ? '1' : '0';
+  }
+  miniAplicar(!!(pref && pref.mini_player));
+}
+async function aeriGuardarPref(clave, valor) {
+  const pref = {}; pref[clave] = valor;
+  if (usuario) usuario.pref = Object.assign({}, usuario.pref, pref);
+  await api('/api/preferencias', { pref }).catch(() => {});
+  aviso(t('aeri.guardado'));
+}
+if ($('perfil-album')) $('perfil-album').onchange = (ev) => {
+  preferirAlbum = ev.target.value === '1';
+  precargas.clear(); precarga = null;   // la dirección guardada era del vídeo
+  aeriGuardarPref('preferir_album', preferirAlbum);
+};
+if ($('perfil-explicitas')) $('perfil-explicitas').onchange = (ev) => {
+  esconderExplicitas = ev.target.value === '1';
+  resultadosBusqueda = filtrarExplicitas(resultadosBusqueda);
+  if ($('resultados')) pintarPaginaBusqueda();
+  aeriGuardarPref('esconder_explicitas', esconderExplicitas);
+};
+if ($('perfil-silencio-final')) {
+  $('perfil-silencio-final').onchange = (ev) => {
+    saltarSilencioFinal = ev.target.value === '1';
+    aeriGuardarPref('saltar_silencio_final', saltarSilencioFinal);
+  };
+}
+if ($('perfil-mini')) $('perfil-mini').onchange = (ev) => {
+  miniAplicar(ev.target.value === '1');
+  aeriGuardarPref('mini_player', miniPlayer);
+};
+if ($('p-mini')) $('p-mini').onclick = () => {
+  miniAplicar(!miniPlayer);
+  aeriGuardarPref('mini_player', miniPlayer);
+};
+
+/* Bajar la voz: cancelación del canal central (la voz suele ir en el
+ * centro; la música, a los lados). salida = (1-k)·original + k·(L-R).
+ * Solo se monta el grafo cuando la persona mueve el mando, y se avisa:
+ * con el grafo puesto, bloquear puede cortar (como el ecualizador). */
+function gananciasVoz(k) {
+  const kk = Math.max(0, Math.min(1, Number(k) || 0));
+  return { seco: 1 - kk, lado: kk };
+}
+let _vozNodos = null, _vozNivel = 0;
+function vozAsegurar() {
+  if (_vozNodos) return true;
+  asegurarAnalizador(true);
+  if (!audioCtx || !analizador) return false;
+  try {
+    const entrada = audioCtx.createGain();
+    const seco = audioCtx.createGain();
+    const divisor = audioCtx.createChannelSplitter(2);
+    const gL = audioCtx.createGain(), gR = audioCtx.createGain();
+    const invR = audioCtx.createGain(); invR.gain.value = -1;
+    const lado = audioCtx.createGain();
+    const salida = audioCtx.createGain();
+    entrada.connect(seco); seco.connect(salida);
+    entrada.connect(divisor);
+    divisor.connect(gL, 0); divisor.connect(gR, 1);
+    gL.connect(lado); gR.connect(invR); invR.connect(lado);
+    lado.connect(salida);
+    if (salidaSilenciosa) {
+      /* El sonido iba directo a los altavoces y el grafo solo copiaba:
+       * para bajar la voz hay que pasar por el grafo de verdad. */
+      const fuente = audioCtx.createMediaElementSource(audio);
+      fuente.connect(entrada);
+    } else {
+      try { analizador.disconnect(audioCtx.destination); } catch (e) {}
+      analizador.connect(entrada);
+    }
+    salida.connect(audioCtx.destination);
+    _vozNodos = { entrada, seco, lado, salida };
+    return true;
+  } catch (e) { _vozNodos = null; return false; }
+}
+function vozAplicar(nivel) {
+  _vozNivel = Math.max(0, Math.min(1, Number(nivel) || 0));
+  if (_vozNivel > 0 && !vozAsegurar()) return false;
+  if (!_vozNodos) return true;
+  const g = gananciasVoz(_vozNivel);
+  _vozNodos.seco.gain.value = g.seco;
+  _vozNodos.lado.gain.value = g.lado;
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return true;
+}
+if ($('esc-voz')) {
+  let _vozAvisado = false;
+  $('esc-voz').oninput = (ev) => {
+    const n = Number(ev.target.value) / 100;
+    if (vozAplicar(n) && n > 0 && !_vozAvisado) {
+      _vozAvisado = true;
+      aviso(t('voz.puesta'));
+    }
+    if (n === 0) { _vozAvisado = false; aviso(t('voz.quitada')); }
+  };
+}
+window.__sounddsAeri = () => ({ preferirAlbum, esconderExplicitas,
+  saltarSilencioFinal, miniPlayer, voz: _vozNivel, vozMontada: !!_vozNodos });
+
 /* MODO MIX: siguiente canción por tempo, entrando a la misma velocidad. */
 if ($('perfil-mix')) {
   $('perfil-mix').onchange = async (ev) => {
@@ -11015,6 +11270,7 @@ const TEMAS = [
   { clave: 'cinema' },
   { clave: 'modernista' },
   { clave: 'camaleon' },
+  { clave: 'aeri' },
 ];
 
 /* El nombre de un tema en el idioma que toca. */
@@ -12680,6 +12936,29 @@ irA = function (v) {
  * elige, no se acepta la primera coincidencia dudosa. */
 const ENLACE = { cands: [], indice: 0 };
 
+/* COMPARTIR HACIA SoundDS (Android, 24/12/2026): otra app comparte un
+   enlace y SoundDS aparece en el menú. Llega como parámetros GET
+   (share_target del manifiesto); aquí se extrae la primera dirección,
+   se limpia la barra y se lee como si se hubiera pegado a mano.
+   En iPhone no hay share target web: se pega el enlace en Buscar. */
+let _compartidoHecho = false;
+function enlaceCompartidoAlEntrar() {
+  if (_compartidoHecho) return;
+  let params;
+  try { params = new URLSearchParams(location.search); } catch (e) { return; }
+  const trozos = [params.get('compartido_url'), params.get('compartido_texto'),
+                  params.get('compartido_titulo')].filter(Boolean).join(' ');
+  if (!trozos) return;
+  _compartidoHecho = true;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  const m = trozos.match(/https?:\/\/[^\s]+/);
+  if (!m) return;
+  irA('buscar');
+  const caja = $('enlace-url');
+  if (caja) caja.value = m[0];
+  enlaceBuscar();
+}
+
 async function enlaceBuscar() {
   if (!usuario) { aviso(t('err.sesion')); return; }
   const caja = $('enlace-url');
@@ -12737,6 +13016,7 @@ function enlacePintar(leido) {
        <div class="fila">
          <button class="ancho primario" id="enlace-esta"
                  data-i18n="enlace.esEsta">Sí, esta</button>
+         <button class="ancho" id="enlace-guardar">${esc(t('enlace.guardar'))}</button>
          <button class="ancho" id="enlace-noesta"
                  data-i18n="enlace.noEsEsta">No es esta</button>
        </div>
@@ -12747,6 +13027,18 @@ function enlacePintar(leido) {
 
   const si = $('enlace-esta');
   if (si) si.onclick = () => { sonarFicha(c, {}); irA('escucha'); };
+  const gu = $('enlace-guardar');
+  if (gu) gu.onclick = async () => {
+    gu.disabled = true;
+    try {
+      const r = await api('/api/guardar', { ficha: c });
+      if (r && r.ok) {
+        aviso(t('enlace.guardada'));
+        if (typeof cargarBiblioteca === 'function') cargarBiblioteca();
+      } else aviso(t('err.red'), true);
+    } catch (e) { aviso(t('err.red'), true); }
+    gu.disabled = false;
+  };
   const no = $('enlace-noesta');
   if (no) no.onclick = () => {
     ENLACE.indice = Math.min(total - 1, ENLACE.indice + 1);
@@ -17452,6 +17744,7 @@ function reanudarEnPosicionSiFalta() {
    anticipado se quedaban sin ejecutar y la canción se CORTABA en seco en el
    último segundo (Albert, 05/12/2026). Esta vigía mira cada 250 ms por su
    cuenta, así que no depende de que el navegador avise. */
+let _silFinDesde = 0, _silFinBuf = null;
 function vigiaDelFinal() {
   suenoTick();                  /* sueño: desvanecer y parar a su hora */
   /* Cobertura que vuelve: si queríamos sonar y el audio se quedó parado
@@ -17522,6 +17815,35 @@ function vigiaDelFinal() {
     /* si se pausa a mitad del fundido, el volumen vuelve a su sitio */
     _enFundido = false;
     volPoner(_volUsuario);
+  }
+  /* Silencio del final (idea de Aeri): quedan ≤15 s, el analizador ya
+   * montado no oye casi nada durante 2 s y la posición avanza: entra la
+   * siguiente. Sin analizador no se inventa; el «outro» de SponsorBlock
+   * cubre los vídeos marcados. Volumen bajo = no se juzga. */
+  if (saltarSilencioFinal && !audio.paused && analizador && audioCtx &&
+      audioCtx.state === 'running' && audio.duration > 30 &&
+      _volPuro >= 0.15 && estado.repeticion !== 'una') {
+    const quedaSil = audio.duration - audio.currentTime;
+    if (quedaSil <= 15 && quedaSil > 3) {
+      if (!_silFinBuf || _silFinBuf.length !== analizador.fftSize) {
+        _silFinBuf = new Float32Array(analizador.fftSize);
+      }
+      analizador.getFloatTimeDomainData(_silFinBuf);
+      let sumaFin = 0;
+      for (let i = 0; i < _silFinBuf.length; i++) {
+        sumaFin += _silFinBuf[i] * _silFinBuf[i];
+      }
+      const rmsFin = Math.sqrt(sumaFin / _silFinBuf.length) /
+                     Math.max(0.15, _volPuro);
+      if (rmsFin < 0.008) {
+        if (!_silFinDesde) _silFinDesde = Date.now();
+        else if (Date.now() - _silFinDesde >= 2000) {
+          _silFinDesde = 0;
+          siguienteAutomatico();
+          return;
+        }
+      } else _silFinDesde = 0;
+    } else _silFinDesde = 0;
   }
   if (!audio.paused && audio.src) {
     const dur = duracionFiable();

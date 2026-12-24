@@ -140,7 +140,7 @@ export async function pedirPersistencia() {
 /* ---- descargar el audio de una canción al dispositivo ----
  * Avanza de verdad: se lee la respuesta con un lector y se informa del
  * porcentaje. Si la canción ya está descargada, no se repite. */
-export async function descargar(ficha, alProgreso) {
+export async function descargar(ficha, alProgreso, senal) {
   const clave = claveDescarga(ficha);
   if (!clave) throw new Error('esta canción no tiene clave');
   const existente = await leerDescarga(clave);
@@ -150,7 +150,7 @@ export async function descargar(ficha, alProgreso) {
   // La dirección del audio: si es de casa, la de siempre; si es remota, se
   // resuelve en el servidor (que sabe de dónde sale ahora mismo).
   const r = await fetch('/api/resolver', {
-    method: 'POST', credentials: 'same-origin',
+    method: 'POST', credentials: 'same-origin', signal: senal || undefined,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ficha: {
       id: ficha.id, fuente: ficha.fuente, archivo: ficha.archivo,
@@ -163,7 +163,7 @@ export async function descargar(ficha, alProgreso) {
 
   const url = r.tipo === 'remoto'
     ? '/api/audio-remoto?url=' + encodeURIComponent(r.url) : r.url;
-  const respuesta = await fetch(url, { credentials: 'same-origin' });
+  const respuesta = await fetch(url, { credentials: 'same-origin', signal: senal || undefined });
   if (!respuesta.ok) throw new Error('la fuente no ha dejado descargar');
 
   const total = Number(respuesta.headers.get('Content-Length') || 0);
@@ -267,38 +267,12 @@ export function avisoEspacio(libreBytes) {
 }
 
 
-/** Saca una descarga FUERA de SoundDS, como fichero del móvil.
- *
- * En el iPhone y en Android se abre el menú de compartir del sistema
- * («Guardar en Archivos», AirDrop, WhatsApp…); donde no exista, se descarga
- * como fichero a la carpeta de descargas. Devuelve 'compartido' o 'guardado'.
- */
-export async function exportarFichero(descarga) {
-  if (!descarga || !descarga.audio) throw new Error('no hay fichero');
-  const nombre = ((descarga.artista ? descarga.artista + ' - ' : '')
-                  + (descarga.titulo || 'cancion'))
-    .replace(/[\/?:*"<>|]+/g, '_').slice(0, 90);
-  const ext = (descarga.tipo || 'audio/mp4').includes('mpeg') ? 'mp3' : 'm4a';
-  const fichero = new File([descarga.audio], nombre + '.' + ext,
-                           { type: descarga.tipo || 'audio/mp4' });
-  /* Compartir: es lo bueno, deja guardarlo donde cada uno quiera. */
-  if (navigator.canShare && navigator.share
-      && navigator.canShare({ files: [fichero] })) {
-    try {
-      await navigator.share({ files: [fichero], title: nombre });
-      return 'compartido';
-    } catch (e) {
-      if (e && e.name === 'AbortError') return 'cancelado';
-      /* si falla, se sigue al guardado normal */
-    }
-  }
-  const url = URL.createObjectURL(fichero);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre + '.' + ext;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return 'guardado';
+/* SIN EXPORTAR (24/12/2026, Albert): la copia temporal vive DENTRO de
+   SoundDS, en este dispositivo, para escuchar sin cobertura. No se saca
+   como fichero ni se comparte: eso oscurecería la zona gris. Se borra
+   canción a canción o todo de golpe, cuando la persona quiera. */
+export async function borrarTodas() {
+  const lista = await listarDescargas();
+  for (const d of lista) await borrarDescarga(d.id);
+  return lista.length;
 }
