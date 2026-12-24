@@ -35,7 +35,7 @@ for t in tests/test_modo_mix.js tests/test_voto_salto.js tests/test_volumen_equi
 done
 for t in tests/test_orquestador_ia.py tests/test_novedades_changelog.py \
          tests/test_audio_specs.py tests/test_arranque_js.py \
-         tests/test_tv_referencias.py tests/test_rechazo_403.py tests/test_estrangulamiento.py tests/test_cola_casa.py tests/test_sponsorblock.py tests/test_plataformas.py tests/test_mix_sidefind.py tests/test_aeri.py tests/test_enlaces_tiktok.py; do
+         tests/test_tv_referencias.py tests/test_rechazo_403.py tests/test_estrangulamiento.py tests/test_cola_casa.py tests/test_sponsorblock.py tests/test_plataformas.py tests/test_mix_sidefind.py tests/test_aeri.py tests/test_enlaces_tiktok.py tests/test_codi_tv.py; do
   python3 -m pytest "$t" -q >/dev/null 2>&1 && verde "$(basename $t)" || rojo "$(basename $t)"
 done
 
