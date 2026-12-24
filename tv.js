@@ -958,9 +958,18 @@ audio.addEventListener('ended', () => {
    cuota en el servidor. Se dice la frase ANTES de la música para no pisarla.
    Voz sobre UN solo elemento (#voz-audio) para que el 3D lea su amplitud. */
 const vozEl = document.getElementById('voz-audio');
+let presentadorNum = 1;
+function presentadorFoto(n) {
+  presentadorNum = n || 1;
+  const f = document.getElementById('presentador-foto');
+  if (f) f.src = '/tv/img/presentador-' + presentadorNum + '.png';
+}
 function presentadorMostrar() {
   const p = document.getElementById('presentador');
   if (p) p.classList.add('visible');
+  /* Hi ha presentador encara que el 3D no pinti (fallback 2D): els
+     marges de l'inici/cerca el tenen en compte igual. */
+  document.body.classList.add('presentador-llest');
 }
 function presentadorOcultar() {
   const p = document.getElementById('presentador');
@@ -975,23 +984,38 @@ function vozParar() {
   presentadorHablando(false);
 }
 const ANIM_VOZ = { hola: 'wave', correcte: 'celebrate', molt_be: 'celebrate',
-  record: 'dance', casi: 'think', fallo: 'think', gracies: 'bow', ultima: 'point' };
+  record: 'dance', casi: 'think', fallo: 'think', gracies: 'bow', ultima: 'point',
+  encert_1: 'celebrate', encert_2: 'celebrate', encert_3: 'celebrate',
+  ratxa_grup: 'dance', error_1: 'think', error_2: 'think', error_3: 'think',
+  empat: 'point', lider: 'point', torn_seguent: 'point', torn_ultim: 'point',
+  guanyador_joc: 'celebrate', seguent_joc: 'wave', guanyador_final: 'dance',
+  revanja: 'wave' };
 
 /* Precarga del presentador y de las voces al abrir Juegos (antes se
    cargaba al empezar la primera ronda y salía tarde). */
 let p3dPrecargado = false;
+let p3dIntentos = 0;
 function presentadorPrecargar() {
   if (p3dPrecargado) return;
   /* tv3d.js es un módulo (se ejecuta DESPUÉS de este script): si aún no
-     está, reintentar en vez de marcar como hecho para siempre. */
-  if (!window.p3dCargar) { setTimeout(presentadorPrecargar, 400); return; }
+     está, reintentar. Si el módulo no llega nunca (webOS sin importmap
+     o CDN caído), parar: queda el fallback 2D, mai buit. */
+  if (!window.p3dCargar) {
+    if (++p3dIntentos < 25) { setTimeout(presentadorPrecargar, 400); return; }
+    p3dPrecargado = true;
+    try { precargarResoluciones(); } catch (e) {}
+    return;
+  }
   p3dPrecargado = true;
   if (window.p3dCargar) { try { window.p3dCargar(); } catch (e) {} }
   try { precargarResoluciones(); } catch (e) {}
   const calentar = () => {
     ['hola','comencem','endevina_canco','endevina_artista','endevina_decada',
      'endevina_anunci','quina_canco','correcte','fallo','casi','record',
-     'altra_ronda','ultima','gracies','ruleta','karaoke'].forEach((n) => {
+     'altra_ronda','ultima','gracies','ruleta','karaoke',
+     'torn_seguent','torn_ultim','encert_1','encert_2','encert_3',
+     'ratxa_grup','error_1','error_2','error_3','empat','lider',
+     'guanyador_joc','seguent_joc','guanyador_final','revanja'].forEach((n) => {
       try { fetch('/tv/voz/' + idioma + '/' + n + '.m4a', { cache: 'force-cache' }).catch(() => {}); } catch (e) {}
     });
     SFX_NOMBRES.forEach((n) => {
@@ -1104,20 +1128,62 @@ function grupPassarTorn() {
   grup.torn = (grup.torn + 1) % grup.jugadors.length;
   const n = grupJugador(); juegoPuntos = n.punts; juegoRacha = n.racha || 0;
 }
+/* Comentaris del locutor en grup (Albert, 24/12/2026): encerts i
+   errors roten entre 3 frases, ratxa, i notícia si canvia el líder,
+   hi ha empat al capdamunt o algú s'acosta als 5.000. */
+function grupLiderIdx() {
+  if (!grup) return -1;
+  let millor = -1, idx = -1, empat = false;
+  grup.jugadors.forEach((j, i) => {
+    if (j.punts > millor) { millor = j.punts; idx = i; empat = false; }
+    else if (j.punts === millor) empat = true;
+  });
+  return empat ? -1 : idx;
+}
+function grupVeuNom(correcta) {
+  grup.comentaris = (grup.comentaris || 0) + 1;
+  if (correcta && juegoRacha >= 3) return 'ratxa_grup';
+  if (grup.comentaris % 4 === 0) return 'torn_seguent';
+  const n = (grup.comentaris % 3) + 1;
+  return (correcta ? 'encert_' : 'error_') + n;
+}
+function grupNoticia(liderAbans) {
+  if (!grup || liderAbans < 0) return null;
+  const ara = grupLiderIdx();
+  const top = Math.max.apply(null, grup.jugadors.map(j => j.punts));
+  if (ara === -1 && top > 0) return 'empat';
+  if (ara >= 0 && ara !== liderAbans) return 'lider';
+  if (!grup.ultimDit && top >= GRUP_META - 500 && top < GRUP_META) {
+    grup.ultimDit = true;
+    return 'torn_ultim';
+  }
+  return null;
+}
 function grupPintarRanking() {
   const caixa = $('#grup-ranking');
   if (!caixa) return;
   if (!grup) { caixa.hidden = true; caixa.innerHTML = ''; return; }
   const ordre = grup.jugadors.map((j, i) => ({ j, i }))
-    .sort((a, b) => (b.j.punts - a.j.punts) || (b.j.total - a.j.total));
+    .sort((a, b) => grup.final
+      ? (b.j.victories - a.j.victories) || (b.j.total - a.j.total)
+      : (b.j.punts - a.j.punts) || (b.j.total - a.j.total));
   caixa.hidden = false;
   caixa.innerHTML = `<h3>${esc(t('ranking'))}</h3>` + ordre.map(({ j, i }, pos) =>
     `<div class="grup-fila${i === grup.torn ? ' torn' : ''}">
        <span class="grup-pos">${pos + 1}</span>
        <span class="grup-nom">${esc(j.nom)}</span>
-       <span class="grup-punts">${j.punts}</span>
+       <span class="grup-punts">${grup.final ? j.total : j.punts}</span>
        <small>🏆 ${j.victories} · ${j.total}</small>
      </div>`).join('');
+}
+function grupVeuResposta(correcta, liderAbans) {
+  const torn = juegoTurno;
+  const noticia = grupNoticia(liderAbans);
+  vozDecir(grupVeuNom(correcta)).then(() => {
+    if (noticia && grup && !grup.jocAcabat && turnoVivo(torn)) {
+      vozDecir(noticia);
+    }
+  });
 }
 function nuevoTurno() {
   juegoTurno++;
@@ -1229,6 +1295,7 @@ function juegoPantalla(titulo) {
   $('#juego-tv-caja').innerHTML = '';
   pintarMarcador();
   presentadorMostrar();
+  presentadorFoto(PRES_POR_JUEGO[juegoActivo] || 1);
   if (window.p3dCambiar) { try { window.p3dCambiar(PRES_POR_JUEGO[juegoActivo] || 1); } catch (e) {} }
   if (window.p3dCargar) { try { window.p3dCargar(); } catch (e) {} }
 }
@@ -1578,6 +1645,7 @@ function responderJuego(i) {
   juegoOps.forEach(o => { o.resuelta = true; });
   const valorPista = juegoActivo === 'anuncio' && !$('#juego-tv-pista').hidden
     ? PISTA_PUNTS[pistaPas] : null;
+  const liderAbans = grupLiderIdx();
   const delta = op.correcta
     ? (valorPista !== null ? valorPista
         : (100 + juegoRacha * 10) * juegoMultiplicador)
@@ -1604,7 +1672,8 @@ function responderJuego(i) {
   clearTimeout(juegoTemporizador);
   pistaRevelar(valorPista === null ? undefined : delta);
   try { audio.pause(); } catch (e) {}
-  vozDecir(op.correcta ? (juegoRacha >= 3 ? 'record' : 'correcte') : 'fallo');
+  if (grup) grupVeuResposta(op.correcta, liderAbans);
+  else vozDecir(op.correcta ? (juegoRacha >= 3 ? 'record' : 'correcte') : 'fallo');
   /* El efecto suena JUNTO a la voz del presentador (como en los concursos):
      con racha de 3 o más la campana se cambia por la fanfarria. */
   sfx(op.correcta ? (juegoRacha >= 3 ? 'racha' : 'acierto') : 'fallo');
@@ -1871,10 +1940,7 @@ async function rondaSiguiente() {
   const turno = nuevoTurno();
   juegoActivo = 'siguiente'; juegoSiguiente = rondaSiguiente;
   juegoPantalla(t('siguienteLinea'));
-  const aviso = (txt) => {
-    $('#juego-tv-caja').innerHTML = '<p class="pregunta">' + esc(txt) + '</p>';
-    botonSiguiente();
-  };
+  const aviso = (txt) => grupSaltarJoc(txt);
   /* SOLO canciones con letra sincronizada garantizada: primero las FAMOSAS
      (letra desde lrclib, éxitos conocidos) y si ninguna sale, la biblioteca.
      Nunca se muestra «no tiene letra sincronizada» (Albert, 17/12/2026). */
@@ -1941,10 +2007,7 @@ async function rondaLista() {
   const turno = nuevoTurno();
   juegoActivo = 'lista'; juegoSiguiente = rondaLista;
   juegoPantalla(t('listaMisteriosa'));
-  const aviso = (txt) => {
-    $('#juego-tv-caja').innerHTML = '<p class="pregunta">' + esc(txt) + '</p>';
-    botonSiguiente();
-  };
+  const aviso = (txt) => grupSaltarJoc(txt);
   let listas = [];
   try { const r = await api('/api/listas'); listas = (r && r.listas) || []; } catch (e) {}
   if (listas.length < 2) { aviso(t('sinListas')); return; }
@@ -2097,6 +2160,7 @@ async function bingoTocar(i) {
      doble toc mentre es resol l'error/l'encert. */
   if (bingo.actual === null || bingo.resolviendo || bingo.marcadas.has(i)) return;
   bingo.resolviendo = true;
+  const liderAbans = grupLiderIdx();
   if (i === bingo.actual) {
     bingo.marcadas.add(i);
     aplicarPunts(50); juegoRacha++;
@@ -2119,7 +2183,7 @@ async function bingoTocar(i) {
       botonSiguiente();
       return;
     }
-    vozDecir('correcte');
+    if (grup) grupVeuResposta(true, liderAbans); else vozDecir('correcte');
     grupPassarTorn(); pintarMarcador();
     if (!turnoVivo(bingo.turno)) { bingo.resolviendo = false; return; }
     /* bingoSiguienteClip fixa la nova actual abans d'esperar l'àudio:
@@ -2143,7 +2207,7 @@ async function bingoTocar(i) {
     if (aviso) aviso.textContent = t('fallo')
       .replace('{t}', bingo.carton[era].titulo)
       .replace('{a}', bingo.carton[era].artista);
-    vozDecir('fallo');
+    if (grup) grupVeuResposta(false, liderAbans); else vozDecir('fallo');
     sfx('fallo');
     await esperar(1400);
     if (!turnoVivo(bingo.turno)) { bingo.resolviendo = false; return; }
@@ -2262,8 +2326,28 @@ function grupNoms(cual, n) {
   };
   focoPosar($('#juego-tv-caja .mode-nom'));
 }
+/* Joc sense material (sense lletra, sense llistes): en grup no pot
+   bloquejar el torneig repetint la mateixa ronda morta. Salta al
+   següent joc sense guanyador; en sol, «Una altra ronda» com sempre. */
+function grupSaltarJoc(txt) {
+  $('#juego-tv-caja').innerHTML = '<p class="pregunta">' + esc(txt) + '</p>';
+  if (!grup) { botonSiguiente(); return; }
+  const ultim = grup.idx >= grup.ordre.length - 1;
+  const b = document.createElement('button');
+  b.className = 'siguiente';
+  b.textContent = ultim ? t('guanyadorFinal') : t('seguentJoc');
+  b.onclick = () => {
+    if (ultim) { grupFinal(); return; }
+    grup.idx++;
+    grup.torn = grup.idx % grup.jugadors.length;
+    grupComencarJoc();
+  };
+  $('#juego-tv-caja').appendChild(b);
+  focoPosar(b);
+}
 function grupComencarJoc() {
   grup.jocAcabat = false;
+  grup.ultimDit = false;
   grup.jugadors.forEach(j => { j.punts = 0; j.racha = 0; });
   juegoPuntos = grupJugador().punts; juegoRacha = 0;
   RONDAS[grup.ordre[grup.idx]]();
@@ -2284,7 +2368,13 @@ function grupFiJoc() {
      <p class="aviso">${guanyador.punts} ${esc(t('puntos'))} · 🏆 ${guanyador.victories} ${esc(t('jocsGuanyats'))}</p>
      <button class="siguiente" id="grup-seguent">${esc(ultim ? t('guanyadorFinal') : t('seguentJoc'))}</button>`;
   confeti(); setTimeout(() => confeti(), 350);
-  sfx('racha'); vozDecir('record');
+  sfx('racha');
+  const idxFi = grup.idx;
+  vozDecir('guanyador_joc').then(() => {
+    if (!ultim && grup && grup.jocAcabat && grup.idx === idxFi) {
+      vozDecir('seguent_joc');
+    }
+  });
   $('#grup-seguent').onclick = () => {
     if (ultim) { grupFinal(); return; }
     grup.idx++;
@@ -2309,6 +2399,7 @@ async function grupChampions() {
   } catch (e) {}
 }
 function grupFinal() {
+  grup.final = true;
   const guanyador = grupGuanyadorFinal(grup.jugadors);
   nuevoTurno(); pistaParar();
   juegoPantalla(t('guanyadorFinal'));
@@ -2320,12 +2411,14 @@ function grupFinal() {
      <button class="siguiente" id="grup-tornar">${esc(t('tornarJugar'))}</button>`;
   confeti();
   [300, 650, 1000, 1450].forEach(ms => setTimeout(() => confeti(), ms));
-  vozDecir('record');
+  vozDecir('guanyador_final').then(() => {
+    if (grup && grup.final) vozDecir('revanja');
+  });
   grupChampions();
   $('#grup-tornar').onclick = () => {
     try { audio.pause(); } catch (e) {}
     grup.jugadors.forEach(j => { j.punts = 0; j.total = 0; j.victories = 0; j.racha = 0; });
-    grup.idx = 0; grup.torn = 0;
+    grup.idx = 0; grup.torn = 0; grup.final = false;
     grupComencarJoc();
   };
   focoPosar($('#grup-tornar'));

@@ -13,25 +13,36 @@ la resta de cançons, sense descarregar res. Opció de tornar a jugar
 amb els mateixos jugadors. En fallar es resten punts a tots els jocs,
 també en sol: −50 (−100 al llampec, meitat del valor a l'anunci,
 −25 al bingo). Fletxes del comandament a totes les pantalles noves,
-ca/es.
+ca/es. El presentador ja no desapareix a webOS (Albert: «No es veu el
+personatge del locutor i abans es veia»): si el 3D no pinta
+(importmap/CDN/WebGL), es veu la seva imatge 2D, mai buit. Un joc
+sense material en grup salta al següent en comptes de bloquejar el
+torneig. El locutor té 15 comentaris nous de grup en català i
+castellà (torns, encerts i errors que roten, ratxa, empat, nou líder,
+guanyador de joc i final, següent joc i revanja), generats amb les
+mateixes veus del pack després d'un pilot aprovat per Albert.
 
 ```novedades-es
 funciones:
 - Juego en grupo en la tele: 2 a 6 jugadores, turnos y ranking
 - Torneo por los 9 juegos: primero a 5.000 puntos gana cada juego
 - Ganador final con confeti y We Are The Champions
+- El presentador comenta el juego en grupo: turnos, líder y ganador
 mejoras:
 - Si fallas, restan puntos en todos los juegos
-correcciones: Nada nuevo
+correcciones:
+- El presentador se ve siempre en la tele, también sin 3D
 ```
 ```novedades-ca
 funcions:
 - Joc en grup a la tele: de 2 a 6 jugadors, torns i rànquing
 - Torneig pels 9 jocs: primer a 5.000 punts guanya cada joc
 - Guanyador final amb confeti i We Are The Champions
+- El presentador comenta el joc en grup: torns, líder i guanyador
 millores:
 - Si falles, resten punts a tots els jocs
-correccions: Res de nou
+correccions:
+- El presentador es veu sempre a la tele, també sense 3D
 ```
 
 ## 4.8.4 - «La tele, centrada»

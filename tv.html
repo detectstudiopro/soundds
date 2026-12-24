@@ -938,9 +938,17 @@
                 padding-right: clamp(240px, 18vw, 360px); }
     #juego-tv-ops { width: min(920px, 100%); }
   }
-  /* Sense model pintat no hi ha plató: ni con ni resplendor buits. La
-     classe «llest» la posa tv3d.js quan el presentador es veu de veritat. */
-  #presentador.visible:not(.llest) { opacity: 0; visibility: hidden; }
+  /* Fallback 2D (Albert, webOS 24/12/2026: «No es veu el personatge
+     del locutor i abans es veia»): el 3D depèn d'importmap + CDN +
+     WebGL i a webOS pot fallar en silenci. La imatge del presentador
+     (render del mateix GLB) es veu SEMPRE; quan el 3D pinta de veritat
+     (classe «llest» de tv3d.js) la imatge s'amaga. Mai buit. */
+  #presentador-foto { position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; object-position: bottom center; z-index: 1; }
+  #presentador.llest #presentador-foto { display: none; }
+  #presentador.habla:not(.llest) #presentador-foto { animation: pres-parla .45s ease-in-out infinite alternate; }
+  @keyframes pres-parla { from { transform: translateY(0) rotate(-.6deg); }
+                          to { transform: translateY(-7px) rotate(.6deg); } }
   /* I a l'inici/cerca, els 210px del presentador només si es veu de
      veritat; si no (webOS), res queda desplaçat a la dreta. */
   @media (min-width: 1100px) {
@@ -1175,7 +1183,7 @@
       <button id="juego-tv-salir"></button>
     </div>
 
-    <div id="presentador" aria-hidden="true"><canvas id="presentador3d"></canvas></div>
+    <div id="presentador" aria-hidden="true"><img id="presentador-foto" src="/tv/img/presentador-1.png" alt=""><canvas id="presentador3d"></canvas></div>
 
     <div id="karaoke-elegir" hidden>
       <button id="karaoke-elegir-salir">✕</button>
