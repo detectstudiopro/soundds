@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 5.0.0 - «Joc en grup a la tele»
+
+Mode sol i mode grup als jocs de la TV (Albert, 24/12/2026). En grup:
+2/3/4/5/6 jugadors, cadascú amb el seu nom, torn que passa a cada
+ronda i rànquing sempre en pantalla al marge dret, sense desplaçar el
+joc centrat. Torneig pels 9 jocs amb encert (cançó, artista, dècada,
+anunci, línia següent, llista, original, llampec i bingo; ruleta i
+karaoke no tenen encert i queden fora): primer a completar 5.000
+punts guanya el joc, i en acabar tots els jocs, guanyador final amb
+el nom en gran, confeti i We Are The Champions cercada i sonada com
+la resta de cançons, sense descarregar res. Opció de tornar a jugar
+amb els mateixos jugadors. En fallar es resten punts a tots els jocs,
+també en sol: −50 (−100 al llampec, meitat del valor a l'anunci,
+−25 al bingo). Fletxes del comandament a totes les pantalles noves,
+ca/es.
+
+```novedades-es
+funciones:
+- Juego en grupo en la tele: 2 a 6 jugadores, turnos y ranking
+- Torneo por los 9 juegos: primero a 5.000 puntos gana cada juego
+- Ganador final con confeti y We Are The Champions
+mejoras:
+- Si fallas, restan puntos en todos los juegos
+correcciones: Nada nuevo
+```
+```novedades-ca
+funcions:
+- Joc en grup a la tele: de 2 a 6 jugadors, torns i rànquing
+- Torneig pels 9 jocs: primer a 5.000 punts guanya cada joc
+- Guanyador final amb confeti i We Are The Champions
+millores:
+- Si falles, resten punts a tots els jocs
+correccions: Res de nou
+```
+
 ## 4.8.4 - «La tele, centrada»
 
 Joc i login de la TV centrats de veritat (webOS d'Albert, 24/12/2026:

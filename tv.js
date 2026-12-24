@@ -102,7 +102,15 @@ const TX = {
     preguntaArtista: 'Qui canta aquesta cançó?',
     preguntaDecada: 'De quina dècada és?',
     preguntaMarca: 'Quina marca anunciava?', cerrar: 'Tancar',
-    puntsAra: 'Ara: {n} punts', puntsGuanyats: '+{n} punts',
+    puntsAra: 'Ara: {n} punts', puntsGuanyats: '+{n} punts', puntsPerduts: '−{n} punts',
+    modeSol: 'Joc sol', modeSolD: 'Tu contra el presentador',
+    modeGrup: 'Joc en grup', modeGrupD: 'Torns, rànquing i guanyador final',
+    quantsJugadors: 'Quants jugadors?', nomJugador: 'Nom del jugador {n}',
+    jugadorN: 'Jugador {n}', comencar: 'Començar', tornDe: 'Torn de {n}',
+    ranking: 'Rànquing', metaPunts: 'Primer a 5.000 punts guanya el joc',
+    guanyadorJoc: 'Guanyador del joc', guanyadorFinal: 'Guanyador final',
+    seguentJoc: 'Següent joc', tornarJugar: 'Tornar a jugar',
+    jocsGuanyats: 'jocs guanyats', jocDe: 'Joc {i} de {n}',
     carregantSo: 'Preparant el so…',
     idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.",
     appTit: 'Aplicació', version: 'Versió',
@@ -169,7 +177,15 @@ const TX = {
     preguntaArtista: '¿Quién canta esta canción?',
     preguntaDecada: '¿De qué década es?',
     preguntaMarca: '¿Qué marca anunciaba?', cerrar: 'Cerrar',
-    puntsAra: 'Ahora: {n} puntos', puntsGuanyats: '+{n} puntos',
+    puntsAra: 'Ahora: {n} puntos', puntsGuanyats: '+{n} puntos', puntsPerduts: '−{n} puntos',
+    modeSol: 'Juego solo', modeSolD: 'Tú contra el presentador',
+    modeGrup: 'Juego en grupo', modeGrupD: 'Turnos, ranking y ganador final',
+    quantsJugadors: '¿Cuántos jugadores?', nomJugador: 'Nombre del jugador {n}',
+    jugadorN: 'Jugador {n}', comencar: 'Empezar', tornDe: 'Turno de {n}',
+    ranking: 'Ranking', metaPunts: 'El primero en llegar a 5.000 puntos gana el juego',
+    guanyadorJoc: 'Ganador del juego', guanyadorFinal: 'Ganador final',
+    seguentJoc: 'Siguiente juego', tornarJugar: 'Volver a jugar',
+    jocsGuanyats: 'juegos ganados', jocDe: 'Juego {i} de {n}',
     carregantSo: 'Preparando el sonido…',
     idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.',
     appTit: 'Aplicación', version: 'Versión',
@@ -1050,6 +1066,59 @@ let juegoOps = [];
    esperando al servidor, la vieja NO debe sonar ni cortar la nueva (fallo
    cazado el 15/12/2026: un clip se quedaba en 5,2 s y se paraba). */
 let juegoTurno = 0;
+
+/* ===== MODE GRUP (Albert, 24/12/2026) =====
+   Sol o grup a cada joc amb encert. En grup: 2-6 jugadors amb nom,
+   torn que passa a cada ronda, rànquing sempre en pantalla i torneig
+   pels 9 jocs amb encert (ruleta i karaoke no en tenen: queden fora).
+   Primer a 5.000 punts guanya el joc; en acabar tots, guanyador final
+   (més jocs guanyats; empat, més punts totals) amb nom en gran,
+   confeti i We Are The Champions cercada i sonada com la resta.
+   En fallar es resten punts a TOTS els jocs, també en sol. */
+const GRUP_JOCS = ['cancion', 'artista', 'decada', 'anuncio', 'siguiente',
+  'lista', 'original', 'relampago', 'bingo'];
+const GRUP_META = 5000;
+let grup = null;   // {jugadors:[{nom,punts,total,victories,racha}], torn, ordre, idx, jocAcabat}
+function grupOrdre(cual) {
+  const i = GRUP_JOCS.indexOf(cual);
+  return i < 0 ? GRUP_JOCS.slice() : GRUP_JOCS.slice(i).concat(GRUP_JOCS.slice(0, i));
+}
+function grupGuanyadorFinal(jugadors) {
+  return jugadors.slice().sort((a, b) =>
+    (b.victories - a.victories) || (b.total - a.total))[0];
+}
+/* Fallar resta: meitat del valor de la pista a l'anunci, 50 a la resta
+   (100 al llampec, que és de punts dobles). Bingo: −25 per cel·la. */
+function puntsError(valorPista, mult) {
+  return -(valorPista !== null && valorPista !== undefined
+    ? Math.round(valorPista / 2) : 50 * (mult || 1));
+}
+function grupJugador() { return grup ? grup.jugadors[grup.torn] : null; }
+function aplicarPunts(delta) {
+  juegoPuntos += delta;
+  if (grup) { const j = grupJugador(); j.punts = juegoPuntos; j.total += delta; }
+}
+function grupPassarTorn() {
+  if (!grup) return;
+  const j = grupJugador(); j.punts = juegoPuntos; j.racha = juegoRacha;
+  grup.torn = (grup.torn + 1) % grup.jugadors.length;
+  const n = grupJugador(); juegoPuntos = n.punts; juegoRacha = n.racha || 0;
+}
+function grupPintarRanking() {
+  const caixa = $('#grup-ranking');
+  if (!caixa) return;
+  if (!grup) { caixa.hidden = true; caixa.innerHTML = ''; return; }
+  const ordre = grup.jugadors.map((j, i) => ({ j, i }))
+    .sort((a, b) => (b.j.punts - a.j.punts) || (b.j.total - a.j.total));
+  caixa.hidden = false;
+  caixa.innerHTML = `<h3>${esc(t('ranking'))}</h3>` + ordre.map(({ j, i }, pos) =>
+    `<div class="grup-fila${i === grup.torn ? ' torn' : ''}">
+       <span class="grup-pos">${pos + 1}</span>
+       <span class="grup-nom">${esc(j.nom)}</span>
+       <span class="grup-punts">${j.punts}</span>
+       <small>🏆 ${j.victories} · ${j.total}</small>
+     </div>`).join('');
+}
 function nuevoTurno() {
   juegoTurno++;
   clearTimeout(juegoTemporizador);
@@ -1137,8 +1206,12 @@ function confeti(origen) {
 
 function pintarMarcador() {
   const m = $('#juego-tv-marcador');
-  m.textContent =
+  m.textContent = (grup
+    ? t('tornDe').replace('{n}', grupJugador().nom) + ' · ' +
+      t('jocDe').replace('{i}', grup.idx + 1).replace('{n}', grup.ordre.length) + ' · '
+    : '') +
     t('puntos') + ': ' + juegoPuntos + ' · ' + t('racha') + ': ' + juegoRacha;
+  grupPintarRanking();
   m.classList.remove('tick');
   void m.offsetWidth;
   m.classList.add('tick');
@@ -1168,7 +1241,8 @@ function juegoCerrar() {
   audio.pause(); audio.removeAttribute('src'); audio.load();
   $('#juego-tv').hidden = true;
   $('#pan-juegos').hidden = false;
-  juegoActivo = null; juegoSiguiente = null;
+  juegoActivo = null; juegoSiguiente = null; grup = null;
+  grupPintarRanking();
   const b = $('#pan-juegos').querySelector('button');
   if (b) b.focus();
 }
@@ -1188,7 +1262,9 @@ function pistaPintarPunts() {
   const el = $('#juego-tv-pista-valor');
   if (!el) return;
   el.textContent = pistaResolta !== null
-    ? t('puntsGuanyats').replace('{n}', pistaResolta)
+    ? (pistaResolta < 0
+        ? t('puntsPerduts').replace('{n}', -pistaResolta)
+        : t('puntsGuanyats').replace('{n}', pistaResolta))
     : t('puntsAra').replace('{n}', PISTA_PUNTS[pistaPas]);
 }
 function pistaDibuixar() {
@@ -1486,7 +1562,9 @@ function juegoPintarPregunta(pregunta) {
 function botonSiguiente(etiqueta) {
   const b = document.createElement('button');
   b.className = 'siguiente';
-  b.textContent = etiqueta || t('otraRonda');
+  b.textContent = etiqueta || (grup
+    ? t('tornDe').replace('{n}', grupJugador().nom) + ' · ' + t('otraRonda')
+    : t('otraRonda'));
   b.onclick = () => { if (juegoSiguiente) juegoSiguiente(); };
   $('#juego-tv-caja').appendChild(b);
   b.focus();
@@ -1500,12 +1578,12 @@ function responderJuego(i) {
   juegoOps.forEach(o => { o.resuelta = true; });
   const valorPista = juegoActivo === 'anuncio' && !$('#juego-tv-pista').hidden
     ? PISTA_PUNTS[pistaPas] : null;
-  if (op.correcta) {
-    juegoPuntos += valorPista !== null ? valorPista
-      : (100 + juegoRacha * 10) * juegoMultiplicador;
-    juegoRacha++;
-  }
-  else juegoRacha = 0;
+  const delta = op.correcta
+    ? (valorPista !== null ? valorPista
+        : (100 + juegoRacha * 10) * juegoMultiplicador)
+    : puntsError(valorPista, juegoMultiplicador);
+  aplicarPunts(delta);
+  if (op.correcta) juegoRacha++; else juegoRacha = 0;
   juegoMultiplicador = 1;
   pintarMarcador();
   $$('#juego-tv-caja .op').forEach((b, j) => {
@@ -1524,13 +1602,16 @@ function responderJuego(i) {
     if (juegoRacha >= 3) setTimeout(() => confeti(btnOk), 200);
   }
   clearTimeout(juegoTemporizador);
-  pistaRevelar(valorPista === null ? undefined : (op.correcta ? valorPista : 0));
+  pistaRevelar(valorPista === null ? undefined : delta);
   try { audio.pause(); } catch (e) {}
   vozDecir(op.correcta ? (juegoRacha >= 3 ? 'record' : 'correcte') : 'fallo');
   /* El efecto suena JUNTO a la voz del presentador (como en los concursos):
      con racha de 3 o más la campana se cambia por la fanfarria. */
   sfx(op.correcta ? (juegoRacha >= 3 ? 'racha' : 'acierto') : 'fallo');
   try { precargarResoluciones(); } catch (e) {}
+  if (grup && juegoPuntos >= GRUP_META) { grupFiJoc(); return; }
+  grupPassarTorn();
+  pintarMarcador();
   botonSiguiente();
 }
 
@@ -2018,21 +2099,28 @@ async function bingoTocar(i) {
   bingo.resolviendo = true;
   if (i === bingo.actual) {
     bingo.marcadas.add(i);
-    juegoPuntos += 50; juegoRacha++;
+    aplicarPunts(50); juegoRacha++;
     pintarMarcador();
     clearTimeout(juegoTemporizador);
     try { audio.pause(); } catch (e) {}
     bingoPintar(i);
     confeti($('#juego-tv-caja').querySelector(`[data-celda="${i}"]`));
+    if (grup && juegoPuntos >= GRUP_META) {
+      bingo.resolviendo = false;
+      grupFiJoc();
+      return;
+    }
     if (bingo.marcadas.size === bingo.carton.length) {
       bingo.resolviendo = false;
       setTimeout(() => confeti(), 250);
       diEstado(t('bingoCompleto'));
       vozDecir('record');
+      grupPassarTorn(); pintarMarcador();
       botonSiguiente();
       return;
     }
     vozDecir('correcte');
+    grupPassarTorn(); pintarMarcador();
     if (!turnoVivo(bingo.turno)) { bingo.resolviendo = false; return; }
     /* bingoSiguienteClip fixa la nova actual abans d'esperar l'àudio:
        es pot respondre mentre sona el clip, no cal esperar que acabi. */
@@ -2045,6 +2133,7 @@ async function bingoTocar(i) {
        quina era i se segueix amb la següent cançó. La cel·la no es
        bloqueja: la seva cançó encara pot sortir més endavant. */
     const era = bingo.actual;
+    aplicarPunts(-25);
     juegoRacha = 0;
     pintarMarcador();
     clearTimeout(juegoTemporizador);
@@ -2058,6 +2147,7 @@ async function bingoTocar(i) {
     sfx('fallo');
     await esperar(1400);
     if (!turnoVivo(bingo.turno)) { bingo.resolviendo = false; return; }
+    grupPassarTorn(); pintarMarcador();
     bingoPintar(null, null, i);
     const clip = bingoSiguienteClip(bingo.turno, era);
     bingo.resolviendo = false;
@@ -2120,6 +2210,127 @@ async function girarRuleta() {
   boton.focus();
 }
 
+/* --- mode sol / grup: pantalles i torneig --- */
+function titolJoc(cual) {
+  const fila = JUEGOS_TEXTO.find(([id]) => id === cual);
+  return fila ? t(fila[1]) : t('juegos');
+}
+function obrirModeJoc(cual) {
+  nuevoTurno(); vozParar(); pistaParar();
+  grup = null; juegoActivo = cual; juegoPuntos = 0; juegoRacha = 0;
+  juegoPantalla(titolJoc(cual));
+  $('#juego-tv-caja').innerHTML =
+    `<div class="mode-botons">
+       <button class="mode-boto" id="mode-sol"><b>${esc(t('modeSol'))}</b>
+         <small>${esc(t('modeSolD'))}</small></button>
+       <button class="mode-boto" id="mode-grup"><b>${esc(t('modeGrup'))}</b>
+         <small>${esc(t('modeGrupD'))}</small></button>
+     </div>
+     <p class="aviso">${esc(t('metaPunts'))}</p>`;
+  $('#mode-sol').onclick = () => { grup = null; juegoPuntos = 0; juegoRacha = 0; RONDAS[cual](); };
+  $('#mode-grup').onclick = () => grupQuants(cual);
+  focoPosar($('#mode-sol'));
+}
+function grupQuants(cual) {
+  juegoPantalla(t('modeGrup'));
+  $('#juego-tv-caja').innerHTML =
+    `<p class="pregunta">${esc(t('quantsJugadors'))}</p>
+     <div class="mode-quants">${[2, 3, 4, 5, 6].map(n =>
+       `<button class="mode-n" data-n="${n}">${n}</button>`).join('')}</div>`;
+  $$('#juego-tv-caja .mode-n').forEach(b => {
+    b.onclick = () => grupNoms(cual, Number(b.dataset.n));
+  });
+  focoPosar($('#juego-tv-caja .mode-n'));
+}
+function grupNoms(cual, n) {
+  juegoPantalla(t('modeGrup'));
+  $('#juego-tv-caja').innerHTML =
+    `<div class="mode-noms">${Array.from({ length: n }, (_, i) =>
+       `<label>${esc(t('nomJugador').replace('{n}', i + 1))}
+          <input class="mode-nom" maxlength="14" autocomplete="off"
+            value="${esc(t('jugadorN').replace('{n}', i + 1))}"></label>`).join('')}
+     </div>
+     <button class="siguiente" id="mode-comencar">${esc(t('comencar'))}</button>`;
+  $('#mode-comencar').onclick = () => {
+    const noms = $$('#juego-tv-caja .mode-nom').map((inp, i) =>
+      inp.value.trim() || t('jugadorN').replace('{n}', i + 1));
+    grup = {
+      jugadors: noms.map(nom => ({ nom, punts: 0, total: 0, victories: 0, racha: 0 })),
+      torn: 0, ordre: grupOrdre(cual), idx: 0, jocAcabat: false,
+    };
+    grupComencarJoc();
+  };
+  focoPosar($('#juego-tv-caja .mode-nom'));
+}
+function grupComencarJoc() {
+  grup.jocAcabat = false;
+  grup.jugadors.forEach(j => { j.punts = 0; j.racha = 0; });
+  juegoPuntos = grupJugador().punts; juegoRacha = 0;
+  RONDAS[grup.ordre[grup.idx]]();
+}
+function grupFiJoc() {
+  if (!grup || grup.jocAcabat) return;
+  grup.jocAcabat = true;
+  const guanyador = grupJugador();
+  guanyador.victories++;
+  nuevoTurno(); pistaParar();
+  try { audio.pause(); } catch (e) {}
+  juegoPantalla(titolJoc(grup.ordre[grup.idx]));
+  pintarMarcador();
+  const ultim = grup.idx >= grup.ordre.length - 1;
+  $('#juego-tv-caja').innerHTML =
+    `<p class="pregunta">🏆 ${esc(t('guanyadorJoc'))}</p>
+     <div class="guanyador-nom">${esc(guanyador.nom)}</div>
+     <p class="aviso">${guanyador.punts} ${esc(t('puntos'))} · 🏆 ${guanyador.victories} ${esc(t('jocsGuanyats'))}</p>
+     <button class="siguiente" id="grup-seguent">${esc(ultim ? t('guanyadorFinal') : t('seguentJoc'))}</button>`;
+  confeti(); setTimeout(() => confeti(), 350);
+  sfx('racha'); vozDecir('record');
+  $('#grup-seguent').onclick = () => {
+    if (ultim) { grupFinal(); return; }
+    grup.idx++;
+    grup.torn = grup.idx % grup.jugadors.length;   // comença un altre cada joc
+    grupComencarJoc();
+  };
+  focoPosar($('#grup-seguent'));
+}
+async function grupChampions() {
+  /* We Are The Champions cercada i sonada com la resta de cançons:
+     es resol en directe, no es descarrega cap fitxer. */
+  try {
+    const r = await api('/api/buscar?q=' +
+      encodeURIComponent('We Are The Champions Queen') + '&limite=5');
+    const lista = (r && r.resultados) || [];
+    const tria = lista.find(c => /champion/i.test(c.titulo || '')) || lista[0];
+    if (!tria) return;
+    const url = await pedirAudio(fichaDe(tria));
+    if (!url || !grup) return;
+    audio.src = url;
+    await audio.play().catch(() => {});
+  } catch (e) {}
+}
+function grupFinal() {
+  const guanyador = grupGuanyadorFinal(grup.jugadors);
+  nuevoTurno(); pistaParar();
+  juegoPantalla(t('guanyadorFinal'));
+  pintarMarcador();
+  $('#juego-tv-caja').innerHTML =
+    `<p class="pregunta">🏆 ${esc(t('guanyadorFinal'))} 🏆</p>
+     <div class="guanyador-nom final">${esc(guanyador.nom)}</div>
+     <p class="aviso">🏆 ${guanyador.victories} ${esc(t('jocsGuanyats'))} · ${guanyador.total} ${esc(t('puntos'))}</p>
+     <button class="siguiente" id="grup-tornar">${esc(t('tornarJugar'))}</button>`;
+  confeti();
+  [300, 650, 1000, 1450].forEach(ms => setTimeout(() => confeti(), ms));
+  vozDecir('record');
+  grupChampions();
+  $('#grup-tornar').onclick = () => {
+    try { audio.pause(); } catch (e) {}
+    grup.jugadors.forEach(j => { j.punts = 0; j.total = 0; j.victories = 0; j.racha = 0; });
+    grup.idx = 0; grup.torn = 0;
+    grupComencarJoc();
+  };
+  focoPosar($('#grup-tornar'));
+}
+
 /* --- arranque de cada juego desde su tarjeta --- */
 const RONDAS = {
   cancion: rondaCancion, artista: rondaArtista, decada: rondaDecada,
@@ -2138,6 +2349,9 @@ $$('.juego-boton').forEach(b => {
     const ronda = RONDAS[cual];
     if (!ronda) return;
     juegoPuntos = 0; juegoRacha = 0;
+    /* Jocs amb encert: primer sol o grup. Ruleta no té encert: directa. */
+    if (GRUP_JOCS.includes(cual)) { obrirModeJoc(cual); return; }
+    grup = null;
     ronda();
   };
 });

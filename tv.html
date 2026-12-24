@@ -772,6 +772,9 @@
      este botón está a none. */
   #juego-tv-caja button.siguiente:focus-visible,
   #juego-tv-caja button.siguiente:focus {
+    /* El daurat es queda: si el focus general el tapa, el text fosc
+       queda il·legible sobre fons fosc (captura final grup). */
+    background: linear-gradient(95deg, var(--oro), #f0c46a);
     box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85), 0 16px 40px rgba(0,0,0,.5);
     transform: scale(1.05);
   }
@@ -813,6 +816,45 @@
   #juego-tv .bingo-celda.fallada:focus, #juego-tv .bingo-celda.fallada:focus-visible {
     background: linear-gradient(140deg, rgba(255,77,105,.45), rgba(255,77,105,.2));
   }
+  /* Mode sol / grup i torneig (Albert, 24/12/2026) */
+  .mode-botons { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: min(860px, 100%); }
+  .mode-boto { padding: 34px 26px; border-radius: 26px; text-align: center; }
+  .mode-boto b { display: block; font-size: 36px; font-weight: 900; }
+  .mode-boto small { display: block; margin-top: 8px; font-size: 20px; color: var(--suave); }
+  .mode-quants { display: flex; gap: 16px; justify-content: center; }
+  .mode-n { width: 96px; height: 96px; font-size: 42px; font-weight: 900; border-radius: 24px; }
+  .mode-noms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 22px; width: min(820px, 100%); }
+  .mode-noms label { display: flex; flex-direction: column; gap: 6px; font-size: 19px; color: var(--suave); text-align: left; }
+  .mode-nom {
+    padding: 16px 20px; font-size: 26px; font-weight: 800; color: #fff;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.22);
+    border-radius: 16px; outline: none;
+  }
+  .mode-nom:focus { border-color: var(--oro); box-shadow: 0 0 0 5px rgba(232,181,77,.55); }
+  #grup-ranking {
+    position: fixed; right: 22px; top: 104px; z-index: 7;
+    width: min(300px, 16.5vw); padding: 16px 18px; border-radius: 20px;
+    background: rgba(10,16,12,.72); border: 2px solid rgba(232,181,77,.35);
+    backdrop-filter: blur(6px);
+  }
+  #grup-ranking[hidden] { display: none; }
+  #grup-ranking h3 { margin: 0 0 10px; font-size: 21px; color: var(--oro-claro); text-align: center; }
+  .grup-fila {
+    display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 10px;
+    align-items: baseline; padding: 8px 10px; border-radius: 12px; font-size: 21px;
+  }
+  .grup-fila small { grid-column: 2 / 4; font-size: 15px; color: var(--suave); }
+  .grup-fila.torn { background: rgba(232,181,77,.24); box-shadow: inset 0 0 0 2px var(--oro); }
+  .grup-pos { font-weight: 900; color: var(--oro-claro); }
+  .grup-nom { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grup-punts { font-weight: 900; font-variant-numeric: tabular-nums; }
+  .guanyador-nom {
+    font-size: 84px; font-weight: 900; line-height: 1.05; text-align: center;
+    background: linear-gradient(95deg, var(--oro-claro), var(--oro) 60%, #d89a2e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: fx-pop .6s ease;
+  }
+  .guanyador-nom.final { font-size: 118px; }
   /* Ruleta */
   .ruleta-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; }
   .ruleta-nombre {
@@ -1116,6 +1158,9 @@
     <div id="juego-tv" hidden>
       <h2 id="juego-tv-titulo"></h2>
       <p id="juego-tv-marcador"></p>
+      <!-- Rànquing del mode grup: viu al marge dret, sense desplaçar
+           el joc centrat (presentador a l'esquerra). -->
+      <div id="grup-ranking" hidden></div>
       <!-- Pista en vídeo del juego de los anuncios: el fotograma se ve muy
            borroso y se va aclarando mientras suena el anuncio. -->
       <div id="juego-tv-pista" hidden>
