@@ -1,4 +1,43 @@
 # SoundDS — registro de cambios
+## 5.0.1 - «Cap cançó tallada, i sense cobertura no s'atura»
+
+Correcció (Albert, 24/12/2026 nit): les cançons es tallaven uns 13 s
+abans d'acabar (7 finals d'Estela en una tarda). Era el silenci final
+per analitzador: l'analitzador muntat per la normalització no hi sentia
+senyal i el codi ho llegia com a silenci. Retirat del tot; cap cançó
+es talla per silenci. L'«outro» marcat de SponsorBlock queda només
+opt-in, apagat per defecte (també per a qui el tenia encès sense
+tocar-lo), amb textos ca/es que ho diuen. Més endavant ja es mirarà si
+es torna a posar i com.
+
+Sense cobertura (els 4 punts de la nota): des de la còpia al dispositiu
+també es precarrega la següent; en aleatori es baixa sencer, una a una,
+l'àudio de les tres candidates (màxim tres, estalvi de dades
+respectat); en tornar la xarxa la precarga es completa si la baixada
+havia fallat; i si la cançó actual s'encalla sense cobertura i la que
+ve ja és sencera a l'aparell, es passa a ella en comptes d'esperar.
+Android Auto d'Estela (+/- en comptes de següent/anterior) queda a la
+cua.
+
+```novedades-es
+funciones:
+- En aleatorio, las tres candidatas se preparan enteras en el aparato
+mejoras:
+- Al volver la cobertura, la precarga de la siguiente se completa sola
+correcciones:
+- Ninguna canción se corta antes de acabar: fuera el silencio final
+- Sin cobertura la música no para si la siguiente ya está en el aparato
+```
+```novedades-ca
+funcions:
+- En aleatori, les tres candidates es preparen senceres a l'aparell
+millores:
+- En tornar la cobertura, la precarga de la següent es completa sola
+correccions:
+- Cap cançó es talla abans d'acabar: fora el silenci final
+- Sense cobertura la música no s'atura si la següent ja és a l'aparell
+```
+
 ## 5.0.0 - «Joc en grup a la tele»
 
 Mode sol i mode grup als jocs de la TV (Albert, 24/12/2026). En grup:
