@@ -699,6 +699,9 @@ function entrar() {
   if ($('perfil-mix')) {
     $('perfil-mix').value = modoMix ? '1' : '0';
   }
+  if (typeof crossfadeAplicar === 'function') {
+    crossfadeAplicar(usuario.pref && usuario.pref.crossfade_segundos);
+  }
   /* Los dos desplegables de abajo se restauran AQUÍ, al entrar, y no solo al
      abrir el panel: si no, el desplegable se queda con su valor del HTML
      aunque la persona haya cambiado el ajuste. Incidencia del 29/11/2026. */
@@ -3282,6 +3285,7 @@ let casaIndice = 0;
 let casaOyentes = 0;
 let casaVotos = 0, casaUmbral = 1;   /* votos para saltar la que suena */
 let casaOyendo = false;            /* ¿estoy escuchando la radio de la casa? */
+let casaEtapas = [], casaEtapa = null, casaEtapaSig = null, casaEnlaceEquipo = '';
 
 const _muroTarjeta = $('exp-casa-muro');
 if (_muroTarjeta) _muroTarjeta.onclick = () => { irA('casa-muro'); };
@@ -3440,6 +3444,9 @@ async function casaCargar(avisar) {
   casaOyentes = r.oyentes || 0;
   casaVotos = r.votos || 0;
   casaUmbral = r.umbral || 1;
+  casaEtapas = r.etapas || []; casaEtapa = r.etapa || null;
+  casaEtapaSig = r.etapa_siguiente || null;
+  casaEnlaceEquipo = r.enlace_equipo || '';
   casaPintar();
   if (avisar) aviso(t('casa.alDia'));
 }
@@ -3457,6 +3464,27 @@ function casaPintar() {
   } else {
     $('casa-ahora').hidden = true;
   }
+  const cajaEt = $('casa-etapas');
+  if (cajaEt) {
+    cajaEt.innerHTML = casaEtapas.length ? casaEtapas.map(e => `
+      <div class="fila"><span class="casa-pos">${esc(e.hora)}</span>
+      <div class="fila-info"><div class="fila-tit">${esc(e.nombre)}</div>
+      <div class="fila-sub">${esc(e.filtro || '')}</div></div>
+      <button class="mini" data-etapa-quitar="${e.id}">✕</button></div>`).join('')
+      : `<p class="ayuda">${t('casa.etapasVacio')}</p>`;
+    cajaEt.querySelectorAll('[data-etapa-quitar]').forEach(b => {
+      b.onclick = async () => {
+        await api('/api/casa-radio', { accion: 'etapa-quitar', id: Number(b.dataset.etapaQuitar) });
+        casaCargar();
+      };
+    });
+  }
+  const ahoraEt = $('casa-etapa-ahora');
+  if (ahoraEt) ahoraEt.textContent = casaEtapa
+    ? t('casa.etapaAhora', { nombre: casaEtapa.nombre,
+        siguiente: casaEtapaSig ? casaEtapaSig.hora + ' ' + casaEtapaSig.nombre : '—' }) : '';
+  const enlaceEt = $('casa-equipo-enlace');
+  if (enlaceEt && casaEnlaceEquipo) enlaceEt.value = location.origin + casaEnlaceEquipo + '&lang=' + idioma();
   const caja = $('casa-cola');
   if (!caja) return;
   if (!casaCola.length) {
@@ -3577,6 +3605,23 @@ if (_casaComp) _casaComp.onclick = async () => {
     await navigator.clipboard.writeText(texto + ' ' + enlace);
     aviso(t('casa.enlaceCopiado'));
   } catch (e) { aviso(texto + ' ' + enlace); }
+};
+
+if ($('casa-etapa-anadir')) $('casa-etapa-anadir').onclick = async () => {
+  const r = await api('/api/casa-radio', { accion: 'etapa-anadir',
+    hora: $('casa-etapa-hora').value, nombre: $('casa-etapa-nombre').value,
+    filtro: $('casa-etapa-filtro').value }).catch(() => null);
+  if (!r || !r.ok) { aviso((r && r.clave && t(r.clave)) || t('casa.etapaInvalida'), true); return; }
+  $('casa-etapa-nombre').value = ''; $('casa-etapa-filtro').value = '';
+  casaCargar();
+};
+if ($('casa-equipo-copiar')) $('casa-equipo-copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText($('casa-equipo-enlace').value); } catch (e) {}
+  aviso(t('casa.equipoCopiado'));
+};
+if ($('casa-equipo-rotar')) $('casa-equipo-rotar').onclick = async () => {
+  const r = await api('/api/casa-radio', { accion: 'secreto-rotar' }).catch(() => null);
+  if (r && r.ok) { casaEnlaceEquipo = r.enlace_equipo; casaPintar(); aviso(t('casa.equipoCambiado')); }
 };
 
 async function radCargarFavoritas() {
@@ -4682,6 +4727,10 @@ $('form-lista').onsubmit = async (ev) => {
 
 /* Lista inteligente: el servidor calcula las canciones con lo que esa cuenta
  * ha escuchado de verdad. La lista nace privada y luego es una lista normal. */
+if ($('intel-criterio')) $('intel-criterio').onchange = () => {
+  const caja = $('intel-reglas');
+  if (caja) caja.hidden = $('intel-criterio').value !== 'reglas';
+};
 $('intel-crear').onclick = async () => {
   const info = $('intel-info');
   const boton = $('intel-crear');
@@ -4691,7 +4740,19 @@ $('intel-crear').onclick = async () => {
   info.hidden = false;
   info.textContent = t('intel.preparando');
   try {
-    const r = await api('/api/lista-inteligente', { criterio, nombre });
+    const cuerpo = { criterio, nombre };
+    if (criterio === 'reglas') {
+      cuerpo.reglas = {
+        genero: $('intel-genero').value, artista: $('intel-artista-regla').value,
+        anio_desde: Number($('intel-anio-desde').value) || 0,
+        anio_hasta: Number($('intel-anio-hasta').value) || 0,
+        min_veces: Number($('intel-min-veces').value) || 0,
+        sin_escuchar_dias: Number($('intel-sin-dias').value) || 0,
+        solo_favoritas: $('intel-solo-fav').checked,
+        orden: $('intel-orden').value
+      };
+    }
+    const r = await api('/api/lista-inteligente', cuerpo);
     if (!r.ok) {
       info.textContent = t('intel.vacia');
       return;
@@ -9896,8 +9957,8 @@ async function duoAjustar(e) {
   const actual = cancionSonando();
   const misma = actual && String(actual.id) === String(e.cancion);
   if (!misma) {
-    const c = biblioteca.find(x => String(x.id) === String(e.cancion));
-    if (!c) { aviso(t('duo.sinBiblioteca'), true); duoSalir(); return; }
+    const c = biblioteca.find(x => String(x.id) === String(e.cancion)) || e.ficha;
+    if (!c || !(c.archivo || c.referencia || c.fuente)) { aviso(t('duo.sinBiblioteca'), true); duoSalir(); return; }
     await sonarFicha(c, { reanudar: Math.max(0, (e.segundos || 0) - 1) });
     if (!e.sonando) pausarYGuardar();
     return;
@@ -10832,6 +10893,15 @@ if ($('perfil-equilibrio')) {
   };
 }
 
+if ($('perfil-crossfade')) {
+  $('perfil-crossfade').onchange = async (ev) => {
+    const n = Number(ev.target.value) || 0;
+    await api('/api/preferencias', { pref: { crossfade_segundos: n } }).catch(() => {});
+    if (typeof crossfadeAplicar === 'function') crossfadeAplicar(n);
+    aviso(t('crossfade.puesto', { n }));
+  };
+}
+
 /* MODO MIX: siguiente canción por tempo, entrando a la misma velocidad. */
 if ($('perfil-mix')) {
   $('perfil-mix').onchange = async (ev) => {
@@ -11305,6 +11375,7 @@ async function juntsTick() {
     await api('/api/juntos/latir', {
       sala: JUNTS.sala,
       cancion: c.id,
+      ficha: c,
       segundos: Math.round(audio.currentTime || 0),
       sonando: !audio.paused
     }).catch(() => {});
@@ -11325,8 +11396,8 @@ async function juntsAjustar(e) {
   const actual = cancionSonando();
   const misma = actual && String(actual.id) === String(e.cancion);
   if (!misma) {
-    const c = biblioteca.find(x => String(x.id) === String(e.cancion));
-    if (!c) {
+    const c = biblioteca.find(x => String(x.id) === String(e.cancion)) || e.ficha;
+    if (!c || !(c.archivo || c.referencia || c.fuente)) {
       /* La canción no está en MI biblioteca: no la puedo poner. Se avisa y se
          sale, para no quedarse en una sala a la que no se puede seguir. */
       aviso(t('junts.sinBiblioteca'), true);
@@ -11708,6 +11779,14 @@ const AUTOMIX = {
   rampa: null
 };
 
+function crossfadeAplicar(n) {
+  const seg = [0, 3, 6, 10].includes(Number(n)) ? Number(n) : 3;
+  AUTOMIX.segundos = seg;
+  AUTOMIX.activo = seg > 0;
+  if ($('perfil-crossfade')) $('perfil-crossfade').value = String(seg);
+  if (!AUTOMIX.activo) automixPararPuente();
+}
+
 function automixPuente() {
   if (!AUTOMIX.puente) {
     AUTOMIX.puente = $('audio-puente');
@@ -11734,7 +11813,7 @@ async function automixPreparar() {
   if (!AUTOMIX.activo || AUTOMIX.cruzando) return;
   if (!audio.duration || audio.duration === Infinity || audio.paused) return;
   const quedan = audio.duration - audio.currentTime;
-  if (quedan > AUTOMIX.segundos + 1.5) return;      /* aún falta */
+  if (quedan > AUTOMIX.segundos + 2.5) return;      /* aún falta */
   const sig = siguienteFicha();
   if (!sig || !sig.id) return;
   if (AUTOMIX.preparado === String(sig.id)) return; /* ya está cargada */
@@ -11788,11 +11867,16 @@ function automixCruzar() {
   paso();
 }
 
-/* Al acabar la canción: si había puente listo, se funde; si no, sigue normal. */
-audio.addEventListener('ended', () => {
-  if (!AUTOMIX.activo) return;
-  if (AUTOMIX.preparado && !AUTOMIX.cruzando) automixCruzar();
-});
+/* El cruce empieza ANTES de que acabe, no en «ended»: si espera al final,
+   la siguiente principal ya entra y el puente suena encima duplicado. */
+function automixTick() {
+  if (!AUTOMIX.activo || audio.paused || !audio.duration) return;
+  const quedan = audio.duration - audio.currentTime;
+  if (quedan <= AUTOMIX.segundos + 2.5) automixPreparar();
+  if (quedan <= AUTOMIX.segundos && quedan > 0.05 &&
+      AUTOMIX.preparado && !AUTOMIX.cruzando) automixCruzar();
+}
+setInterval(automixTick, 250);
 
 /* Al cambiar de canción a mano, el puente viejo no sirve. */
 audio.addEventListener('emptied', () => {
@@ -16227,7 +16311,12 @@ function parseLRC(txt) {
  * guardar LRC enriquecido: el pintado ya está hecho. */
 function parseLRCpalabras(txt) {
   const salida = [];
-  (txt || '').split(/\r?\n/).forEach(linea => {
+  const lineasCrudas = (txt || '').split(/\r?\n/);
+  const tiemposLinea = lineasCrudas.map(linea => {
+    const m = linea.match(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/);
+    return m ? (+m[1]) * 60 + (+m[2]) + (m[3] ? Number('0.' + m[3]) : 0) : null;
+  });
+  lineasCrudas.forEach((linea, indiceLinea) => {
     const marcas = [...linea.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
     if (!marcas.length) return;
     const t = (+marcas[0][1]) * 60 + (+marcas[0][2]) +
@@ -16255,7 +16344,11 @@ function parseLRCpalabras(txt) {
       /* La duración de la frase: hasta la marca siguiente, o 4 s si es la
          última (no se sabe cuánto dura). */
       const sig = marcas[1];
-      const dur = sig ? ((+sig[1]) * 60 + (+sig[2]) + (sig[3] ? Number('0.' + sig[3]) : 0)) - t : 4;
+      let dur = sig ? ((+sig[1]) * 60 + (+sig[2]) + (sig[3] ? Number('0.' + sig[3]) : 0)) - t : 0;
+      if (!(dur > 0.3)) {
+        const sigT = tiemposLinea.slice(indiceLinea + 1).find(x => x !== null && x > t);
+        dur = sigT ? Math.min(12, sigT - t) : 4;
+      }
       const total = trozos.reduce((n, w) => n + w.length, 0) || 1;
       let acum = 0;
       palabras = trozos.map((w, i) => {
@@ -16301,6 +16394,16 @@ function letraMarcarPalabra() {
       esp[m].classList.toggle('dicha', k < i);
       esp[m].classList.toggle('canta', k === i && m === j);
       if (en) esp[m].classList.add('vista'); else esp[m].classList.remove('vista');
+      if (k === i && m === j) {
+        const ini = l.palabras[m].t;
+        const fin = (l.palabras[m + 1] && l.palabras[m + 1].t) ||
+          ((letraPalabras[k + 1] && letraPalabras[k + 1].t) || ini + 0.6);
+        const pct = Math.max(0, Math.min(100,
+          (ahora - ini) / Math.max(0.15, fin - ini) * 100));
+        esp[m].style.backgroundSize = pct + '% 100%,100% 100%';
+      } else {
+        esp[m].style.backgroundSize = '';
+      }
     }
   }
 }
@@ -16373,7 +16476,15 @@ async function cargarLetra(c) {
     if (sinc && pedida === (cancionSonando() || {}).id
         && letraLineas && letraLineas.length) {
       // se vuelve a pintar ya con los tiempos, como una letra sincronizada
-      caja.innerHTML = letraLineas.map(l => `<p>${esc(l.texto)}</p>`).join('');
+      const conPalabras = parseLRCpalabras(sinc);
+      if (conPalabras.length) {
+        letraPalabras = conPalabras;
+        letraMarcada = { i: -1, j: -1 };
+        caja.innerHTML = letraHTMLpalabras(conPalabras);
+        letraMarcarPalabra();
+      } else {
+        caja.innerHTML = letraLineas.map(l => `<p>${esc(l.texto)}</p>`).join('');
+      }
       nota.textContent = t('esc.letraSincronizada');
       // y se guarda en el servidor: la próxima vez ya viene sincronizada
       api('/api/letra-sincronizada', { cancion: pedida, letra: sinc })
@@ -17416,7 +17527,9 @@ function vigiaDelFinal() {
     const dur = duracionFiable();
     if (dur > 0) {
       const queda = dur - audio.currentTime;
-      if (queda <= 3.0 && queda > 0.05 && estado.repeticion !== 'una') {
+      if (queda <= 3.0 && queda > 0.05 && estado.repeticion !== 'una' &&
+          !(typeof AUTOMIX !== 'undefined' && AUTOMIX.activo &&
+            (AUTOMIX.preparado || AUTOMIX.cruzando))) {
         /* tres segundos de desvanecido antes del salto, como pedía Albert */
         if (!_enFundido) { _enFundido = true; _volUsuario = _volPuro; }
         const vol = Math.max(0.06, (queda / 3.0)) * _volUsuario;
