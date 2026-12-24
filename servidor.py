@@ -7369,6 +7369,51 @@ def _acierto_entrada(clave):
     _INTENTOS_ENTRADA.pop(clave, None)
 
 
+# --------------------------------------------------- entrar a la tele amb codi
+# Teclejar la contrasenya amb el comandament webOS falla (Albert, 24/12/2026:
+# clau bé, 401 igual). Alternativa: la tele mostra un codi de 6 dígits i la
+# persona, ja dins des del mòbil, l'aprova a /tv-codi.html. Codi d'un sol ús,
+# 10 minuts, en memòria (reiniciar el servei els esborra, i no passa res).
+_CODIS_TV = {}
+_CODI_TV_TTL = 600
+
+
+def _codi_tv_crear():
+    ara = time.time()
+    for c in [c for c, f in _CODIS_TV.items() if f["expira"] <= ara]:
+        _CODIS_TV.pop(c, None)
+    while True:
+        codi = "".join(secrets.choice(string.digits) for _ in range(6))
+        if codi not in _CODIS_TV:
+            break
+    ident = secrets.token_urlsafe(16)
+    _CODIS_TV[codi] = {"id": ident, "expira": ara + _CODI_TV_TTL,
+                       "usuario_id": None}
+    return codi, ident
+
+
+def _codi_tv_aprova(codi, usuario_id):
+    fila = _CODIS_TV.get(str(codi or "").strip())
+    if not fila or fila["expira"] <= time.time() or fila["usuario_id"]:
+        return False
+    fila["usuario_id"] = usuario_id
+    return True
+
+
+def _codi_tv_estat(ident):
+    """None si no existeix/caducat; usuario_id (pot ser None=pendent) si viu.
+    En consumir-lo s'esborra: un sol ús."""
+    for codi, fila in list(_CODIS_TV.items()):
+        if fila["id"] == ident:
+            if fila["expira"] <= time.time():
+                _CODIS_TV.pop(codi, None)
+                return None
+            if fila["usuario_id"]:
+                _CODIS_TV.pop(codi, None)
+            return fila["usuario_id"] or ""
+    return None
+
+
 def emitir_codigo(email):
     """Código de un solo uso. Se guarda su HASH, nunca el código en claro."""
     codigo = "".join(secrets.choice(string.digits) for _ in range(6))
@@ -8289,6 +8334,39 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "código no válido o caducado"}, 404)
                 return
             self._json({"ok": True, "nota": nota})
+            return
+        if ruta == "/api/tv-entrar/codi":
+            codi, ident = _codi_tv_crear()
+            self._json({"ok": True, "codi": codi, "id": ident,
+                        "segons": _CODI_TV_TTL})
+            return
+        if ruta == "/api/tv-entrar/estat":
+            uid = _codi_tv_estat(str(cuerpo.get("id") or ""))
+            if uid is None:
+                self._json({"ok": False, "clave": "err.codiTvCaducat"}, 410)
+                return
+            if not uid:
+                self._json({"ok": True, "pendent": True})
+                return
+            cand = usuario_por_id(uid)
+            if not cand or cand.get("estado") != "activo":
+                self._json({"ok": False, "clave": "err.usuarioClave"}, 401)
+                return
+            token = crear_sesion(cand["id"])
+            self._cookie = (
+                "soundds_sesion=%s; Path=/; HttpOnly; SameSite=None; Secure; "
+                "Max-Age=%d" % (token, TTL_SESION)
+            )
+            self._json({"ok": True, "usuario": cand["usuario"]})
+            return
+        if ruta == "/api/tv-entrar/aprova":
+            if not u:
+                self._json({"ok": False, "error": "sesión no válida"}, 401)
+                return
+            if not _codi_tv_aprova(cuerpo.get("codi"), u["id"]):
+                self._json({"ok": False, "clave": "err.codiTvCaducat"}, 404)
+                return
+            self._json({"ok": True, "usuario": u["usuario"]})
             return
         if ruta == "/api/estado":
             self._json(

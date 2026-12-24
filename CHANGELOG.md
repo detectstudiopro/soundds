@@ -1,4 +1,19 @@
 # SoundDS — registro de cambios
+## 4.8.3 - «Entrar a la tele amb codi»
+
+La tele mostra un codi de 6 dígits («Entrar amb codi») i des del mòbil,
+ja dins de SoundDS, s'aprova a /tv-codi.html. Sense teclejar la
+contrasenya amb el comandament. Codi d'un sol ús, 10 minuts, ca/es.
+
+```novedades-es
+mejoras:
+- Entrar en la tele con un código desde el móvil
+```
+```novedades-ca
+millores:
+- Entrar a la tele amb un codi des del mòbil
+```
+
 ## 4.8.2 - «Ull a la contrasenya de la tele»
 
 Login TV (webOS, 24/12/2026): ull per mostrar/amagar la contrasenya,

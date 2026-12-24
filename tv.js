@@ -81,6 +81,9 @@ const TX = {
     errorClave: 'Usuari o contrasenya incorrectes', errorRed: 'Error de xarxa',
     verClave: 'Mostrar contrasenya', ocultarClave: 'Amagar contrasenya',
     errorEspera: 'Massa intents. Espera {n} min i torna-ho a provar.',
+    codiBoton: 'Entrar amb codi',
+    codiAjuda: 'Al mòbil, ja dins de SoundDS, obre soundds.duckdns.org/tv-codi.html i posa aquest codi:',
+    codiCaducat: 'El codi ha caducat. Torna a prémer «Entrar amb codi».',
     errorPrueba: 'La teva prova gratuïta ha acabat.',
     cargarLetra: 'Carregant lletra…',
     sinLetra: 'Aquesta cançó no té lletra sincronitzada',
@@ -144,6 +147,9 @@ const TX = {
     errorClave: 'Usuario o contraseña incorrectos', errorRed: 'Error de red',
     verClave: 'Mostrar contraseña', ocultarClave: 'Ocultar contraseña',
     errorEspera: 'Demasiados intentos. Espera {n} min y vuelve a probarlo.',
+    codiBoton: 'Entrar con código',
+    codiAjuda: 'En el móvil, ya dentro de SoundDS, abre soundds.duckdns.org/tv-codi.html y pon este código:',
+    codiCaducat: 'El código ha caducado. Vuelve a pulsar «Entrar con código».',
     errorPrueba: 'Tu prueba gratuita ha terminado.',
     cargarLetra: 'Cargando letra…',
     sinLetra: 'Esta canción no tiene letra sincronizada',
@@ -499,6 +505,8 @@ function pintarTextos() {
   $('#login-usuario').placeholder = t('usuarioPh');
   $('#login-clave').placeholder = t('clavePh');
   $('#login-boton').textContent = t('entrar');
+  $('#login-codi-boton').textContent = t('codiBoton');
+  $('#login-codi-ajuda').textContent = t('codiAjuda');
   const ver = $('#login-ver-clave');
   if (ver) ver.setAttribute('aria-label',
     $('#login-clave').type === 'password' ? t('verClave') : t('ocultarClave'));
@@ -2499,6 +2507,50 @@ $('#login-form').addEventListener('submit', async (e) => {
   } catch (err) { $('#login-error').textContent = t('errorRed'); }
   loginEnCurso = false;
   $('#login-boton').disabled = false;
+});
+/* Entrar amb codi: la tele mostra 6 dígits, el mòbil (ja dins) aprova a
+   /tv-codi.html i la tele entra sola. Sense teclejar la contrasenya. */
+let codiTvTimer = null;
+$('#login-codi-boton').addEventListener('click', async () => {
+  clearInterval(codiTvTimer);
+  try {
+    const r = await fetch('/api/tv-entrar/codi', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json();
+    if (!d.ok) throw new Error('codi');
+    $('#login-codi-num').textContent = d.codi;
+    $('#login-codi').hidden = false;
+    $('#login-error').textContent = '';
+    const fi = Date.now() + (d.segons || 600) * 1000;
+    codiTvTimer = setInterval(async () => {
+      if (Date.now() > fi) {
+        clearInterval(codiTvTimer);
+        $('#login-codi').hidden = true;
+        $('#login-error').textContent = t('codiCaducat');
+        return;
+      }
+      try {
+        const r2 = await fetch('/api/tv-entrar/estat', { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ id: d.id }) });
+        const d2 = await r2.json();
+        if (d2.ok && d2.usuario) {
+          clearInterval(codiTvTimer);
+          token = d2.usuario;
+          localStorage.setItem('soundds.tv.cred',
+            JSON.stringify({ usuario: d2.usuario }));
+          $('#login').hidden = true;
+          $('#app').hidden = false;
+          arrancar();
+        } else if (!d2.ok) {
+          clearInterval(codiTvTimer);
+          $('#login-codi').hidden = true;
+          $('#login-error').textContent = t('codiCaducat');
+        }
+      } catch (e) { /* xarxa: seguir preguntant */ }
+    }, 2500);
+  } catch (e) { $('#login-error').textContent = t('errorRed'); }
 });
 
 /* ===== arranque ===== */

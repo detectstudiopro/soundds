@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoundDS · Codi de la tele</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #101613; color: #eef3ee;
+         display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; }
+  main { width: min(92vw, 420px); text-align: center; padding: 24px; }
+  h1 { font-size: 26px; }
+  p { color: #a9b8ad; line-height: 1.45; }
+  input { width: 100%; box-sizing: border-box; font-size: 40px; text-align: center;
+          letter-spacing: 10px; padding: 14px; border-radius: 14px; border: 1px solid #3a463d;
+          background: #1a211c; color: #fff; }
+  button { width: 100%; margin-top: 16px; font-size: 20px; font-weight: 800; padding: 16px;
+           border: 0; border-radius: 999px; background: #ffd34d; color: #211803; }
+  #estat { min-height: 24px; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titol">Codi de la tele</h1>
+  <p id="ajuda">Posa el codi de 6 dígits que mostra la tele. Has d'estar dins de SoundDS en aquest mòbil.</p>
+  <input id="codi" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <button id="aprova">Deixa entrar la tele</button>
+  <p id="estat"></p>
+</main>
+<script>
+  var es = (navigator.language || '').toLowerCase().indexOf('es') === 0;
+  if (es) {
+    document.documentElement.lang = 'es';
+    document.getElementById('titol').textContent = 'Código de la tele';
+    document.getElementById('ajuda').textContent =
+      'Pon el código de 6 dígitos que muestra la tele. Tienes que estar dentro de SoundDS en este móvil.';
+    document.getElementById('aprova').textContent = 'Deja entrar la tele';
+  }
+  document.getElementById('aprova').onclick = async function () {
+    var estat = document.getElementById('estat');
+    var codi = document.getElementById('codi').value.trim();
+    try {
+      var r = await fetch('/api/tv-entrar/aprova', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin', body: JSON.stringify({ codi: codi }) });
+      var d = await r.json();
+      if (d.ok) estat.textContent = es ? 'Hecho: la tele entra sola.' : 'Fet: la tele entra sola.';
+      else if (r.status === 401) estat.textContent = es
+        ? 'Primero entra en SoundDS en este móvil.' : 'Primer entra a SoundDS en aquest mòbil.';
+      else estat.textContent = es ? 'Código no válido o caducado.' : 'Codi no vàlid o caducat.';
+    } catch (e) {
+      estat.textContent = es ? 'Error de red.' : 'Error de xarxa.';
+    }
+  };
+</script>
+</body>
+</html>
