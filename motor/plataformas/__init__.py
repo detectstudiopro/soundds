@@ -23,6 +23,7 @@ Para sumar una plataforma basta con crear su fichero y añadirlo aquí: el
 motor de identificación, la creación de listas y la interfaz no se tocan.
 """
 
+from . import apple
 from . import base
 from . import deezer
 from . import limitadas
@@ -38,7 +39,7 @@ ADAPTADORES = {
     "youtube": youtube,
     "youtube_music": youtube,      # mismo adaptador, otra etiqueta
     "deezer": deezer,
-    "apple": limitadas.APPLE,
+    "apple": apple,
     "amazon": limitadas.AMAZON,
     "tidal": limitadas.TIDAL,
     "soundcloud": limitadas.SOUNDCLOUD,
@@ -46,7 +47,7 @@ ADAPTADORES = {
 }
 
 # Plataformas que se pueden leer de verdad hoy (sin credenciales ni coste).
-VIABLES = ("spotify", "youtube", "youtube_music", "deezer")
+VIABLES = ("spotify", "youtube", "youtube_music", "deezer", "apple")
 
 
 def reconoce(plataforma, url):
@@ -68,7 +69,7 @@ def obtener(plataforma, url):
         raise Limitacion("formato no admitido", "importar.formato")
     # El enlace manda: si es de otra plataforma del registro, se usa esa
     # (así un enlace de Spotify pegado en «Deezer» sigue funcionando y un
-    # enlace de Apple explica su límite aunque el desplegable diga otra cosa).
+    # enlace de Apple se lee como Apple aunque el desplegable diga otra cosa).
     for clave, otro in ADAPTADORES.items():
         if otro is not a and otro.reconoce(url):
             a = otro

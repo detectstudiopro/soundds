@@ -30,14 +30,6 @@ class NoViable:
         raise base.Limitacion(self.motivo, self.clave)
 
 
-APPLE = NoViable(
-    "apple",
-    "importar.limiteApple",
-    ("Apple Music necesita un token de desarrollador de Apple, que exige "
-     "cuenta de desarrollador de pago: sin eso su API no deja leer listas. "
-     "No se puede importar de ahí mientras no haya una clave autorizada."),
-    ("music.apple.com", "itunes.apple.com/apple.com/music"))
-
 AMAZON = NoViable(
     "amazon",
     "importar.limiteAmazon",
@@ -67,4 +59,4 @@ QOBUZ = NoViable(
     ("Qobuz no tiene API pública para listas: no se puede importar de ahí."),
     ("qobuz.com",))
 
-TODOS = (APPLE, AMAZON, TIDAL, SOUNDCLOUD, QOBUZ)
+TODOS = (AMAZON, TIDAL, SOUNDCLOUD, QOBUZ)
