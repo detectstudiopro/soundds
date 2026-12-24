@@ -1598,3 +1598,15 @@ svg .oculto { display: none; }
 /* Menú Més: la última fila quedaba pegada/cortada en el borde inferior. */
 .mas-hoja { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
 .mas-lista { padding-bottom: 10px; }
+
+/* Reproductor mini (idea de Aeri, 24/12/2026): la barra de abajo compacta. */
+body.mini-player .player-info { padding: 4px 10px 2px; }
+body.mini-player .player-caratula { width: 32px; height: 32px; }
+body.mini-player #p-menos, body.mini-player #p-mas,
+body.mini-player .player-tiempo, body.mini-player .siguiente-info,
+body.mini-player .player-actividad { display: none !important; }
+body.mini-player .player-barra { height: 10px; margin-bottom: 0; }
+body.mini-player .player-btn { min-width: 38px; min-height: 38px; }
+.voz-caja { display: flex; align-items: center; gap: 10px; width: 100%;
+  font-size: 13px; color: var(--texto, #eee); }
+.voz-caja input[type="range"] { flex: 1; min-width: 120px; }

@@ -2380,6 +2380,7 @@ nav {
 .tema-muestra-vinilo { background: linear-gradient(120deg, #17110a 40%, #ffb35c); }
 .tema-muestra-neon { background: linear-gradient(120deg, #05070d 40%, #2ee6d6); }
 .tema-muestra-papel { background: linear-gradient(120deg, #f6f3ee 40%, #6b3df0); }
+.tema-muestra-aeri { background: linear-gradient(120deg, #f4fbf9 40%, #0e9f8a); }
 .tema-muestra-contraste { background: linear-gradient(120deg, #000 40%, #ffe14d); }
 .temas-guardar {
   display: flex;

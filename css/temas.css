@@ -182,6 +182,58 @@
   color: var(--texto);
 }
 
+/* ---------- aire: claro y limpio, de día (idea de Aeri) ---------- */
+:root[data-tema="aeri"] {
+  --fondo: #f6f3ee;
+  --fondo-alto: #efeae1;
+  --tarjeta: #ffffff;
+  --tarjeta-hover: #fdfbf7;
+  --texto: #1b1a17;
+  --texto-suave: #55514a;
+  --texto-muy-suave: #7a756d;
+  --borde: rgba(27, 26, 23, 0.14);
+  --borde-hover: rgba(27, 26, 23, 0.24);
+  --sombra: rgba(27, 26, 23, 0.16);
+  --sombra-suave: rgba(27, 26, 23, 0.08);
+  --tapa-oscura: rgba(27, 26, 23, 0.5);
+  --panel-solido: rgba(255, 255, 255, 0.97);
+  --novedad-de: #ece4ff;
+
+  --acento: #0e9f8a;
+  --acento-osc: #0b7d6c;
+  --acento-texto: #ffffff;
+  --acento-claro: rgba(14, 159, 138, 0.1);
+  --acento-oscuro: rgba(14, 159, 138, 0.22);
+
+  --v3-fondo: #f3efe7;
+  --v3-fondo2: #e9e3d8;
+  --v3-tarjeta: rgba(27, 26, 23, 0.05);
+  --v3-tarjeta-fuerte: rgba(27, 26, 23, 0.09);
+  --v3-borde: rgba(27, 26, 23, 0.12);
+  --v3-borde-fuerte: rgba(27, 26, 23, 0.22);
+
+  /* las tres manchas del centro de la pantalla */
+  --globo-1: rgba(14, 159, 138, .12);
+  --globo-2: rgba(14, 159, 138, .08);
+  --globo-3: rgba(27, 26, 23, .06);}
+
+/* En claro, la tinta en degradado se lee al revés (un degradado sobre fondo
+   claro con letra transparente queda borroso). Donde la app pinta números o
+   títulos con `background-clip: text`, aquí se vuelven al color del texto.
+   La lista se mantiene a mano: si mañana se añade otro sitio con este truco,
+   hay que añadirlo aquí también. */
+:root[data-tema="aeri"] .any30-num b,
+:root[data-tema="aeri"] .v3-p-pos,
+:root[data-tema="aeri"] .x-kar-puntos span,
+:root[data-tema="aeri"] .resumen-num,
+:root[data-tema="aeri"] .v3-stats-num,
+:root[data-tema="aeri"] .caja-cab h2 {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--texto);
+}
+
 /* ---------- contraste: accesible (para quien ve poco) ---------- */
 :root[data-tema="contraste"] {
   --fondo: #000000;
@@ -1093,3 +1145,4 @@
   .rey-pata-trasera-lejana, .rey-pata-delantera-lejana,
   .rey-cuello, .rey-cola, .rey-jinete { animation: none; }
 }
+
