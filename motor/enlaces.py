@@ -175,6 +175,27 @@ def _apple(url):
     return None
 
 
+def _tiktok(url):
+    """TikTok: primero yt-dlp (a veces trae track/artist de verdad); si no,
+    su oEmbed público. El título del oEmbed suele ser el texto del vídeo,
+    no la canción: solo se acepta si trae la marca «♬ canción - artista».
+    Sin marca no se inventa nada."""
+    info = _yt_informe(url)
+    if info and info.get("titulo") and info.get("artista"):
+        # uploader no es el artista: solo vale si yt-dlp dio track/artist
+        if info.get("duracion"):
+            return info
+    d = _json("https://www.tiktok.com/oembed?url=" +
+              urllib.parse.quote(url, safe=""))
+    titulo = (d or {}).get("title") or ""
+    m = re.search(r"[♬♪]\s*(.+?)\s+-\s+(.+)$", titulo)
+    if m:
+        return {"artista": m.group(2).strip(), "titulo": m.group(1).strip()}
+    if info and info.get("titulo"):
+        return info
+    return None
+
+
 def leer(url):
     """«artista - título» de un enlace, o None si no se sabe leer."""
     if not url or len(url) > 2048:
@@ -190,6 +211,8 @@ def leer(url):
         return _apple(url)
     if "youtube.com" in url or "youtu.be" in url or "music.youtube.com" in url:
         return _yt_informe(url)
+    if "tiktok.com" in url:
+        return _tiktok(url)
     return None
 
 

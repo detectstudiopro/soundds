@@ -200,6 +200,8 @@ class Candidato:
         previa="",
         anio="",
         genero="",
+        explicita=False,
+        version_album=False,
     ):
         self.fuente = fuente
         self.id_externo = str(id_externo)
@@ -214,6 +216,11 @@ class Candidato:
         # El género (Pop, Rock…) cuando la fuente lo da. No se inventa: si no
         # lo dice nadie, se queda vacío y las «Vibraciones» no lo enseñan.
         self.genero = (genero or "").strip()
+        # Explícita solo si la fuente lo dice (Deezer/Apple) o el título
+        # lleva la marca; nunca se adivina por la letra.
+        self.explicita = bool(explicita)
+        # Versión de álbum: audio oficial / canal Topic, sin escena de vídeo.
+        self.version_album = bool(version_album)
 
     def a_diccionario(self):
         return {
@@ -228,6 +235,8 @@ class Candidato:
             "previa": self.previa,
             "anio": self.anio,
             "genero": self.genero,
+            "explicita": self.explicita,
+            "version_album": self.version_album,
         }
 
 
@@ -254,6 +263,28 @@ def _normalizar(texto):
 
 def _tokens(texto):
     return [p for p in _normalizar(texto).split() if len(p) > 1]
+
+
+def es_version_album(titulo="", artista="", album=""):
+    """¿Es la grabación del álbum y no el vídeo?
+
+    Canal «… - Topic» (la subida automática del álbum), «official audio /
+    audio oficial» o título con álbum y sin marca de vídeo. Un «official
+    video» nunca cuenta, aunque también diga audio."""
+    t = _normalizar(titulo)
+    a = _normalizar(artista)
+    if "official video" in t or "video oficial" in t or "music video" in t:
+        return False
+    if a.endswith(" topic") or " topic" in a:
+        return True
+    if "official audio" in t or "audio oficial" in t:
+        return True
+    return bool(album) and "video" not in t and "videoclip" not in t
+
+
+def es_explicita_titulo(titulo=""):
+    t = " " + _normalizar(titulo) + " "
+    return " explicit " in t or " explicita " in t or " explicito " in t
 
 
 def confianza(candidato, busqueda):
@@ -301,6 +332,8 @@ def _itunes(busqueda, limite):
                 previa=r.get("previewUrl") or "",
                 anio=(r.get("releaseDate") or "")[:4],
                 genero=r.get("primaryGenreName") or "",
+                explicita=(r.get("trackExplicitness") == "explicit"),
+                version_album=True,
             )
         )
     return salida
@@ -346,6 +379,8 @@ def _deezer(busqueda, limite, con_genero=False):
                 referencia=str(r.get("id") or ""),
                 previa=r.get("preview") or "",
                 genero=(_deezer_genero(album.get("id")) if con_genero else ""),
+                explicita=bool(r.get("explicit_lyrics")),
+                version_album=True,
             )
         )
     return salida
@@ -460,6 +495,10 @@ def _youtube(busqueda, limite):
                 referencia=e.get("url")
                 or ("https://www.youtube.com/watch?v=%s" % e.get("id")),
                 previa="",
+                explicita=es_explicita_titulo(e.get("title") or ""),
+                version_album=es_version_album(
+                    e.get("title") or "",
+                    e.get("uploader") or e.get("channel") or ""),
             )
         )
     return salida
@@ -849,7 +888,10 @@ def buscar(
     # 30 s. Dentro de cada grupo, por confianza. Así la primera opción siempre
     # suena completa en vez de un trozo, que era la confusión habitual.
     def _anadir(c):
-        clave = (_normalizar(c.titulo), _normalizar(c.artista))
+        # La misma canción en vídeo y en álbum es UNA: como la ordenación
+        # pone el álbum delante, la que se queda es la grabación limpia.
+        clave = (_normalizar(titulo_limpio(c.titulo, c.artista)),
+                 _normalizar(c.artista).replace(" topic", "").strip())
         if not c.titulo or clave in vistos:
             return
         vistos.add(clave)
@@ -886,7 +928,9 @@ def buscar(
         # puede oír, aunque sean 30 s, y al final lo que es solo información.
         grupo = solo_fragmento + encontrados
 
-    for c in sorted(grupo, key=lambda x: (_orden_fuente(x), -confianza(x, texto))):
+    for c in sorted(grupo, key=lambda x: (
+            _orden_fuente(x), -confianza(x, texto),
+            0 if getattr(x, "version_album", False) else 1)):
         if len(orden) >= limite:
             break
         _anadir(c)
@@ -1106,7 +1150,7 @@ def resolver(ficha, sin_casa=False):
     clave = "|".join(
         [
             str((ficha or {}).get(k) or "")
-            for k in ("id", "referencia", "audio", "fuente")
+            for k in ("id", "referencia", "audio", "fuente", "preferir_album")
         ]
     )
     con_clave = bool("".join(clave.split("|")))
@@ -2006,6 +2050,48 @@ def _sys_executable():
     return _s.executable
 
 
+_ALBUM_CACHE = {}
+
+
+def _version_album_de(ficha):
+    """La misma canción en versión de álbum, si existe en YouTube.
+
+    Busca «artista título official audio» y solo acepta canal Topic u
+    «official audio» de la MISMA canción (título casado, sin remix/live y
+    duración a ±15 s si se sabe). Si no hay, None y suena el vídeo de
+    siempre. Se cachea por referencia: la búsqueda se paga una vez."""
+    titulo = titulo_limpio((ficha or {}).get("titulo") or "",
+                           (ficha or {}).get("artista") or "")
+    artista = ((ficha or {}).get("artista") or "").replace(" - Topic", "").strip()
+    if not titulo or not artista:
+        return None
+    clave = str((ficha or {}).get("referencia")
+                or (ficha or {}).get("id_externo") or (artista + "|" + titulo))
+    if clave in _ALBUM_CACHE:
+        return _ALBUM_CACHE[clave]
+    encontrada = None
+    try:
+        cands = _youtube("%s %s official audio" % (artista, titulo), 8)
+    except Exception:
+        cands = []
+    dur = float((ficha or {}).get("duracion") or 0)
+    for c in cands:
+        if not getattr(c, "version_album", False):
+            continue
+        if str(c.id_externo) == str((ficha or {}).get("id_externo") or ""):
+            continue
+        if not _misma_cancion(ficha, c.titulo, c.artista):
+            continue
+        if dur and c.duracion and abs(c.duracion - dur) > 15:
+            continue
+        encontrada = c
+        break
+    if len(_ALBUM_CACHE) > 500:
+        _ALBUM_CACHE.clear()
+    _ALBUM_CACHE[clave] = encontrada
+    return encontrada
+
+
 def _resolver_sin_cache(ficha, sin_casa=False):
     """Devuelve de dónde sacar el audio para reproducir ESTA ficha.
 
@@ -2034,6 +2120,23 @@ def _resolver_sin_cache(ficha, sin_casa=False):
         referencia = (ficha.get("referencia") or ficha.get("id_externo") or "").strip()
         if not referencia:
             return {"ok": False, "error": "falta la referencia"}
+        # Versión de álbum en vez del vídeo (idea de Aeri, Albert
+        # 24/12/2026): solo si la cuenta lo pide y esta ficha no lo es ya.
+        # Si la de álbum no resuelve, se sigue con el vídeo original.
+        if ficha.get("preferir_album") and not ficha.get("version_album"):
+            album = _version_album_de(ficha)
+            if album is not None:
+                ficha_album = dict(ficha)
+                ficha_album.update({
+                    "referencia": album.referencia,
+                    "id_externo": album.id_externo,
+                    "version_album": True,
+                    "preferir_album": False,
+                })
+                r_album = _resolver_sin_cache(ficha_album, sin_casa=sin_casa)
+                if r_album.get("ok"):
+                    r_album["version_album"] = True
+                    return r_album
         # IP estrangulada (mediado): se va DIRECTO al respaldo. Intentarlo otra
         # vez sería perder decenas de segundos para nada. Va DESPUÉS de saber
         # que hay referencia: sin ella no hay nada que resolver.

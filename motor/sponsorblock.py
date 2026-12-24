@@ -6,7 +6,7 @@ comunitaria SponsorBlock (sponsor.ajay.app, sin clave) dice dónde están
 esos trozos; SoundDS empieza después y los salta al reproducir.
 
   · Solo se pide el id del vídeo (nada del usuario) y se cachea 6 h.
-  · Categorías: intro, sponsor, selfpromo. Nada más.
+  · Categorías: intro, sponsor, selfpromo y outro (silencio/créditos finales).
   · 404 = ese vídeo no tiene segmentos: lista vacía, sin error.
   · Si SponsorBlock no responde, lista vacía: la música nunca espera.
 """
@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-CATEGORIAS = ("intro", "sponsor", "selfpromo")
+CATEGORIAS = ("intro", "sponsor", "selfpromo", "outro")
 CACHE_SEGUNDOS = 6 * 3600
 _cache = {}
 _lock = threading.Lock()
