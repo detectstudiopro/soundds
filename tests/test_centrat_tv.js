@@ -19,8 +19,9 @@ assert(!/width: min\((920|980|880|620)px, \d+vw\)/.test(tv), 'cap amplada vw que
 // Presentador proporcional, cap al marge sense tapar el joc centrat.
 assert(tv.includes('width: min(340px, 17vw); height: min(465px, 23.25vw);'),
        'presentador proporcional');
-// Sense model pintat, ni plató buit ni desplaçaments a l'inici.
-assert(tv.includes('#presentador.visible:not(.llest)'), 'plató amagat sense model');
+// Sense model 3D pintat, fallback 2D visible: mai buit (webOS).
+assert(tv.includes('id="presentador-foto"'), 'fallback 2D presentador');
+assert(!tv.includes('#presentador.visible:not(.llest) { opacity: 0'), 'no amaga sense 3D');
 assert(tv.includes('body:not(.presentador-llest) #buscador'), 'inici sense desplaçar sense model');
 assert(p3d.includes("classList.add('llest')") && p3d.includes("classList.remove('llest')"),
        'tv3d marca llest només quan es veu');

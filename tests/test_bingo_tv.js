@@ -20,6 +20,7 @@ let juegoRacha = 2, juegoPuntos = 100, juegoTemporizador = 0;
 const grup = null, GRUP_META = 5000;
 const aplicarPunts = (d) => { juegoPuntos += d; };
 const grupPassarTorn = () => {}, grupFiJoc = () => {};
+const grupLiderIdx = () => -1, grupVeuResposta = () => {};
 const pintarMarcador = () => {}, vozDecir = () => {}, sfx = () => {};
 const confeti = () => {}, diEstado = () => {}, botonSiguiente = () => {};
 const audio = { pause() {} };

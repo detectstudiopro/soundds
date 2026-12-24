@@ -72,4 +72,16 @@ assert.strictEqual(grupGuanyadorFinal([
   { nom: 'A', victories: 3, total: 9000 },
   { nom: 'B', victories: 3, total: 9500 },
 ]).nom, 'B', 'empat: més punts totals');
+// Comentaris del locutor en grup: 15 frases x2 idiomes al pack de veu.
+for (const n of ['torn_seguent', 'torn_ultim', 'encert_1', 'encert_2',
+  'encert_3', 'ratxa_grup', 'error_1', 'error_2', 'error_3', 'empat',
+  'lider', 'guanyador_joc', 'seguent_joc', 'guanyador_final', 'revanja']) {
+  for (const idi of ['ca', 'es']) {
+    const p = 'tv/voz/' + idi + '/' + n + '.m4a';
+    assert(fs.existsSync(p) && fs.statSync(p).size > 5000, 'clip ' + p);
+  }
+  assert(js.includes("'" + n + "'"), 'veu enganxada: ' + n);
+}
+assert(js.includes("vozDecir('guanyador_final')"), 'final amb la seva frase');
+assert(js.includes("vozDecir('guanyador_joc')"), 'fi de joc amb la seva frase');
 console.log('grup TV ok');
