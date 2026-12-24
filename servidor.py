@@ -9200,10 +9200,17 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     ficha["titulo"] = g["titulo"] or ""
                     ficha["artista"] = g["artista"] or ""
                     ficha["duracion"] = g["duracion"] or 0
+            _t_resolver = time.time()
             try:
                 res = _resolver_con_memoria(ficha)
             except Exception as e:
                 res = {"ok": False, "error": str(e)[:200]}
+            # Tiempo real de resolución en el log (sin URL ni token): sin
+            # esto, «la primera tarda 15 s» no se puede repartir entre
+            # prueba VPS, Pi y precargas (Albert, 24/12/2026).
+            print("[resolver] %.2fs ok=%s via_casa=%s fuente=%s" % (
+                time.time() - _t_resolver, bool(res.get("ok")),
+                bool(res.get("via_casa")), ficha.get("fuente") or "?"))
             # Si YouTube no ha dado audio, se apunta: la alarma del panel
             # Detecta el estrangulamiento con eso (Albert, 02/12/2026).
             try:

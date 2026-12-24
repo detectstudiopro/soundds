@@ -1,4 +1,37 @@
 # SoundDS — registro de cambios
+## 4.7.7 - «La primera canción no espera a las precargas»
+
+Albert midió la 4.7.6 en su iPhone: primera canción 15 s entre pulsar
+escuchar y sonar; el resto, menos de 1 s. Medido en la VPS el mismo día:
+extracción del cliente bueno 1,35 s + medir velocidad (403) 0,34 s +
+resolvedor de casa 3,20 s + primer tramo de audio 0,30 s ≈ 5,2 s. Los
+otros ~10 s eran competencia: al pulsar, la app lanzaba a la vez la
+precarga de la siguiente, y las listas precargaban 3 canciones en
+paralelo, llenando la cola de la Pi (máximo 3) justo delante de la
+canción tocada. Ahora las precargas van una a una, no arrancan mientras
+la tocada espera, y si la dirección viene fresca de la casa se salta el
+probe de 64 KB. El log del servidor apunta el tiempo de cada resolución.
+
+```novedades-es
+mejoras:
+- La primera canción arranca antes: las precargas ya no se le ponen delante
+funciones:
+- Todo lo demás sigue igual: vistas, repetir y búsqueda desde el Inicio
+correcciones:
+- Menos espera entre pulsar escuchar y que suene la primera canción
+- En «Las 10 de hoy» la siguiente es la de la lista, no otra
+```
+
+```novedades-ca
+millores:
+- La primera cançó arrenca abans: les precàrregues ja no se li posen davant
+funcions:
+- Tot la resta continua igual: vistes, repetir i cerca des de l'Inici
+correccions:
+- Menys espera entre prémer escoltar i que soni la primera cançó
+- A «Les 10 d'avui» la següent és la de la llista, no una altra
+```
+
 ## 4.7.6 - «La primera canción ya no espera media canción»
 
 | Qué cambia | Qué hace |
