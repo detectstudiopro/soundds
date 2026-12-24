@@ -112,6 +112,7 @@ const TX = {
     seguentJoc: 'Següent joc', tornarJugar: 'Tornar a jugar',
     jocsGuanyats: 'jocs guanyats', jocDe: 'Joc {i} de {n}',
     sortirGrup: 'Sortir del grup · Joc sol',
+    restablirJoc: 'Restablir joc', restablirSegur: 'Segur? Esborra grup i punts',
     modeCapSol: 'Sol · {n} punts', modeCapGrup: 'Grup · Podi: {p}',
     carregantSo: 'Preparant el so…',
     idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.",
@@ -189,6 +190,7 @@ const TX = {
     seguentJoc: 'Siguiente juego', tornarJugar: 'Volver a jugar',
     jocsGuanyats: 'juegos ganados', jocDe: 'Juego {i} de {n}',
     sortirGrup: 'Salir del grupo · Juego solo',
+    restablirJoc: 'Restablecer juego', restablirSegur: '¿Seguro? Borra grupo y puntos',
     modeCapSol: 'Solo · {n} puntos', modeCapGrup: 'Grupo · Podio: {p}',
     carregantSo: 'Preparando el sonido…',
     idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.',
@@ -523,6 +525,8 @@ function pintarTextos() {
   if (salirJ) salirJ.textContent = '✕ ' + t('juegoSalir');
   const salirG = $('#grup-sortir');
   if (salirG) salirG.textContent = '✕ ' + t('sortirGrup');
+  const restablir = $('#joc-restablir');
+  if (restablir && !restablir.dataset.segur) restablir.textContent = '↺ ' + t('restablirJoc');
   fetch('/version.txt').then((r) => r.text()).then((v) => {
     $('#aj-version').textContent = t('version') + ' ' + v.trim() + ' · SoundDS TV';
   }).catch(() => {});
@@ -1168,13 +1172,10 @@ function grupNoticia(liderAbans) {
   return null;
 }
 /* Capçalera, entre el títol i Cercar (Albert, 24/12/2026): una sola
-   línia curta amb el mode triat. Sol: «Sol · X punts». Grup: podi
-   dels 3 primers ordenat, noms abreujats perquè càpiga a 1280.
-   Sense joc amb mode triat, no hi posa res. */
-function nomCurt(nom) {
-  const n = String(nom || '').trim();
-  return n.length > 8 ? n.slice(0, 7) + '…' : n;
-}
+   línia amb el mode triat. Sol: «Sol · X punts». Grup: podi dels 3
+   primers ordenat, noms COMPLETS. Si no cap, marquesina tipus ticker
+   de notícies (dues còpies, pausa llegible a cada volta); si cap,
+   quiet i centrat. Sense joc amb mode triat, no hi posa res. */
 function modeCapcaleraText() {
   if (grup) {
     const podi = grup.jugadors.slice()
@@ -1182,7 +1183,8 @@ function modeCapcaleraText() {
         ? (b.victories - a.victories) || (b.total - a.total)
         : (b.punts - a.punts) || (b.total - a.total))
       .slice(0, 3)
-      .map(j => nomCurt(j.nom) + ' ' + (grup.final ? j.total : j.punts))
+      .map(j => String(j.nom || '').trim() + ' ' +
+        (grup.final ? j.total : j.punts))
       .join(' · ');
     return t('modeCapGrup').replace('{p}', podi);
   }
@@ -1191,14 +1193,40 @@ function modeCapcaleraText() {
   }
   return '';
 }
+let modeCapcaleraUltim = null;
 function pintarModeCapcalera() {
   const el = $('#mode-capcalera');
   if (!el) return;
   const enJoc = !$('#juego-tv').hidden && GRUP_JOCS.includes(juegoActivo);
   const text = enJoc ? modeCapcaleraText() : '';
+  const restablir = $('#joc-restablir');
+  if (restablir) {
+    restablir.hidden = !(enJoc && (grup || modeJoc));
+    if (!restablir.dataset.segur) restablir.textContent = '↺ ' + t('restablirJoc');
+  }
+  if (text === modeCapcaleraUltim && el.hidden === !text) return;
+  modeCapcaleraUltim = text;
   el.hidden = !text;
-  el.textContent = text;
-  el.classList.toggle('llarg', text.length > 44);
+  el.classList.remove('mou');
+  el.innerHTML = '';
+  if (!text) return;
+  const ticker = document.createElement('span');
+  ticker.className = 'ticker';
+  const copia = document.createElement('span');
+  copia.textContent = text;
+  ticker.appendChild(copia);
+  el.appendChild(ticker);
+  /* Només es mou si de veritat no cap; velocitat constant i suau. */
+  const ample = copia.scrollWidth;
+  const disponible = el.clientWidth - 36;
+  if (ample > disponible) {
+    const segona = copia.cloneNode(true);
+    segona.setAttribute('aria-hidden', 'true');
+    ticker.appendChild(segona);
+    el.style.setProperty('--ticker-durada',
+      Math.max(12, Math.round((ample + 64) / 55)) + 's');
+    el.classList.add('mou');
+  }
 }
 function grupPintarRanking() {
   const caixa = $('#grup-ranking');
@@ -1667,6 +1695,30 @@ $('#juego-tv-salir').onclick = juegoCerrar;
 $('#grup-sortir').onclick = () => {
   grup = null; modeJoc = null; juegoPuntos = 0; juegoRacha = 0;
   juegoCerrar();
+};
+/* Restablir joc (Albert, 24/12/2026): per si no s'acaba i es vol
+   jugar amb un altre grup. Confirmació simple en dos tocs; esborra
+   grup, punts i torn i torna a triar sol/grup al mateix joc. */
+let restablirTimer = null;
+$('#joc-restablir').onclick = () => {
+  const boto = $('#joc-restablir');
+  if (!boto.dataset.segur) {
+    boto.dataset.segur = '1';
+    boto.textContent = '⚠ ' + t('restablirSegur');
+    clearTimeout(restablirTimer);
+    restablirTimer = setTimeout(() => {
+      delete boto.dataset.segur;
+      boto.textContent = '↺ ' + t('restablirJoc');
+    }, 4000);
+    return;
+  }
+  clearTimeout(restablirTimer);
+  delete boto.dataset.segur;
+  const cual = juegoActivo;
+  grup = null; modeJoc = null; juegoPuntos = 0; juegoRacha = 0;
+  grupPintarRanking();
+  if (GRUP_JOCS.includes(cual)) obrirModeJoc(cual);
+  else juegoCerrar();
 };
 
 function juegoPintarPregunta(pregunta) {

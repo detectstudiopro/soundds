@@ -115,19 +115,35 @@
     background: none; -webkit-text-fill-color: var(--suave); color: var(--suave);
   }
   /* Mode de joc a la capçalera (Albert, 24/12/2026): entre el títol
-     i Cercar, UNA línia curta i centrada. Sense joc/mode triat, amagat
-     i no ocupa lloc. El podi només porta els 3 primers i els noms
-     s'abreugen a tv.js perquè càpiga a 1280 (webOS) sense desbordar. */
+     i Cercar, UNA línia. Sense joc/mode triat, amagat i no ocupa lloc.
+     Si el text no cap (noms complets del podi), es mou com el ticker
+     de notícies: marquesina suau amb pausa llegible a cada volta,
+     només transform (lleuger a webOS). Si cap, quiet i centrat. */
   #mode-capcalera {
     flex: 1 1 auto; min-width: 0; text-align: center;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; overflow: hidden;
     font-size: 19px; font-weight: 800; color: var(--oro-claro);
     padding: 9px 18px; border-radius: 999px;
     background: rgba(232,181,77,.10);
     border: 1px solid rgba(232,181,77,.22);
   }
   #mode-capcalera[hidden] { display: none; }
-  #mode-capcalera.llarg { font-size: 16px; }
+  #mode-capcalera .ticker {
+    display: inline-flex; white-space: nowrap; will-change: transform;
+  }
+  #mode-capcalera .ticker > span { padding-right: 64px; }
+  #mode-capcalera.mou { text-align: left; }
+  #mode-capcalera.mou .ticker {
+    animation: mode-ticker var(--ticker-durada, 18s) linear infinite;
+  }
+  /* Pausa llegible: quiet al principi i al final de cada volta. */
+  @keyframes mode-ticker {
+    0%, 14% { transform: translateX(0); }
+    86%, 100% { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #mode-capcalera.mou .ticker { animation: none; }
+  }
   #nav { display: flex; gap: 14px; margin-left: auto; }
   #nav button { padding: 12px 30px; font-size: 21px; border-radius: 999px; font-weight: 600; }
   /* webOS rendeix a 1280: capçalera compacta perquè títol + mode +
@@ -139,7 +155,6 @@
     header h1 { font-size: 26px; }
     header h1 small { font-size: 10px; letter-spacing: 1.1px; }
     #mode-capcalera { font-size: 17px; padding: 8px 14px; }
-    #mode-capcalera.llarg { font-size: 15px; }
     #salir-app { padding: 7px 13px; font-size: 20px; }
     #nav { gap: 8px; }
     #nav button { padding: 9px 17px; font-size: 18px; }
@@ -756,12 +771,12 @@
     margin: 0; font-size: 21px; color: var(--suave);
     font-variant-numeric: tabular-nums;
   }
-  #juego-tv-salir, #grup-sortir {
+  #juego-tv-salir, #grup-sortir, #joc-restablir {
     margin: 26px auto 0; padding: 12px 40px; font-size: 21px; font-weight: 700;
     border-radius: 999px; background: rgba(255,255,255,.07);
   }
-  #grup-sortir { margin-top: 12px; }
-  #grup-sortir[hidden] { display: none; }
+  #grup-sortir, #joc-restablir { margin-top: 12px; }
+  #grup-sortir[hidden], #joc-restablir[hidden] { display: none; }
   #juego-tv-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
   /* La pista del anuncio: 16:9 en MOSAICO que se aclara por pasos
      (canvas, sin filter: el blur continuo en webOS no se veía aclararse
@@ -822,7 +837,8 @@
     transform: scale(1.04);
   }
   #juego-tv-salir:focus-visible, #juego-tv-salir:focus,
-  #grup-sortir:focus-visible, #grup-sortir:focus {
+  #grup-sortir:focus-visible, #grup-sortir:focus,
+  #joc-restablir:focus-visible, #joc-restablir:focus {
     box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85);
   }
   /* Bingo: tarjeta 3x3 */
@@ -1220,6 +1236,9 @@
       <!-- Sortir del grup / tornar a sol: només visible amb grup viu,
            al final del recorregut de fletxes, sota «Sortir del joc». -->
       <button id="grup-sortir" hidden></button>
+      <!-- Restablir joc: esborra grup/punts/torn i torna a triar
+           sol/grup, amb confirmació en dos tocs. -->
+      <button id="joc-restablir" hidden></button>
     </div>
 
     <div id="presentador" aria-hidden="true"><img id="presentador-foto" src="/tv/img/presentador-1.png" alt=""><canvas id="presentador3d"></canvas></div>

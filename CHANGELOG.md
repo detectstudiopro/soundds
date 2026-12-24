@@ -24,10 +24,14 @@ mateixes veus del pack després d'un pilot aprovat per Albert.
 El grup es manté en canviar de joc a mà: noms, punts, victòries i
 torn es conserven sense tornar a preguntar sol o grup, amb botó
 clar «Sortir del grup · Joc sol» per tornar a sol. A dalt, entre el
-títol SoundDS i Cercar, una sola línia curta amb el mode triat:
+títol SoundDS i Cercar, una sola línia amb el mode triat:
 «Sol · X punts» o «Grup · Podi: A X · B X · C X» amb els 3 primers
-ordenats i els noms abreujats perquè càpiga a 1280 sense desbordar;
-sense joc amb mode triat, no hi posa res.
+ordenats i els noms complets; si no cap, es mou com el ticker de
+notícies, marquesina suau amb pausa llegible a cada volta, sense
+desbordar a 1280; sense joc amb mode triat, no hi posa res.
+Botó «Restablir joc» amb confirmació en dos tocs: esborra grup,
+punts i torn i torna a triar sol/grup, per jugar amb un altre grup
+sense acabar la partida.
 
 ```novedades-es
 funciones:
