@@ -313,7 +313,7 @@ async function resolverCandidatas(cands) {
       /* La dirección se guarda LIMPIA (la de la fuente): `urlDeAudio` la
          envolverá cuando toque sonar, una sola vez. */
       const p = { id: sig.id, url: r.url, mime: r.mime, parcial: r.parcial,
-                  nota: r.nota, tipo: r.tipo };
+                  nota: r.nota, tipo: r.tipo, capitulos: r.capitulos || [] };
       precargas.set(sig.id, p);
       precarga = p;                 // la última resuelta (se lee igual)
       while (precargas.size > 60) {
@@ -5636,7 +5636,7 @@ async function sonarFicha(ficha, opciones) {
     || (precarga && precarga.id === ficha.id ? precarga : null);
   if (!r && ya && ya.url) {
     r = { ok: true, url: ya.url, mime: ya.mime, tipo: ya.tipo,
-          parcial: ya.parcial, nota: ya.nota };
+          parcial: ya.parcial, nota: ya.nota, capitulos: ya.capitulos || [] };
     precarga = null;
     precargas.delete(ficha.id);
   }
@@ -5727,6 +5727,7 @@ async function sonarFicha(ficha, opciones) {
   pintarPlayer(ficha);
   if (!$('escucha').hidden) actualizarEscucha(ficha);
   publicarMediaSession(ficha);
+  cargarSegmentosSaltar(ficha, r);   // intro/sponsor fuera, sin esperar
   avisoLargoCerrar();   // la canción ya va a sonar: fuera el «Espera…»
   if (r.parcial) aviso(t('buscar.fragmento'), true);
   if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
@@ -6701,6 +6702,82 @@ $('esc-tono') && ($('esc-tono').onchange = () => {
   tonoConservado = $('esc-tono').checked;
   aplicarVelocidad();
 });
+
+/* ================= SALTAR INTRO / SPONSOR =================
+ * Idea de Tamplay (Albert, 24/12/2026): SponsorBlock (gratis) dice dónde
+ * están la intro hablada, el sponsor y la autopromoción del vídeo; se
+ * empieza después y se saltan durante la reproducción. Si el vídeo trae
+ * capítulos y el primero es «Intro», también se salta. Se puede apagar
+ * con el interruptor; la preferencia se guarda en este aparato.
+ * Los segmentos se piden DESPUÉS de arrancar: la música nunca espera. */
+let saltarIntro = true;
+try { saltarIntro = localStorage.getItem('soundds.saltarIntro') !== '0'; }
+catch (e) { saltarIntro = true; }
+let _segmentosSaltar = [];      // [{inicio, fin, categoria}] de esta canción
+let _segmentosDe = '';          // id de vídeo al que pertenecen
+
+function pintarInterruptorSaltar() {
+  const caja = $('esc-saltar-intro');
+  if (caja) caja.checked = saltarIntro;
+}
+pintarInterruptorSaltar();
+$('esc-saltar-intro') && ($('esc-saltar-intro').onchange = () => {
+  saltarIntro = $('esc-saltar-intro').checked;
+  try {
+    localStorage.setItem('soundds.saltarIntro', saltarIntro ? '1' : '0');
+  } catch (e) { /* sin localStorage, vale para esta sesión */ }
+  if (saltarIntro) aplicarSaltoSegmento();
+});
+
+function _idVideoDe(ficha) {
+  const ref = String((ficha && (ficha.referencia || ficha.id_externo)) || '');
+  if (/^[A-Za-z0-9_-]{11}$/.test(ref)) return ref;
+  const m = ref.match(/(?:v=|youtu\.be\/|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
+function _segmentosDeCapitulos(capitulos) {
+  const salida = [];
+  for (const c of capitulos || []) {
+    const titulo = String(c.titulo || '').trim().toLowerCase();
+    if (/^(intro|introducción|introducció|opening)\b/.test(titulo)
+        && Number(c.fin) > Number(c.inicio)) {
+      salida.push({ inicio: Number(c.inicio) || 0, fin: Number(c.fin),
+                    categoria: 'intro' });
+    }
+  }
+  return salida;
+}
+
+async function cargarSegmentosSaltar(ficha, resuelto) {
+  _segmentosSaltar = _segmentosDeCapitulos(resuelto && resuelto.capitulos);
+  const vid = (ficha && ficha.fuente === 'youtube') ? _idVideoDe(ficha) : '';
+  _segmentosDe = vid;
+  aplicarSaltoSegmento();
+  if (!vid || !saltarIntro) return;
+  try {
+    const r = await api('/api/segmentos', { video: vid });
+    if (_segmentosDe !== vid) return;      // ya suena otra canción
+    const deSponsor = (r && r.segmentos) || [];
+    const todos = _segmentosSaltar.concat(deSponsor)
+      .sort((a, b) => a.inicio - b.inicio);
+    _segmentosSaltar = todos;
+    aplicarSaltoSegmento();
+  } catch (e) { /* sin segmentos: suena tal cual */ }
+}
+
+function aplicarSaltoSegmento() {
+  if (!saltarIntro || !audio || audio.paused) return false;
+  const ahora = audio.currentTime || 0;
+  for (const s of _segmentosSaltar) {
+    if (ahora >= s.inicio - 0.3 && ahora < s.fin - 0.5) {
+      try { player.seekTo(s.fin + 0.05); } catch (e) { return false; }
+      return true;
+    }
+  }
+  return false;
+}
+audio.addEventListener('timeupdate', () => { aplicarSaltoSegmento(); });
 
 /* Muestras de 10 segundos sobre la cola que haya ahora mismo. */
 $('esc-muestras') && ($('esc-muestras').onclick = async () => {

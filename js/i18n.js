@@ -198,7 +198,9 @@ export const TEXTOS = {
     /* Límites reales de cada plataforma (comprobados el 24/11/2026, ver
        docs/IMPORTADOR-UNIVERSAL.md): se dicen claros, sin fingir nada. */
     'importar.limitacion': 'Esa plataforma no se puede importar ahora mismo.',
-    'importar.limiteApple': 'Apple Music necesita un token de desarrollador de Apple, que exige cuenta de desarrollador de pago: sin eso su API no deja leer listas. No se puede importar de ahí mientras no haya una clave autorizada.',
+    'importar.limiteApple': 'Apple Music no muestra el contenido de esa lista: o es privada o el enlace no lleva a una lista.',
+    'importar.enlaceApple': 'Eso no es un enlace de lista de Apple Music.',
+    'importar.appleNoPublica': 'Apple Music no muestra el contenido de esa lista: o es privada o el enlace no lleva a una lista.',
     'importar.limiteAmazon': 'Amazon Music no ofrece una API pública para leer listas y su página no muestra las canciones fuera del navegador: no se puede importar de ahí con las herramientas gratuitas de hoy.',
     'importar.limiteTidal': 'Tidal necesita credenciales de su API (cuenta de desarrollador) para leer listas: sin ellas no se puede importar de ahí.',
     'importar.limiteSoundcloud': 'SoundCloud exige una clave de API para resolver enlaces de listas: sin ella no se pueden leer las canciones. No se pide ni se guarda ninguna clave sin autorización.',
@@ -885,6 +887,7 @@ export const TEXTOS = {
     'vel.veces': '{n}×',
     'vel.poner': 'Poner la velocidad a {n}',
     'vel.tono': 'Mantener el tono',
+    'saltar.titulo': 'Saltar intro y anuncios',
     'ayuda.vel': 'La velocidad cambia lo que suena de verdad. Si marcas «Mantener el tono», las voces no se agudizan al ir más rápido.',
     'ayuda.muestras': 'Escucha 10 segundos de cada canción de la lista, una tras otra. Tu cola de siempre se guarda y vuelve al terminar.',
     'muestras.boton': 'Muestras de 10 segundos',
@@ -2395,7 +2398,9 @@ export const TEXTOS = {
     /* Límits reals de cada plataforma (comprovats el 24/11/2026, veure
        docs/IMPORTADOR-UNIVERSAL.md): es diuen clars, sense fingir res. */
     'importar.limitacion': 'Aquesta plataforma no es pot importar ara mateix.',
-    'importar.limiteApple': 'Apple Music necessita un testimoni de desenvolupador d’Apple, que exigeix compte de desenvolupador de pagament: sense això la seva API no deixa llegir llistes. No es pot importar d’allà mentre no hi hagi una clau autoritzada.',
+    'importar.limiteApple': 'Apple Music no mostra el contingut d’aquesta llista: o és privada o l’enllaç no porta a una llista.',
+    'importar.enlaceApple': 'Això no és un enllaç de llista d’Apple Music.',
+    'importar.appleNoPublica': 'Apple Music no mostra el contingut d’aquesta llista: o és privada o l’enllaç no porta a una llista.',
     'importar.limiteAmazon': 'Amazon Music no ofereix una API pública per llegir llistes i la seva pàgina no mostra les cançons fora del navegador: no es pot importar d’allà amb les eines gratuïtes d’avui.',
     'importar.limiteTidal': 'Tidal necessita credencials de la seva API (compte de desenvolupador) per llegir llistes: sense elles no es pot importar d’allà.',
     'importar.limiteSoundcloud': 'SoundCloud exigeix una clau d’API per resoldre enllaços de llistes: sense ella no es poden llegir les cançons. No es demana ni es guarda cap clau sense autorització.',
@@ -3134,6 +3139,7 @@ export const TEXTOS = {
     'vel.veces': '{n}×',
     'vel.poner': 'Posar la velocitat a {n}',
     'vel.tono': 'Mantenir el to',
+    'saltar.titulo': 'Saltar intro i anuncis',
     'ayuda.vel': 'La velocitat canvia el que sona de debò. Si marques «Mantenir el to», les veus no s’aguden quan va més ràpid.',
     'ayuda.muestras': 'Escolta 10 segons de cada cançó de la llista, una darrere l’altra. La teva cua de sempre es guarda i torna en acabar.',
     'muestras.boton': 'Mostres de 10 segons',
