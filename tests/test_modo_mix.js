@@ -48,7 +48,7 @@ ok('solo mira las CINCO que vienen',
 ok('y solo salta si está a 10 BPM o menos',
    APP.includes('if (dif <= 10 && dif < mejorDif)'));
 ok('la siguiente automática también la elige el mix',
-   /const k = mixSalto\(\);\n  if \(k > 1 && estado\.indice \+ k < estado\.cola\.length\) return estado\.cola\[estado\.indice \+ k\];/.test(APP));
+   /const k = mixSalto\(\);\n  if \(k > 1 && estado\.indice \+ k < estado\.cola\.length &&/.test(APP));
 ok('el salto se avisa (no parece un fallo del orden)',
    APP.includes("aviso(t('mix.salta').replace('{n}', String(k)));"));
 

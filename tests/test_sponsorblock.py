@@ -46,7 +46,9 @@ class Pruebas(unittest.TestCase):
             json.dumps(datos).encode())
         r = sponsorblock.segmentos("dQw4w9WgXcQ", _abrir=abrir)
         self.assertEqual(r, [{"inicio": 0.0, "fin": 20.0,
-                              "categoria": "intro"}])
+                              "categoria": "intro"},
+                             {"inicio": 200.0, "fin": 220.0,
+                              "categoria": "outro"}])
 
     def test_404_es_sin_segmentos_y_se_cachea(self):
         llamadas = {"n": 0}
