@@ -21,6 +21,13 @@ torneig. El locutor té 15 comentaris nous de grup en català i
 castellà (torns, encerts i errors que roten, ratxa, empat, nou líder,
 guanyador de joc i final, següent joc i revanja), generats amb les
 mateixes veus del pack després d'un pilot aprovat per Albert.
+El grup es manté en canviar de joc a mà: noms, punts, victòries i
+torn es conserven sense tornar a preguntar sol o grup, amb botó
+clar «Sortir del grup · Joc sol» per tornar a sol. A dalt, entre el
+títol SoundDS i Cercar, una sola línia curta amb el mode triat:
+«Sol · X punts» o «Grup · Podi: A X · B X · C X» amb els 3 primers
+ordenats i els noms abreujats perquè càpiga a 1280 sense desbordar;
+sense joc amb mode triat, no hi posa res.
 
 ```novedades-es
 funciones:
@@ -32,6 +39,8 @@ mejoras:
 - Si fallas, restan puntos en todos los juegos
 correcciones:
 - El presentador se ve siempre en la tele, también sin 3D
+- El grupo se mantiene al cambiar de juego a mano
+- Arriba se ve el modo: solo con tus puntos o el podio del grupo
 ```
 ```novedades-ca
 funcions:
@@ -43,6 +52,8 @@ millores:
 - Si falles, resten punts a tots els jocs
 correccions:
 - El presentador es veu sempre a la tele, també sense 3D
+- El grup es manté en canviar de joc a mà
+- A dalt es veu el mode: sol amb els teus punts o el podi del grup
 ```
 
 ## 4.8.4 - «La tele, centrada»

@@ -111,6 +111,8 @@ const TX = {
     guanyadorJoc: 'Guanyador del joc', guanyadorFinal: 'Guanyador final',
     seguentJoc: 'Següent joc', tornarJugar: 'Tornar a jugar',
     jocsGuanyats: 'jocs guanyats', jocDe: 'Joc {i} de {n}',
+    sortirGrup: 'Sortir del grup · Joc sol',
+    modeCapSol: 'Sol · {n} punts', modeCapGrup: 'Grup · Podi: {p}',
     carregantSo: 'Preparant el so…',
     idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.",
     appTit: 'Aplicació', version: 'Versió',
@@ -186,6 +188,8 @@ const TX = {
     guanyadorJoc: 'Ganador del juego', guanyadorFinal: 'Ganador final',
     seguentJoc: 'Siguiente juego', tornarJugar: 'Volver a jugar',
     jocsGuanyats: 'juegos ganados', jocDe: 'Juego {i} de {n}',
+    sortirGrup: 'Salir del grupo · Juego solo',
+    modeCapSol: 'Solo · {n} puntos', modeCapGrup: 'Grupo · Podio: {p}',
     carregantSo: 'Preparando el sonido…',
     idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.',
     appTit: 'Aplicación', version: 'Versión',
@@ -517,6 +521,8 @@ function pintarTextos() {
   $('#aj-salir').textContent = t('salir');
   const salirJ = $('#juego-tv-salir');
   if (salirJ) salirJ.textContent = '✕ ' + t('juegoSalir');
+  const salirG = $('#grup-sortir');
+  if (salirG) salirG.textContent = '✕ ' + t('sortirGrup');
   fetch('/version.txt').then((r) => r.text()).then((v) => {
     $('#aj-version').textContent = t('version') + ' ' + v.trim() + ' · SoundDS TV';
   }).catch(() => {});
@@ -550,6 +556,7 @@ function pintarTextos() {
   $('#chip-juegos').textContent = t('chipJuegos');
   $('#hero-artistas-tit').textContent = t('heroArtistasTit');
   $('#juegos-tit').textContent = t('juegos');
+  pintarModeCapcalera();
 }
 $('#nav').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-sec]');
@@ -1103,6 +1110,7 @@ const GRUP_JOCS = ['cancion', 'artista', 'decada', 'anuncio', 'siguiente',
   'lista', 'original', 'relampago', 'bingo'];
 const GRUP_META = 5000;
 let grup = null;   // {jugadors:[{nom,punts,total,victories,racha}], torn, ordre, idx, jocAcabat}
+let modeJoc = null;   // null (sense triar) | 'sol' | 'grup'
 function grupOrdre(cual) {
   const i = GRUP_JOCS.indexOf(cual);
   return i < 0 ? GRUP_JOCS.slice() : GRUP_JOCS.slice(i).concat(GRUP_JOCS.slice(0, i));
@@ -1159,8 +1167,47 @@ function grupNoticia(liderAbans) {
   }
   return null;
 }
+/* Capçalera, entre el títol i Cercar (Albert, 24/12/2026): una sola
+   línia curta amb el mode triat. Sol: «Sol · X punts». Grup: podi
+   dels 3 primers ordenat, noms abreujats perquè càpiga a 1280.
+   Sense joc amb mode triat, no hi posa res. */
+function nomCurt(nom) {
+  const n = String(nom || '').trim();
+  return n.length > 8 ? n.slice(0, 7) + '…' : n;
+}
+function modeCapcaleraText() {
+  if (grup) {
+    const podi = grup.jugadors.slice()
+      .sort((a, b) => grup.final
+        ? (b.victories - a.victories) || (b.total - a.total)
+        : (b.punts - a.punts) || (b.total - a.total))
+      .slice(0, 3)
+      .map(j => nomCurt(j.nom) + ' ' + (grup.final ? j.total : j.punts))
+      .join(' · ');
+    return t('modeCapGrup').replace('{p}', podi);
+  }
+  if (modeJoc === 'sol') {
+    return t('modeCapSol').replace('{n}', juegoPuntos);
+  }
+  return '';
+}
+function pintarModeCapcalera() {
+  const el = $('#mode-capcalera');
+  if (!el) return;
+  const enJoc = !$('#juego-tv').hidden && GRUP_JOCS.includes(juegoActivo);
+  const text = enJoc ? modeCapcaleraText() : '';
+  el.hidden = !text;
+  el.textContent = text;
+  el.classList.toggle('llarg', text.length > 44);
+}
 function grupPintarRanking() {
   const caixa = $('#grup-ranking');
+  const sortir = $('#grup-sortir');
+  if (sortir) {
+    sortir.hidden = !grup;
+    sortir.textContent = '✕ ' + t('sortirGrup');
+  }
+  pintarModeCapcalera();
   if (!caixa) return;
   if (!grup) { caixa.hidden = true; caixa.innerHTML = ''; return; }
   const ordre = grup.jugadors.map((j, i) => ({ j, i }))
@@ -1308,7 +1355,11 @@ function juegoCerrar() {
   audio.pause(); audio.removeAttribute('src'); audio.load();
   $('#juego-tv').hidden = true;
   $('#pan-juegos').hidden = false;
-  juegoActivo = null; juegoSiguiente = null; grup = null;
+  juegoActivo = null; juegoSiguiente = null;
+  /* El grup es manté en sortir al menú (Albert, 24/12/2026): noms,
+     punts, victòries i torn vius per canviar de joc a mà sense
+     tornar a preguntar sol/grup. Només el botó «Sortir del grup»
+     el tanca. */
   grupPintarRanking();
   const b = $('#pan-juegos').querySelector('button');
   if (b) b.focus();
@@ -1611,6 +1662,12 @@ function teclaComandament(e, esKeyup) {
 document.addEventListener('keydown', (e) => teclaComandament(e, false), true);
 document.addEventListener('keyup', (e) => teclaComandament(e, true), true);
 $('#juego-tv-salir').onclick = juegoCerrar;
+/* Sortir del grup / tornar a sol: única via que tanca el grup.
+   Torna al menú de jocs; en triar-ne un, torna a preguntar sol/grup. */
+$('#grup-sortir').onclick = () => {
+  grup = null; modeJoc = null; juegoPuntos = 0; juegoRacha = 0;
+  juegoCerrar();
+};
 
 function juegoPintarPregunta(pregunta) {
   $('#juego-tv-caja').innerHTML =
@@ -2281,7 +2338,21 @@ function titolJoc(cual) {
 }
 function obrirModeJoc(cual) {
   nuevoTurno(); vozParar(); pistaParar();
-  grup = null; juegoActivo = cual; juegoPuntos = 0; juegoRacha = 0;
+  juegoActivo = cual;
+  if (grup) {
+    modeJoc = 'grup';
+    /* Ja hi ha grup: canvi de joc a mà sense tornar a preguntar.
+       Noms, punts de cadascú, victòries, total i torn es conserven;
+       el torneig torna a començar per aquest joc. */
+    grup.ordre = grupOrdre(cual); grup.idx = 0;
+    grup.jocAcabat = false; grup.final = false; grup.ultimDit = false;
+    juegoPuntos = grupJugador().punts;
+    juegoRacha = grupJugador().racha || 0;
+    RONDAS[cual]();
+    return;
+  }
+  modeJoc = null;   // encara sense triar: capçalera buida
+  juegoPuntos = 0; juegoRacha = 0;
   juegoPantalla(titolJoc(cual));
   $('#juego-tv-caja').innerHTML =
     `<div class="mode-botons">
@@ -2291,7 +2362,10 @@ function obrirModeJoc(cual) {
          <small>${esc(t('modeGrupD'))}</small></button>
      </div>
      <p class="aviso">${esc(t('metaPunts'))}</p>`;
-  $('#mode-sol').onclick = () => { grup = null; juegoPuntos = 0; juegoRacha = 0; RONDAS[cual](); };
+  $('#mode-sol').onclick = () => {
+    grup = null; modeJoc = 'sol'; juegoPuntos = 0; juegoRacha = 0;
+    RONDAS[cual]();
+  };
   $('#mode-grup').onclick = () => grupQuants(cual);
   focoPosar($('#mode-sol'));
 }
@@ -2322,6 +2396,7 @@ function grupNoms(cual, n) {
       jugadors: noms.map(nom => ({ nom, punts: 0, total: 0, victories: 0, racha: 0 })),
       torn: 0, ordre: grupOrdre(cual), idx: 0, jocAcabat: false,
     };
+    modeJoc = 'grup';
     grupComencarJoc();
   };
   focoPosar($('#juego-tv-caja .mode-nom'));
@@ -2444,8 +2519,7 @@ $$('.juego-boton').forEach(b => {
     juegoPuntos = 0; juegoRacha = 0;
     /* Jocs amb encert: primer sol o grup. Ruleta no té encert: directa. */
     if (GRUP_JOCS.includes(cual)) { obrirModeJoc(cual); return; }
-    grup = null;
-    ronda();
+    ronda();   // ruleta: el grup es conserva per al següent joc
   };
 });
 

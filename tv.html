@@ -78,9 +78,12 @@
   button { cursor: pointer; text-align: left; }
 
   header {
+    /* Per sobre de la pantalla de joc (fixed, z 5): el mode/podi de
+       la capçalera s'ha de veure també jugant. */
+    position: relative; z-index: 8;
     display: flex; align-items: center; gap: 20px;
     padding: 22px 38px 20px;
-    background: linear-gradient(180deg, rgba(255,255,255,.05), transparent);
+    background: linear-gradient(180deg, rgba(20,28,21,.96), rgba(13,19,14,.94));
     border-bottom: 1px solid rgba(255,255,255,.08);
   }
   /* Salir de la app, siempre visible en la cabecera. */
@@ -111,8 +114,37 @@
     text-transform: uppercase; margin-top: 3px;
     background: none; -webkit-text-fill-color: var(--suave); color: var(--suave);
   }
+  /* Mode de joc a la capçalera (Albert, 24/12/2026): entre el títol
+     i Cercar, UNA línia curta i centrada. Sense joc/mode triat, amagat
+     i no ocupa lloc. El podi només porta els 3 primers i els noms
+     s'abreugen a tv.js perquè càpiga a 1280 (webOS) sense desbordar. */
+  #mode-capcalera {
+    flex: 1 1 auto; min-width: 0; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 19px; font-weight: 800; color: var(--oro-claro);
+    padding: 9px 18px; border-radius: 999px;
+    background: rgba(232,181,77,.10);
+    border: 1px solid rgba(232,181,77,.22);
+  }
+  #mode-capcalera[hidden] { display: none; }
+  #mode-capcalera.llarg { font-size: 16px; }
   #nav { display: flex; gap: 14px; margin-left: auto; }
   #nav button { padding: 12px 30px; font-size: 21px; border-radius: 999px; font-weight: 600; }
+  /* webOS rendeix a 1280: capçalera compacta perquè títol + mode +
+     navegació càpiguen en una línia sense trepitjar-se. */
+  @media (max-width: 1400px) {
+    header { gap: 12px; padding: 16px 24px 14px; }
+    header .marca { gap: 10px; }
+    header .marca img { width: 42px; height: 42px; border-radius: 11px; }
+    header h1 { font-size: 26px; }
+    header h1 small { font-size: 10px; letter-spacing: 1.1px; }
+    #mode-capcalera { font-size: 17px; padding: 8px 14px; }
+    #mode-capcalera.llarg { font-size: 15px; }
+    #salir-app { padding: 7px 13px; font-size: 20px; }
+    #nav { gap: 8px; }
+    #nav button { padding: 9px 17px; font-size: 18px; }
+    #app #juego-tv { padding-top: 96px; }
+  }
   #nav button.activo {
     background: linear-gradient(95deg, var(--oro), #d99f36);
     color: #211803; border-color: transparent; font-weight: 800;
@@ -704,7 +736,7 @@
   #juego-tv {
     position: fixed; inset: 0; width: 100vw; z-index: 5;
     display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 10px; padding: 34px 30px 100px;
+    justify-content: center; gap: 10px; padding: 118px 30px 48px;
     overflow-y: auto;
     /* Sense barra: a la tele es navega amb el comandament i la barra
        (15px) desplaçava el centre 7px a l'esquerra. */
@@ -724,10 +756,12 @@
     margin: 0; font-size: 21px; color: var(--suave);
     font-variant-numeric: tabular-nums;
   }
-  #juego-tv-salir {
+  #juego-tv-salir, #grup-sortir {
     margin: 26px auto 0; padding: 12px 40px; font-size: 21px; font-weight: 700;
     border-radius: 999px; background: rgba(255,255,255,.07);
   }
+  #grup-sortir { margin-top: 12px; }
+  #grup-sortir[hidden] { display: none; }
   #juego-tv-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
   /* La pista del anuncio: 16:9 en MOSAICO que se aclara por pasos
      (canvas, sin filter: el blur continuo en webOS no se veía aclararse
@@ -787,7 +821,8 @@
     background: rgba(232,181,77,.28);
     transform: scale(1.04);
   }
-  #juego-tv-salir:focus-visible, #juego-tv-salir:focus {
+  #juego-tv-salir:focus-visible, #juego-tv-salir:focus,
+  #grup-sortir:focus-visible, #grup-sortir:focus {
     box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85);
   }
   /* Bingo: tarjeta 3x3 */
@@ -1007,6 +1042,7 @@
         <img src="/img/icono-512.png" alt="SoundDS">
         <h1>SoundDS <small id="marca-sub">TV</small></h1>
       </div>
+      <div id="mode-capcalera" hidden aria-live="polite"></div>
       <button id="salir-app" title="Sortir de l'aplicació">⏻</button>
       <nav id="nav">
         <button data-sec="buscar" class="activo" id="nav-buscar"></button>
@@ -1181,6 +1217,9 @@
            ronda» → aquí. Antes estaba arriba a la derecha y con el mando
            no había quien llegara (Albert, 16/12/2026). -->
       <button id="juego-tv-salir"></button>
+      <!-- Sortir del grup / tornar a sol: només visible amb grup viu,
+           al final del recorregut de fletxes, sota «Sortir del joc». -->
+      <button id="grup-sortir" hidden></button>
     </div>
 
     <div id="presentador" aria-hidden="true"><img id="presentador-foto" src="/tv/img/presentador-1.png" alt=""><canvas id="presentador3d"></canvas></div>
