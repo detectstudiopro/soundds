@@ -1533,6 +1533,10 @@ def _extraer_youtube(yt_dlp, referencia, cliente):
         "no_warnings": True,
         "noplaylist": True,
         "socket_timeout": 25,
+        # Sin tormenta de reintentos: si el cliente bueno falla, se corta
+        # a la Pi; reintentar 10 veces solo suma segundos (24/12/2026).
+        "retries": 1,
+        "extractor_retries": 1,
     }
     cookies = _cookies_youtube()
     if cookies:
