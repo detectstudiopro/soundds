@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 4.7.8 - «Tu lista de Apple Music, y sin intro hablada»
+
+Ideas de Melomaniac y Tamplay, código propio (24/12/2026). Importar una
+lista pública de Apple Music por enlace ya funciona: se lee su página
+pública (sin token de pago), igual que Spotify y YouTube Music, y las
+canciones se casan con la búsqueda de siempre, con informe de no
+encontradas. Cliente de reserva «ios_producer» antes de caer a la casa:
+medido aquí, android_vr daba 403 al medir en 2 de 3 canciones e
+ios_producer sonó en 3 de 3 (456-603 KB/s). Y saltar intro/sponsor/
+autopromoción con SponsorBlock (gratis) más capítulos «Intro», con
+interruptor para apagarlo en la pantalla de escucha.
+
+```novedades-es
+mejoras:
+- Importa tu lista pública de Apple Music pegando el enlace
+- Menos esperas: un cliente de reserva antes de ir a la casa
+funciones:
+- Saltar intro y anuncios al reproducir, con interruptor para apagarlo
+correcciones:
+- Apple Music ya no dice que no se puede importar
+```
+
+```novedades-ca
+millores:
+- Importa la teva llista pública d'Apple Music enganxant l'enllaç
+- Menys esperes: un client de reserva abans d'anar a la casa
+funcions:
+- Saltar intro i anuncis en reproduir, amb interruptor per apagar-ho
+correccions:
+- Apple Music ja no diu que no es pot importar
+```
+
 ## 4.7.7 - «La primera canción no espera a las precargas»
 
 Albert midió la 4.7.6 en su iPhone: primera canción 15 s entre pulsar

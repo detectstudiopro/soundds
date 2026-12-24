@@ -56,6 +56,7 @@ from motor import fuentes  # motor musical de SoundDS (independiente)
 from motor import tv_codigos  # códigos de instalación de la APK en la tele
 from motor import enlaces  # leer enlaces y buscar alternativas
 from motor import plataformas  # importador universal de listas (adaptadores)
+from motor import sponsorblock  # segmentos intro/sponsor a saltar
 from motor import audio_specs  # bits y frecuencia reales de un fichero
 from motor.auth_externo import NucleoAuthExterno, ResultadoAuth
 from motor.auth_google import AdaptadorGoogle
@@ -9146,6 +9147,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     "enlace": enlace or None,
                 }
             )
+            return
+
+        if ruta == "/api/segmentos":
+            # Segmentos intro/sponsor/selfpromo de SponsorBlock para este
+            # vídeo (gratis, cacheado). El cliente los salta al reproducir
+            # si la persona no lo ha apagado. Nunca bloquea la música.
+            self._json({"ok": True,
+                        "segmentos": sponsorblock.segmentos(
+                            cuerpo.get("video") or "")})
             return
 
         if ruta == "/api/resolver":
