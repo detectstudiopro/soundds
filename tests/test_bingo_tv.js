@@ -16,7 +16,10 @@ const bingo = {
   carton: Array.from({ length: 9 }, (_, i) => ({ titulo: 'C' + i, artista: 'A' + i })),
   marcadas: new Set(), actual: 3, turno: 1, resolviendo: false,
 };
-let juegoRacha = 2, juegoPuntos = 0, juegoTemporizador = 0;
+let juegoRacha = 2, juegoPuntos = 100, juegoTemporizador = 0;
+const grup = null, GRUP_META = 5000;
+const aplicarPunts = (d) => { juegoPuntos += d; };
+const grupPassarTorn = () => {}, grupFiJoc = () => {};
 const pintarMarcador = () => {}, vozDecir = () => {}, sfx = () => {};
 const confeti = () => {}, diEstado = () => {}, botonSiguiente = () => {};
 const audio = { pause() {} };
@@ -32,6 +35,7 @@ eval(m[0]);
   // Error: marca, revela, segueix (evitant la revelada), no bloqueja.
   const p = bingoTocar(1);
   assert.strictEqual(juegoRacha, 0, 'ratxa a zero en fallar');
+  assert.strictEqual(juegoPuntos, 75, 'fallar al bingo resta 25');
   assert(painted.some((x) => x[1] === 1), 'cel·la fallada marcada');
   assert.strictEqual(avisoTxt, 'Era «C3» de A3', 'revela quina era');
   // Doble toc mentre es resol: ignorat.
