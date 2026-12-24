@@ -10647,7 +10647,11 @@ $('form-entrar').onsubmit = async (ev) => {
 
 $('ver-clave').onclick = () => {
   const i = $('campo-clave');
-  i.type = i.type === 'password' ? 'text' : 'password';
+  const mostrar = i.type === 'password';
+  i.type = mostrar ? 'text' : 'password';
+  $('ver-clave').setAttribute('aria-pressed', String(mostrar));
+  $('ver-clave').setAttribute('aria-label', t(mostrar ? 'acceso.ocultarClave' : 'acceso.verClave'));
+  i.focus();
 };
 
 $('ir-registro').onclick = () => {
