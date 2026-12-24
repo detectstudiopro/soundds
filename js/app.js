@@ -346,7 +346,16 @@ function precargarPrimeras(canciones, n) {
   const cs = (canciones || []).slice(0, n || 3)
     .filter(c => c && c.id && (c.fuente || c.referencia) && !c.archivo);
   if (!cs.length) return;
-  resolverCandidatas(cs);
+  /* UNA a una, no las tres a la vez: en paralelo llenaban la cola de la
+     Pi (máximo 3) y la canción que el usuario tocaba esperaba detrás de
+     las precargas (15 s la primera, Albert 24/12/2026). Si el usuario
+     pone algo a sonar, las precargas que quedan se paran. */
+  (async () => {
+    for (const c of cs) {
+      if (typeof _resolviendo !== 'undefined' && _resolviendo) return;
+      await resolverCandidatas([c]);
+    }
+  })();
 }
 
 /* La ficha que sonará después, con la cola que haya (biblioteca, lista,
@@ -5197,6 +5206,28 @@ async function buscar(q, numero) {
 /* Oír un resultado de búsqueda SIN guardarlo y SIN descargarlo. Los
  * resultados visibles hacen de cola, así que siguiente y anterior recorren
  * la búsqueda en lugar de la biblioteca. */
+/* Posición de una ficha en una lista pintada: la ficha tocada y las de la
+   lista salen de JSON.parse distintos, así que indexOf (identidad) siempre
+   daba -1 y la cola arrancaba en la primera: en «Les 10 d'avui» la
+   siguiente no era la de la lista (Albert, 24/12/2026). Se casa por id,
+   o por referencia, o por título+artista. */
+function indiceEnLista(lista, ficha) {
+  if (!ficha) return -1;
+  let i = lista.indexOf(ficha);
+  if (i >= 0) return i;
+  if (ficha.id) {
+    i = lista.findIndex(c => c && c.id === ficha.id);
+    if (i >= 0) return i;
+  }
+  const ref = ficha.referencia || ficha.id_externo;
+  if (ref) {
+    i = lista.findIndex(c => c && (c.referencia || c.id_externo) === ref);
+    if (i >= 0) return i;
+  }
+  return lista.findIndex(c => c && c.titulo === ficha.titulo
+    && (c.artista || '') === (ficha.artista || ''));
+}
+
 async function oirResultado(ficha, caja, listaPrevia) {
   if (ficha.fuente === 'local') {
     const i = biblioteca.findIndex(x => x.id === ficha.id);
@@ -5221,14 +5252,14 @@ async function oirResultado(ficha, caja, listaPrevia) {
       });
       if (r.ok && r.cancion) {
         const entera = r.cancion;
-        const i = lista.indexOf(ficha);
+        const i = indiceEnLista(lista, ficha);
         if (i >= 0) lista[i] = entera;
         ficha = entera;
       }
     } catch (e) { /* si no se encuentra, suena lo que haya: se avisa */ }
   }
   estado.cola = lista;
-  estado.indice = Math.max(0, lista.indexOf(ficha));
+  estado.indice = Math.max(0, indiceEnLista(lista, ficha));
   sonarFicha(ficha);
 }
 
@@ -5541,10 +5572,10 @@ async function sonarFicha(ficha, opciones) {
   if (casaOyendo && !casaCola.some(c => c && c.id === ficha.id)) casaOyendo = false;
   /* Canción nueva: se empieza a contar los reintentos desde cero. */
   if (!(opciones && opciones.reintento)) _reintentosAudio = 0;
-  /* La que viene (y en aleatorio, tres candidatas) se resuelve YA, mientras
-     esta se resuelve: antes se lanzaba AL ACABAR, así que la segunda estaba
-     lista ~16 s después de arrancar (18/12/2026: «tarda en cargar»). */
-  try { precargarSiguiente(true); } catch (e) {}
+  /* La que viene NO se resuelve mientras esta espera: competía por la
+     cola de la Pi (máximo 3) y por la VPS, y la primera canción pagaba
+     15 s (Albert, 24/12/2026). Se precarga al arrancar esta, con el
+     retardo normal de precargarSiguiente() de más abajo. */
   /* Detector de intros: se prepara para ESTA canción (si ya tiene el punto
      guardado y está activado, la arranca directamente ahí). */
   try { introArrancar(ficha); } catch (e) {}
@@ -5662,7 +5693,10 @@ async function sonarFicha(ficha, opciones) {
      (64 KB, como pide el navegador al arrancar) y va bien, arrancamos; si
      va mal, se re-resuelve ANTES. Con bytes=0-1 YouTube a veces sirve el
      principio y luego rechaza el resto: la canción moría a los 3 s. */
-  if (url.startsWith('/api/audio-remoto')) {
+  /* Si la dirección viene fresca de la Pi (via_casa), el probe sobra: la
+     casa acaba de resolverla y sirve el audio ella misma; pedir 64 KB
+     antes solo añade una vuelta y otra petición a la Pi (24/12/2026). */
+  if (url.startsWith('/api/audio-remoto') && !r.via_casa) {
     const fichaResolver = fichaParaResolver(ficha);
     for (let v = 0; v < 2; v++) {
       let va = false;
