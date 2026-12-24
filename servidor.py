@@ -91,6 +91,7 @@ def _clave_resolucion(ficha):
         str(ficha.get("fuente") or ""),
         str(ficha.get("id_externo") or ""),
         str(ficha.get("id") or ""),
+        str(ficha.get("preferir_album") or ""),
         str(ficha.get("titulo") or "")[:80],
         str(ficha.get("artista") or "")[:60],
     )
@@ -2401,6 +2402,13 @@ def _candidato_video_oficial(cands):
             re.I,
         ):
             oficiales.append(c)
+    if not oficiales:
+        return None
+    # Si entre las oficiales está la de álbum (audio oficial / Topic), esa
+    # manda sobre el vídeo: es la misma canción sin intro hablada.
+    album = [c for c in oficiales if c.get("version_album")]
+    if len(album) == 1:
+        return album[0]
     return oficiales[0] if len(oficiales) == 1 else None
 
 
@@ -4884,6 +4892,8 @@ def _relevancia(c, palabras, frase):
         puntos += 0.4  # empate: gana lo de casa, pero por poco
     if c.get("completa"):
         puntos += 1.0  # suena entera, no un fragmento de 30 s
+    if c.get("version_album"):
+        puntos += 0.6  # la grabación del álbum, sin escena de vídeo
     return puntos
 
 

@@ -1,4 +1,78 @@
 # SoundDS — registro de cambios
+## 4.8.1 - «Comparte el enlace y escucha sin cobertura»
+
+Compartir hacia SoundDS (24/12/2026): en Android, SoundDS aparece en el
+menú de compartir (share target) y el enlace se lee como pegado a mano;
+en iPhone se pega en Buscar, como ya se podía. Ahora también TikTok, y
+la canción elegida se puede guardar en la biblioteca sin sonar. Copia
+temporal para sin cobertura: preparar la biblioteca o la cola actual,
+una a una, dentro de SoundDS y en el dispositivo, con límite claro
+(300 canciones / 3 GB), borrable canción a canción o todo de golpe.
+Ya no se saca como fichero: no se reparte. La preparación nunca compite
+con la canción tocada: espera calma y se aborta al tocar otra, para no
+ocupar la cola de la Pi en estrangulamiento.
+
+```novedades-es
+mejoras:
+- Preparar sin cobertura nunca retrasa la canción que tocas
+funciones:
+- Comparte un enlace a SoundDS desde otra app (Android)
+- Guardar en tu biblioteca la canción de un enlace, también TikTok
+- Preparar tu biblioteca para escuchar sin cobertura
+correcciones:
+- La copia sin cobertura ya no sale como fichero
+```
+
+```novedades-ca
+millores:
+- Preparar sense cobertura mai retarda la cançó que toques
+funcions:
+- Comparteix un enllaç a SoundDS des d'una altra app (Android)
+- Guardar a la teva biblioteca la cançó d'un enllaç, també TikTok
+- Preparar la teva biblioteca per escoltar sense cobertura
+correccions:
+- La còpia sense cobertura ja no surt com a fitxer
+```
+
+## 4.8.0 - «Como Aeri: álbum, sin explícitas y a cantar»
+
+Ideas de Aeri (ytm-rs), código propio (24/12/2026). La versión de álbum
+(audio oficial / canal Topic) manda sobre el vídeo en la búsqueda y, si la
+cuenta lo pide, también al resolver una ficha guardada: misma canción,
+duración casada, y si no existe suena el vídeo de siempre. Esconder
+explícitas según la marca del catálogo (Deezer/Apple/título), en búsqueda
+y cola. Silencio final: «outro» de SponsorBlock y, con el analizador ya
+montado, 2 s de casi nada en los últimos 15 s hacen entrar la siguiente.
+Bajar la voz por cancelación del canal central, con aviso de que con el
+grafo puesto bloquear puede cortar. Reproductor mini compacto y tema
+claro «Aire» (ya había 13 temas, normalización de volumen y repetir A-B;
+el A-B ahora se limpia al cambiar de canción). Shazam verificado en vivo
+con un fragmento real: Viva La Vida, Coldplay.
+
+```novedades-es
+mejoras:
+- Suena la versión de álbum, sin escena de vídeo
+- El silencio del final ya no se espera
+funciones:
+- Esconder canciones explícitas
+- Bajar la voz para cantar tú
+- Reproductor mini y tema claro Aire
+correcciones:
+- Repetir un trozo A-B ya no sigue en la canción siguiente
+```
+
+```novedades-ca
+millores:
+- Sona la versió d'àlbum, sense escena de vídeo
+- El silenci del final ja no s'espera
+funcions:
+- Amagar cançons explícites
+- Baixar la veu per cantar tu
+- Reproductor mini i tema clar Aire
+correccions:
+- Repetir un tros A-B ja no segueix a la cançó següent
+```
+
 ## 4.7.9 - «Etapas, crossfade, reglas y palabra a palabra»
 
 Ideas de Mix One y Sidefind, código propio (24/12/2026). La radio de casa
