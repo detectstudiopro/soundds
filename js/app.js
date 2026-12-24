@@ -197,12 +197,14 @@ let precargando = new Set();     // ids que ya se están resolviendo (sin repeti
    (23/12/2026, Albert: al salir de casa hay una zona sin cobertura justo
    cuando cambia la canción; la dirección estaba resuelta pero los bytes
    no, y la siguiente se veía con el tiempo corriendo y sin sonar).
-   Solo LA siguiente segura (nada de candidatas al azar: gastar datos en
-   canciones que quizá no suenen, no), con tope de tamaño y respetando el
+   La siguiente segura y, en aleatorio, las TRES candidatas (Albert,
+   24/12/2026: sin cobertura se paraba; una a una, máximo tres enteras),
+   con tope de tamaño y respetando el
    ahorro de datos del navegador. La canción se iba a bajar igual al
    sonar; el único gasto extra es si se salta antes de que llegue. */
-let precargaAudio = null;        // {id, url(blob:), bytes}
-let _precargandoAudioId = null;
+let precargaAudio = null;        // {id, url(blob:), bytes} (la última)
+let precargasAudio = new Map();  // id -> {id, url(blob:), bytes}, máximo 3
+let _precargandoAudioIds = new Set();
 const PRECARGA_AUDIO_MAX = 30 * 1024 * 1024;
 
 /* La dirección que oye el navegador: SIEMPRE por el paso de audio del
@@ -226,14 +228,14 @@ function urlDeAudio(r) {
 
 async function precargarAudioDe(p) {
   if (!p || !p.id || !p.url || p.tipo !== 'remoto') return;
-  if (precargaAudio && precargaAudio.id === p.id) return;
-  if (_precargandoAudioId === p.id) return;
+  if (precargasAudio.has(p.id)) return;
+  if (_precargandoAudioIds.has(p.id)) return;
   if (typeof navigator !== 'undefined') {
     if (navigator.onLine === false) return;
     const con = navigator.connection;
     if (con && con.saveData) return;   /* ahorro de datos: no se precarga */
   }
-  _precargandoAudioId = p.id;
+  _precargandoAudioIds.add(p.id);
   try {
     const r = await fetch(urlDeAudio(p));
     if (!r.ok) return;
@@ -244,13 +246,19 @@ async function precargarAudioDe(p) {
     }
     const blob = await r.blob();
     if (!blob || !blob.size || blob.size > PRECARGA_AUDIO_MAX) return;
-    if (precargaAudio && precargaAudio.url) {
-      try { URL.revokeObjectURL(precargaAudio.url); } catch (e) {}
-    }
     precargaAudio = { id: p.id, url: URL.createObjectURL(blob),
                       bytes: blob.size };
+    precargasAudio.set(p.id, precargaAudio);
+    while (precargasAudio.size > 3) {
+      const vieja = precargasAudio.keys().next().value;
+      const fuera = precargasAudio.get(vieja);
+      precargasAudio.delete(vieja);
+      if (fuera && fuera.url) {
+        try { URL.revokeObjectURL(fuera.url); } catch (e) {}
+      }
+    }
   } catch (e) { /* sin precarga: sonará por red, como antes */ }
-  finally { if (_precargandoAudioId === p.id) _precargandoAudioId = null; }
+  finally { _precargandoAudioIds.delete(p.id); }
 }
 
 /* ¿Es un fallo de RED (sin cobertura) y no de la fuente? Sin red no se
@@ -292,13 +300,19 @@ function candidatosPrecarga() {
   const otros = [];
   for (let n = 0; n < estado.cola.length; n++) {
     const c = estado.cola[n];
-    if (n !== estado.indice && c && c.id && !precargas.has(c.id)) otros.push(c);
+    if (n !== estado.indice && c && c.id) otros.push(c);
   }
-  for (let n = otros.length - 1; n > 0; n--) {
+  /* Las ya bajadas enteras o resueltas primero: al volver la cobertura el
+     reintento completa ESAS, no elige tres nuevas y gasta datos otra vez. */
+  const yaAudio = otros.filter(c => precargasAudio.has(c.id));
+  const yaResueltas = otros.filter(c => !precargasAudio.has(c.id)
+    && precargas.has(c.id));
+  const nuevas = otros.filter(c => !precargas.has(c.id));
+  for (let n = nuevas.length - 1; n > 0; n--) {
     const k = Math.floor(Math.random() * (n + 1));
-    const t = otros[n]; otros[n] = otros[k]; otros[k] = t;
+    const t = nuevas[n]; nuevas[n] = nuevas[k]; nuevas[k] = t;
   }
-  return otros.slice(0, 3);
+  return yaAudio.concat(yaResueltas, nuevas).slice(0, 3);
 }
 
 /* Resuelve estas fichas EN PARALELO y las guarda por id. Lo que ya está en
@@ -333,11 +347,14 @@ function precargarSiguiente(inmediato) {
   precargaT = setTimeout(async () => {
     const cands = candidatosPrecarga();
     await resolverCandidatas(cands);
-    /* Y el audio entero de LA siguiente segura (una sola candidata y sin
-       aleatorio): si al cambiar no hay cobertura, suena desde el aparato. */
-    if (cands.length === 1 && !(typeof estado !== 'undefined' && estado.aleatorio)) {
-      const p = precargas.get(cands[0].id);
-      if (p) precargarAudioDe(p);
+    /* Y el audio ENTERO de cada candidata (la siguiente segura o las tres
+       del aleatorio), UNA A UNA para no competir con la que suena: si al
+       cambiar no hay cobertura, suena desde el aparato (24/12/2026). Si la
+       bajada falla por cobertura, al volver la red `online` vuelve aquí y
+       se completa, porque la candidata sigue en la lista. */
+    for (const c of cands) {
+      const p = precargas.get(c.id);
+      if (p) await precargarAudioDe(p);
     }
   }, inmediato ? 0 : 2500);
 }
@@ -358,6 +375,30 @@ function precargarPrimeras(canciones, n) {
       await resolverCandidatas([c]);
     }
   })();
+}
+
+/* La que viene, si ya está ENTERA en el aparato (precargada o copia sin
+   conexión): {ficha, indice} o null. En aleatorio vale cualquiera de las
+   candidatas bajadas. Sirve para no parar sin cobertura (24/12/2026). */
+function siguienteEnteraEnAparato() {
+  if (typeof estado === 'undefined' || !estado.cola || estado.indice < 0) {
+    return null;
+  }
+  const entera = (c) => !!(c && c.id && (precargasAudio.has(c.id)
+    || (typeof offline !== 'undefined' && offline.claveDescarga
+        && offline.claveDescarga(c))));
+  if (estado.aleatorio) {
+    for (let n = 0; n < estado.cola.length; n++) {
+      if (n !== estado.indice && entera(estado.cola[n])) {
+        return { ficha: estado.cola[n], indice: n };
+      }
+    }
+    return null;
+  }
+  const sig = siguienteFicha();
+  if (!entera(sig)) return null;
+  const indice = estado.cola.findIndex(c => c && c.id === sig.id);
+  return indice >= 0 ? { ficha: sig, indice } : null;
 }
 
 /* La ficha que sonará después, con la cola que haya (biblioteca, lista,
@@ -5552,6 +5593,10 @@ function falloDeAudio(e) {
   /* Sin cobertura no se salta a la siguiente ni se finge: se espera a que
      vuelva la red y la canción arranca sola (23/12/2026). */
   if (c && esFalloDeRed(e)) {
+    /* Si la que viene ya está entera en el aparato, la música no para:
+       se pasa a ella en vez de esperar cobertura (24/12/2026). */
+    const entera = siguienteEnteraEnAparato();
+    if (entera && estado.repeticion !== 'una') { mover(entera.indice); return; }
     entrarEsperaRed(c, { reanudar: audio.currentTime || 0 });
     return;
   }
@@ -5774,6 +5819,7 @@ async function sonarFicha(ficha, opciones) {
       programarGuardado();
       pintarSiguiente();
       vigiaArrancar();
+      precargarSiguiente();   /* la que viene también desde copia (24/12/2026) */
       djPresentarSiToca(ficha);   /* el DJ presenta AQUÍ también: sin esto,
                                      lanzar por API sin abrir la escucha
                                      callaba la presentación (22:45) */
@@ -5785,9 +5831,11 @@ async function sonarFicha(ficha, opciones) {
   let r;
   /* Si el audio entero ya se bajó mientras sonaba la anterior, suena desde
      el aparato: ni resolver ni red, aunque justo ahora no haya cobertura. */
-  if (precargaAudio && precargaAudio.id === ficha.id && precargaAudio.url) {
-    r = { ok: true, url: precargaAudio.url, tipo: 'blob', mime: null };
-    precargaAudio = null;
+  const audioEntero = precargasAudio.get(ficha.id);
+  if (audioEntero && audioEntero.url) {
+    r = { ok: true, url: audioEntero.url, tipo: 'blob', mime: null };
+    precargasAudio.delete(ficha.id);   /* sin revocar: está sonando */
+    if (precargaAudio && precargaAudio.id === ficha.id) precargaAudio = null;
     precargas.delete(ficha.id);
   }
   /* Si esta canción ya estaba precargada (se resolvió mientras sonaba la
@@ -6923,7 +6971,7 @@ async function cargarSegmentosSaltar(ficha, resuelto) {
   const vid = (ficha && ficha.fuente === 'youtube') ? _idVideoDe(ficha) : '';
   _segmentosDe = vid;
   aplicarSaltoSegmento();
-  if (!vid || !saltarIntro) return;
+  if (!vid || (!saltarIntro && !saltarSilencioFinal)) return;
   try {
     const r = await api('/api/segmentos', { video: vid });
     if (_segmentosDe !== vid) return;      // ya suena otra canción
@@ -6936,15 +6984,23 @@ async function cargarSegmentosSaltar(ficha, resuelto) {
 }
 
 function aplicarSaltoSegmento() {
-  if (!saltarIntro || !audio || audio.paused) return false;
+  if ((!saltarIntro && !saltarSilencioFinal) || !audio || audio.paused) {
+    return false;
+  }
   const ahora = audio.currentTime || 0;
   for (const s of _segmentosSaltar) {
-    if (s.categoria === 'outro' && saltarSilencioFinal &&
-        ahora >= s.inicio - 0.3 && audio.duration &&
-        s.fin >= audio.duration - 1.5) {
-      siguienteAutomatico();   // créditos/silencio final: entra la siguiente
-      return true;
+    if (s.categoria === 'outro') {
+      /* Outro marcado de SponsorBlock, SOLO opt-in (apagado por defecto):
+         nunca se salta por la vía genérica de abajo, que buscaría el fin
+         del segmento y cortaría la canción igual (24/12/2026). */
+      if (saltarSilencioFinal && ahora >= s.inicio - 0.3 && audio.duration &&
+          s.fin >= audio.duration - 1.5) {
+        siguienteAutomatico();   // créditos marcados: entra la siguiente
+        return true;
+      }
+      continue;
     }
+    if (!saltarIntro) continue;
     if (ahora >= s.inicio - 0.3 && ahora < s.fin - 0.5) {
       try { player.seekTo(s.fin + 0.05); } catch (e) { return false; }
       return true;
@@ -11027,7 +11083,7 @@ if ($('perfil-crossfade')) {
  * y los temas ya existían; aquí se cierran los huecos. */
 let preferirAlbum = true;
 let esconderExplicitas = false;
-let saltarSilencioFinal = true;
+let saltarSilencioFinal = false;   /* opt-in: apagado (24/12/2026) */
 let miniPlayer = false;
 
 function esExplicita(c) {
@@ -11053,7 +11109,12 @@ function miniAplicar(si) {
 function aeriAplicarPrefs(pref) {
   preferirAlbum = !(pref && pref.preferir_album === false);
   esconderExplicitas = !!(pref && pref.esconder_explicitas);
-  saltarSilencioFinal = !(pref && pref.saltar_silencio_final === false);
+  /* Solo si la persona lo activó a mano: por defecto APAGADO. Antes venía
+     encendido y el analizador cortaba canciones 13 s antes del final
+     (Estela, 24/12/2026). Quien lo tuviera guardado como true de antes
+     sin tocarlo también queda apagado hasta activarlo otra vez. */
+  saltarSilencioFinal = !!(pref && pref.saltar_silencio_final === true
+    && pref.silencio_final_manual === true);
   if ($('perfil-album')) $('perfil-album').value = preferirAlbum ? '1' : '0';
   if ($('perfil-explicitas')) {
     $('perfil-explicitas').value = esconderExplicitas ? '1' : '0';
@@ -11064,7 +11125,8 @@ function aeriAplicarPrefs(pref) {
   miniAplicar(!!(pref && pref.mini_player));
 }
 async function aeriGuardarPref(clave, valor) {
-  const pref = {}; pref[clave] = valor;
+  const pref = (clave && typeof clave === 'object') ? clave : {};
+  if (typeof clave === 'string') pref[clave] = valor;
   if (usuario) usuario.pref = Object.assign({}, usuario.pref, pref);
   await api('/api/preferencias', { pref }).catch(() => {});
   aviso(t('aeri.guardado'));
@@ -11083,7 +11145,8 @@ if ($('perfil-explicitas')) $('perfil-explicitas').onchange = (ev) => {
 if ($('perfil-silencio-final')) {
   $('perfil-silencio-final').onchange = (ev) => {
     saltarSilencioFinal = ev.target.value === '1';
-    aeriGuardarPref('saltar_silencio_final', saltarSilencioFinal);
+    aeriGuardarPref({ saltar_silencio_final: saltarSilencioFinal,
+                      silencio_final_manual: true });
   };
 }
 if ($('perfil-mini')) $('perfil-mini').onchange = (ev) => {
@@ -17748,7 +17811,6 @@ function reanudarEnPosicionSiFalta() {
    anticipado se quedaban sin ejecutar y la canción se CORTABA en seco en el
    último segundo (Albert, 05/12/2026). Esta vigía mira cada 250 ms por su
    cuenta, así que no depende de que el navegador avise. */
-let _silFinDesde = 0, _silFinBuf = null;
 function vigiaDelFinal() {
   suenoTick();                  /* sueño: desvanecer y parar a su hora */
   /* Cobertura que vuelve: si queríamos sonar y el audio se quedó parado
@@ -17763,10 +17825,17 @@ function vigiaDelFinal() {
       _reintentosRedSeguidos = 0;   /* suena y avanza: la red ya no es el problema */
     }
     if (!navigator.onLine) {
-      /* Sin cobertura y la posición lleva 8 s sin avanzar: no fingir que
-         suena. Espera honesta y reintento solo al volver la red. */
+      /* Sin cobertura y la posición lleva 8 s sin avanzar: si la que viene
+         está entera en el aparato se pasa a ella y la música sigue; si no,
+         espera honesta y reintento solo al volver la red (24/12/2026). */
       if (_posDesde && ahoraRed - _posDesde > 8000) {
-        entrarEsperaRed(sonandoAhora, { reanudar: audio.currentTime || 0 });
+        const entera = siguienteEnteraEnAparato();
+        if (entera && estado.repeticion !== 'una') {
+          _posDesde = ahoraRed;   /* no repetir el salto en el mismo tick */
+          mover(entera.indice);
+        } else {
+          entrarEsperaRed(sonandoAhora, { reanudar: audio.currentTime || 0 });
+        }
       }
     } else if ((audio.paused || ahoraRed - _posDesde > 8000) &&
         ahoraRed - _ultimoReintentoRed > 8000) {
@@ -17820,35 +17889,11 @@ function vigiaDelFinal() {
     _enFundido = false;
     volPoner(_volUsuario);
   }
-  /* Silencio del final (idea de Aeri): quedan ≤15 s, el analizador ya
-   * montado no oye casi nada durante 2 s y la posición avanza: entra la
-   * siguiente. Sin analizador no se inventa; el «outro» de SponsorBlock
-   * cubre los vídeos marcados. Volumen bajo = no se juzga. */
-  if (saltarSilencioFinal && !audio.paused && analizador && audioCtx &&
-      audioCtx.state === 'running' && audio.duration > 30 &&
-      _volPuro >= 0.15 && estado.repeticion !== 'una') {
-    const quedaSil = audio.duration - audio.currentTime;
-    if (quedaSil <= 15 && quedaSil > 3) {
-      if (!_silFinBuf || _silFinBuf.length !== analizador.fftSize) {
-        _silFinBuf = new Float32Array(analizador.fftSize);
-      }
-      analizador.getFloatTimeDomainData(_silFinBuf);
-      let sumaFin = 0;
-      for (let i = 0; i < _silFinBuf.length; i++) {
-        sumaFin += _silFinBuf[i] * _silFinBuf[i];
-      }
-      const rmsFin = Math.sqrt(sumaFin / _silFinBuf.length) /
-                     Math.max(0.15, _volPuro);
-      if (rmsFin < 0.008) {
-        if (!_silFinDesde) _silFinDesde = Date.now();
-        else if (Date.now() - _silFinDesde >= 2000) {
-          _silFinDesde = 0;
-          siguienteAutomatico();
-          return;
-        }
-      } else _silFinDesde = 0;
-    } else _silFinDesde = 0;
-  }
+  /* Silencio del final por analizador: RETIRADO (24/12/2026). El
+     analizador montado por la normalización no oía señal y el código lo
+     leía como silencio: canciones cortadas 13 s antes del final (Estela,
+     7 en una tarde). Ninguna canción se corta por esto; el outro marcado
+     de SponsorBlock queda solo opt-in, apagado por defecto. */
   if (!audio.paused && audio.src) {
     const dur = duracionFiable();
     if (dur > 0) {
@@ -17867,9 +17912,12 @@ function vigiaDelFinal() {
 }
 setInterval(vigiaDelFinal, 250);
 window.addEventListener('online', () => {
-  /* Volvió la cobertura: la canción en espera arranca sola, ya. */
-  if (_esperaRed) { reintentarEsperaRed(); return; }
+  /* Volvió la cobertura: la canción en espera arranca sola, ya. Y la
+     precarga de la que viene se completa: si su bajada falló sin red, aquí
+     se reintenta (con su retardo normal, sin competir con el arranque). */
+  if (_esperaRed) { reintentarEsperaRed(); precargarSiguiente(); return; }
   reanudarEnPosicionSiFalta();
+  precargarSiguiente();
 });
 
 /* ================= EL SILENCIO QUE MANTIENE EL AUDIO =================
