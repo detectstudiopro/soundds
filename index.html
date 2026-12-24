@@ -480,6 +480,25 @@
         <button class="mini" id="casa-compartir" data-i18n="casa.compartir">Compartir por WhatsApp</button>
       </div>
 
+      <div class="panel" id="casa-etapas-panel">
+        <h3 data-i18n="casa.etapas">Etapas de la noche</h3>
+        <p class="ayuda" data-i18n="casa.etapasAyuda">Cada etapa empieza a su hora con la siguiente canción; la que suena nunca se corta.</p>
+        <div id="casa-etapa-ahora" class="ayuda"></div>
+        <div id="casa-etapas"></div>
+        <div class="fila">
+          <input type="time" id="casa-etapa-hora" value="22:00">
+          <input class="ancho" id="casa-etapa-nombre" data-i18n-ph="casa.etapaNombre" placeholder="Nombre de la etapa">
+        </div>
+        <input class="ancho" id="casa-etapa-filtro" data-i18n-ph="casa.etapaFiltro" placeholder="Género, artista o palabra">
+        <button class="ancho primario" id="casa-etapa-anadir" data-i18n="casa.etapaAnadir">Añadir etapa</button>
+        <h3 data-i18n="casa.equipo">Enlace secreto para el equipo de sonido</h3>
+        <p class="ayuda" data-i18n="casa.equipoAyuda">Pégalo en el equipo. Quien lo tenga puede escuchar la radio; si se filtra, cámbialo.</p>
+        <input class="ancho" id="casa-equipo-enlace" readonly>
+        <div class="fila">
+          <button class="ancho" id="casa-equipo-copiar" data-i18n="casa.equipoCopiar">Copiar enlace</button>
+          <button class="ancho" id="casa-equipo-rotar" data-i18n="casa.equipoRotar">Cambiar enlace</button>
+        </div>
+      </div>
       <h3 class="tm-tit" data-i18n="casa.cola">La cola</h3>
       <div id="casa-cola" class="casa-cola"></div>
     </section>
@@ -585,7 +604,26 @@
             <option value="favoritas" data-i18n="intel.favoritas">Mis favoritas</option>
             <option value="sin_escuchar" data-i18n="intel.sin">Canciones que aún no he escuchado</option>
             <option value="artista_top" data-i18n="intel.artista">Todo mi artista de siempre</option>
+            <option value="reglas" data-i18n="intel.reglas">Por reglas combinables</option>
           </select>
+          <div id="intel-reglas" hidden>
+            <input class="ancho" id="intel-genero" data-i18n-ph="intel.genero" placeholder="Género contiene">
+            <input class="ancho" id="intel-artista-regla" data-i18n-ph="intel.artistaRegla" placeholder="Artista contiene">
+            <div class="fila">
+              <input type="number" id="intel-anio-desde" data-i18n-ph="intel.desde" placeholder="Año desde">
+              <input type="number" id="intel-anio-hasta" data-i18n-ph="intel.hasta" placeholder="Año hasta">
+            </div>
+            <div class="fila">
+              <input type="number" id="intel-min-veces" min="0" data-i18n-ph="intel.minVeces" placeholder="Escuchada al menos">
+              <input type="number" id="intel-sin-dias" min="0" data-i18n-ph="intel.sinDias" placeholder="Sin escuchar hace días">
+            </div>
+            <label class="ayuda"><input type="checkbox" id="intel-solo-fav"> <span data-i18n="intel.soloFav">Solo favoritas</span></label>
+            <select class="ancho" id="intel-orden">
+              <option value="mas_escuchadas" data-i18n="intel.ordenMas">Orden: más escuchadas</option>
+              <option value="recientes" data-i18n="intel.ordenRecientes">Orden: recientes</option>
+              <option value="titulo" data-i18n="intel.ordenTitulo">Orden: título</option>
+            </select>
+          </div>
           <input type="text" id="intel-nombre" data-i18n-ph="intel.phNombre" placeholder="Nombre (si lo dejas vacío, se pone uno)" maxlength="60">
           <button type="button" class="primario" id="intel-crear" data-i18n="intel.crear">Preparar la lista</button>
           <p class="ayuda" id="intel-info"></p>
@@ -1474,15 +1512,15 @@
       .player-progreso{z-index:1}
       /* Letra palabra por palabra: la que toca se canta, las pasadas se
          apagan y las que vienen se quedan atenuadas. */
-      #esc-letra span{transition:color .12s linear,opacity .12s linear;opacity:.45}
+      #esc-letra span{transition:color .12s linear,opacity .12s linear;opacity:.88;color:#dbe4f0}
       #esc-letra span.vista{opacity:1}
-      #esc-letra span.dicha{opacity:.55;color:var(--texto-suave)}
-      #esc-letra span.canta{color:var(--acento);font-weight:700;opacity:1}
+      #esc-letra span.dicha{opacity:.95;color:#f4f7fb}
+      #esc-letra span.canta{font-weight:800;opacity:1;background-image:linear-gradient(90deg,#ffd166,#ffd166),linear-gradient(90deg,#e8eef7,#e8eef7);background-repeat:no-repeat;background-size:0% 100%,100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
       #fiesta-lista .fila{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--borde,#333)}
       #fiesta-lista .fila-t{font-size:13px}
       #fiesta-lista .fila-s{font-size:11px;color:var(--texto-suave)}
       .fila{display:flex;gap:8px;align-items:center}
-      .fila .ancho{flex:1}
+      .fila .ancho{flex:1;min-width:0} #intel-reglas input,#intel-reglas select{width:100%;min-width:0;box-sizing:border-box} #intel-reglas .fila>*{flex:1;min-width:0}
       .junts-badge{position:fixed;left:10px;right:10px;max-width:520px;margin:0 auto;
         bottom:calc(var(--nav-alto) + 62px + env(safe-area-inset-bottom));z-index:60;display:flex;
         align-items:center;gap:8px;padding:7px 10px;border-radius:12px;
@@ -1683,6 +1721,14 @@
             <option value="0" data-i18n="comun.no">No</option>
           </select>
           <p class="ayuda" data-i18n="ayuda.mix">La siguiente canción se elige por tempo: la más cercana a la que suena (entre las cinco que vienen y a10 BPM o menos). Si la que entra va a otro tempo, se acelera o se frena un poco para entrar al mismo, sin cambiar de tono.</p>
+          <label class="ancho config-etiqueta" for="perfil-crossfade" data-i18n="perfil.crossfade">Fundido entre canciones (crossfade)</label>
+          <select class="ancho" id="perfil-crossfade">
+            <option value="0" data-i18n="crossfade.no">Sin fundido</option>
+            <option value="3">3 s</option>
+            <option value="6">6 s</option>
+            <option value="10">10 s</option>
+          </select>
+          <p class="ayuda" data-i18n="ayuda.crossfade">La siguiente entra fundiéndose con la que acaba, sin corte seco.</p>
           <label class="ancho config-etiqueta" for="perfil-captura" data-i18n="perfil.captura">Registrar mi actividad musical general</label>
           <select class="ancho" id="perfil-captura" data-i18n-title="ayuda.capturaAyuda">
             <option value="1" data-i18n="comun.si">Sí</option>

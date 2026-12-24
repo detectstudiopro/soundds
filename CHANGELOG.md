@@ -1,4 +1,40 @@
 # SoundDS — registro de cambios
+## 4.7.9 - «Etapas, crossfade, reglas y palabra a palabra»
+
+Ideas de Mix One y Sidefind, código propio (24/12/2026). La radio de casa
+tiene etapas por hora: cada una empieza con la siguiente canción y la que
+suena nunca se corta; enlace secreto para el equipo de sonido, cambiable si
+se filtra. Crossfade configurable (0/3/6/10 s) que empieza antes del final.
+Listas inteligentes por reglas combinables (género, artista, años, veces,
+sin escuchar, favoritas y orden). Letra palabra a palabra en la app
+principal con la palabra llenándose y tiempos repartidos hasta la frase
+siguiente. Escuchar juntos ya sigue también canciones que el invitado no
+tiene en su biblioteca, con la ficha completa del anfitrión.
+
+```novedades-es
+mejoras:
+- Crossfade configurable entre canciones, sin corte seco
+- La letra marca cada palabra y se va llenando al cantarla
+funciones:
+- Etapas por hora en la radio de casa, sin cortar la que suena
+- Enlace secreto para el equipo de sonido
+- Listas inteligentes por reglas combinables
+correcciones:
+- Escuchar juntos funciona aunque no tengas la canción en tu biblioteca
+```
+
+```novedades-ca
+millores:
+- Crossfade configurable entre cançons, sense tall sec
+- La lletra marca cada paraula i es va omplint en cantar-la
+funcions:
+- Etapes per hora a la ràdio de casa, sense tallar la que sona
+- Enllaç secret per l'equip de so
+- Llistes intel·ligents per regles combinables
+correccions:
+- Escoltar junts funciona encara que no tinguis la cançó a la biblioteca
+```
+
 ## 4.7.8 - «Tu lista de Apple Music, y sin intro hablada»
 
 Ideas de Melomaniac y Tamplay, código propio (24/12/2026). Importar una

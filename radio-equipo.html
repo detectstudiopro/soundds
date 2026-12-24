@@ -1,0 +1,30 @@
+<!doctype html><html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoundDS · Ràdio de casa</title>
+<style>body{margin:0;font-family:system-ui;background:#101018;color:#fff;padding:24px}
+.card{max-width:560px;margin:auto;background:#1c1c28;border-radius:24px;padding:24px}
+.etapa{color:#ff7aa8;font-weight:700}.tit{font-size:32px;font-weight:800;line-height:1.1}
+.art{color:#bbb;font-size:20px}button{background:#ff2e63;color:white;border:0;border-radius:999px;padding:14px 22px;font-size:18px}
+li{margin:10px 0;color:#ddd}.nota{color:#999}</style></head><body><main class="card">
+<div class="etapa" id="etapa"></div><div class="tit" id="tit"></div>
+<div class="art" id="art"></div><p><button id="play"></button></p>
+<audio id="audio" controls style="width:100%"></audio><h3 id="despres"></h3><ol id="cola"></ol>
+<p class="nota" id="nota"></p></main><script>
+const TEXTOS={
+ ca:{titol:'SoundDS · Ràdio de casa',radio:'Ràdio de casa',carregant:'Carregant…',escoltar:'▶ Escoltar',despres:'Ve després',invalid:'Enllaç no vàlid',etapa:'Etapa',sense:'Sense cançó',internet:'Aquesta cançó és d’internet: obre SoundDS per sentir-la; aquí segueixes la cua i les etapes.'},
+ es:{titol:'SoundDS · Radio de casa',radio:'Radio de casa',carregant:'Cargando…',escoltar:'▶ Escuchar',despres:'Viene después',invalid:'Enlace no válido',etapa:'Etapa',sense:'Sin canción',internet:'Esta canción es de internet: abre SoundDS para oírla; aquí sigues la cola y las etapas.'}};
+const q=new URLSearchParams(location.search);
+const idioma=(q.get('lang')||navigator.language||'ca').slice(0,2)==='es'?'es':'ca';
+const T=TEXTOS[idioma];document.documentElement.lang=idioma;document.title=T.titol;
+etapa.textContent=T.radio;tit.textContent=T.carregant;play.textContent=T.escoltar;despres.textContent=T.despres;
+const k=q.get('k')||'';let actual='';
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function carrega(){const r=await fetch('/api/casa-radio/equipo?k='+encodeURIComponent(k)).then(x=>x.json()).catch(()=>null);
+if(!r||!r.ok){tit.textContent=T.invalid;return}
+const c=r.cola[r.indice]||{};etapa.textContent=r.etapa?(T.etapa+' · '+r.etapa.nombre+' · '+r.etapa.hora):T.radio;
+tit.textContent=c.titulo||T.sense;art.textContent=c.artista||'';
+cola.innerHTML=r.cola.slice(r.indice+1,r.indice+8).map(x=>'<li>'+esc(x.titulo)+' · '+esc(x.artista)+'</li>').join('');
+if(c.id&&c.id!==actual){actual=c.id;if(c.archivo){audio.src='/api/casa-radio/equipo-audio?k='+encodeURIComponent(k)+'&id='+encodeURIComponent(c.id);nota.textContent='';audio.play().catch(()=>{})}
+else{audio.removeAttribute('src');nota.textContent=T.internet}}}
+play.onclick=()=>audio.play();carrega();setInterval(carrega,10000);
+</script></body></html>

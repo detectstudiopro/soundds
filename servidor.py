@@ -4106,6 +4106,85 @@ def _cuenta_por_correo(correo):
     return None
 
 
+
+def _casa_etapas():
+    try:
+        return _db("SELECT * FROM casa_radio_etapas ORDER BY hora, id", ())
+    except Exception:
+        return []
+
+
+def _casa_etapa_actual(etapas=None, ahora=None):
+    etapas = list(etapas if etapas is not None else _casa_etapas())
+    if not etapas:
+        return None, None
+    ahora = ahora or time.localtime()
+    hm = "%02d:%02d" % (ahora.tm_hour, ahora.tm_min)
+    actual = None
+    siguiente = None
+    for e in etapas:
+        if str(e.get("hora") or "") <= hm:
+            actual = e
+        elif siguiente is None:
+            siguiente = e
+    if actual is None:
+        actual = etapas[-1]
+    if siguiente is None:
+        siguiente = etapas[0]
+    return actual, siguiente
+
+
+def _casa_coincide(cancion, filtro):
+    f = str(filtro or "").strip().lower()
+    if not f:
+        return True
+    texto = " ".join(str((cancion or {}).get(k) or "") for k in
+                     ("titulo", "artista", "album", "genero", "anio")).lower()
+    return all(p in texto for p in f.split())
+
+
+def _casa_ordenar_siguiente(cola, indice):
+    cola = list(cola or [])
+    if not cola or not (0 <= indice < len(cola)):
+        return cola, False
+    etapa, _ = _casa_etapa_actual()
+    if not etapa or not str(etapa.get("filtro") or "").strip():
+        return cola, False
+    ids = cola[indice + 1:]
+    if not ids:
+        return cola, False
+    filas = _db("SELECT * FROM canciones WHERE id IN (%s)" %
+                ",".join("?" * len(ids)), tuple(ids))
+    por_id = {str(f["id"]): f for f in filas}
+    for pos, cid in enumerate(ids):
+        if _casa_coincide(por_id.get(str(cid)), etapa.get("filtro")):
+            if pos == 0:
+                return cola, False
+            elegida = cola.pop(indice + 1 + pos)
+            cola.insert(indice + 1, elegida)
+            return cola, True
+    candidatas = _db(
+        "SELECT * FROM canciones WHERE usuario_id IS NULL "
+        "ORDER BY anadido DESC LIMIT 300", ())
+    for c in candidatas:
+        if str(c["id"]) not in [str(x) for x in cola] and \
+                _casa_coincide(c, etapa.get("filtro")):
+            cola.insert(indice + 1, str(c["id"]))
+            return cola, True
+    return cola, False
+
+
+def _casa_secreto(crear=False):
+    filas = _db("SELECT token FROM casa_radio_secreto WHERE id=1", ())
+    if filas:
+        return filas[0]["token"]
+    if not crear:
+        return ""
+    token = secrets.token_urlsafe(24)
+    _db("INSERT OR REPLACE INTO casa_radio_secreto (id, token, cuando) "
+        "VALUES (1,?,?)", (token, time.strftime("%Y-%m-%d %H:%M:%S")))
+    return token
+
 def _casa_radio_rellenar(cola, cuantas=30):
     """Si la cola de la radio de la casa se queda corta, se rellena sola.
 
@@ -5270,6 +5349,63 @@ CRITERIOS_INTELIGENTES = (
 )
 
 
+
+def _reglas_inteligentes(uid, reglas, limite=50):
+    reglas = reglas if isinstance(reglas, dict) else {}
+    limite = max(1, min(int(limite or 50), 100))
+    texto = lambda k: str(reglas.get(k) or "").strip().lower()[:80]
+    genero, artista = texto("genero"), texto("artista")
+    desde = int(reglas.get("anio_desde") or 0)
+    hasta = int(reglas.get("anio_hasta") or 0)
+    min_veces = max(0, min(int(reglas.get("min_veces") or 0), 999))
+    sin_dias = max(0, min(int(reglas.get("sin_escuchar_dias") or 0), 3650))
+    solo_fav = bool(reglas.get("solo_favoritas"))
+    orden = reglas.get("orden") if reglas.get("orden") in (
+        "mas_escuchadas", "recientes", "titulo") else "mas_escuchadas"
+    filas = _db(
+        "SELECT c.*, COUNT(e.id) AS veces, MAX(e.cuando) AS ultima, "
+        "EXISTS(SELECT 1 FROM favoritos f WHERE f.usuario_id=? "
+        "AND f.cancion_id=c.id) AS favorita "
+        "FROM canciones c LEFT JOIN escucha_detalle e "
+        "ON e.cancion_id=c.id AND e.usuario_id=? GROUP BY c.id",
+        (uid, uid))
+    limite_fecha = _hace_dias(sin_dias) if sin_dias else ""
+    salida = []
+    for c in filas:
+        if genero and genero not in str(c.get("genero") or "").lower():
+            continue
+        if artista and artista not in str(c.get("artista") or "").lower():
+            continue
+        anio = int(str(c.get("anio") or "0")[:4] or 0)
+        if desde and (not anio or anio < desde):
+            continue
+        if hasta and (not anio or anio > hasta):
+            continue
+        if int(c.get("veces") or 0) < min_veces:
+            continue
+        if solo_fav and not c.get("favorita"):
+            continue
+        if sin_dias and c.get("ultima") and c["ultima"] >= limite_fecha:
+            continue
+        salida.append(c)
+    if orden == "titulo":
+        salida.sort(key=lambda c: str(c.get("titulo") or "").lower())
+    elif orden == "recientes":
+        salida.sort(key=lambda c: str(c.get("anadido") or ""), reverse=True)
+    else:
+        salida.sort(key=lambda c: (int(c.get("veces") or 0),
+                                   str(c.get("ultima") or "")), reverse=True)
+    return [c["id"] for c in salida[:limite]]
+
+
+def _ids_regla_inteligente(uid, regla, limite=50):
+    if str(regla or "").startswith("reglas:"):
+        try:
+            return _reglas_inteligentes(uid, json.loads(regla[7:]), limite)
+        except Exception:
+            return []
+    return _canciones_inteligentes(uid, regla, limite)
+
 def _canciones_inteligentes(uid, criterio, limite=50):
     """Devuelve las fichas de biblioteca que cumplen un criterio.
 
@@ -5366,10 +5502,10 @@ def _lista_inteligente_refrescar(lid, forzar=False):
     if not filas or not filas[0].get("regla"):
         return None
     regla = filas[0]["regla"]
-    if regla not in CRITERIOS_INTELIGENTES:
+    if regla not in CRITERIOS_INTELIGENTES and not str(regla).startswith("reglas:"):
         return None
     limite = filas[0].get("regla_limite") or 50
-    ids = _canciones_inteligentes(filas[0]["usuario_id"], regla, limite)
+    ids = _ids_regla_inteligente(filas[0]["usuario_id"], regla, limite)
     if not ids:
         return None
     _db("DELETE FROM lista_canciones WHERE lista_id=?", (lid,))
@@ -6206,6 +6342,19 @@ def _db_init():
       usuario_id TEXT PRIMARY KEY,
       cancion TEXT,
       momento TEXT
+    );
+    CREATE TABLE IF NOT EXISTS casa_radio_etapas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hora TEXT NOT NULL,
+      nombre TEXT NOT NULL,
+      filtro TEXT DEFAULT '',
+      creada_por TEXT,
+      cuando TEXT
+    );
+    CREATE TABLE IF NOT EXISTS casa_radio_secreto (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      token TEXT NOT NULL,
+      cuando TEXT
     );
     CREATE TABLE IF NOT EXISTS eq_cancion (
       usuario_id TEXT, cancion_id TEXT, bandas TEXT, cuando TEXT,
@@ -9891,7 +10040,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             # (si mañana cambia lo que más suena, la lista no se mueve sola
             # bajo los pies de quien la está escuchando).
             criterio = str(cuerpo.get("criterio") or "")
-            if criterio not in CRITERIOS_INTELIGENTES:
+            reglas = cuerpo.get("reglas") if isinstance(cuerpo.get("reglas"), dict) else None
+            if reglas is not None:
+                criterio = "reglas:" + json.dumps(reglas, ensure_ascii=False, sort_keys=True)
+            elif criterio not in CRITERIOS_INTELIGENTES:
                 self._json({"ok": False, "error": "criterio desconocido"}, 400)
                 return
             nombre = (cuerpo.get("nombre") or "").strip()
@@ -9907,7 +10059,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "favoritas": "Les meves favorites",
                         "sin_escuchar": "Per retrobar",
                         "artista_top": "El meu artista de sempre",
-                    }[criterio]
+                    }.get(criterio, "La meva llista intel·ligent")
                 else:
                     nombre = {
                         "mas_escuchadas": "Lo que más escucho",
@@ -9915,8 +10067,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "favoritas": "Mis favoritas",
                         "sin_escuchar": "Para reencontrar",
                         "artista_top": "Mi artista de siempre",
-                    }[criterio]
-            ids = _canciones_inteligentes(u["id"], criterio, cuerpo.get("limite") or 50)
+                    }.get(criterio, "Mi lista inteligente")
+            ids = _ids_regla_inteligente(u["id"], criterio, cuerpo.get("limite") or 50)
             if not ids:
                 self._json(
                     {"ok": False, "error": "no hay canciones que cumplan ese criterio"},
@@ -15042,6 +15194,64 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             así funciona en el coche, en el salón y en el móvil del abuelo sin
             gastar nada del servidor (08/12/2026: «una emisora con MI música,
             no con la de un algoritmo»)."""
+            if ruta == "/api/casa-radio/equipo-audio":
+                q = parse_qs(urlparse(self.path).query)
+                token = (q.get("k") or [""])[0]
+                cid = (q.get("id") or [""])[0]
+                if not token or token != _casa_secreto():
+                    self._json({"ok": False, "clave": "casa.enlaceInvalido", "error": "enlace no válido"}, 403)
+                    return
+                filas = _db("SELECT archivo FROM canciones WHERE id=?", (cid,))
+                archivo = filas[0].get("archivo") if filas else ""
+                if not archivo:
+                    self._json({"ok": False, "clave": "casa.sinAudioLocal", "error": "sin audio local"}, 404)
+                    return
+                rel = _nombre_seguro(str(archivo).replace("musica/", "", 1))
+                ruta_archivo = os.path.join(RUTA_MUSICA, rel)
+                if not os.path.isfile(ruta_archivo):
+                    self._json({"ok": False, "clave": "casa.noEncontrado", "error": "no encontrado"}, 404)
+                    return
+                ext = os.path.splitext(ruta_archivo)[1].lower()
+                datos = open(ruta_archivo, "rb").read()
+                self.send_response(200)
+                self.send_header("Content-Type", TIPOS_AUDIO.get(ext, "application/octet-stream"))
+                self.send_header("Content-Length", str(len(datos)))
+                self.end_headers()
+                self.wfile.write(datos)
+                return
+            if ruta == "/api/casa-radio/equipo":
+                q = parse_qs(urlparse(self.path).query)
+                token = (q.get("k") or [""])[0]
+                if not token or token != _casa_secreto():
+                    self._json({"ok": False, "clave": "casa.enlaceInvalido", "error": "enlace no válido"}, 403)
+                    return
+                filas = _db("SELECT * FROM casa_radio WHERE id=1", ())
+                cola, indice = [], 0
+                if filas:
+                    try:
+                        cola = json.loads(filas[0].get("cola") or "[]")
+                    except Exception:
+                        cola = []
+                    indice = filas[0].get("indice") or 0
+                cola = _casa_radio_rellenar(cola)
+                cola, cambio = _casa_ordenar_siguiente(cola, indice)
+                if cambio:
+                    _db("INSERT OR REPLACE INTO casa_radio (id, cola, indice, "
+                        "puesta_por, desde) VALUES (1,?,?,?,?)",
+                        (json.dumps(cola), indice,
+                         filas[0].get("puesta_por") if filas else None,
+                         filas[0].get("desde") if filas else ahora))
+                canciones = []
+                if cola:
+                    filas_c = _db("SELECT id,titulo,artista,album,genero,anio,archivo,referencia,fuente,duracion,portada FROM canciones WHERE id IN (%s)" % ",".join("?" * len(cola)), tuple(cola))
+                    por_id = {str(f["id"]): dict(f) for f in filas_c}
+                    canciones = [por_id.get(str(c)) for c in cola]
+                    canciones = [c for c in canciones if c]
+                etapa, etapa_sig = _casa_etapa_actual()
+                self._json({"ok": True, "cola": canciones, "indice": indice,
+                            "etapa": etapa, "etapa_siguiente": etapa_sig,
+                            "etapas": _casa_etapas()})
+                return
             if not u:
                 self._json({"ok": False, "error": "sesión no válida"}, 401)
                 return
@@ -15061,6 +15271,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # si la cola se ha quedado corta, se rellena con lo que más
                 # se escucha en casa: la radio NUNCA se queda sin música
                 cola = _casa_radio_rellenar(cola)
+                cola, _cambio = _casa_ordenar_siguiente(
+                    cola, f.get("indice") or 0)
                 return {
                     "cola": cola,
                     "indice": f.get("indice") or 0,
@@ -15118,6 +15330,7 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 # `cola` guarda IDs (cadenas), no fichas: el voto se apunta
                 # al id de la canción que suena.
                 votos, umbral = _votos(actual)
+                etapa, etapa_sig = _casa_etapa_actual()
                 self._json(
                     {
                         "ok": True,
@@ -15128,6 +15341,10 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                         "umbral": umbral,
                         "puesta_por": puesta,
                         "desde": est.get("desde"),
+                        "etapas": _casa_etapas(),
+                        "etapa": etapa,
+                        "etapa_siguiente": etapa_sig,
+                        "enlace_equipo": "/radio-equipo.html?k=" + _casa_secreto(True),
                     }
                 )
                 return
@@ -15137,6 +15354,31 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             cola = list(est["cola"])
             indice = est["indice"]
 
+            if accion == "etapa-anadir":
+                hora = str(cuerpo.get("hora") or "").strip()
+                nombre = str(cuerpo.get("nombre") or "").strip()[:60]
+                filtro = str(cuerpo.get("filtro") or "").strip()[:80]
+                if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", hora) or not nombre:
+                    self._json({"ok": False, "clave": "casa.etapaInvalida", "error": "hora o nombre no válido"}, 400)
+                    return
+                _db("INSERT INTO casa_radio_etapas (hora,nombre,filtro,creada_por,cuando) VALUES (?,?,?,?,?)",
+                    (hora, nombre, filtro, u["id"], ahora))
+                self._json({"ok": True, "etapas": _casa_etapas()})
+                return
+            if accion == "etapa-quitar":
+                try:
+                    eid = int(cuerpo.get("id"))
+                except Exception:
+                    eid = -1
+                _db("DELETE FROM casa_radio_etapas WHERE id=?", (eid,))
+                self._json({"ok": True, "etapas": _casa_etapas()})
+                return
+            if accion == "secreto-rotar":
+                token = secrets.token_urlsafe(24)
+                _db("INSERT OR REPLACE INTO casa_radio_secreto (id,token,cuando) VALUES (1,?,?)",
+                    (token, ahora))
+                self._json({"ok": True, "enlace_equipo": "/radio-equipo.html?k=" + token})
+                return
             if accion == "anadir":
                 cid = str(cuerpo.get("cancion") or "").strip()
                 if not cid:
@@ -15963,8 +16205,15 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 if u["id"] != sala["anfitrion"]:
                     self._json({"ok": False, "error": "no_eres_anfitrion"}, 403)
                     return
+                ficha = cuerpo.get("ficha") if isinstance(cuerpo.get("ficha"), dict) else None
+                if ficha:
+                    ficha = {k: ficha.get(k) for k in (
+                        "id", "titulo", "artista", "album", "archivo",
+                        "referencia", "fuente", "id_externo", "previa",
+                        "duracion", "portada", "genero", "anio")}
                 sala["estado"] = {
                     "cancion": cuerpo.get("cancion"),
+                    "ficha": ficha,
                     "segundos": float(cuerpo.get("segundos") or 0),
                     "sonando": bool(cuerpo.get("sonando")),
                 }
