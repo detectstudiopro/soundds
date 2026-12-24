@@ -4928,8 +4928,10 @@ def _lista_de(u, lid):
 
 
 def usuario_por_nombre(nombre):
+    # El teclat de la tele posa majúscules/espais: l'usuari no distingeix.
+    buscado = str(nombre or "").strip().lower()
     for u in usuarios()["usuarios"]:
-        if u["usuario"] == nombre:
+        if str(u["usuario"]).strip().lower() == buscado:
             return u
     return None
 

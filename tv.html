@@ -536,7 +536,12 @@
     background: linear-gradient(95deg, var(--oro-claro), var(--oro) 55%, #d89a2e);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  #login input { width: 100%; padding: 16px; margin: 12px 0; font-size: 22px; }
+  #login input { width: 100%; padding: 16px; margin: 12px 0; font-size: 22px; box-sizing: border-box; }
+  .login-clave-caja { position: relative; }
+  .login-clave-caja input { padding-right: 76px; }
+  #login-ver-clave { position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 56px; height: 48px; font-size: 26px; background: transparent; border: 0; cursor: pointer; }
+  #login-ver-clave:focus-visible { outline: 3px solid #ffd34d; border-radius: 12px; }
   #login button {
     padding: 16px 44px; font-size: 23px; font-weight: 900; margin-top: 12px;
     background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
@@ -852,7 +857,10 @@
       <h1>SoundDS</h1>
       <p id="login-sub" style="color:#a9b8ad;margin:4px 0 22px"></p>
       <input id="login-usuario" autocomplete="username" placeholder="Usuari">
-      <input id="login-clave" type="password" autocomplete="current-password" placeholder="Contrasenya">
+      <div class="login-clave-caja">
+        <input id="login-clave" type="password" autocomplete="current-password" placeholder="Contrasenya">
+        <button type="button" id="login-ver-clave" aria-label="Mostrar contrasenya" aria-pressed="false">👁</button>
+      </div>
       <p id="login-error"></p>
       <button type="submit" id="login-boton">Entrar</button>
     </form>

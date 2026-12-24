@@ -1,4 +1,21 @@
 # SoundDS — registro de cambios
+## 4.8.2 - «Ull a la contrasenya de la tele»
+
+Login TV (webOS, 24/12/2026): ull per mostrar/amagar la contrasenya,
+accessible amb comandament, ca/es; l'usuari ja no distingeix majúscules
+ni espais del teclat de la tele; el bloqueig per massa intents ara es
+diu clar amb els minuts, no «incorrectes»; anti doble enviament.
+Principal: ull existent amb aria ca/es.
+
+```novedades-es
+mejoras:
+- Ojo para ver la contraseña en la tele
+```
+```novedades-ca
+millores:
+- Ull per veure la contrasenya a la tele
+```
+
 ## 4.8.1 - «Comparte el enlace y escucha sin cobertura»
 
 Compartir hacia SoundDS (24/12/2026): en Android, SoundDS aparece en el

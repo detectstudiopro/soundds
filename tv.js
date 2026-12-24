@@ -79,6 +79,9 @@ const TX = {
     aciertos: 'encerts', insignia: 'Joc', usuarioPh: 'Usuari',
     clavePh: 'Contrasenya', entrar: 'Entrar',
     errorClave: 'Usuari o contrasenya incorrectes', errorRed: 'Error de xarxa',
+    verClave: 'Mostrar contrasenya', ocultarClave: 'Amagar contrasenya',
+    errorEspera: 'Massa intents. Espera {n} min i torna-ho a provar.',
+    errorPrueba: 'La teva prova gratuïta ha acabat.',
     cargarLetra: 'Carregant lletra…',
     sinLetra: 'Aquesta cançó no té lletra sincronitzada',
     sinSonido: "No s'ha sentit res. Prova «Una altra ronda».",
@@ -139,6 +142,9 @@ const TX = {
     aciertos: 'aciertos', insignia: 'Juego', usuarioPh: 'Usuario',
     clavePh: 'Contraseña', entrar: 'Entrar',
     errorClave: 'Usuario o contraseña incorrectos', errorRed: 'Error de red',
+    verClave: 'Mostrar contraseña', ocultarClave: 'Ocultar contraseña',
+    errorEspera: 'Demasiados intentos. Espera {n} min y vuelve a probarlo.',
+    errorPrueba: 'Tu prueba gratuita ha terminado.',
     cargarLetra: 'Cargando letra…',
     sinLetra: 'Esta canción no tiene letra sincronizada',
     sinSonido: 'No ha sonado nada. Prueba «Otra ronda».',
@@ -493,6 +499,9 @@ function pintarTextos() {
   $('#login-usuario').placeholder = t('usuarioPh');
   $('#login-clave').placeholder = t('clavePh');
   $('#login-boton').textContent = t('entrar');
+  const ver = $('#login-ver-clave');
+  if (ver) ver.setAttribute('aria-label',
+    $('#login-clave').type === 'password' ? t('verClave') : t('ocultarClave'));
   $('#login-sub').textContent = t('marcaSub');
   $('#marca-sub').textContent = t('marcaSub');
   $('#hero-jugar').textContent = t('heroJugar');
@@ -2449,11 +2458,23 @@ function mostrarLogin() {
   $('#app').hidden = true;
   $('#login-usuario').focus();
 }
+$('#login-ver-clave').addEventListener('click', () => {
+  const campo = $('#login-clave');
+  const mostrar = campo.type === 'password';
+  campo.type = mostrar ? 'text' : 'password';
+  $('#login-ver-clave').setAttribute('aria-pressed', String(mostrar));
+  $('#login-ver-clave').setAttribute('aria-label', mostrar ? t('ocultarClave') : t('verClave'));
+  campo.focus();
+});
+let loginEnCurso = false;
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (loginEnCurso) return;
   const usuario = $('#login-usuario').value.trim();
   const clave = $('#login-clave').value;
   if (!usuario || !clave) return;
+  loginEnCurso = true;
+  $('#login-boton').disabled = true;
   try {
     const r = await fetch('/api/entrar', {
       method: 'POST',
@@ -2468,10 +2489,16 @@ $('#login-form').addEventListener('submit', async (e) => {
       $('#login').hidden = true;
       $('#app').hidden = false;
       arrancar();
+    } else if (d && d.clave === 'err.esperaLogin') {
+      $('#login-error').textContent = t('errorEspera').replace('{n}', String(d.espera || 1));
+    } else if (d && d.clave === 'acceso.pruebaVencida') {
+      $('#login-error').textContent = t('errorPrueba');
     } else {
       $('#login-error').textContent = t('errorClave');
     }
   } catch (err) { $('#login-error').textContent = t('errorRed'); }
+  loginEnCurso = false;
+  $('#login-boton').disabled = false;
 });
 
 /* ===== arranque ===== */
