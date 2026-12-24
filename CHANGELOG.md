@@ -1,4 +1,42 @@
 # SoundDS — registro de cambios
+## 4.8.4 - «La tele, centrada»
+
+Joc i login de la TV centrats de veritat (webOS d'Albert, 24/12/2026:
+«No està centrat»). Fora el padding-left de 410px que reservava la
+columna del presentador i desplaçava tot el joc a la dreta — a webOS el
+3D no es pinta i la columna quedava buida. Ara marges simètrics a totes
+les pantalles de joc (#juego-tv compartit), amplades dins del
+contenidor, presentador proporcional al marge sense tapar res, plató
+amagat fins que el model es veu de veritat i login centrat amb els
+botons apilats. Igual a FireTV. ca/es sense canvis de text.
+Endevina l'anunci: la pista ja no es perd als segons ni depèn d'un
+blur continu que webOS no pintava: mosaic canvas que s'aclareix en
+6 passos visibles (punts), sense filter, i la imatge queda nítida
+fins a respondre o sortir. Com més s'aclareix, menys punts: valor
+possible en directe sobre la imatge, 300→250→200→150→100→50.
+Fletxes del comandament a tots els jocs: moviment espacial 2D entre
+opcions (keyCode webOS/FireTV), OK tria, focus ben visible; sense
+ratolí del comandament.
+
+```novedades-es
+funciones: Nada nuevo
+mejoras: Nada nuevo
+correcciones:
+- La tele ya se ve centrada: juego y entrada
+- Adivina el anuncio: la imagen se aclara por pasos y se queda
+- Cuanto más se aclara, menos puntos: valor en directo
+- Flechas del mando en todos los juegos, OK elige
+```
+```novedades-ca
+funcions: Res de nou
+millores: Res de nou
+correccions:
+- La tele ja es veu centrada: joc i entrada
+- Endevina l'anunci: la imatge s'aclareix per passos i es queda
+- Com més s'aclareix, menys punts: valor en directe
+- Fletxes del comandament a tots els jocs, OK tria
+```
+
 ## 4.8.3 - «Entrar a la tele amb codi»
 
 La tele mostra un codi de 6 dígits («Entrar amb codi») i des del mòbil,

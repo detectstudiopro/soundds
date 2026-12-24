@@ -102,6 +102,7 @@ const TX = {
     preguntaArtista: 'Qui canta aquesta cançó?',
     preguntaDecada: 'De quina dècada és?',
     preguntaMarca: 'Quina marca anunciava?', cerrar: 'Tancar',
+    puntsAra: 'Ara: {n} punts', puntsGuanyats: '+{n} punts',
     carregantSo: 'Preparant el so…',
     idiomaTit: 'Idioma', idiomaAyuda: "El català és l'idioma per defecte. Es recorda la pròxima vegada.",
     appTit: 'Aplicació', version: 'Versió',
@@ -168,6 +169,7 @@ const TX = {
     preguntaArtista: '¿Quién canta esta canción?',
     preguntaDecada: '¿De qué década es?',
     preguntaMarca: '¿Qué marca anunciaba?', cerrar: 'Cerrar',
+    puntsAra: 'Ahora: {n} puntos', puntsGuanyats: '+{n} puntos',
     carregantSo: 'Preparando el sonido…',
     idiomaTit: 'Idioma', idiomaAyuda: 'El español es el idioma. Se recuerda la próxima vez.',
     appTit: 'Aplicación', version: 'Versión',
@@ -1171,70 +1173,158 @@ function juegoCerrar() {
   if (b) b.focus();
 }
 
-/* ===== pista del anuncio: el fotograma se aclara mientras suena =====
-   El juego de los anuncios es mucho más jugable viendo algo: se muestra el
-   fotograma del anuncio con 18 px de desenfoque y se baja hasta 6 px
-   durante los 8 segundos que dura la pista (era el comportamiento de la
-   versión de escritorio, 4.3.0, y se perdió al pasar a la tele). */
-let pistaTimer = 0;
+/* ===== pista del anuncio: mosaico que se aclara por pasos =====
+   Antes: filter blur continuo 18→6px y al acabar pistaParar() ESCONDÍA
+   la imagen (Albert en webOS, 24/12/2026). El blur continuo además es
+   pesado en webOS. Ahora: canvas redibujado solo 6 veces (mosaico
+   20→40→80→160→320→nítida), puntos que marcan el paso, y la imagen
+   QUEDA visible hasta responder, cambiar de ronda o salir. Sin filter. */
+let pistaTimer = 0, pistaImg = null, pistaPas = 0, pistaToken = 0, pistaResolta = null;
+const PISTA_PASSOS = [20, 40, 80, 160, 320, 0];   // 0 = nítida
+/* Com més s'aclareix, menys punts (Albert, 24/12/2026): el valor
+   possible es veu en directe sobre la imatge i baixa a cada pas. */
+const PISTA_PUNTS = [300, 250, 200, 150, 100, 50];
+function pistaPintarPunts() {
+  const el = $('#juego-tv-pista-valor');
+  if (!el) return;
+  el.textContent = pistaResolta !== null
+    ? t('puntsGuanyats').replace('{n}', pistaResolta)
+    : t('puntsAra').replace('{n}', PISTA_PUNTS[pistaPas]);
+}
+function pistaDibuixar() {
+  $$('#juego-tv-pista-punts i').forEach((d, i) =>
+    d.classList.toggle('fet', i <= pistaPas));
+  pistaPintarPunts();
+  const cv = $('#juego-tv-pista-canvas');
+  if (!cv || !pistaImg || !pistaImg.naturalWidth) return;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  const W = cv.width, H = cv.height;
+  const iw = pistaImg.naturalWidth, ih = pistaImg.naturalHeight;
+  const esc = Math.max(W / iw, H / ih);
+  const sw = W / esc, sh = H / esc, sx = (iw - sw) / 2, sy = (ih - sh) / 2;
+  const cols = PISTA_PASSOS[pistaPas];
+  ctx.imageSmoothingEnabled = !cols;
+  if (!cols) { ctx.drawImage(pistaImg, sx, sy, sw, sh, 0, 0, W, H); }
+  else {
+    const rows = Math.max(2, Math.round(cols * H / W));
+    const petit = document.createElement('canvas');
+    petit.width = cols; petit.height = rows;
+    petit.getContext('2d').drawImage(pistaImg, sx, sy, sw, sh, 0, 0, cols, rows);
+    ctx.drawImage(petit, 0, 0, cols, rows, 0, 0, W, H);
+  }
+}
 function pistaParar() {
   clearInterval(pistaTimer);
-  pistaTimer = 0;
+  pistaTimer = 0; pistaToken++;
   const c = $('#juego-tv-pista');
   if (c) c.hidden = true;
 }
+/* Al responder: nítida del todo y se queda a la vista. */
+function pistaRevelar(guanyats) {
+  if ($('#juego-tv-pista').hidden) return;
+  clearInterval(pistaTimer); pistaTimer = 0;
+  if (guanyats !== undefined) pistaResolta = guanyats;
+  pistaPas = PISTA_PASSOS.length - 1;
+  pistaDibuixar();
+  pistaPintarPunts();
+}
 function pistaAnuncio(video, ms) {
   const caja = $('#juego-tv-pista');
-  const img = $('#juego-tv-pista-img');
-  if (!caja || !img || !video) return;
-  img.onerror = () => { caja.hidden = true; };
-  img.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(video) + '/hqdefault.jpg';
-  img.style.filter = 'blur(18px) saturate(.7)';
+  if (!caja || !video) return;
+  const token = ++pistaToken;
+  pistaPas = 0; pistaResolta = null; pistaPintarPunts();
+  pistaImg = new Image();
+  pistaImg.onload = () => { if (token === pistaToken) pistaDibuixar(); };
+  pistaImg.onerror = () => { if (token === pistaToken) caja.hidden = true; };
+  pistaImg.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(video) + '/hqdefault.jpg';
   caja.hidden = false;
-  const t0 = Date.now();
+  pistaDibuixar();
   clearInterval(pistaTimer);
   pistaTimer = setInterval(() => {
-    const hechos = (Date.now() - t0) / ms;
-    if (hechos >= 1) { pistaParar(); return; }
-    const px = 18 - hechos * 12;   // 18 → 6 px
-    img.style.filter = 'blur(' + px.toFixed(1) + 'px) saturate(.7)';
-  }, 100);
+    if (token !== pistaToken) { clearInterval(pistaTimer); return; }
+    if (pistaPas < PISTA_PASSOS.length - 1) pistaPas++;
+    pistaDibuixar(); pistaPintarPunts();
+    if (pistaPas >= PISTA_PASSOS.length - 1) {
+      clearInterval(pistaTimer); pistaTimer = 0;   // nítida y QUEDA
+    }
+  }, Math.max(400, Math.round(ms / (PISTA_PASSOS.length - 1))));
 }
 
-/* ===== MANDO: recorrido fijo dentro del juego =====
-   El navegador, con las flechas, se salta opciones y salta a la X cuando
-   no toca (probado en el Fire TV, 16/12/2026). Aquí el recorrido es
-   EXPLÍCITO y siempre el mismo:
-
-       opción 1 → 2 → 3 → 4 → «Una altra ronda» → X salir → (vuelta a
-       «Una altra ronda» con cualquier flecha, y desde allí cualquier
-       flecha distinta del centro va a la X, para poder salir siempre).
-
-   El botón del CENTRO (Enter/OK) es el que actúa; las flechas solo mueven. */
+/* ===== MANDO: fletxes espacials a TOTS els jocs =====
+   Albert a webOS (24/12/2026): sense el ratolí del comandament no sabia
+   passar d'una opció a altra, molt lent. Abans: recorregut en línia i
+   només e.key 'Arrow*'; si el focus no era a un botó, sempre tornava a
+   la primera. Ara: moviment 2D per geometria (dreta/esquerra a la fila,
+   amunt/avall a la columna; bingo 3 columnes igual), keyCode 37-40 de
+   webOS/FireTV, captura abans que la navegació espacial de la tele,
+   OK/Enter tria, i si res té el focus la primera fletxa el posa. */
 function focoJuego() {
   if ($('#juego-tv').hidden) return null;
-  const ops = $$('#juego-tv-ops .op');
-  const extra = $$('#juego-tv-caja > button.siguiente, #juego-tv-caja > button');
-  const siguientes = $$('#juego-tv-caja .siguiente');
-  const salir = $('#juego-tv-salir');
-  const lista = ops.concat(siguientes.length ? siguientes : extra.filter((b) => b !== salir && !ops.includes(b)));
-  if (salir) lista.push(salir);
-  return lista.filter(Boolean);
+  const lista = $$('#juego-tv button').filter((b) =>
+    !b.disabled && b.offsetParent !== null);
+  return lista.length ? lista : null;
 }
-function focoMover(delta) {
+function focoMoverDireccion(dir) {
   const lista = focoJuego();
-  if (!lista || !lista.length) return;
-  const actual = lista.indexOf(document.activeElement);
-  const siguiente = lista[(actual < 0 ? 0 : actual + delta + lista.length) % lista.length];
-  if (siguiente) { try { siguiente.focus(); } catch (e) {} }
+  if (!lista) return;
+  const actual = lista.includes(document.activeElement)
+    ? document.activeElement : null;
+  if (!actual) { lista[0].focus(); return; }
+  const r = actual.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let millor = null, millorPunt = Infinity;
+  for (const b of lista) {
+    if (b === actual) continue;
+    const q = b.getBoundingClientRect();
+    const dx = (q.left + q.width / 2) - cx;
+    const dy = (q.top + q.height / 2) - cy;
+    let principal, secundari;
+    if (dir === 'right') { if (dx <= 4) continue; principal = dx; secundari = Math.abs(dy); }
+    else if (dir === 'left') { if (dx >= -4) continue; principal = -dx; secundari = Math.abs(dy); }
+    else if (dir === 'down') { if (dy <= 4) continue; principal = dy; secundari = Math.abs(dx); }
+    else { if (dy >= -4) continue; principal = -dy; secundari = Math.abs(dx); }
+    const punt = principal + secundari * 4;
+    if (punt < millorPunt) { millorPunt = punt; millor = b; }
+  }
+  if (!millor) {   // volta: de la vora oposada, el més alineat
+    let extrem = null;
+    for (const b of lista) {
+      if (b === actual) continue;
+      const q = b.getBoundingClientRect();
+      const v = (dir === 'right' || dir === 'left')
+        ? q.left + q.width / 2 : q.top + q.height / 2;
+      const alineat = (dir === 'right' || dir === 'left')
+        ? Math.abs((q.top + q.height / 2) - cy)
+        : Math.abs((q.left + q.width / 2) - cx);
+      const punt = ((dir === 'right' || dir === 'down') ? v : -v) + alineat * 2;
+      if (extrem === null || punt < extrem) { extrem = punt; millor = b; }
+    }
+  }
+  if (millor) { try { millor.focus(); } catch (e) {} }
 }
+const TECLES_FLETXA = { ArrowRight: 'right', Right: 'right', ArrowLeft: 'left',
+  Left: 'left', ArrowDown: 'down', Down: 'down', ArrowUp: 'up', Up: 'up' };
+const CODIS_FLETXA = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
 document.addEventListener('keydown', (e) => {
   const enJuego = !$('#juego-tv').hidden;
   if (enJuego) {
-    const tecla = e.key;
-    if (tecla === 'ArrowRight' || tecla === 'ArrowDown') { focoMover(1); e.preventDefault(); }
-    else if (tecla === 'ArrowLeft' || tecla === 'ArrowUp') { focoMover(-1); e.preventDefault(); }
-    else if (tecla === 'Escape' || tecla === 'Backspace' || tecla === 'GoBack') { juegoCerrar(); e.preventDefault(); }
+    const dir = TECLES_FLETXA[e.key] || CODIS_FLETXA[e.keyCode || e.which];
+    if (dir) {
+      focoMoverDireccion(dir);
+      e.preventDefault(); e.stopPropagation();
+    } else if (e.key === 'Enter' || e.key === 'OK' ||
+               e.keyCode === 13 || e.which === 13) {
+      const lista = focoJuego();
+      const actiu = lista && lista.includes(document.activeElement)
+        ? document.activeElement : null;
+      if (actiu) { actiu.click(); }
+      else if (lista) { lista[0].focus(); }
+      e.preventDefault(); e.stopPropagation();
+    } else if (e.key === 'Escape' || e.key === 'Backspace' ||
+               e.key === 'GoBack' || e.keyCode === 461 || e.keyCode === 10009) {
+      juegoCerrar(); e.preventDefault(); e.stopPropagation();
+    }
     return;
   }
   /* Fuera de los juegos: el ATRÁS del mando (o Escape) vuelve a la página
@@ -1248,7 +1338,7 @@ document.addEventListener('keydown', (e) => {
     const enInicio = !$('#pan-buscar').hidden && !$('#hero-tv').hidden;
     if (!enInicio) { irA('buscar'); arribaDelTodo(); e.preventDefault(); }
   }
-});
+}, true);
 $('#juego-tv-salir').onclick = juegoCerrar;
 
 function juegoPintarPregunta(pregunta) {
@@ -1280,7 +1370,13 @@ function responderJuego(i) {
   const op = juegoOps[i];
   if (!op || op.resuelta) return;
   juegoOps.forEach(o => { o.resuelta = true; });
-  if (op.correcta) { juegoPuntos += (100 + juegoRacha * 10) * juegoMultiplicador; juegoRacha++; }
+  const valorPista = juegoActivo === 'anuncio' && !$('#juego-tv-pista').hidden
+    ? PISTA_PUNTS[pistaPas] : null;
+  if (op.correcta) {
+    juegoPuntos += valorPista !== null ? valorPista
+      : (100 + juegoRacha * 10) * juegoMultiplicador;
+    juegoRacha++;
+  }
   else juegoRacha = 0;
   juegoMultiplicador = 1;
   pintarMarcador();
@@ -1300,6 +1396,7 @@ function responderJuego(i) {
     if (juegoRacha >= 3) setTimeout(() => confeti(btnOk), 200);
   }
   clearTimeout(juegoTemporizador);
+  pistaRevelar(valorPista === null ? undefined : (op.correcta ? valorPista : 0));
   try { audio.pause(); } catch (e) {}
   vozDecir(op.correcta ? (juegoRacha >= 3 ? 'record' : 'correcte') : 'fallo');
   /* El efecto suena JUNTO a la voz del presentador (como en los concursos):

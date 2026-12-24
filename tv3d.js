@@ -129,6 +129,10 @@ function cargarModelo(n) {
 
 function mostrarModelo(n) {
   activo = n;
+  /* «llest»: el model es veu de veritat. Fins llavors el CSS amaga el
+     plató buit (webOS: con i resplendor sense presentador, 24/12/2026). */
+  if (caja) caja.classList.add('llest');
+  document.body.classList.add('presentador-llest');
   for (const k of Object.keys(modelos)) modelos[k].grupo.visible = (Number(k) === n);
   if (foco) foco.color.setHex(COLORES_FOCO[n] || COLORES_FOCO[1]);
   anclarSuelo();
@@ -249,7 +253,11 @@ window.p3dCargar = function () {
     const cargarOtro = () => cargarModelo(otro).catch(() => {});
     if (window.requestIdleCallback) requestIdleCallback(cargarOtro, { timeout: 4000 });
     else setTimeout(cargarOtro, 800);
-  })().catch((e) => { console.error('[p3d] no se pudo cargar\n' + (e && e.stack ? e.stack : String(e))); });
+  })().catch((e) => {
+    if (caja) caja.classList.remove('llest');
+    document.body.classList.remove('presentador-llest');
+    console.error('[p3d] no se pudo cargar\n' + (e && e.stack ? e.stack : String(e)));
+  });
   return cargando;
 };
 

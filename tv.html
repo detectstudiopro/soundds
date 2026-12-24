@@ -236,7 +236,7 @@
 
   /* ============ REPRODUCTOR GRANDE ============ */
   #reproduciendo {
-    position: fixed; inset: 0; z-index: 6;
+    position: fixed; inset: 0; width: 100vw; z-index: 6;
     display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 22px; padding: 40px;
     background:
@@ -326,7 +326,7 @@
 
   /* ============ KARAOKE ============ */
   #karaoke-tv {
-    position: fixed; inset: 0; z-index: 5;
+    position: fixed; inset: 0; width: 100vw; z-index: 5;
     display: flex; flex-direction: column; align-items: stretch;
     justify-content: center; padding: 0 0 90px; text-align: center;
     background: #06090a; overflow: hidden;
@@ -348,7 +348,7 @@
      tele se baja con el aro del mando, que es lo natural. Solo se marca
      con ✓ lo que tiene letra sincronizada de verdad. */
   #karaoke-elegir {
-    position: fixed; inset: 0; z-index: 8; padding: 96px 44px 30px;
+    position: fixed; inset: 0; width: 100vw; z-index: 8; padding: 96px 44px 30px;
     display: flex; flex-direction: column; gap: 14px; overflow: hidden;
     background: radial-gradient(1000px 620px at 62% -8%, rgba(169,123,255,.16), transparent 62%),
       linear-gradient(165deg, #0c120d 0%, #0a0f0b 62%, #0e1610 100%);
@@ -521,10 +521,13 @@
   #estado:empty { display: none; }
 
   /* ============ LOGIN ============ */
-  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  /* Login centrat a tota la pantalla (webOS/FireTV, 24/12/2026): sense
+     desplaçaments del presentador ni marges asimètrics. */
+  #login { width: 100vw; min-height: 100vh; min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center; padding: 24px; }
   #login[hidden] { display: none; }
   #login form {
-    width: min(480px, 92vw); text-align: center;
+    width: min(480px, 100%); margin: 0 auto; text-align: center;
     background: linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
     border: 1px solid rgba(255,255,255,.10); border-radius: 34px;
     padding: 52px 44px; box-shadow: 0 30px 90px rgba(0,0,0,.5);
@@ -540,10 +543,12 @@
   .login-clave-caja { position: relative; }
   .login-clave-caja input { padding-right: 76px; }
   #login-ver-clave { position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    width: 56px; height: 48px; font-size: 26px; background: transparent; border: 0; cursor: pointer; }
+    display: block; width: 56px; height: 48px; margin: 0; padding: 0;
+    font-size: 26px; background: transparent; border: 0; box-shadow: none; cursor: pointer; }
   #login-ver-clave:focus-visible { outline: 3px solid #ffd34d; border-radius: 12px; }
-  #login button {
-    padding: 16px 44px; font-size: 23px; font-weight: 900; margin-top: 12px;
+  #login button:not(#login-ver-clave) {
+    display: block; width: min(340px, 100%); margin: 12px auto 0;
+    padding: 16px 44px; font-size: 23px; font-weight: 900; text-align: center;
     background: linear-gradient(95deg, var(--oro), #f0c46a); color: #211803;
     border: none; border-radius: 999px;
     box-shadow: 0 12px 34px rgba(232,181,77,.30);
@@ -684,15 +689,19 @@
 
   /* ============ PANTALLA DE JUEGO ============ */
   #juego-tv {
-    position: fixed; inset: 0; z-index: 5;
+    position: fixed; inset: 0; width: 100vw; z-index: 5;
     display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 10px; padding: 34px 30px 100px;
     overflow-y: auto;
+    /* Sense barra: a la tele es navega amb el comandament i la barra
+       (15px) desplaçava el centre 7px a l'esquerra. */
+    scrollbar-width: none;
     background:
       radial-gradient(900px 500px at 50% 12%, rgba(232,181,77,.10), transparent 62%),
       linear-gradient(165deg, #101812 0%, #0a0f0b 62%, #0d1310 100%);
   }
   #juego-tv[hidden] { display: none; }
+  #juego-tv::-webkit-scrollbar { display: none; }
   #juego-tv-titulo {
     font-size: 40px; font-weight: 900; margin: 0; text-align: center;
     background: linear-gradient(95deg, var(--oro-claro), var(--oro) 60%, #d89a2e);
@@ -707,19 +716,36 @@
     border-radius: 999px; background: rgba(255,255,255,.07);
   }
   #juego-tv-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
-  /* La pista del anuncio: 16:9, muy desenfocada al principio. El JS baja el
-     desenfoque de 18 px a 6 px durante los 8 segundos que suena. */
-  #juego-tv-pista { width: min(620px, 74vw); margin: 0 auto 14px; }
+  /* La pista del anuncio: 16:9 en MOSAICO que se aclara por pasos
+     (canvas, sin filter: el blur continuo en webOS no se veía aclararse
+     y al acabar la imagen desaparecía — Albert, 24/12/2026). La imagen
+     QUEDA visible hasta responder o salir. Puntos = pasos dados. */
+  #juego-tv-pista { width: min(620px, 100%); margin: 0 auto 14px; position: relative; }
   #juego-tv-pista[hidden] { display: none; }
-  #juego-tv-pista-img {
-    display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+  #juego-tv-pista-canvas {
+    display: block; width: 100%; aspect-ratio: 16 / 9;
     border-radius: 20px; border: 3px solid rgba(255,255,255,.16);
     background: #0d120f;
+  }
+  #juego-tv-pista-punts {
+    position: absolute; left: 0; right: 0; bottom: 12px;
+    display: flex; gap: 8px; justify-content: center;
+  }
+  #juego-tv-pista-punts i {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,.35); border: 2px solid rgba(0,0,0,.35);
+  }
+  #juego-tv-pista-punts i.fet { background: var(--oro); }
+  #juego-tv-pista-valor {
+    position: absolute; top: 12px; right: 12px; padding: 8px 18px;
+    border-radius: 999px; font-size: 24px; font-weight: 900;
+    color: #211803; background: linear-gradient(95deg, var(--oro), #f0c46a);
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
   }
   #juego-tv-caja .pregunta { font-size: 30px; margin: 4px 0; text-align: center; }
   #juego-tv-ops {
     display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-    width: min(980px, 94vw);
+    width: min(980px, 100%);
   }
   #juego-tv-ops .op { padding: 24px; font-size: 25px; text-align: center; border-radius: 22px; }
   #juego-tv-caja .siguiente {
@@ -736,8 +762,14 @@
     box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85), 0 16px 40px rgba(0,0,0,.5);
     transform: scale(1.05);
   }
-  #juego-tv-ops .op:focus-visible, #juego-tv-ops .op:focus {
-    box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85);
+  /* Focus del comandament BEN visible a tots els jocs (webOS: :focus,
+     no només :focus-visible): anell blanc+daurat, fons clar i escala. */
+  #juego-tv button:focus, #juego-tv button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 6px #fff, 0 0 0 11px rgba(232,181,77,.9),
+      0 16px 40px rgba(0,0,0,.5);
+    background: rgba(232,181,77,.28);
+    transform: scale(1.04);
   }
   #juego-tv-salir:focus-visible, #juego-tv-salir:focus {
     box-shadow: 0 0 0 6px #fff, 0 0 0 10px rgba(232,181,77,.85);
@@ -745,7 +777,7 @@
   /* Bingo: tarjeta 3x3 */
   .bingo-tarjeta {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-    width: min(880px, 92vw);
+    width: min(880px, 100%);
   }
   .bingo-celda {
     min-height: 108px; padding: 14px; font-size: 19px; font-weight: 700;
@@ -801,7 +833,7 @@
      iluminado; el juego se desplaza a la derecha para no taparlo. */
   #presentador {
     position: fixed; left: 0; bottom: 0; z-index: 6;
-    width: 340px; height: 465px;
+    width: min(340px, 17vw); height: min(465px, 23.25vw);
     opacity: 0; transform: translateY(24px) scale(.94);
     transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
     pointer-events: none; visibility: hidden;
@@ -827,12 +859,36 @@
   #presentador.visible { opacity: 1; transform: none; visibility: visible; transition: opacity .3s ease, transform .3s ease, visibility 0s; }
   #presentador.visible.zoom { transform: scale(1.06); }
   #presentador3d { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+  /* Centrat de veritat (Albert, webOS 24/12/2026: «No està centrat»).
+     Abans padding-left:410px reservava la columna del presentador i tot
+     el joc quedava desplaçat a la dreta — pitjor a webOS, on el 3D no es
+     pinta i la columna quedava buida amb només la resplendor. Ara els
+     marges són SIMÈTRICS: el joc (tots: cançó, artista, dècada, anunci,
+     següent, llista, original, llampec, bingo i ruleta, que comparteixen
+     #juego-tv) queda centrat a la pantalla i el presentador, proporcional
+     (17vw), viu al marge esquerre sense tapar-lo. Igual a FireTV. */
   @media (min-width: 1100px) {
-    #juego-tv { padding-left: 410px; }
-    #juego-tv-ops { width: min(920px, calc(100vw - 480px)); }
+    #juego-tv { padding-left: clamp(240px, 18vw, 360px);
+                padding-right: clamp(240px, 18vw, 360px); }
+    #juego-tv-ops { width: min(920px, 100%); }
+  }
+  /* Sense model pintat no hi ha plató: ni con ni resplendor buits. La
+     classe «llest» la posa tv3d.js quan el presentador es veu de veritat. */
+  #presentador.visible:not(.llest) { opacity: 0; visibility: hidden; }
+  /* I a l'inici/cerca, els 210px del presentador només si es veu de
+     veritat; si no (webOS), res queda desplaçat a la dreta. */
+  @media (min-width: 1100px) {
+    body:not(.presentador-llest) #buscador,
+    body:not(.presentador-llest) .hero-seccion,
+    body:not(.presentador-llest) #hero-tv .hero-cartas,
+    body:not(.presentador-llest) #hero-listas-caja,
+    body:not(.presentador-llest) #hero-picks,
+    body:not(.presentador-llest) .hero-listas-tiles,
+    body:not(.presentador-llest) .hero-texto,
+    body:not(.presentador-llest) .hero-artistas { margin-left: 0; }
   }
   @media (max-width: 1099px) {
-    #presentador { width: 260px; height: 380px; }
+    #presentador { width: min(260px, 24vw); height: min(380px, 35vw); }
   }
   @media (prefers-reduced-motion: reduce) {
     #juego-tv-caja .pregunta, #juego-tv-ops, .bingo-tarjeta, .ruleta-caja,
@@ -1039,7 +1095,9 @@
       <!-- Pista en vídeo del juego de los anuncios: el fotograma se ve muy
            borroso y se va aclarando mientras suena el anuncio. -->
       <div id="juego-tv-pista" hidden>
-        <img id="juego-tv-pista-img" alt="">
+        <canvas id="juego-tv-pista-canvas" width="620" height="349"></canvas>
+        <div id="juego-tv-pista-valor"></div>
+        <div id="juego-tv-pista-punts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       <div id="juego-tv-caja"></div>
       <!-- Salir va al FINAL del recorrido del mando: opciones → «Una altra
