@@ -81,7 +81,14 @@ CASA_DISPONIBLE = None
 # tardan ~12 s por el reto JS. «android_vr» entrega en ~1,3 s a 5 MB/s.
 # El último cliente que funcionó se prueba primero: si YouTube cambia,
 # el orden se adapta solo sin gastar los intentos lentos.
-CLIENTES_YOUTUBE = ("android_vr", "tv", "mweb", "android", "web", None)
+# 24/12/2026 (idea de Melomaniac, medida aquí): «ios_producer» de reserva
+# justo tras el cliente bueno. Medido desde esta IP: android_vr entregaba
+# la dirección pero con 403 al medir en 2 de 3 canciones; ios_producer
+# sonó en 3 de 3 (456-603 KB/s, extracción 2,8-3,2 s). Antes del corte a
+# la Pi se prueba UNA vez: si también da señal clara, se corta igual.
+CLIENTES_YOUTUBE = ("android_vr", "ios_producer", "tv", "mweb", "android",
+                    "web", None)
+CLIENTE_RESERVA = "ios_producer"
 _ultimo_cliente_bueno = 'sin-probar'
 
 
@@ -979,9 +986,19 @@ def _formato_de_audio(info):
         "ogg": "audio/ogg",
         "opus": "audio/ogg",
     }
+    # Capítulos del vídeo (si los trae): el cliente salta el «Intro»
+    # inicial igual que un segmento de SponsorBlock (24/12/2026).
+    capitulos = []
+    for c in info.get("chapters") or []:
+        if isinstance(c, dict) and c.get("title"):
+            capitulos.append({
+                "titulo": str(c["title"])[:120],
+                "inicio": float(c.get("start_time") or 0),
+                "fin": float(c.get("end_time") or 0)})
     return {
         "ok": True,
         "tipo": "remoto",
+        "capitulos": capitulos,
         "url": mejor["url"],
         "cabeceras": info.get("http_headers") or {},
         "mime": mimes.get(ext_final, "audio/mp4"),
@@ -2041,11 +2058,14 @@ def _resolver_sin_cache(ficha, sin_casa=False):
         sin_audio = False
         vencida = False
         senal_clara = False
+        reserva_probada = False
         # 23/12/2026 (Albert): al primer señal CLARO de estrangulamiento
         # se corta el bucle y se va directo a la Pi/respaldo. Antes se
         # probaban los 6 clientes en secuencia (13-29 s medidos) y solo
         # se cortaba con dos 403 seguidos al medir velocidad.
         for indice, cliente in enumerate(_clientes_en_orden()):
+            if cliente == CLIENTE_RESERVA:
+                reserva_probada = True
             info = _extraer_youtube(yt_dlp, referencia, cliente)
             r = _formato_de_audio(info)
             if not r:
@@ -2055,10 +2075,21 @@ def _resolver_sin_cache(ficha, sin_casa=False):
                 # primero, android_vr o el último que funcionó): es la
                 # IP, no la canción. Cortar aquí.
                 if indice == 0 and _senal_clara_estrangulamiento(info):
+                    if not reserva_probada:
+                        # Una oportunidad a la reserva antes de la Pi.
+                        estrangulado = True
+                        continue
                     print("[respaldo] señal clara de estrangulamiento con "
                           "el cliente %s: directo al respaldo"
                           % (cliente or "normal"))
                     estrangulado = True
+                    senal_clara = True
+                    break
+                if estrangulado and not reserva_probada \
+                        and cliente != CLIENTE_RESERVA:
+                    continue  # saltar los lentos hasta la reserva
+                if estrangulado and reserva_probada \
+                        and _senal_clara_estrangulamiento(info):
                     senal_clara = True
                     break
                 continue
@@ -2071,13 +2102,16 @@ def _resolver_sin_cache(ficha, sin_casa=False):
             velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
             if velocidad == 0.0:
                 # La fuente rechaza la dirección desde esta IP (403):
-                # inservible y señal clara. Directo a la cadena de
-                # respaldo (casa primero), sin gastar los clientes lentos.
+                # inservible y señal clara. Si aún no se ha probado la
+                # reserva ios_producer, se prueba una vez; si no, directo
+                # a la cadena de respaldo (casa primero).
                 print(
                     "[respaldo] YouTube rechaza la dirección con el "
                     "cliente %s (403)" % (cliente or "normal")
                 )
                 estrangulado = True
+                if not reserva_probada:
+                    continue
                 senal_clara = True
                 break
             if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
@@ -2086,9 +2120,11 @@ def _resolver_sin_cache(ficha, sin_casa=False):
                     "%.0f KB/s" % (cliente or "normal", velocidad)
                 )
                 estrangulado = True
-                if indice == 0:
-                    # El cliente bueno estrangulado en velocidad: señal
-                    # clara, no se prueban los demás.
+                if indice == 0 and not reserva_probada:
+                    continue  # una oportunidad a la reserva
+                if indice == 0 or cliente == CLIENTE_RESERVA:
+                    # Cliente bueno/reserva estrangulado en velocidad:
+                    # señal clara, no se prueban los lentos.
                     senal_clara = True
                     break
                 continue
@@ -2602,7 +2638,7 @@ def importar_lista_completa(origen, datos):
     """Importador universal: devuelve {nombre, canciones, plataforma, aviso}.
 
     Es la entrada de todo lo que no sea texto pegado o un M3U: Spotify,
-    YouTube/YouTube Music y Deezer se leen con sus adaptadores (solo
+    YouTube/YouTube Music, Deezer y Apple Music se leen con sus adaptadores (solo
     metadatos, sin descargar audio) y el resto de plataformas explica por qué
     hoy no se puede, lanzando `plataformas.base.Limitacion`.
 
@@ -2631,12 +2667,13 @@ def importar_lista(origen, datos):
                     verificado el 15/11/2026). Valen el enlace largo
                     (`deezer.com/es/playlist/123`) y el corto de compartir
                     (`link.deezer.com/s/XXXX`), que se resuelve solo.
-      · "spotify", "youtube", "youtubemusic" → adaptadores del importador
-                    universal (motor/plataformas/): metadatos, sin audio.
+      · "spotify", "youtube", "youtubemusic", "apple" → adaptadores del
+                    importador universal (motor/plataformas/): metadatos,
+                    sin audio. Apple se lee de su página pública (24/12/2026).
       · "texto"   → una canción por línea ("Artista - Título").
       · "m3u"     → un fichero M3U (las líneas #EXTINF traen el nombre).
 
-    Las plataformas sin salida (Apple Music, Amazon, Tidal, SoundCloud,
+    Las plataformas sin salida (Amazon, Tidal, SoundCloud,
     Qobuz) y los enlaces rotos lanzan `plataformas.base.Limitacion` con un
     motivo traducible: aquí no se finge ninguna importación.
     """
@@ -2648,6 +2685,8 @@ def importar_lista(origen, datos):
         "spotify",
         "youtube",
         "youtubemusic",
+        "youtube_music",
+        "apple",
         "texto",
         "m3u",
         "m3u8",
@@ -2658,7 +2697,7 @@ def importar_lista(origen, datos):
     salida = []
     if origen == "deezer":
         return importar_lista_deezer(datos)
-    if origen in ("spotify", "youtube", "youtubemusic"):
+    if origen in ("spotify", "youtube", "youtubemusic", "youtube_music", "apple"):
         return importar_lista_completa(origen, datos)["canciones"]
     lineas = datos.replace("\r", "").split("\n")
     entradas = []  # líneas crudas sin interpretar ni tirar
