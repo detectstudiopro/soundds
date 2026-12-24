@@ -62,6 +62,19 @@
     box-shadow: 0 0 0 7px rgba(232,181,77,.20), 0 14px 44px rgba(232,181,77,.16);
     transform: scale(1.015);
   }
+  /* Focus del comandament BEN visible a TOTA la TV (webOS: :focus, no
+     només :focus-visible): anell blanc+daurat com als jocs. Albert
+     24/12/2026: a l'inici només es veia el punter, no on eren les
+     fletxes. */
+  #app button:focus, #app button:focus-visible,
+  #app input:focus, #app [tabindex="0"]:focus,
+  #login button:focus, #login button:focus-visible, #login input:focus {
+    outline: none;
+    box-shadow: 0 0 0 5px #fff, 0 0 0 10px rgba(232,181,77,.9),
+      0 14px 44px rgba(0,0,0,.45);
+  }
+  #sonando-abrir { cursor: pointer; border-radius: 14px; }
+  #sonando-abrir:focus { background: rgba(232,181,77,.14); }
   button { cursor: pointer; text-align: left; }
 
   header {
@@ -789,6 +802,17 @@
     border-color: rgba(61,220,151,.65); color: #d8ffe9;
   }
   .bingo-celda.marcada::before { content: "✓ "; }
+  /* Error al bingo: cel·la en vermell amb ✗ mentre es revela quina era;
+     després es neteja i segueix la següent cançó (no queda bloquejada). */
+  .bingo-celda.fallada {
+    background: linear-gradient(140deg, rgba(255,77,105,.32), rgba(255,77,105,.12));
+    border-color: rgba(255,77,105,.7); color: #ffe3e9;
+    animation: fx-shake .45s ease;
+  }
+  .bingo-celda.fallada::before { content: "✗ "; }
+  #juego-tv .bingo-celda.fallada:focus, #juego-tv .bingo-celda.fallada:focus-visible {
+    background: linear-gradient(140deg, rgba(255,77,105,.45), rgba(255,77,105,.2));
+  }
   /* Ruleta */
   .ruleta-caja { display: flex; flex-direction: column; align-items: center; gap: 18px; }
   .ruleta-nombre {
@@ -893,7 +917,7 @@
   @media (prefers-reduced-motion: reduce) {
     #juego-tv-caja .pregunta, #juego-tv-ops, .bingo-tarjeta, .ruleta-caja,
     #juego-tv-marcador.tick, #juego-tv-ops .op.acierto, #juego-tv-ops .op.fallo,
-    .bingo-celda.recien, .juego-boton:focus::after { animation: none; }
+    .bingo-celda.recien, .bingo-celda.fallada, .juego-boton:focus::after { animation: none; }
   }
 
   /* ============ AJUSTES (idioma) ============ */
@@ -1167,7 +1191,7 @@
 
     <div id="sonando" hidden>
       <img id="sonando-img" alt="">
-      <span class="textos" id="sonando-abrir"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
+      <span class="textos" id="sonando-abrir" role="button" tabindex="0"><b id="sonando-titulo"></b><small id="sonando-artista"></small></span>
       <span class="controles">
         <button id="mini-aleatorio" title="Aleatori">🔀</button>
         <button id="mini-prev">⏮</button>

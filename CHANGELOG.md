@@ -14,9 +14,21 @@ blur continu que webOS no pintava: mosaic canvas que s'aclareix en
 6 passos visibles (punts), sense filter, i la imatge queda nítida
 fins a respondre o sortir. Com més s'aclareix, menys punts: valor
 possible en directe sobre la imatge, 300→250→200→150→100→50.
-Fletxes del comandament a tots els jocs: moviment espacial 2D entre
-opcions (keyCode webOS/FireTV), OK tria, focus ben visible; sense
-ratolí del comandament.
+Fletxes del comandament a TOTA la TV (Albert, 24/12/2026: a l'inici
+només es veia el punter i les fletxes no passaven): moviment espacial
+2D a inici, pestanyes, targetes de jocs, cercar, llistes, reproductor,
+ajustos, login i karaoke (keyCode webOS/FireTV), OK tria, focus ben
+visible amb anell blanc+daurat; sense ratolí del comandament. En camps
+de text, esquerra/dreta mouen el cursor i amunt/avall canvien.
+A webOS, a més: keydown i keyup (la primera fletxa canvia el Magic
+Remote de punter a 5-way i el sistema se la pot menjar), focus inicial
+automàtic en entrar i en canviar de mode, i el punter quiet sobre una
+opció ja no roba el focus que han mogut les fletxes.
+Bingo musical: en equivocar-se ja no es queda aturat (Albert,
+24/12/2026): la cel·la fallada es marca en vermell amb ✗, es diu
+quina era i se segueix amb la següent cançó sense repetir la
+revelada; la cel·la no queda bloquejada. De pas, la primera cel·la
+del cartró també es pot marcar (actual=0 es llegia com «sense cançó»).
 
 ```novedades-es
 funciones: Nada nuevo
@@ -25,7 +37,8 @@ correcciones:
 - La tele ya se ve centrada: juego y entrada
 - Adivina el anuncio: la imagen se aclara por pasos y se queda
 - Cuanto más se aclara, menos puntos: valor en directo
-- Flechas del mando en todos los juegos, OK elige
+- Flechas del mando en toda la tele: inicio, pestañas, juegos, buscar, listas, reproductor y ajustes
+- Bingo musical: si te equivocas, marca el error y sigue la siguiente canción
 ```
 ```novedades-ca
 funcions: Res de nou
@@ -34,7 +47,8 @@ correccions:
 - La tele ja es veu centrada: joc i entrada
 - Endevina l'anunci: la imatge s'aclareix per passos i es queda
 - Com més s'aclareix, menys punts: valor en directe
-- Fletxes del comandament a tots els jocs, OK tria
+- Fletxes del comandament a tota la tele: inici, pestanyes, jocs, cercar, llistes, reproductor i ajustos
+- Bingo musical: si t'equivoques, marca l'error i segueix la següent cançó
 ```
 
 ## 4.8.3 - «Entrar a la tele amb codi»

@@ -1251,26 +1251,119 @@ function pistaAnuncio(video, ms) {
   }, Math.max(400, Math.round(ms / (PISTA_PASSOS.length - 1))));
 }
 
-/* ===== MANDO: fletxes espacials a TOTS els jocs =====
-   Albert a webOS (24/12/2026): sense el ratolí del comandament no sabia
-   passar d'una opció a altra, molt lent. Abans: recorregut en línia i
-   només e.key 'Arrow*'; si el focus no era a un botó, sempre tornava a
-   la primera. Ara: moviment 2D per geometria (dreta/esquerra a la fila,
-   amunt/avall a la columna; bingo 3 columnes igual), keyCode 37-40 de
+/* ===== MANDO: fletxes espacials a TOTA la TV =====
+   Albert a webOS (24/12/2026): primer als jocs no sabia passar d'una
+   opció a altra sense el ratolí del comandament, molt lent; després,
+   a la pantalla inicial, el punter es veia però les fletxes no passaven
+   (només funcionaven dins dels jocs). Ara: moviment 2D per geometria a
+   tota la TV — inici, pestanyes, targetes de jocs, cercar, llistes,
+   reproductor, ajustos, login i karaoke — amb keyCode 37-40 de
    webOS/FireTV, captura abans que la navegació espacial de la tele,
-   OK/Enter tria, i si res té el focus la primera fletxa el posa. */
-function focoJuego() {
-  if ($('#juego-tv').hidden) return null;
-  const lista = $$('#juego-tv button').filter((b) =>
-    !b.disabled && b.offsetParent !== null);
-  return lista.length ? lista : null;
+   OK/Enter tria, i si res té el focus la primera fletxa el posa.
+   L'àmbit és la pantalla oberta: si hi ha una capa (joc, karaoke,
+   reproductor gran, login), les fletxes no surten d'allà. */
+function focoVisible(el) {
+  if (!el || el.disabled) return false;
+  if (el.closest && el.closest('[hidden]')) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
 }
+function focoAmbito() {
+  const capes = ['#login', '#juego-tv', '#karaoke-elegir', '#karaoke-tv',
+    '#reproduciendo'];
+  for (const sel of capes) {
+    const capa = $(sel);
+    if (capa && !capa.hidden) {
+      const lista = $$(sel + ' button, ' + sel + ' input, ' + sel +
+        ' select, ' + sel + ' [tabindex="0"]').filter(focoVisible);
+      return { lista, volta: sel === '#juego-tv' };
+    }
+  }
+  const lista = $$('#app button, #app input, #app select, ' +
+    '#app [tabindex="0"]').filter(focoVisible);
+  return { lista, volta: false };
+}
+function focoPrimer(lista) {
+  /* Sense focus (punter del comandament): la primera fletxa el posa al
+     botó gran de l'inici si es veu; si no, a la pestanya activa. */
+  const preferits = ['#hero-jugar', '#nav button.activo', '#rep-play',
+    '#login-usuario'];
+  for (const sel of preferits) {
+    const el = $(sel);
+    if (el && lista.includes(el)) return el;
+  }
+  return lista[0] || null;
+}
+/* El punter del Magic Remote no ha de robar el focus: si queda quiet
+   sobre una opció i les fletxes mouen el focus a una altra, el
+   navegador de webOS pot tornar el focus a l'element sota el punter
+   (Albert 24/12/2026: punter visible i les fletxes «no passen», ni
+   dins d'Endevina l'artista). Guardem on ha posat el focus el
+   comandament i, si algú el mou sense que el punter s'hagi mogut de
+   veritat, el tornem. Si el punter es mou, focus i punter s'acorden. */
+let focoMando = null, focoMandoQuan = 0;
+let punterX = -1, punterY = -1;
+function focoPosar(el) {
+  if (!el) return;
+  focoMando = el; focoMandoQuan = Date.now();
+  try { el.focus(); } catch (e) {}
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  catch (e) {}
+}
+document.addEventListener('focusin', (e) => {
+  if (!focoMando || e.target === focoMando) return;
+  if (Date.now() - focoMandoQuan > 1200) return;
+  /* Només és robatori si el nou focus és l'element sota el punter
+     quiet; un canvi de pantalla de l'app (Enter obre un joc) és bo. */
+  if (punterX < 0) return;
+  const sota = document.elementFromPoint(punterX, punterY);
+  const elSota = sota && sota.closest
+    ? sota.closest('button, input, select, [tabindex="0"]') : null;
+  if (elSota !== e.target) return;
+  const desti = focoMando;
+  setTimeout(() => {
+    if (document.activeElement !== desti && focoVisible(desti)) {
+      try { desti.focus(); } catch (err) {}
+    }
+  }, 0);
+}, true);
+document.addEventListener('mousemove', (e) => {
+  const mogut = Math.abs(e.clientX - punterX) + Math.abs(e.clientY - punterY);
+  punterX = e.clientX; punterY = e.clientY;
+  if (mogut < 8) return;   // tremolor/quiet: no toca el focus
+  focoMando = null;        // el punter mana: focus i punter d'acord
+  const el = e.target && e.target.closest
+    ? e.target.closest('button, input, select, [tabindex="0"]') : null;
+  if (el && focoVisible(el) && document.activeElement !== el &&
+      !(document.activeElement &&
+        document.activeElement.tagName === 'INPUT')) {
+    try { el.focus(); } catch (err) {}
+  }
+}, true);
+/* Focus inicial automàtic: en entrar, en tornar a la finestra i en
+   passar el Magic Remote de punter a 5-way (cursorStateChange de
+   webOS: la primera fletxa només canvia de mode i se la menja el
+   sistema, LG ho documenta així). Si res té el focus, el posem. */
+function focoInicialAutomatic() {
+  const actiu = document.activeElement;
+  if (actiu && actiu !== document.body && focoVisible(actiu)) return;
+  const { lista } = focoAmbito();
+  if (lista.length) focoPosar(focoPrimer(lista));
+}
+window.addEventListener('focus', () => setTimeout(focoInicialAutomatic, 60));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) setTimeout(focoInicialAutomatic, 60);
+});
+document.addEventListener('cursorStateChange', (e) => {
+  const visible = e.detail && e.detail.visibility;
+  if (!visible) setTimeout(focoInicialAutomatic, 60);
+});
 function focoMoverDireccion(dir) {
-  const lista = focoJuego();
-  if (!lista) return;
+  const { lista, volta } = focoAmbito();
+  if (!lista.length) return;
   const actual = lista.includes(document.activeElement)
     ? document.activeElement : null;
-  if (!actual) { lista[0].focus(); return; }
+  if (!actual) { focoPosar(focoPrimer(lista)); return; }
   const r = actual.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let millor = null, millorPunt = Infinity;
@@ -1287,7 +1380,7 @@ function focoMoverDireccion(dir) {
     const punt = principal + secundari * 4;
     if (punt < millorPunt) { millorPunt = punt; millor = b; }
   }
-  if (!millor) {   // volta: de la vora oposada, el més alineat
+  if (!millor && volta) {   // als jocs, de la vora oposada, el més alineat
     let extrem = null;
     for (const b of lista) {
       if (b === actual) continue;
@@ -1301,44 +1394,79 @@ function focoMoverDireccion(dir) {
       if (extrem === null || punt < extrem) { extrem = punt; millor = b; }
     }
   }
-  if (millor) { try { millor.focus(); } catch (e) {} }
+  if (millor) focoPosar(millor);
 }
 const TECLES_FLETXA = { ArrowRight: 'right', Right: 'right', ArrowLeft: 'left',
   Left: 'left', ArrowDown: 'down', Down: 'down', ArrowUp: 'up', Up: 'up' };
 const CODIS_FLETXA = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
-document.addEventListener('keydown', (e) => {
-  const enJuego = !$('#juego-tv').hidden;
-  if (enJuego) {
-    const dir = TECLES_FLETXA[e.key] || CODIS_FLETXA[e.keyCode || e.which];
-    if (dir) {
-      focoMoverDireccion(dir);
-      e.preventDefault(); e.stopPropagation();
-    } else if (e.key === 'Enter' || e.key === 'OK' ||
-               e.keyCode === 13 || e.which === 13) {
-      const lista = focoJuego();
-      const actiu = lista && lista.includes(document.activeElement)
-        ? document.activeElement : null;
-      if (actiu) { actiu.click(); }
-      else if (lista) { lista[0].focus(); }
-      e.preventDefault(); e.stopPropagation();
-    } else if (e.key === 'Escape' || e.key === 'Backspace' ||
-               e.key === 'GoBack' || e.keyCode === 461 || e.keyCode === 10009) {
-      juegoCerrar(); e.preventDefault(); e.stopPropagation();
+/* keydown I keyup: a webOS la primera fletxa canvia el Magic Remote
+   de punter a 5-way i el sistema se la pot menjar sencera o deixar
+   passar només el keyup. Actuem al keydown i, si només arriba el
+   keyup, actuem llavors; el duplicat es descarta per temps. Codis
+   reals LG: fletxes 37-40, OK 13, enrere 461. */
+const teclesVistes = {};
+function teclaComandament(e, esKeyup) {
+  const codi = e.keyCode || e.which || 0;
+  const clau = codi || e.key || '';
+  if (esKeyup) {
+    const vist = teclesVistes[clau] || 0;
+    delete teclesVistes[clau];
+    if (Date.now() - vist < 1200) return;   // parella del keydown: ja actuat
+  } else {
+    teclesVistes[clau] = Date.now();
+  }
+  const dir = TECLES_FLETXA[e.key] || CODIS_FLETXA[e.keyCode || e.which];
+  const actiu = document.activeElement;
+  if (dir) {
+    /* En un camp de text, esquerra/dreta mouen el cursor; només surten
+       del camp als extrems. Amunt/avall sempre canvien d'element
+       (del cercador als resultats, per exemple). */
+    if (actiu && actiu.tagName === 'INPUT' &&
+        (dir === 'left' || dir === 'right')) {
+      const pos = actiu.selectionStart;
+      const llarg = (actiu.value || '').length;
+      if (pos !== null && pos !== undefined &&
+          ((dir === 'left' && pos > 0) || (dir === 'right' && pos < llarg))) {
+        return;
+      }
     }
+    focoMoverDireccion(dir);
+    e.preventDefault(); e.stopPropagation();
     return;
   }
-  /* Fuera de los juegos: el ATRÁS del mando (o Escape) vuelve a la página
-     de inicio si no estás ya en ella. Era la única navegación que faltaba:
-     desde Jocs o Ajustos no había vuelta atrás sin el logo (Albert). */
-  if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') {
-    /* Atrás cierra primero lo que está encima (21/12/2026): karaoke,
-       reproductor grande; si no hay nada, vuelve al inicio. */
+  if (e.key === 'Enter' || e.key === 'OK' ||
+      e.keyCode === 13 || e.which === 13) {
+    /* En un camp de text, Enter és del camp (cercar, entrar): no tocar. */
+    if (actiu && (actiu.tagName === 'INPUT' || actiu.tagName === 'TEXTAREA')) {
+      return;
+    }
+    const { lista } = focoAmbito();
+    focoMando = null;
+    if (actiu && lista.includes(actiu)) { actiu.click(); }
+    else { focoPosar(focoPrimer(lista)); }
+    e.preventDefault(); e.stopPropagation();
+    return;
+  }
+  if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack' ||
+      e.keyCode === 461 || e.keyCode === 10009) {
+    /* En un camp de text, Backspace esborra: no és «enrere». */
+    if (e.key === 'Backspace' && actiu &&
+        (actiu.tagName === 'INPUT' || actiu.tagName === 'TEXTAREA')) {
+      return;
+    }
+    /* Atrás cierra primero lo que está encima (21/12/2026): juego,
+       karaoke, reproductor grande; si no hay nada, vuelve al inicio. */
+    if (!$('#juego-tv').hidden) { juegoCerrar(); e.preventDefault(); return; }
+    if (!$('#karaoke-elegir').hidden) { keCerrar(); e.preventDefault(); return; }
     if (!$('#karaoke-tv').hidden) { cerrarKaraoke(); e.preventDefault(); return; }
     if (!$('#reproduciendo').hidden) { repCerrar(); e.preventDefault(); return; }
+    if (!$('#login').hidden) return;
     const enInicio = !$('#pan-buscar').hidden && !$('#hero-tv').hidden;
     if (!enInicio) { irA('buscar'); arribaDelTodo(); e.preventDefault(); }
   }
-}, true);
+}
+document.addEventListener('keydown', (e) => teclaComandament(e, false), true);
+document.addEventListener('keyup', (e) => teclaComandament(e, true), true);
 $('#juego-tv-salir').onclick = juegoCerrar;
 
 function juegoPintarPregunta(pregunta) {
@@ -1352,7 +1480,7 @@ function juegoPintarPregunta(pregunta) {
     b.onclick = () => responderJuego(Number(b.dataset.op));
   });
   const primero = $('#juego-tv-caja').querySelector('.op');
-  if (primero) primero.focus();
+  if (primero) focoPosar(primero);
 }
 
 function botonSiguiente(etiqueta) {
@@ -1831,7 +1959,7 @@ async function rondaRelampago() {
 }
 
 /* --- 5. Bingo musical (cartró de 9) --- */
-const bingo = { carton: [], marcadas: new Set(), actual: null, turno: 0 };
+const bingo = { carton: [], marcadas: new Set(), actual: null, turno: 0, resolviendo: false };
 
 async function rondaBingo() {
   bingo.turno = nuevoTurno();
@@ -1842,6 +1970,7 @@ async function rondaBingo() {
   bingo.carton = mezclar(cat).slice(0, 9);
   bingo.marcadas = new Set();
   bingo.actual = null;
+  bingo.resolviendo = false;
   bingoPintar();
   bingo.carton.forEach((c, i) => setTimeout(() => { pedirAudio(fichaDe({ video: c.video, titulo: c.titulo, artista: c.artista })).catch(() => {}); }, 400 * (i + 1)));
   vozDecir('quina_canco');
@@ -1849,24 +1978,32 @@ async function rondaBingo() {
   await bingoSiguienteClip(bingo.turno);
 }
 
-function bingoPintar(reciente) {
+function bingoPintar(reciente, error, foco) {
   $('#juego-tv-caja').innerHTML =
     `<p class="pregunta">${esc(t('bingoEscolta'))}</p>
      <p class="aviso" id="juego-aviso"></p>
      <div class="bingo-tarjeta">${bingo.carton.map((c, i) =>
-       `<button class="bingo-celda${bingo.marcadas.has(i) ? ' marcada bloqueada' : ''}${i === reciente ? ' recien' : ''}"
+       `<button class="bingo-celda${bingo.marcadas.has(i) ? ' marcada bloqueada' : ''}${i === reciente ? ' recien' : ''}${i === error ? ' fallada' : ''}"
           data-celda="${i}">${esc(c.titulo)}</button>`
      ).join('')}</div>`;
   $('#juego-tv-caja').querySelectorAll('.bingo-celda').forEach(b => {
     b.onclick = () => bingoTocar(Number(b.dataset.celda));
   });
-  const libre = $('#juego-tv-caja').querySelector('.bingo-celda:not(.marcada)');
-  if (libre) libre.focus();
+  /* En fallar, el focus es queda on era el comandament (cel·la de
+     l'error); si no, primera cel·la lliure com sempre. */
+  const destino = (foco !== undefined && foco !== null)
+    ? $('#juego-tv-caja').querySelector(`[data-celda="${foco}"]`)
+    : $('#juego-tv-caja').querySelector('.bingo-celda:not(.marcada)');
+  if (destino) destino.focus();
 }
 
-async function bingoSiguienteClip(turno) {
-  const libres = bingo.carton.map((c, i) => i).filter(i => !bingo.marcadas.has(i));
+async function bingoSiguienteClip(turno, evitar) {
+  let libres = bingo.carton.map((c, i) => i).filter(i => !bingo.marcadas.has(i));
   if (!libres.length) return;
+  /* Després d'un error, la següent no és la mateixa que s'acaba de
+     revelar (si només en queda una lliure, és aquella i prou). */
+  const otras = libres.filter(i => i !== evitar);
+  if (otras.length) libres = otras;
   bingo.actual = libres[Math.floor(Math.random() * libres.length)];
   const c = bingo.carton[bingo.actual];
   await sonarPedido(pedirAudio(fichaDe({ video: c.video, titulo: c.titulo,
@@ -1874,7 +2011,11 @@ async function bingoSiguienteClip(turno) {
 }
 
 async function bingoTocar(i) {
-  if (!bingo.actual || bingo.marcadas.has(i)) return;
+  /* actual pot ser 0 (primera cel·la): comparar amb null, no !actual,
+     o aquella cançó no es podia marcar mai. resolviendo tanca el
+     doble toc mentre es resol l'error/l'encert. */
+  if (bingo.actual === null || bingo.resolviendo || bingo.marcadas.has(i)) return;
+  bingo.resolviendo = true;
   if (i === bingo.actual) {
     bingo.marcadas.add(i);
     juegoPuntos += 50; juegoRacha++;
@@ -1884,6 +2025,7 @@ async function bingoTocar(i) {
     bingoPintar(i);
     confeti($('#juego-tv-caja').querySelector(`[data-celda="${i}"]`));
     if (bingo.marcadas.size === bingo.carton.length) {
+      bingo.resolviendo = false;
       setTimeout(() => confeti(), 250);
       diEstado(t('bingoCompleto'));
       vozDecir('record');
@@ -1891,12 +2033,35 @@ async function bingoTocar(i) {
       return;
     }
     vozDecir('correcte');
-    if (!turnoVivo(bingo.turno)) return;
-    await bingoSiguienteClip(bingo.turno);
+    if (!turnoVivo(bingo.turno)) { bingo.resolviendo = false; return; }
+    /* bingoSiguienteClip fixa la nova actual abans d'esperar l'àudio:
+       es pot respondre mentre sona el clip, no cal esperar que acabi. */
+    const clip = bingoSiguienteClip(bingo.turno);
+    bingo.resolviendo = false;
+    await clip;
   } else {
+    /* Error (Albert, 24/12/2026: «no segueix a la següent, ja no et
+       deixa jugar»): es marca la cel·la fallada en vermell, es diu
+       quina era i se segueix amb la següent cançó. La cel·la no es
+       bloqueja: la seva cançó encara pot sortir més endavant. */
+    const era = bingo.actual;
     juegoRacha = 0;
     pintarMarcador();
+    clearTimeout(juegoTemporizador);
+    try { audio.pause(); } catch (e) {}
+    bingoPintar(null, i, i);
+    const aviso = $('#juego-aviso');
+    if (aviso) aviso.textContent = t('fallo')
+      .replace('{t}', bingo.carton[era].titulo)
+      .replace('{a}', bingo.carton[era].artista);
     vozDecir('fallo');
+    sfx('fallo');
+    await esperar(1400);
+    if (!turnoVivo(bingo.turno)) { bingo.resolviendo = false; return; }
+    bingoPintar(null, null, i);
+    const clip = bingoSiguienteClip(bingo.turno, era);
+    bingo.resolviendo = false;
+    await clip;
   }
 }
 
@@ -2675,6 +2840,10 @@ async function arrancar() {
      desplaza para mostrarlo y la tele parece que empieza a medias. */
   arribaDelTodo();
   const botonEntrada = $('#hero-jugar') || $('#nav-buscar');
-  if (botonEntrada) botonEntrada.focus();
+  if (botonEntrada) focoPosar(botonEntrada);
+  /* webOS pot treure el focus en aparèixer el punter: reintents suaus
+     només si res no té el focus. */
+  setTimeout(focoInicialAutomatic, 400);
+  setTimeout(focoInicialAutomatic, 1200);
 }
 if (token) arrancar(); else mostrarLogin();
