@@ -110,6 +110,8 @@ function montar(listasIniciales, listaCanciones) {
     aviso: (txt) => avisos.push(txt),
     pintarListas: () => {}, pintarTodo: () => {},
     impListaTanda: null, listaAbierta: null,
+    resultadosBusqueda: [], ultimaBusqueda: '',
+    fichaParaResolver: (c) => c,
     api: async (ruta, datos) => {
       if (ruta === '/api/listas') {
         if (!datos) return { listas };
