@@ -1,4 +1,39 @@
 # SoundDS — registro de cambios
+## 5.0.3 - «Què sona: micròfon iPhone i Notes de Veu»
+
+Foto d'Albert (25/12/2026): «Què sona?» a l'iPhone deia que no podia fer
+servir el micròfon i enviava a «Ajustos → SoundDS → Micròfon», que no és
+el camí d'una web app. La causa era que aquesta pantalla feia un
+getUserMedia directe i convertia qualsevol error en el mateix avís,
+mentre que el karaoke ja tenia la seqüència que funciona a iOS. Ara
+«Què sona» pausa la cançó pròpia, suspèn el seu context i usa la mateixa
+escala de permís del karaoke (sessió play-and-record, ajustos fins i
+després àudio a seques, spoken-audio si existeix); el context de gravació
+s'espera que corri, el micròfon no sona per l'altaveu (guany zero) i no
+s'envia silenci si iOS no entrega mostres. Els errors diuen el camí real:
+a Safari, «aA» → Ajustos del lloc web → Micròfon → Permet; a la web app
+de la pantalla d'inici, tancar-la del tot i acceptar el permís en
+tornar-la a obrir. L'alternativa queda escrita al panell: Notes de Veu,
+10-12 segons, Compartir → Desa a Fitxers i triar la gravació; una
+gravació curta s'envia sencera, sense retallar-li un quart. Ca/es.
+
+```novedades-es
+funciones:
+- «¿Qué suena?» usa el micrófono del iPhone con la secuencia del karaoke
+mejoras:
+- La alternativa de Notas de Voz queda explicada en el panel
+correcciones:
+- El error de micrófono ya dice el ajuste correcto de Safari o de la web app
+```
+```novedades-ca
+funcions:
+- «Què sona?» fa servir el micròfon de l'iPhone amb la seqüència del karaoke
+millores:
+- L'alternativa de Notes de Veu queda explicada al panell
+correccions:
+- L'error de micròfon ja diu l'ajust correcte de Safari o de la web app
+```
+
 ## 5.0.2 - «+ Llista a cada resultat de cerca»
 
 Albert (25/12/2026): «Quan cerco una cançó a cerca de soundds, no se

@@ -270,10 +270,11 @@
 
       <div class="panel">
         <h3 data-i18n="recon.titulo">¿Qué suena?</h3>
-        <p class="ayuda" data-i18n="recon.ayuda">Escucha por el micrófono y busca la canción entre las de tu biblioteca. Para identificar una canción hace falta haberla escuchado antes en este aparato: así se arma su huella y se puede comparar.</p>
-        <button class="ancho primario" id="recon-escuchar" data-i18n="recon.boton">Escuchar 8 segundos</button>
-        <button class="ancho" id="recon-escoger" data-i18n="recon.escoger">O elegir una grabación</button>
-        <input type="file" id="recon-fichero" accept="audio/*" hidden>
+        <p class="ayuda" data-i18n="recon.ayuda">Reconoce cualquier canción. Pulsa «Escuchar 9 segundos» y acepta el micrófono; si el iPhone lo bloquea, graba con Notas de Voz y elige la grabación aquí.</p>
+        <button class="ancho primario" id="recon-escuchar" data-i18n="recon.boton">Escuchar 9 segundos</button>
+        <button class="ancho" id="recon-escoger" data-i18n="recon.escoger">Elegir grabación de Notas de Voz</button>
+        <p class="ayuda" data-i18n="recon.alternativa">Alternativa segura: abre Notas de Voz, graba 10-12 segundos cerca del altavoz, toca Compartir → Guardar en Archivos; vuelve aquí y pulsa «Elegir grabación de Notas de Voz».</p>
+        <input type="file" id="recon-fichero" accept="audio/*,.m4a,.caf,.aac,.mp3,.wav" hidden>
         <div id="recon-resultado"></div>
       </div>
 
