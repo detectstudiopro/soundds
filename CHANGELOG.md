@@ -1,4 +1,32 @@
 # SoundDS — registro de cambios
+## 5.0.2 - «+ Llista a cada resultat de cerca»
+
+Albert (25/12/2026): «Quan cerco una cançó a cerca de soundds, no se
+com afegir-la a una llista». El botó era un ≡ petit sense text, i a la
+cerca de l'Inici ni existia. Ara cada resultat de Cercar porta una
+píndola evident «+ Llista» / «+ Lista» (40 px, text llegible) i cada
+resultat de la cerca de l'Inici el mateix botó a la dreta; tocar-lo no
+posa la cançó a sonar, obre el menú «Afegir a una llista» amb les
+llistes existents i crear-ne una de nova (si la cançó no és a la
+biblioteca, primer se'n desa la fitxa, com fins ara). Ca/es complets.
+
+```novedades-es
+funciones:
+- Añadir a una lista directamente desde cualquier resultado de búsqueda
+mejoras:
+- Cada resultado de búsqueda lleva «+ Lista», también en el Inicio
+correcciones:
+- El botón de añadir ya no es un símbolo pequeño sin texto
+```
+```novedades-ca
+funcions:
+- Afegir a una llista directament des de qualsevol resultat de cerca
+millores:
+- Cada resultat de cerca porta «+ Llista», també a l'Inici
+correccions:
+- El botó d'afegir ja no és un símbol petit sense text
+```
+
 ## 5.0.1 - «Cap cançó tallada, i sense cobertura no s'atura»
 
 Correcció (Albert, 24/12/2026 nit): les cançons es tallaven uns 13 s
