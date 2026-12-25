@@ -35,4 +35,15 @@ assert(tv.includes('#login-ver-clave { position: absolute;'), 'ull a la cantonad
 assert(tv.includes('#login button:not(#login-ver-clave)'), 'ull fora dels botons apilats');
 assert(tv.includes('#juego-tv::-webkit-scrollbar { display: none; }'), 'sense barra que desplaci el centre');
 assert((tv.match(/position: fixed; inset: 0; width: 100vw;/g)||[]).length>=4, 'pantalles fixes a tota amplada');
+// webOS real 25/12/2026: presentador tapava opció, rànquing tapava l'altra
+// i noms «J...». Reserva de columnes a <=1400px i noms sencers.
+assert(tv.includes('@media (max-width: 1400px)') &&
+       tv.includes('#juego-tv { padding-left: 208px; padding-right: 252px; }'),
+       'reserva columnes <=1400');
+assert(tv.includes('#presentador { width: 188px; height: 258px; left: 8px; }'),
+       'presentador fora opcions');
+assert(tv.includes('#grup-ranking { width: 224px; right: 14px;'), 'rànquing ample');
+assert(tv.includes('.grup-nom { font-weight: 800; white-space: normal; overflow-wrap: anywhere;'),
+       'noms sencers, mai J...');
+assert(!tv.includes('.grup-nom { font-weight: 800; white-space: nowrap'), 'sense ellipsis noms');
 console.log('centrat TV ok');
