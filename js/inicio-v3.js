@@ -252,19 +252,38 @@ export function inicioV3Pintar(datos) {
         cajaRes.hidden = false;
         return;
       }
+      /* Cada resultado lleva su «+» para añadirlo a una lista sin que
+         suene (Albert, 25/12/2026): tocar la canción la pone, tocar el
+         + abre el menú de listas. */
       cajaRes.innerHTML = lista.slice(0, 12).map((c, i) => `
-        <button class="v3-cancion" data-res-inicio="${i}">
-          <span class="v3-c-foto">
-            ${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-          </span>
-          <b>${esc(c.titulo || '')}</b>
-          <i>${esc(c.artista || '')}</i>
-        </button>`).join('');
+        <div class="v3-cancion">
+          <button class="v3-cancion-oir" data-res-inicio="${i}">
+            <span class="v3-c-foto">
+              ${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+            </span>
+            <span class="v3-c-texto">
+              <b>${esc(c.titulo || '')}</b>
+              <i>${esc(c.artista || '')}</i>
+            </span>
+          </button>
+          <button class="v3-anadir-lista" data-anadir-inicio="${i}"
+                  aria-label="${esc(T('listas.anadirA', 'Añadir a lista'))}"
+                  title="${esc(T('listas.anadirA', 'Añadir a lista'))}">${esc(T('buscar.anadirListaCorto', '+ Lista'))}</button>
+        </div>`).join('');
       cajaRes.hidden = false;
       cajaRes.querySelectorAll('[data-res-inicio]').forEach((b) => {
         b.onclick = () => {
           const ficha = lista[Number(b.dataset.resInicio)];
           if (ficha && window.oirDesdeInicio) window.oirDesdeInicio(ficha, lista);
+        };
+      });
+      cajaRes.querySelectorAll('[data-anadir-inicio]').forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          const ficha = lista[Number(b.dataset.anadirInicio)];
+          if (ficha && window.anadirAListaDesdeInicio) {
+            window.anadirAListaDesdeInicio(ficha);
+          }
         };
       });
     };

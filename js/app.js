@@ -864,6 +864,9 @@ window.buscarDesdeInicio = async (texto) => {
   return resultados;
 };
 window.oirDesdeInicio = (ficha, lista) => oirResultado(ficha, null, lista);
+/* El «+» de cada resultado de búsqueda (inicio y Cercar, 25/12/2026):
+   abre el menú «Añadir a una lista» sin poner la canción a sonar. */
+window.anadirAListaDesdeInicio = (ficha) => anadirCancionALista(ficha);
 /* Más puentes para la Biblioteca v3 (pestañas Canciones / Listas / Artistas):
    la pestaña de listas y la de artistas reutilizan el pintado de siempre. */
 window.pintarBiblioteca = pintarBiblioteca;   // volver a la lista de canciones
@@ -5237,7 +5240,7 @@ function enlazar(caja) {
     };
   });
 
-  /* El botón ≡ de las tarjetas (biblioteca y resultados): abre el menú de
+  /* El botón «+ Lista» de las tarjetas (biblioteca y resultados): abre el menú de
      «añadir a lista». Este bloque se perdió con el arreglo de las llaves
      (19/12/2026) y las ≡ quedaron muertas: al tocar, el click se iba a la
      tarjeta y ponía la canción a sonar. Se RESTAURA tal cual era, con la
@@ -5254,18 +5257,7 @@ function enlazar(caja) {
         c = biblioteca[parseInt(tarjeta.dataset.i, 10)] || null;
       }
       if (!c) return;
-      let ficha = c;
-      if (!biblioteca.some(x => x.id === c.id)) {
-        try {
-          const r = await api('/api/guardar', { ficha: c });
-          if (r.ok) {
-            ficha = r.cancion;
-            await cargarBiblioteca();
-            pintarInicio(); pintarBiblioteca(); pintarFavoritos();
-          } else { aviso(r.error || t('err.red'), true); return; }
-        } catch (e) { aviso(t('err.red'), true); return; }
-      }
-      elegirListaPara(ficha.id);
+      anadirCancionALista(c);
     };
   });
 
@@ -5481,9 +5473,9 @@ function tarjetaBusquedaHTML(c) {
     </div>
     ${deCasa
       ? `<button class="tarjeta-fav ${fav ? 'on' : ''}" data-fav="${c.id}" aria-label="${t('nav.fav')}">♥</button>
-         <button class="tarjeta-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>`
+         <button class="mini lista anadir-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">${t('buscar.anadirListaCorto')}</button>`
       : `<button class="mini guardar" data-guardar="1" data-i18n-title="ayuda.guardarFicha" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button>
-         <button class="mini lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">≡</button>`}
+         <button class="mini lista anadir-lista" data-lista="1" data-i18n-title="ayuda.anadirALista" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">${t('buscar.anadirListaCorto')}</button>`}
   </div>`;
 }
 
@@ -10394,6 +10386,26 @@ if ($('btn-novedades')) $('btn-novedades').onclick = () => abrirNovedades();
 /* El bloque «crear lista nueva» del diálogo de elegir lista. Va SIEMPRE, tanto
    si ya hay listas como si no: quien tiene listas también quiere poder crear
    otra en el momento, sin cerrar la ventana. */
+/* «+ Lista» en un resultado de búsqueda (Albert, 25/12/2026: «no sé cómo
+   añadirla a una lista» — el ≡ pequeño no se entendía). Si la canción no
+   está en la biblioteca se guarda primero la ficha, y luego se abre el
+   menú de elegir lista. Lo usan Cercar, el Inicio y las tarjetas. */
+async function anadirCancionALista(c) {
+  if (!c) return;
+  let ficha = c;
+  if (!biblioteca.some(x => x.id === c.id)) {
+    try {
+      const r = await api('/api/guardar', { ficha: c });
+      if (r.ok) {
+        ficha = r.cancion;
+        await cargarBiblioteca();
+        pintarInicio(); pintarBiblioteca(); pintarFavoritos();
+      } else { aviso(r.error || t('err.red'), true); return; }
+    } catch (e) { aviso(t('err.red'), true); return; }
+  }
+  elegirListaPara(ficha.id);
+}
+
 function _crearListaBloque(idCancion, caja) {
   const div = document.createElement('div');
   div.className = 'elegir-crear';
