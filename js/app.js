@@ -13443,9 +13443,12 @@ djArrancar();
  * catálogo de Shazam: no entre lo que ya has escuchado aquí. Por eso funciona
  * con cualquier canción que suene por la calle, la radio o el bar.
  *
- * Y por eso funciona también en el iPhone: iOS no deja usar el micrófono a
- * una app web, pero sí elegir un archivo. Grabas unos segundos con Notas de
- * Voz, lo eliges, y el servidor hace el resto. */
+ * En el iPhone el micrófono SÍ puede funcionar, tanto en Safari como en la
+ * web app de la pantalla de inicio, pero el permiso es por sitio (Safari) o
+ * por apertura (web app) y la sesión de audio de la canción puede bloquearlo
+ * sin preguntar. Por eso se usa la misma escala probada del karaoke. Si aun
+ * así iOS lo niega, queda la vía segura: grabar con Notas de Voz, guardarlo
+ * en Archivos y elegirlo aquí. */
 
 /* WAV de 16 bits, un canal y 16000 Hz: es EXACTAMENTE lo que el algoritmo
    de Shazam espera. Con 44100 la firma salía con los tiempos 2,7 veces
@@ -13528,41 +13531,152 @@ function reconocerPintar(cancion, caja, paraSonar) {
 }
 
 /* --- por el micrófono: graba y manda --- */
+
+/* El error tiene que decir QUÉ pasa y qué tocar. Antes todo caía en el
+   mismo aviso («Ajustes → SoundDS → Micrófono»), que en una web app no es
+   el camino: en Safari el permiso es del sitio (aA → Ajustes del sitio
+   web) y en la app de la pantalla de inicio iOS lo vuelve a pedir en cada
+   apertura, sin ajuste persistente que tocar. Foto de Albert, 25/12/2026. */
+function reconTextoErrorMicro(error) {
+  const nombre = (error && error.name) || error || '';
+  if (nombre === 'NotReadableError' || nombre === 'TrackStartError') {
+    return t('recon.microOcupado');
+  }
+  if (nombre === 'sinMicro') return t('recon.sinMicro');
+  if (nombre === 'NotAllowedError' || nombre === 'permiso'
+      || nombre === 'SecurityError') {
+    if (reconEsIOS()) {
+      return reconEsAppInstalada()
+        ? t('recon.permisoIOSApp') : t('recon.permisoIOSSafari');
+    }
+    if (/Android/.test(navigator.userAgent)) return t('recon.permisoAndroid');
+    return t('recon.permisoNegado');
+  }
+  return t('recon.microError').replace('{n}', nombre || 'Error');
+}
+
+function reconMostrarErrorMicro(error) {
+  const texto = reconTextoErrorMicro(error);
+  const caja = $('recon-resultado');
+  /* Dentro del panel, no solo un aviso de 3 segundos: las instrucciones
+     tienen que poder leerse con calma y la alternativa queda a la vista. */
+  if (caja) {
+    caja.innerHTML = `<p class="ayuda" role="alert">${esc(texto)}</p>`
+      + `<p class="ayuda">${esc(t('recon.alternativa'))}</p>`;
+  }
+  aviso(texto, true);
+}
+
 async function reconocerAhora() {
   if (_reconHaciendo) return;
+  if (window.KaraokePuntos && KaraokePuntos.activo()) {
+    reconMostrarErrorMicro('NotReadableError');
+    return;
+  }
   _reconHaciendo = true;
   const caja = $('recon-resultado');
   if (caja) caja.innerHTML = `<p class="ayuda">${esc(t('recon.escuchando'))}</p>`;
+
+  /* La canción propia se pausa: si no, el micro la oye a ella y no lo de
+     fuera; y en iOS su sesión de reproducción hace que Safari deniegue el
+     micro sin preguntar (InvalidStateError, el mismo caso del karaoke).
+     Si el permiso falla, la canción vuelve; si se graba, queda en pausa. */
+  const estabaSonando = !!audio && !audio.paused;
+  let grabado = false;
+  let ctx = null;
+  _micPidiendo = true;
+  _ultimoReintentoRed = Date.now();
+  if (estabaSonando) {
+    _quiereSonar = false;
+    try { audio.pause(); } catch (e) {}
+  }
   try {
-    const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx && audioCtx.state === 'running') {
+      try { await audioCtx.suspend(); } catch (e) {}
+    }
+    /* La MISMA escala que el karaoke: sesión play-and-record, ajustes
+       finos y luego audio a secas, spoken-audio si existe, y reintento
+       tras suspender el contexto de la canción. Nada de getUserMedia
+       directo: era el que fallaba en la foto de Albert. */
+    const rMicro = (window.KaraokePuntos && KaraokePuntos.pedirMicro)
+      ? await KaraokePuntos.pedirMicro(audioCtx)
+      : { ok: false, error: 'sinMicro' };
+    _micPidiendo = false;
+    _ultimoReintentoRed = Date.now();
+    if (!rMicro.ok) throw { name: rMicro.error || 'permiso' };
+    const flujo = rMicro.flujo;
+    if (!flujo) throw { name: 'sinMicro' };
+
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    /* En iOS el contexto puede nacer suspendido tras el permiso: sin
+       correr, el procesador no entrega muestras y se mandaría silencio. */
+    const t0 = Date.now();
+    while (ctx.state !== 'running' && ctx.state !== 'closed'
+           && Date.now() - t0 < 1000) {
+      try { await ctx.resume(); } catch (e) {}
+      if (ctx.state === 'running') break;
+      await new Promise(res => setTimeout(res, 50));
+    }
+    if (ctx.state !== 'running') throw { name: 'InvalidStateError' };
+
     const src = ctx.createMediaStreamSource(flujo);
     const trozos = [];
+    let pico = 0;
     const proc = ctx.createScriptProcessor(4096, 1, 1);
     proc.onaudioprocess = (e) => {
-      trozos.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      const datos = e.inputBuffer.getChannelData(0);
+      trozos.push(new Float32Array(datos));
+      for (let i = 0; i < datos.length; i += 16) {
+        const a = Math.abs(datos[i]);
+        if (a > pico) pico = a;
+      }
     };
+    /* Ganancia cero: el procesador tiene que llegar a la salida para que
+       iOS entregue muestras, pero el micro NO debe sonar por el altavoz. */
+    const silencio = ctx.createGain();
+    silencio.gain.value = 0;
     src.connect(proc);
-    proc.connect(ctx.destination);
+    proc.connect(silencio);
+    silencio.connect(ctx.destination);
     await new Promise(res => setTimeout(res, 9000));
-    flujo.getAudioTracks().forEach(t => t.stop());
-    try { src.disconnect(); proc.disconnect(); } catch (e) {}
-    // juntar los trozos
-    const total = trozos.reduce((n, t) => n + t.length, 0);
+    try { src.disconnect(); proc.disconnect(); silencio.disconnect(); } catch (e) {}
+
+    const total = trozos.reduce((n, x) => n + x.length, 0);
+    /* Sin muestras o con silencio digital no se manda nada: sería un
+       «no la reconozco» mentiroso cuando el fallo es del micrófono. */
+    if (total < ctx.sampleRate * 6 || pico < 0.0005) {
+      throw { name: 'InvalidStateError' };
+    }
     const junto = new Float32Array(total);
     let off = 0;
-    trozos.forEach(t => { junto.set(t, off); off += t.length; });
+    trozos.forEach(x => { junto.set(x, off); off += x.length; });
     const bytes = await audioAWAV(junto, ctx.sampleRate);
+    grabado = true;
     await reconocerEnviar(bytes);
   } catch (e) {
-    if (caja) caja.innerHTML = '';
-    aviso(t('recon.sinMicro'), true);
+    reconMostrarErrorMicro(e);
   } finally {
+    _micPidiendo = false;
+    _ultimoReintentoRed = Date.now();
+    if (window.KaraokePuntos && KaraokePuntos.soltarMicro) {
+      KaraokePuntos.soltarMicro();
+    }
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) {}
+    if (ctx) { try { await ctx.close(); } catch (e) {} }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { audioCtx.resume().catch(() => {}); } catch (e) {}
+    }
+    if (estabaSonando && !grabado) {
+      _quiereSonar = true;
+      try { await player.resume(); } catch (e) {}
+    }
     _reconHaciendo = false;
   }
 }
 
-/* --- desde un archivo: la vía del iPhone --- */
+/* --- desde un archivo: la vía segura si iOS niega el micro --- */
 async function reconocerFichero(fichero) {
   if (_reconHaciendo) return;
   _reconHaciendo = true;
@@ -13571,14 +13685,15 @@ async function reconocerFichero(fichero) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const buf = await ctx.decodeAudioData(await fichero.arrayBuffer());
-    /* 12 segundos bastan y pesan mucho menos. Pero NO se cogen del
-       principio: los primeros segundos de una canción suelen ser intro,
-       silencio o ruido, y entonces no se reconoce nada (comprobado: con los
-       12 primeros segundos de un vídeo de YouTube, Shazam no encuentra nada;
-       desde el segundo 30, lo acierta). Se empieza por un cuarto del audio. */
+    /* Una grabación corta de Notas de Voz se manda ENTERA: quien la ha
+       hecho ya ha grabado justo lo que suena, y recortarle un cuarto la
+       dejaba por debajo de los 6 s que el servidor exige. En un archivo
+       largo no se coge el principio (intro/silencio: comprobado con un
+       vídeo de YouTube); se empieza por un cuarto del audio. */
     const tasa = buf.sampleRate;
     const largo = Math.floor(tasa * 12);
-    const desde = Math.floor(buf.length * 0.25);
+    const desde = buf.length <= tasa * 15
+      ? 0 : Math.floor(buf.length * 0.25);
     const hasta = Math.min(buf.length, desde + largo);
     const trozo = buf.getChannelData(0).slice(desde, hasta);
     const bytes = await audioAWAV(trozo, tasa);
@@ -13608,9 +13723,9 @@ function reconEsIOS() {
          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-/* ¿Está corriendo como app INSTALADA (icono en la pantalla de inicio)?
-   Es el caso en el que iOS cierra el micrófono. En una pestaña de Safari
-   normal el micro SÍ funciona, así que avisar aquí sería mentir. */
+/* ¿Está corriendo como app de la pantalla de inicio? El micro puede
+   funcionar igual, pero iOS pide el permiso en cada apertura y no hay un
+   ajuste del sitio que tocar: el mensaje de error cambia según esto. */
 function reconEsAppInstalada() {
   if (!reconEsIOS()) return false;
   if (navigator.standalone === true) return true;

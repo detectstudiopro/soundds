@@ -175,7 +175,7 @@ const KaraokePuntos = (() => {
        a la vez («play-and-record», el tipo estándar; en algunos Safari
        existe además «spoken-audio»). Escalera de intentos: cada peldaño
        cambia UNA cosa, y el último error llega a la app con su nombre. */
-    if (micro && micro.active) return { ok: true };
+    if (micro && micro.active) return { ok: true, flujo: micro };
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return { ok: false, error: 'sinMicro' };
     }
@@ -194,15 +194,15 @@ const KaraokePuntos = (() => {
     let ultimo = null;
     /* 1) Sesión play-and-record + ajustes finos (el camino bueno). */
     ponerSesion('play-and-record');
-    try { micro = await fino(); return { ok: true }; }
+    try { micro = await fino(); return { ok: true, flujo: micro }; }
     catch (e1) { ultimo = e1; }
     /* 2) La misma sesión, audio a secas: iOS puede rechazar los ajustes
        finos con cualquier nombre de error (incluso sin preguntar). */
-    try { micro = await simple(); return { ok: true }; }
+    try { micro = await simple(); return { ok: true, flujo: micro }; }
     catch (e2) { ultimo = e2; }
     /* 3) Sesión «spoken-audio» si este Safari la conoce, audio a secas. */
     if (ponerSesion('spoken-audio')) {
-      try { micro = await simple(); return { ok: true }; }
+      try { micro = await simple(); return { ok: true, flujo: micro }; }
       catch (e3) { ultimo = e3; }
     }
     /* 4) InvalidStateError: con el contexto de la canción suspendido se
@@ -212,13 +212,22 @@ const KaraokePuntos = (() => {
         await ctxCancion.suspend();
         micro = await simple();
         ctxCancion.resume().catch(() => {});
-        return { ok: true };
+        return { ok: true, flujo: micro };
       } catch (e4) {
         try { ctxCancion.resume().catch(() => {}); } catch (e5) {}
         ultimo = e4;
       }
     }
     return { ok: false, error: (ultimo && ultimo.name) || 'permiso' };
+  }
+
+  /* «Què sona» usa la mateixa escala de permís que el karaoke, però no
+     puntua: quan acaba, ha de poder tancar el flux sense tocar una sessió
+     de karaoke en marxa. */
+  function soltarMicro() {
+    if (corriendo) return false;
+    if (micro) { micro.getTracks().forEach(t => t.stop()); micro = null; }
+    return true;
   }
 
   async function arrancar(opciones) {
@@ -359,7 +368,7 @@ const KaraokePuntos = (() => {
   function activo() { return corriendo; }
 
   return { arrancar, parar, resultado, activo, frecuenciaDeOnda,
-           frecuenciaDeEspectro, cientos, pedirMicro };
+           frecuenciaDeEspectro, cientos, pedirMicro, soltarMicro };
 })();
 
 /* Se exporta como módulo (lo importa js/app.js) y a la vez se puede cargar
