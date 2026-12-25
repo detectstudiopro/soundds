@@ -1610,3 +1610,19 @@ body.mini-player .player-btn { min-width: 38px; min-height: 38px; }
 .voz-caja { display: flex; align-items: center; gap: 10px; width: 100%;
   font-size: 13px; color: var(--texto, #eee); }
 .voz-caja input[type="range"] { flex: 1; min-width: 120px; }
+
+/* «+ Lista» evidente en resultados de búsqueda (Albert, 25/12/2026):
+   el ≡ redondo no se entendía. Píldora con texto, abajo a la derecha,
+   área táctil de 40px; el cuerpo reserva su ancho para no pisar título. */
+.tarjeta.resultado .mini.lista.anadir-lista {
+  position: absolute; bottom: 10px; right: 10px; z-index: 3;
+  width: auto; height: 40px; min-height: 40px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--acento); color: var(--acento-texto);
+  border: 1px solid var(--acento); border-radius: 999px;
+  font-size: 14px; font-weight: 750; cursor: pointer; white-space: nowrap;
+}
+.tarjeta.resultado .mini.lista.anadir-lista:active {
+  background: var(--acento-oscuro, var(--acento)); color: var(--acento-texto);
+}
+.tarjeta.resultado .tarjeta-cuerpo { padding-right: 96px; padding-bottom: 54px; }

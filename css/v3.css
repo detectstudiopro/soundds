@@ -2407,3 +2407,22 @@ nav {
   padding: 8px 14px;
   max-width: 320px;
 }
+
+/* «+ Lista» en cada resultado de la búsqueda del Inicio (25/12/2026):
+   la fila se parte en oír (izquierda) y añadir (píldora a la derecha). */
+.v3-cancion { display: flex; align-items: center; gap: 8px; }
+.v3-cancion-oir {
+  flex: 1 1 auto; min-width: 0; display: grid;
+  grid-template-columns: 52px minmax(0, 1fr); align-items: center;
+  grid-template-areas: "foto texto";
+  gap: 0 12px; padding: 0; border: 0; background: none; color: inherit;
+  text-align: left; cursor: pointer; font: inherit;
+}
+.v3-c-texto { min-width: 0; grid-area: texto; }
+.v3-anadir-lista {
+  flex: 0 0 auto; min-height: 40px; padding: 0 14px;
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: #ff2e88; color: #fff;
+  font: inherit; font-size: .9rem; font-weight: 750; white-space: nowrap;
+}
+.v3-anadir-lista:active { transform: scale(.97); }
