@@ -884,7 +884,7 @@
   .mode-nom:focus { border-color: var(--oro); box-shadow: 0 0 0 5px rgba(232,181,77,.55); }
   #grup-ranking {
     position: fixed; right: 22px; top: 104px; z-index: 7;
-    width: min(300px, 16.5vw); padding: 16px 18px; border-radius: 20px;
+    width: min(300px, max(224px, 16.5vw)); padding: 16px 18px; border-radius: 20px;
     background: rgba(10,16,12,.72); border: 2px solid rgba(232,181,77,.35);
     backdrop-filter: blur(6px);
   }
@@ -897,7 +897,7 @@
   .grup-fila small { grid-column: 2 / 4; font-size: 15px; color: var(--suave); }
   .grup-fila.torn { background: rgba(232,181,77,.24); box-shadow: inset 0 0 0 2px var(--oro); }
   .grup-pos { font-weight: 900; color: var(--oro-claro); }
-  .grup-nom { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grup-nom { font-weight: 800; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
   .grup-punts { font-weight: 900; font-variant-numeric: tabular-nums; }
   .guanyador-nom {
     font-size: 84px; font-weight: 900; line-height: 1.05; text-align: center;
@@ -989,6 +989,25 @@
                 padding-right: clamp(240px, 18vw, 360px); }
     #juego-tv-ops { width: min(920px, 100%); }
   }
+  /* webOS real (foto Albert 25/12/2026): el navegador de la tele dona un
+     viewport CSS més estret que el panell (zoom/barra), el presentador
+     tapava l'opció esquerra, el rànquing la dreta i els noms sortien
+     «J...». A <=1400px es reserven les dues columnes SEMPRE: presentador
+     més petit a l'esquerra, rànquing de 224px a la dreta amb noms sencers
+     (salt de línia, mai punts suspensius) i opcions dins del mig. */
+  @media (max-width: 1400px) {
+    #juego-tv { padding-left: 208px; padding-right: 252px; }
+    #juego-tv-ops { width: 100%; }
+    #juego-tv-ops .op { padding: 20px 16px; font-size: 23px; overflow-wrap: anywhere; }
+    #presentador { width: 188px; height: 258px; left: 8px; }
+    #grup-ranking { width: 224px; right: 14px; top: 96px; padding: 14px; }
+    .grup-fila { grid-template-columns: 24px 1fr auto; gap: 4px 8px; font-size: 19px; padding: 7px 8px; }
+  }
+  @media (max-width: 1099px) {
+    #juego-tv { padding-left: 184px; padding-right: 224px; }
+    #presentador { width: 164px; height: 226px; }
+    #grup-ranking { width: 202px; }
+  }
   /* Fallback 2D (Albert, webOS 24/12/2026: «No es veu el personatge
      del locutor i abans es veia»): el 3D depèn d'importmap + CDN +
      WebGL i a webOS pot fallar en silenci. La imatge del presentador
@@ -1012,9 +1031,7 @@
     body:not(.presentador-llest) .hero-texto,
     body:not(.presentador-llest) .hero-artistas { margin-left: 0; }
   }
-  @media (max-width: 1099px) {
-    #presentador { width: min(260px, 24vw); height: min(380px, 35vw); }
-  }
+  /* (mida del presentador a <=1099px: a la reserva de columnes de dalt) */
   @media (prefers-reduced-motion: reduce) {
     #juego-tv-caja .pregunta, #juego-tv-ops, .bingo-tarjeta, .ruleta-caja,
     #juego-tv-marcador.tick, #juego-tv-ops .op.acierto, #juego-tv-ops .op.fallo,

@@ -9,6 +9,9 @@ resultat de la cerca de l'Inici el mateix botó a la dreta; tocar-lo no
 posa la cançó a sonar, obre el menú «Afegir a una llista» amb les
 llistes existents i crear-ne una de nova (si la cançó no és a la
 biblioteca, primer se'n desa la fitxa, com fins ara). Ca/es complets.
+TV webOS (foto 25/12): el presentador tapava l'opció esquerra, el
+rànquing la dreta i els noms sortien «J...»; a pantalles <=1400px es
+reserven les dues columnes, presentador més petit i noms sencers.
 
 ```novedades-es
 funciones:
