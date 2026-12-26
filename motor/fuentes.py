@@ -86,9 +86,19 @@ CASA_DISPONIBLE = None
 # la dirección pero con 403 al medir en 2 de 3 canciones; ios_producer
 # sonó en 3 de 3 (456-603 KB/s, extracción 2,8-3,2 s). Antes del corte a
 # la Pi se prueba UNA vez: si también da señal clara, se corta igual.
-CLIENTES_YOUTUBE = ("android_vr", "ios_producer", "tv", "mweb", "android",
-                    "web", None)
-CLIENTE_RESERVA = "ios_producer"
+# 26/12/2026 (estudio OpenTubeX, Albert: «Posa-ho»): dos reservas más
+# antes de la Pi, en este orden: «visionos» (medido aquí con la IP
+# estrangulada: extracción 2,6-3,0 s y rangos 206 donde android_vr daba
+# 403; _formato_de_audio sigue prefiriendo m4a si lo hay) y, como último
+# cliente antes de la Pi, «web_embedded» (el reintento contra 429 de
+# OpenTubeX). Solo se pagan cuando el cliente bueno da señal clara,
+# 403 al medir o velocidad estrangulada: en sano, android_vr suena a la
+# primera y no se toca ninguna reserva. Si las tres reservas dan señal
+# clara, se corta a la Pi igual que antes y la IP queda marcada 30 min.
+CLIENTES_YOUTUBE = ("android_vr", "ios_producer", "visionos",
+                    "web_embedded", "tv", "mweb", "android", "web", None)
+CLIENTES_RESERVA = ("ios_producer", "visionos", "web_embedded")
+CLIENTE_RESERVA = CLIENTES_RESERVA[0]  # compatibilidad
 _ultimo_cliente_bueno = 'sin-probar'
 
 
@@ -166,6 +176,8 @@ def _senal_clara_estrangulamiento(info):
         for marca in (
             "403",
             "forbidden",
+            "http error 429",
+            "too many requests",
             "format is not available",
             "requested format is not available",
             "no video formats found",
@@ -2161,39 +2173,40 @@ def _resolver_sin_cache(ficha, sin_casa=False):
         sin_audio = False
         vencida = False
         senal_clara = False
-        reserva_probada = False
+        reservas_probadas = set()
         # 23/12/2026 (Albert): al primer señal CLARO de estrangulamiento
         # se corta el bucle y se va directo a la Pi/respaldo. Antes se
         # probaban los 6 clientes en secuencia (13-29 s medidos) y solo
         # se cortaba con dos 403 seguidos al medir velocidad.
+        # 26/12/2026: antes de la Pi hay TRES reservas en orden
+        # (ios_producer → visionos → web_embedded). Con señal clara solo
+        # se prueban ellas: los clientes lentos (tv/mweb/...) ni se
+        # extraen. Si una reserva suena, no se toca la Pi; si las tres
+        # dan señal clara, corte y marca de 30 min como antes.
         for indice, cliente in enumerate(_clientes_en_orden()):
-            if cliente == CLIENTE_RESERVA:
-                reserva_probada = True
+            es_reserva = cliente in CLIENTES_RESERVA
+            if estrangulado and not es_reserva:
+                continue  # con señal clara, solo reservas; luego la Pi
+            if es_reserva:
+                reservas_probadas.add(cliente)
+            reservas_pendientes = bool(
+                set(CLIENTES_RESERVA) - reservas_probadas)
             info = _extraer_youtube(yt_dlp, referencia, cliente)
             r = _formato_de_audio(info)
             if not r:
                 if isinstance(info, dict):
                     sin_audio = True
-                # Formato no disponible / 403 del cliente bueno (el
-                # primero, android_vr o el último que funcionó): es la
-                # IP, no la canción. Cortar aquí.
-                if indice == 0 and _senal_clara_estrangulamiento(info):
-                    if not reserva_probada:
-                        # Una oportunidad a la reserva antes de la Pi.
-                        estrangulado = True
+                if _senal_clara_estrangulamiento(info):
+                    # Formato no disponible / 403 / 429: es la IP, no la
+                    # canción. Reservas en orden y, si no queda ninguna,
+                    # directo al respaldo (Pi primero).
+                    estrangulado = True
+                    senal_clara = True
+                    if reservas_pendientes:
                         continue
                     print("[respaldo] señal clara de estrangulamiento con "
                           "el cliente %s: directo al respaldo"
                           % (cliente or "normal"))
-                    estrangulado = True
-                    senal_clara = True
-                    break
-                if estrangulado and not reserva_probada \
-                        and cliente != CLIENTE_RESERVA:
-                    continue  # saltar los lentos hasta la reserva
-                if estrangulado and reserva_probada \
-                        and _senal_clara_estrangulamiento(info):
-                    senal_clara = True
                     break
                 continue
             if url_vencida(r.get("url")):
@@ -2205,17 +2218,16 @@ def _resolver_sin_cache(ficha, sin_casa=False):
             velocidad = _medir_velocidad(r["url"], r.get("cabeceras"))
             if velocidad == 0.0:
                 # La fuente rechaza la dirección desde esta IP (403):
-                # inservible y señal clara. Si aún no se ha probado la
-                # reserva ios_producer, se prueba una vez; si no, directo
-                # a la cadena de respaldo (casa primero).
+                # inservible y señal clara. Reservas en orden; si no
+                # queda ninguna, directo a la cadena de respaldo.
                 print(
                     "[respaldo] YouTube rechaza la dirección con el "
                     "cliente %s (403)" % (cliente or "normal")
                 )
                 estrangulado = True
-                if not reserva_probada:
-                    continue
                 senal_clara = True
+                if reservas_pendientes:
+                    continue
                 break
             if velocidad is not None and velocidad < VELOCIDAD_MINIMA_KBS:
                 print(
@@ -2223,9 +2235,9 @@ def _resolver_sin_cache(ficha, sin_casa=False):
                     "%.0f KB/s" % (cliente or "normal", velocidad)
                 )
                 estrangulado = True
-                if indice == 0 and not reserva_probada:
-                    continue  # una oportunidad a la reserva
-                if indice == 0 or cliente == CLIENTE_RESERVA:
+                if reservas_pendientes:
+                    continue  # una oportunidad a cada reserva
+                if indice == 0 or es_reserva:
                     # Cliente bueno/reserva estrangulado en velocidad:
                     # señal clara, no se prueban los lentos.
                     senal_clara = True
