@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 5.0.4 - «Dues reserves més abans de la Pi»
+
+Estudi d'OpenTubeX (26/12/2026) i «Posa-ho» d'Albert: quan YouTube
+estrangula la IP de la VPS, abans d'anar a la Pi es proven ara tres
+reserves en ordre, ios_producer → visionos → web_embedded. visionos
+es va mesurar aquí amb la IP estrangulada (extracció 2,6-3,0 s i
+rangs 206 on android_vr donava 403; el format m4a continua primer si
+n'hi ha) i web_embedded és l'últim client abans de la Pi, el reintent
+contra 429 d'OpenTubeX; el 429 passa a ser senyal clara
+d'estrangulament. En sa no canvia res: android_vr sona a la primera i
+no es paga cap reserva. Si les tres reserves donen senyal clara, tall
+a la Pi i marca de 30 minuts com fins ara, sense provar els clients
+lents. Guany esperat petit (1-3 s en alguns casos), no substitueix la
+Pi. Informe: docs/2026-12-26-OPENTUBEX.md.
+
+```novedades-es
+funciones:
+- Dos clientes de reserva más antes de pedir ayuda a casa
+mejoras:
+- Cuando YouTube estrangula el servidor, más puertas antes de la Pi
+correcciones:
+- El 429 de YouTube ya se reconoce como estrangulamiento
+```
+```novedades-ca
+funcions:
+- Dos clients de reserva més abans de demanar ajuda a casa
+millores:
+- Quan YouTube estrangula el servidor, més portes abans de la Pi
+correccions:
+- El 429 de YouTube ja es reconeix com a estrangulament
+```
+
 ## 5.0.3 - «Què sona: micròfon iPhone i Notes de Veu»
 
 Foto d'Albert (25/12/2026): «Què sona?» a l'iPhone deia que no podia fer
