@@ -4,10 +4,12 @@ Diagnóstico medido: con la IP estrangulada, cada canción probaba los 6
 clientes de YouTube en secuencia (13-29 s) antes de caer a la Pi, y la
 memoria exigía 3 fallos y duraba 5 min, así que se repagaba enseguida.
 
-Ahora: al primer señal CLARO (403, formato no disponible del cliente
-bueno, velocidad estrangulada) se corta el bucle, se va directo al
-respaldo (Pi primero) y la IP queda marcada 30 minutos. Dentro de la
-ventana no se vuelve a yt-dlp; pasados los 30 min una canción reintenta.
+Ahora: al primer señal CLARO (403, 429, formato no disponible del
+cliente bueno, velocidad estrangulada) se prueban solo las reservas
+ios_producer → visionos → web_embedded (26/12/2026, estudio OpenTubeX)
+y, si ninguna suena, se corta a la Pi y la IP queda marcada 30 minutos.
+Dentro de la ventana no se vuelve a yt-dlp; pasados los 30 min una
+canción reintenta. En sano no se paga ninguna reserva.
 
 Uso: python3 tests/test_estrangulamiento.py
 """
@@ -51,20 +53,20 @@ class Pruebas(unittest.TestCase):
         fuentes._extraer_youtube = extraer
         r = self._resolver()
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 2, "cliente bueno + reserva ios_producer")
+        self.assertEqual(self.intentos["yt"], 4, "cliente bueno + 3 reservas")
         self.assertTrue(fuentes.youtube_estrangulado())
         self.assertGreater(fuentes._estrangulado_hasta - time.time(), 1700)
         # dentro de la ventana: ni yt-dlp, directo al respaldo
         r = self._resolver("otra")
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 2)
+        self.assertEqual(self.intentos["yt"], 4)
 
     def test_403_al_medir_corta_y_marca(self):
         fuentes._extraer_youtube = lambda yt, ref, c: (self.intentos.__setitem__("yt", self.intentos["yt"]+1), INFO_OK)[1]
         fuentes._medir_velocidad = lambda url, cab=None: 0.0
         r = self._resolver()
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 2)
+        self.assertEqual(self.intentos["yt"], 4)
         self.assertTrue(fuentes.youtube_estrangulado())
 
     def test_ios_producer_rescata_antes_de_la_pi(self):
@@ -86,8 +88,51 @@ class Pruebas(unittest.TestCase):
         fuentes._medir_velocidad = lambda url, cab=None: 32.0
         r = self._resolver()
         self.assertTrue(r.get("ok"))
-        self.assertEqual(self.intentos["yt"], 2)
+        self.assertEqual(self.intentos["yt"], 4)
         self.assertTrue(fuentes.youtube_estrangulado())
+
+    def test_visionos_rescata_tras_ios_producer(self):
+        # 26/12/2026: android_vr e ios_producer 403 al medir, visionos
+        # suena (206 medido) y no se toca ni web_embedded ni la Pi.
+        orden = []
+        def extraer(yt, ref, cliente):
+            orden.append(cliente); self.intentos["yt"] += 1
+            return INFO_OK
+        fuentes._extraer_youtube = extraer
+        velocidades = iter([0.0, 0.0, 500.0])
+        fuentes._medir_velocidad = lambda url, cab=None: next(velocidades)
+        r = self._resolver()
+        self.assertTrue(r.get("ok"))
+        self.assertEqual(orden, ["android_vr", "ios_producer", "visionos"])
+        self.assertEqual(self.intentos["respaldo"], 0, "sin tocar la Pi")
+        self.assertFalse(fuentes.youtube_estrangulado())
+
+    def test_web_embedded_ultima_reserva_antes_de_la_pi(self):
+        # 429 en los tres primeros: web_embedded es el último cliente
+        # antes de la Pi y rescata sin tocarla.
+        orden = []
+        def extraer(yt, ref, cliente):
+            orden.append(cliente); self.intentos["yt"] += 1
+            if cliente == "web_embedded":
+                return INFO_OK
+            return {"_error": "ERROR: [youtube] abc: HTTP Error 429: Too Many Requests"}
+        fuentes._extraer_youtube = extraer
+        r = self._resolver()
+        self.assertTrue(r.get("ok"))
+        self.assertEqual(orden, ["android_vr", "ios_producer", "visionos",
+                                 "web_embedded"])
+        self.assertEqual(self.intentos["respaldo"], 0, "sin tocar la Pi")
+        self.assertFalse(fuentes.youtube_estrangulado())
+
+    def test_en_sano_no_se_paga_ninguna_reserva(self):
+        orden = []
+        def extraer(yt, ref, cliente):
+            orden.append(cliente); self.intentos["yt"] += 1
+            return INFO_OK
+        fuentes._extraer_youtube = extraer
+        r = self._resolver()
+        self.assertTrue(r.get("ok"))
+        self.assertEqual(orden, ["android_vr"], "play->sonido sin reservas")
 
     def test_video_privado_no_marca_estrangulamiento(self):
         def extraer(yt, ref, cliente):
