@@ -4,11 +4,16 @@
 
 Aplicación de música para la familia: tu biblioteca, tus listas, karaoke con
 puntuación, escuchar juntos y música sin anuncios. Funciona en el móvil, en el
-ordenador y como app instalada. **Gratis, sin tarjeta y sin cuentas en la nube.**
+ordenador y como app instalada. **Prueba gratuita por tiempo limitado, sin
+tarjeta y sin cuentas en la nube.** (De las apps DS, solo PadelDS es gratis
+al 100 %; SoundDS, como SkateDS y LibraryDS, se prueba gratis durante un
+tiempo limitado.)
+
+**Versión en producción: 5.0.4** (ver [CHANGELOG.md](CHANGELOG.md)).
 
 - **Idiomas:** castellano y catalán, con separación de usuarios.
-- **Sin coste:** servicios públicos gratuitos y sin clave. No hace falta
-  registrarse en ningún sitio para usarla.
+- **Sin coste de servicios externos:** servicios públicos gratuitos y sin
+  clave. No hace falta registrarse en ningún sitio para usarla.
 - **Tuya:** se instala en tu propio servidor y tus datos se quedan en tu casa.
 
 ---

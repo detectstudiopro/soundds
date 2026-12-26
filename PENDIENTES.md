@@ -1,44 +1,54 @@
-# Pendientes — 18/12/2026 (plan de mañana)
+# Pendientes — 26/12/2026
 
-Orden acordado con Albert (2:30 de la mañana, queda pendiente de dormir):
+Producción: **5.0.4**. Lo ya hecho y verificado se ha retirado de esta lista
+(add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
+la 5.0.4 y el arreglo de los 400 de `casaEstado()`). Queda, sobre todo,
+veredicto en aparatos reales: nada de lo siguiente se da por bueno hasta que
+Albert (o Estela, donde se indica) lo pruebe.
 
-1. **Add-on propio en la Pi** — ✅ **HECHO (18/12, 09:00)**: add-on
-   `local_soundds_resolvedor` en `/local_apps/soundds_resolvedor/` (config.yaml
-   con `map: homeassistant_config`, `watchdog: http://[HOST]:8787/salud`;
-   Dockerfile alpine + python3 + curl). Instalado y arrancado con la API del
-   Supervisor; servicios viejos s6 borrados (sin duplicados en el 8787).
-   Túnel nuevo anunciado y verificado: `/api/resolver` → **YouTube, 6,5 s**.
-   *Pendiente menor:* comprobar tras un reinicio de HA que arranca solo
-   (`boot: auto`).
+## Veredictos pendientes en aparato real
 
-2. **Cookies de YouTube en la VPS** — ✅ **HECHO (18/12)**: cuenta de reparto
-   creada (perfil «Profile 1» de Chrome del Mac), cookies exportadas con
-   `utilidades/exportar-cookies-youtube.py` (solo dominio youtube.com,
-   permisos 600) a `datos/youtube-cookies.txt` en la VPS. `motor/fuentes.py`
-   las usa en búsqueda y resolución (sin el fichero, no cambia nada).
-   *Para renovar (si Google las caduca):* re-ejecutar el script en el Mac y
-   volver a subirlas — sin contraseña no hay renovación automática.
-   *Ojo al reconstruir la VPS:* hace falta `python3 -m pip install
-   --break-system-packages yt-dlp-ejs` (solver de retos de YouTube) y el
-   arreglo del detector de QuickJS (quickjs no admite --version).
-   Coste . (Opción descartada: guardar su contraseña para auto-login — Google
-   lo bloquea con cápcha.)
+1. **Micrófono «Què sona» en iPhone (5.0.3)** — flujo de permiso arreglado
+   en código; falta que Albert lo pruebe en su iPhone y dé el veredicto.
+2. **Primera canción bajo estrangulamiento (5.0.4)** — reservas `visionos`
+   y `web_embedded` antes de la Pi (tras `ios_producer`); falta medir el
+   tiempo hasta que suena la primera canción cuando YouTube estrangula la
+   IP de la VPS. Ganancia esperada pequeña (1–3 s en algunos casos).
+3. **Layout TV webOS** — presentador y ranking ya no deben tapar las
+   opciones ni cortar nombres; falta el veredicto en la tele real.
+4. **Modo grupo TV (5.0.0)** — 2–6 jugadores con nombre, turnos, ranking,
+   primero a 5.000 puntos, torneo de 9 juegos y ganador con confeti y
+   *We Are The Champions*; sin veredicto real todavía.
+5. **Flechas del mando en webOS** — navegación con flechas por toda la TV;
+   falta el veredicto real.
+6. **Android Auto (Estela)** — los botones +/− hacen de siguiente/anterior
+   en vez de volumen; pendiente de resolver y de su prueba.
+7. **Finales enteros (Estela, 5.0.1)** — quitado el corte por silencio del
+   analizador que recortaba canciones unos 13 s; falta confirmar que los
+   finales suenan enteros. No reintroducir corte por silencio en vivo en
+   iOS (WebKit devuelve muestras a cero).
+8. **Botón «+ Llista» (5.0.2)** — píldora visible en cada resultado de
+   búsqueda; falta el toque real en el móvil.
+9. **Cobertura sin señal** — copia temporal en el aparato para zonas sin
+   cobertura; falta probarla en una zona muerta real, sin que ralentice
+   buscar→sonar.
+10. **Repeat con el móvil bloqueado / CarPlay** — repetición de canción con
+    la pantalla bloqueada sin veredicto; en CarPlay la repetición no es
+    posible para una webapp (limitación conocida, coste 0 €).
+11. **APK FireTV** — envoltorio entregado que carga la TV más reciente;
+    falta instalarlo y el veredicto en el FireTV real.
 
-3. **Despliegue de la tele 4.3.53** — ya commiteado y con suite completa en
-   verde (124): falta `git pull` + `systemctl restart soundds` en la VPS y
-   verificar `version.txt`. Es la precarga de la tele (abrir lista → 3 primeras
-   resueltas, siguiente en paralelo, direcciones compartidas).
+## En cola
 
-4. **Prueba de punta a punta** — reproducir la «Lista personalizada 1» de
-   estela completa (web y tele): comprobar que ya NO suena otra canción ni
-   salta a los 30 s.
+- **Traducción de letras** — en cola, sin empezar.
+- **Last.fm** — en cola; integración trivial cuando se decida hacerla.
 
-5. **Revisar los 400** — ✅ **RESUELTO (18/12)**: `casaEstado()` en
-   `js/app.js` mandaba `POST` con `{}` («guardar» vacío) en vez de `GET`;
-   el servidor respondía 400 y el panel se tragaba el error (por eso no
-   pintaba «vivo/configurado»). Arreglado: ahora manda GET. Pendiente de
-   desplegar con la 4.3.54.
+## Reglas que no se rompen
 
-Opcional (decidido 18/12: **deferido**): qué hacer cuando SOLO haya audición
-de 30 s — dejarlo como está hasta ver si con las cookies vuelve a haber audio
-completo siempre; luego se decide si suena igual o se avisa y no suena.
+- Solo PadelDS es **GRATIS 100 %**; SoundDS (como SkateDS y LibraryDS) es
+  **prueba gratuita por tiempo limitado**. No anunciarla como gratuita.
+- La vista previa de 30 s es último recurso y siempre con aviso claro en el
+  idioma de la app.
+- Nada nuevo puede romper ni ralentizar buscar→sonar, sobre todo bajo
+  estrangulamiento; paridad catalán/castellano en cada función nueva.
+- La Pi y la domótica de casa nunca en riesgo.

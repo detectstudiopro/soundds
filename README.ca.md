@@ -4,12 +4,16 @@
 
 Aplicació de música per a la família: la vostra biblioteca, les vostres
 llistes, karaoke amb puntuació, escoltar junts i música sense anuncis. Funciona
-al mòbil, a l'ordinador i com a app instal·lada. **Gratis, sense targeta i
-sense comptes al núvol.**
+al mòbil, a l'ordinador i com a app instal·lada. **Prova gratuïta per temps
+limitat, sense targeta i sense comptes al núvol.** (De les apps DS, només
+PadelDS és gratuïta al 100 %; SoundDS, com SkateDS i LibraryDS, es prova
+gratis durant un temps limitat.)
+
+**Versió en producció: 5.0.4** (vegeu [CHANGELOG.md](CHANGELOG.md)).
 
 - **Idiomes:** castellà i català, amb separació d'usuaris.
-- **Sense cost:** serveis públics gratuïts i sense clau. No cal registrar-se
-  enlloc per fer-la servir.
+- **Sense cost de serveis externs:** serveis públics gratuïts i sense clau.
+  No cal registrar-se enlloc per fer-la servir.
 - **Vostra:** s'instal·la al vostre servidor i les vostres dades es queden a
   casa.
 
