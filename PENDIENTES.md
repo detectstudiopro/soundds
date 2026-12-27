@@ -7,7 +7,9 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.4**. Lo ya hecho y verificado se ha retirado de esta lista
+Producción: **5.0.4**. Preparada sense pujar la **5.0.5** «Pagar»
+(`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
+d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
 la 5.0.4 y el arreglo de los 400 de `casaEstado()`). Queda, sobre todo,
 veredicto en aparatos reales: nada de lo siguiente se da por bueno hasta que

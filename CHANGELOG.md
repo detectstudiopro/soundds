@@ -1,4 +1,14 @@
 # SoundDS — registro de cambios
+## 5.0.5 - «Pagar» preparat (27/12/2026, sense pujar encara)
+
+Botó «Pagar» (ca/es) al perfil, sota «Fer-me Pro (15 €/any)», cap a un
+Payment Link placeholder (`PAYMENT_LINK_PRO` buit al servidor): amagat
+fins que el coordinador creï el producte «SoundDS Pro» (15 €/any) i
+ompli el link; llavors porta `client_reference_id`+`prefilled_email`.
+Flux de sol·licitud manual intacte. Detall i activació per webhook
+(pendent) a `docs/PAGAMENTS.md`. Problema documentat: la presentació
+diu «0 €» mentre existeix el Pro de 15 € — text a decidir per Albert.
+
 ## 5.0.4 - «Dues reserves més abans de la Pi»
 
 Estudi d'OpenTubeX (26/12/2026) i «Posa-ho» d'Albert: quan YouTube

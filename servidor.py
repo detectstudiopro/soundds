@@ -5077,6 +5077,12 @@ PRUEBA_NUEVAS_DIAS = 7
 # Cuenta Pro: se paga y la aprueba un administrador (patrón LibraryDS).
 PRO_PRECIO_EUROS = 15
 PRO_DIAS = 365
+# PAYMENT_LINK pendent d'omplir pel coordinador (27/12/2026): Payment Link
+# del compte DETECTSTUDIO per al producte «SoundDS Pro» (15 €/any). Mentre
+# sigui buit, el botó «Pagar» NO es mostra i queda el flux de sol·licitud
+# amb aprovació manual de sempre. A l'app només diu «Pagar»: la tria
+# targeta/PayPal es fa a la pàgina de pagament, mai a l'app.
+PAYMENT_LINK_PRO = "https://buy.stripe.com/dRm00ka8W5s8eqN3hda3u0a"
 _ROLES_VALIDOS = ("admin", "pro")
 _LOCK_USUARIOS = threading.Lock()
 _LOCK_PROPS = threading.Lock()  # numeración correlativa de propuestas
@@ -14155,6 +14161,9 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                     "pro": _modalidad(u) == "pro",
                     "prueba": _prueba_estado(u),
                     "solicitud_pendiente": bool(pen),
+                    "payment_link": PAYMENT_LINK_PRO,
+                    "referencia": (u.get("email") or u.get("usuario") or ""),
+                    "email": (u.get("email") or ""),
                     "precio": PRO_PRECIO_EUROS,
                     "dias": PRO_DIAS,
                     "pedida": pen[0]["pedida"] if pen else "",

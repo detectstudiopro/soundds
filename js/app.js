@@ -11276,10 +11276,25 @@ $('perfil-clave').onclick
    el pago (patrón LibraryDS). Nunca te la concedes tú. */
 async function proEstado() {
   const boton = $('perfil-pro'), estado = $('perfil-pro-estado');
+  const pagar = $('perfil-pagar');
   if (!boton) return;
   let r = null;
   try { r = await api('/api/pro/estado'); } catch (e) { r = null; }
-  if (!r || !r.ok) { boton.hidden = true; return; }
+  if (!r || !r.ok) { boton.hidden = true; if (pagar) pagar.hidden = true; return; }
+  /* Botó «Pagar»: només si el servidor porta un Payment Link https vàlid
+     (PAYMENT_LINK_PRO omplert pel coordinador). La referència identifica
+     el compte perquè el webhook pugui activar el Pro sense intervenció. */
+  if (pagar) {
+    const link = String(r.payment_link || '');
+    if (!r.pro && link.startsWith('https://')) {
+      pagar.href = link + (link.includes('?') ? '&' : '?') +
+        'client_reference_id=' + encodeURIComponent(r.referencia || '') +
+        (r.email ? '&prefilled_email=' + encodeURIComponent(r.email) : '');
+      pagar.hidden = false;
+    } else {
+      pagar.hidden = true;
+    }
+  }
   if (r.pro) {
     boton.hidden = true;
     if (estado) {
