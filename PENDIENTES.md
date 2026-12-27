@@ -1,4 +1,11 @@
-# Pendientes — 26/12/2026
+# Pendientes — 27/12/2026
+
+**Auditoria 27/12:** backups a Google Drive trencats des del 26/12
+(token rclone caducat; còpies locals OK). Pendent que Albert executi
+`/srv/backups/reconnectar-drive.sh` i autoritzi amb el seu compte;
+el script puja les còpies del 26 i 27/12. `soundds-sync.sh` guardat
+al repo a `despliegue/` per si es perd el de la VPS. Detall a
+`docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
 Producción: **5.0.4**. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
