@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.7**. La **5.0.5** «Pagar»
+Producción: **5.0.8**. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -17,12 +17,12 @@ Albert (o Estela, donde se indica) lo pruebe.
 
 ## Veredictos pendientes en aparato real
 
-0. **Metadatos Deezer (5.0.7)** — Spotify exigía Premium (0 € manda);
-   reconocedor Deezer sin claves ya en producción. Falta verificar que la
-   IP de la VPS recibe respuesta de Deezer (la máquina de pruebas recibe
-   403) y que Albert pruebe «Viva la Vida Coldplay»: título/álbum/portada
-   limpios y que suena como antes. Desactivación:
-   `SOUNDDS_DEEZER_METADATOS=0`. Detalle/estrés:
+0. **Metadatos en cadena (5.0.8)** — verificado en VPS: Deezer responde
+   (200, 20/20 estilos), «Viva la Vida Coldplay» enriquecida y audio ok;
+   fallback iTunes verificado forzado en VPS, MusicBrainz lento/inestable
+   desde esa IP (último recurso con circuito). Falta solo el veredicto de
+   Albert en su iPhone buscando «Viva la Vida Coldplay». Desactivación:
+   `SOUNDDS_METADATOS_CADENA=0`. Detalle/estrés:
    `docs/2026-12-28-DEEZER-METADATOS-ESTRES.md`.
 
 1. **Micrófono «Què sona» en iPhone (5.0.3)** — flujo de permiso arreglado

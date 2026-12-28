@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 5.0.8 - Cadena de metadatos Deezer -> iTunes -> MusicBrainz (28/12/2026)
+
+Verificado en la VPS que Deezer responde a su IP (HTTP 200, 239 ms;
+20/20 estilos reconocidos con ISRC y portada, media 208 ms) y que la
+búsqueda «Viva la Vida Coldplay» sale enriquecida y suena como antes.
+Además, si Deezer falla/tarda/no reconoce, la búsqueda prueba iTunes
+Search y después MusicBrainz: una sola intentada por proveedor,
+timeouts cortos, plazo total acotado, circuito independiente por
+proveedor y cache de consulta; sin reintentos ni bucles. Solo
+metadatos, sin claves; audio, reproductor, lock screen y CarPlay
+intactos. Límite documentado: MusicBrainz responde lento/inestable
+desde la IP de la VPS (503/timeouts), queda como último recurso con
+circuito. Detalle y estrés VPS/local en
+`docs/2026-12-28-DEEZER-METADATOS-ESTRES.md`.
+
+```novedades-es
+funciones:
+- Si Deezer falla, la búsqueda reconoce la canción con iTunes o MusicBrainz
+mejoras:
+- Metadatos oficiales verificados en producción
+correcciones:
+- Ningún proveedor de metadatos puede bloquear la búsqueda
+```
+```novedades-ca
+funcions:
+- Si Deezer falla, la cerca reconeix la cançó amb iTunes o MusicBrainz
+millores:
+- Metadades oficials verificades en producció
+correccions:
+- Cap proveïdor de metadades pot bloquejar la cerca
+```
+
 ## 5.0.7 - Deezer como cerebro de metadatos, sin claves (28/12/2026)
 
 Spotify exige Premium al propietario de la app de desarrollador y la casa

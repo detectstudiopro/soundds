@@ -905,8 +905,8 @@ def buscar(
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
     if futuro_deezer is not None:
         try:
-            # Una intentada y a la primera: si Deezer tarda, se sigue sin él.
-            oficial_deezer = futuro_deezer.result(timeout=1.5)
+            # Cadena Deezer->iTunes->MusicBrainz, plazo 2,4 s, espera máx. 2,6 s: si tarda, se sigue sin ella.
+            oficial_deezer = futuro_deezer.result(timeout=2.6)
         except Exception:
             oficial_deezer = None
         finally:

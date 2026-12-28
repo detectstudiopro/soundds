@@ -44,7 +44,7 @@ def proveedor(nombre):
           "Artista",duracion=200,portada="video.jpg",version_album=True)]
  return f
 
-def http_ok(url):
+def http_ok(url,timeout=None):
  time.sleep(0.003)
  return {"data":[{"id":1,"title":"Canción pop 1","duration":200,
   "artist":{"name":"Artista"},"album":{"title":"Álbum","cover_xl":"album.jpg"},
@@ -63,7 +63,7 @@ def reales():
  for estilo,consultas in REALES.items():
   e_ok=0
   for q in consultas:
-   dz._cache.clear(); dz._circuito_hasta=0
+   dz._cache.clear(); dz._circuito_hasta=0; dz._circuitos.update(itunes=0,musicbrainz=0)
    t=time.perf_counter(); r=dz.reconocer(q); ts.append((time.perf_counter()-t)*1000)
    total+=1
    if r: ok+=1; e_ok+=1; con_isrc+=bool(r["isrc"]); con_portada+=bool(r["portada"])
@@ -82,21 +82,21 @@ def main():
  os.environ["SOUNDDS_DEEZER_METADATOS"]="0"
  antes=medir(lambda i:fuentes.buscar(consultas[i%len(consultas)],limite=20))
  os.environ.pop("SOUNDDS_DEEZER_METADATOS",None)
- dz._http_json=http_ok; dz._cache.clear(); dz._circuito_hasta=0
+ dz._http_json=http_ok; dz._cache.clear(); dz._circuito_hasta=0; dz._circuitos.update(itunes=0,musicbrainz=0)
  despues=medir(lambda i:fuentes.buscar(consultas[i%len(consultas)],limite=20))
  cache=medir(lambda i:fuentes.buscar(consultas[0],limite=20))
  fallos={}
  for nombre,fn in [
-  ("timeout",lambda u:(_ for _ in ()).throw(TimeoutError())),
-  ("http429",lambda u:(_ for _ in ()).throw(Exception("429"))),
-  ("error_deezer",lambda u:{"error":{"code":4,"message":"quota"}}),
-  ("malformado",lambda u:{"data":"no"}),
-  ("vacio",lambda u:{"data":[]}),
-  ("sin_coincidencia",lambda u:{"data":[{"title":"Otra","artist":{"name":"Nadie"}}]})]:
-  dz._cache.clear(); dz._circuito_hasta=0; dz._http_json=fn
+  ("timeout",lambda u,timeout=None:(_ for _ in ()).throw(TimeoutError())),
+  ("http429",lambda u,timeout=None:(_ for _ in ()).throw(Exception("429"))),
+  ("error_deezer",lambda u,timeout=None:{"error":{"code":4,"message":"quota"}}),
+  ("malformado",lambda u,timeout=None:{"data":"no"}),
+  ("vacio",lambda u,timeout=None:{"data":[]}),
+  ("sin_coincidencia",lambda u,timeout=None:{"data":[{"title":"Otra","artist":{"name":"Nadie"}}]})]:
+  dz._cache.clear(); dz._circuito_hasta=0; dz._circuitos.update(itunes=0,musicbrainz=0); dz._http_json=fn
   t=time.perf_counter(); r=fuentes.buscar("Canción pop 1 Artista",limite=20)
   fallos[nombre]={"resultados":len(r),"ms":round((time.perf_counter()-t)*1000,2)}
- dz._http_json=http_ok; dz._cache.clear(); dz._circuito_hasta=0
+ dz._http_json=http_ok; dz._cache.clear(); dz._circuito_hasta=0; dz._circuitos.update(itunes=0,musicbrainz=0)
  concurrencia={}
  for usuarios in (1,4,8,16,32,64,128,256):
   def trabajo(i): return fuentes.buscar(consultas[i%len(consultas)],limite=20)
