@@ -1,4 +1,19 @@
 # SoundDS — registro de cambios
+## 5.0.10 - Duración/progreso/CarPlay (28/12/2026)
+Barra ya no queda fija con duración estimada (5:20/7:42): corrección
+grande se acepta, audio real manda si ficha difiere mucho, watchdog
+500 ms repinta si iOS congela currentTime, ended publica final=duración
+(nunca cero en CarPlay). Detalle docs/2026-12-28-DURACION-PROGRESO-CARPLAY.md.
+Pendiente veredicto Albert iPhone/CarPlay.
+```novedades-es
+correcciones:
+- Barra de progreso y CarPlay ya no se quedan fijos ni a cero
+```
+```novedades-ca
+correccions:
+- Barra de progrés i CarPlay ja no es queden fixos ni a zero
+```
+
 ## 5.0.9 - Memoria automática de canciones, 500 MB (28/12/2026)
 
 «Memòria de cançons automàtica» activada por defecto para todo el mundo y

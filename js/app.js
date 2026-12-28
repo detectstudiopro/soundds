@@ -6078,6 +6078,8 @@ function sesionAlDia() {
    bloqueo se queda con el reloj en marcha sobre una canción que terminó. */
 audio.addEventListener('ended', () => {
   try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+  publicarPosicionSistema(); /* final = duración, nunca cero en CarPlay */
+  pintarTiempos();
 });
 
 /* La canción que está sonando, esté en la cola que esté: la cola puede ser la
@@ -6770,14 +6772,7 @@ function publicarMediaSession(c, estado) {
        poco tiene que ver con la canción —Albert veía «0:24 … -8:07» y «8:31»
        para una canción de 4:44—. Solo si la ficha no trae duración se mira el
        elemento, y nunca un valor imposible (04/12/2026). */
-    let durSesion = 0;
-    if (c && typeof c.duracion === 'number' && isFinite(c.duracion)
-        && c.duracion > 5) {
-      durSesion = c.duracion;
-    } else if (audio.duration && isFinite(audio.duration)
-               && audio.duration > 5) {
-      durSesion = audio.duration;
-    }
+    let durSesion = duracionSesionReal(c);
     if (durSesion && navigator.mediaSession.setPositionState) {
       try {
         navigator.mediaSession.setPositionState({
@@ -6802,6 +6797,18 @@ function publicarMediaSession(c, estado) {
   } catch (err) { console.warn('[SoundDS] MediaSession:', err); }
 }
 
+/* Duración real para sistema/CarPlay: si la ficha y el audio difieren
+   mucho, manda el audio que suena (Albert 28/12/2026: 5:20/7:42 fijo y
+   CarPlay a cero al acabar). Diferencias pequeñas: ficha, anti-HLS. */
+function duracionSesionReal(c) {
+  const ficha = (c && typeof c.duracion === 'number' && isFinite(c.duracion)
+                 && c.duracion > 5) ? c.duracion : 0;
+  const real = (audio.duration && isFinite(audio.duration)
+                && audio.duration > 5) ? audio.duration : 0;
+  if (ficha && real && Math.abs(ficha - real) > Math.max(10, real * 0.10)) return real;
+  return ficha || real || (typeof duracionFiable === 'function' ? duracionFiable() : 0) || 0;
+}
+
 /* La línea de tiempo de la pantalla de bloqueo y del coche.
    `setPositionState` es lo que hace que el sistema dibuje la barra con el
    tiempo que lleva y el total: sin esto, la pantalla bloqueada enseña solo
@@ -6817,15 +6824,14 @@ function publicarPosicionSistema() {
     if (!('mediaSession' in navigator)
         || !navigator.mediaSession.setPositionState) return;
     const c = (typeof cancionSonando === 'function' && cancionSonando()) || sonandoAhora;
-    let dur = (c && typeof c.duracion === 'number' && isFinite(c.duracion) && c.duracion > 5)
-      ? c.duracion : 0;
-    if (!dur && typeof duracionFiable === 'function') dur = duracionFiable() || 0;
+    let dur = duracionSesionReal(c);
     if (!dur || !isFinite(dur) || dur <= 0) return;
     const vel = Number(audio.playbackRate) || 1;
     navigator.mediaSession.setPositionState({
       duration: dur,
       playbackRate: vel > 0 ? vel : 1,
-      position: Math.max(0, Math.min(audio.currentTime || 0, dur))
+      position: audio.ended ? dur
+        : Math.max(0, Math.min(posicionVisible(), dur))
     });
   } catch (e) { /* navegadores que no lo aceptan: no pasa nada */ }
 }
@@ -11019,7 +11025,7 @@ audio.addEventListener('timeupdate', () => {
   /* La posición del sistema NO se publica en timeupdate: iOS extrapola
      solo y republicarla 4 veces/s hacía parpadear la barra a 0. */
   const dfp = duracionFiable();
-  const pct = (audio.currentTime / (dfp || audio.duration) * 100).toFixed(2) + '%';
+  const pct = Math.min(100, posicionVisible() / (dfp || audio.duration) * 100).toFixed(2) + '%';
   $('p-progreso').style.width = pct;
   if (!$('escucha').hidden) {
     $('esc-progreso').style.width = pct;
@@ -11078,15 +11084,47 @@ function duracionFiable() {
   if (clave !== _durDe) { _durDe = clave; _durFija = buena ? d : 0; return _durFija; }
   if (!buena) return _durFija;
   if (!_durFija) { _durFija = d; return _durFija; }
-  /* YA ESTÁ FIJADA y no se vuelve a tocar para esta canción. Antes se
-     aceptaba cualquier corrección pequeña, y como el stream sigue ajustando
-     poco a poco, la barra se recolocaba cada pocos segundos: iba al final y
-     retrocedía (Albert, 05/12/2026). */
+  /* Correcciones pequeñas se ignoran (anti-saltos HLS), pero una corrección
+     grande es la duración real llegando tarde: se acepta y se republica.
+     Antes quedaba la primera estimación para siempre (5:20/7:42 fijo). */
+  if (Math.abs(d - _durFija) > Math.max(3, _durFija * 0.03)) {
+    _durFija = d;
+    if (typeof publicarPosicionSistema === 'function') publicarPosicionSistema();
+  }
   return _durFija;
 }
 
+let _posBase = 0, _posBaseT = 0, _posSrc = '';
+function posicionVisible() {
+  const t = audio.currentTime || 0;
+  const src = audio.src || '';
+  const ahora = Date.now();
+  if (src !== _posSrc || audio.paused || audio.ended || Math.abs(t - _posBase) > 0.35) {
+    _posSrc = src; _posBase = t; _posBaseT = ahora; return t;
+  }
+  /* iOS a veces congela currentTime/timeupdate aunque suena: extrapola
+     con reloj de pared y resincroniza en cuanto currentTime se mueve. */
+  if (audio.readyState >= 2 && ahora - _posBaseT > 1200) {
+    const extra = _posBase + (ahora - _posBaseT) / 1000 * (audio.playbackRate || 1);
+    const dur = duracionFiable();
+    return dur ? Math.min(extra, dur) : extra;
+  }
+  return t;
+}
+setInterval(() => {
+  if (!audio || audio.paused || audio.ended) return;
+  const dur = duracionFiable(); if (!dur) return;
+  const pos = posicionVisible();
+  const pct = Math.min(100, pos / dur * 100).toFixed(2) + '%';
+  if ($('p-progreso')) $('p-progreso').style.width = pct;
+  if (!$('escucha').hidden && $('esc-progreso')) $('esc-progreso').style.width = pct;
+  pintarTiempos();
+  if ((audio.currentTime || 0) >= dur - 0.4) siguienteAutomatico();
+}, 500);
+
 function pintarTiempos() {
-  const trans = fmtTiempo(audio.currentTime || 0);
+  const df0 = duracionFiable();
+  const trans = fmtTiempo(df0 ? Math.min(posicionVisible(), df0) : posicionVisible());
   const df = duracionFiable();
   const dur = df ? fmtTiempo(df) : '0:00';
   const texto = trans + ' / ' + dur;

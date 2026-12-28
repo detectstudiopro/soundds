@@ -41,6 +41,7 @@ function montar(pref, juegoPrevio, veces) {
     MediaMetadata: function (d) { Object.assign(this, d); },
     usuario: pref ? { pref: { bloqueo: pref } } : null,
     audio: { duration: 200, currentTime: 30 },
+    duracionSesionReal: function(c){ return (c&&c.duracion)||200; },
     player: { resume: function () {} },
     pausarYGuardar: function () {},
     pararSonido: function () {},

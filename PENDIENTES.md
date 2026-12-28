@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.9**. La **5.0.5** «Pagar»
+Producción: **5.0.10**. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -16,6 +16,8 @@ veredicto en aparatos reales: nada de lo siguiente se da por bueno hasta que
 Albert (o Estela, donde se indica) lo pruebe.
 
 ## Veredictos pendientes en aparato real
+
+-2. **Duración/progreso/CarPlay (5.0.10)** — falta veredicto Albert iPhone/CarPlay: barra avanza, final no cero.
 
 -1. **Memoria automática 500 MB (5.0.9)** — local medido: primera
    301,75 ms vs base 301,71 ms (resolver simulado), repetición 1,08 ms;
