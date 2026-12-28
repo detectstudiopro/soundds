@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 5.0.7 - Deezer como cerebro de metadatos, sin claves (28/12/2026)
+
+Spotify exige Premium al propietario de la app de desarrollador y la casa
+es 0 €: el reconocedor principal pasa a la API pública de Deezer, sin
+claves ni cuenta. Solo metadatos (título limpio, artista, álbum, duración,
+portada, explícita, ISRC); el audio no cambia y nunca se descarga audio de
+Deezer. Adaptador aislado `motor/deezer_metadatos.py`, interruptor
+`SOUNDDS_DEEZER_METADATOS=0`, cache 24 h, confianza mínima, deduplicación
+por ISRC y versiones marcadas sin ocultarlas. Una sola intentada, timeout
+corto, sin reintentos ni bucles: si Deezer falla/tarda, búsqueda actual
+exacta a la primera. Estrés local y límites en
+`docs/2026-12-28-DEEZER-METADATOS-ESTRES.md` (Deezer devuelve 403 a la IP
+de la máquina de pruebas; falta verificar respuesta desde la VPS y el
+veredicto real de Albert).
+
+```novedades-es
+funciones:
+- Búsqueda con metadatos oficiales de Deezer, sin claves
+mejoras:
+- Menos duplicados y versiones marcadas
+correcciones:
+- Si Deezer falla, la búsqueda sigue como siempre sin esperar
+```
+```novedades-ca
+funcions:
+- Cerca amb metadades oficials de Deezer, sense claus
+millores:
+- Menys duplicats i versions marcades
+correccions:
+- Si Deezer falla, la cerca continua com sempre sense esperar
+```
+
 ## 5.0.6 - Spotify como cerebro de metadatos (28/12/2026)
 
 La búsqueda puede consultar Spotify Web API (Client Credentials) solo para

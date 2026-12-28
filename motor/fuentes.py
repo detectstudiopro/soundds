@@ -810,16 +810,16 @@ def buscar(
 
     activos = [n for n, _f in PROVEEDORES if n in incluir]
     por_fuente = {}
-    oficial_spotify = None
-    futuro_spotify = None
-    patio_spotify = None
+    oficial_deezer = None
+    futuro_deezer = None
+    patio_deezer = None
     try:
-        from motor import spotify_metadatos as _spmeta
-        if _spmeta.activado():
-            patio_spotify = ThreadPoolExecutor(max_workers=1)
-            futuro_spotify = patio_spotify.submit(_spmeta.reconocer, texto)
+        from motor import deezer_metadatos as _dzmeta
+        if _dzmeta.activado():
+            patio_deezer = ThreadPoolExecutor(max_workers=1)
+            futuro_deezer = patio_deezer.submit(_dzmeta.reconocer, texto)
     except Exception:
-        futuro_spotify = None
+        futuro_deezer = None
     if activos:
         with ThreadPoolExecutor(max_workers=len(activos)) as patio:
             proveedores = dict(PROVEEDORES)
@@ -903,14 +903,14 @@ def buscar(
                     except Exception:
                         pass
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
-    if futuro_spotify is not None:
+    if futuro_deezer is not None:
         try:
-            # Una intentada y a la primera: si Spotify tarda, se sigue sin él.
-            oficial_spotify = futuro_spotify.result(timeout=1.5)
+            # Una intentada y a la primera: si Deezer tarda, se sigue sin él.
+            oficial_deezer = futuro_deezer.result(timeout=1.5)
         except Exception:
-            oficial_spotify = None
+            oficial_deezer = None
         finally:
-            patio_spotify.shutdown(wait=False, cancel_futures=True)
+            patio_deezer.shutdown(wait=False, cancel_futures=True)
     vistos = {}
     orden = []
 
@@ -920,8 +920,8 @@ def buscar(
     def _anadir(c):
         # La misma canción en vídeo y en álbum es UNA: como la ordenación
         # pone el álbum delante, la que se queda es la grabación limpia.
-        from motor.spotify_metadatos import tipo_version as _tipo_version
-        tipo = _tipo_version(c.titulo, c.artista, oficial_spotify)
+        from motor.deezer_metadatos import tipo_version as _tipo_version
+        tipo = _tipo_version(c.titulo, c.artista, oficial_deezer)
         clave = (_normalizar(titulo_limpio(c.titulo, c.artista)),
                  _normalizar(c.artista).replace(" topic", "").strip(), tipo)
         if not c.titulo:
@@ -972,10 +972,10 @@ def buscar(
         if len(orden) >= limite:
             break
         _anadir(c)
-    if oficial_spotify:
+    if oficial_deezer:
         try:
-            from motor.spotify_metadatos import enriquecer as _enriquecer
-            orden = _enriquecer(orden, oficial_spotify)
+            from motor.deezer_metadatos import enriquecer as _enriquecer
+            orden = _enriquecer(orden, oficial_deezer)
         except Exception:
             pass
     return orden[:limite]
