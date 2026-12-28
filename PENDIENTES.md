@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.4**. Preparada sense pujar la **5.0.5** «Pagar»
+Producción: **5.0.6**. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -16,6 +16,14 @@ veredicto en aparatos reales: nada de lo siguiente se da por bueno hasta que
 Albert (o Estela, donde se indica) lo pruebe.
 
 ## Veredictos pendientes en aparato real
+
+0. **Metadatos Spotify (5.0.6)** — crear app gratuita en
+   developer.spotify.com y poner `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET`
+   solo en el entorno del servidor (nunca repo/chat); después Albert debe
+   probar «Viva la Vida Coldplay»: título/álbum/portada limpios y que suena
+   como antes. Sin claves, comportamiento actual exacto. Desactivación:
+   `SOUNDDS_SPOTIFY_METADATOS=0`. Detalle/estrés local:
+   `docs/2026-12-28-SPOTIFY-METADATOS-ESTRES.md`.
 
 1. **Micrófono «Què sona» en iPhone (5.0.3)** — flujo de permiso arreglado
    en código; falta que Albert lo pruebe en su iPhone y dé el veredicto.

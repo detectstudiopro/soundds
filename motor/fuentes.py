@@ -810,6 +810,16 @@ def buscar(
 
     activos = [n for n, _f in PROVEEDORES if n in incluir]
     por_fuente = {}
+    oficial_spotify = None
+    futuro_spotify = None
+    patio_spotify = None
+    try:
+        from motor import spotify_metadatos as _spmeta
+        if _spmeta.activado():
+            patio_spotify = ThreadPoolExecutor(max_workers=1)
+            futuro_spotify = patio_spotify.submit(_spmeta.reconocer, texto)
+    except Exception:
+        futuro_spotify = None
     if activos:
         with ThreadPoolExecutor(max_workers=len(activos)) as patio:
             proveedores = dict(PROVEEDORES)
@@ -893,7 +903,15 @@ def buscar(
                     except Exception:
                         pass
     # ordenar por confianza y quitar repetidos (misma canción en dos fuentes)
-    vistos = set()
+    if futuro_spotify is not None:
+        try:
+            # Una intentada y a la primera: si Spotify tarda, se sigue sin él.
+            oficial_spotify = futuro_spotify.result(timeout=1.5)
+        except Exception:
+            oficial_spotify = None
+        finally:
+            patio_spotify.shutdown(wait=False, cancel_futures=True)
+    vistos = {}
     orden = []
 
     # Primero las fuentes que dan la canción ENTERA, luego las de fragmento de
@@ -902,11 +920,17 @@ def buscar(
     def _anadir(c):
         # La misma canción en vídeo y en álbum es UNA: como la ordenación
         # pone el álbum delante, la que se queda es la grabación limpia.
+        from motor.spotify_metadatos import tipo_version as _tipo_version
+        tipo = _tipo_version(c.titulo, c.artista, oficial_spotify)
         clave = (_normalizar(titulo_limpio(c.titulo, c.artista)),
-                 _normalizar(c.artista).replace(" topic", "").strip())
-        if not c.titulo or clave in vistos:
+                 _normalizar(c.artista).replace(" topic", "").strip(), tipo)
+        if not c.titulo:
             return
-        vistos.add(clave)
+        if clave in vistos:
+            orden[vistos[clave]]["duplicados"] = \
+                orden[vistos[clave]].get("duplicados", 0) + 1
+            return
+        vistos[clave] = len(orden)
         # El título se ENSEÑA sin los adornos de publicación («(Official
         # Video)», «| Lyrics», «[HD]»…): la canción es la misma, se busca,
         # se reproduce y se guarda igual (Albert, 03/12/2026). Lo que de
@@ -917,6 +941,8 @@ def buscar(
         c_dic["confianza"] = round(confianza(c, texto), 2)
         c_dic["completa"] = c.fuente in COMPLETAS
         c_dic["soloPrevia"] = c.fuente in PREVIA_SOLO
+        c_dic["version_tipo"] = tipo
+        c_dic["duplicados"] = 0
         orden.append(c_dic)
 
     # Qué se puede hacer con cada resultado: sonar entero, sonar 30 s o solo
@@ -946,6 +972,12 @@ def buscar(
         if len(orden) >= limite:
             break
         _anadir(c)
+    if oficial_spotify:
+        try:
+            from motor.spotify_metadatos import enriquecer as _enriquecer
+            orden = _enriquecer(orden, oficial_spotify)
+        except Exception:
+            pass
     return orden[:limite]
 
 

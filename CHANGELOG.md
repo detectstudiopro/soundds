@@ -1,4 +1,37 @@
 # SoundDS — registro de cambios
+## 5.0.6 - Spotify como cerebro de metadatos (28/12/2026)
+
+La búsqueda puede consultar Spotify Web API (Client Credentials) solo para
+reconocer el track oficial: título limpio, artista, álbum, duración, portada,
+año, explícita e ISRC. El audio no cambia y sigue resolviéndose como siempre;
+no se toca reproductor, lock screen ni CarPlay, y nunca se descarga audio de
+Spotify. Adaptador aislado `motor/spotify_metadatos.py`, claves solo en
+`SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` del servidor, interruptor
+`SOUNDDS_SPOTIFY_METADATOS=0`, cache 24 h, confianza mínima, deduplicación por
+ISRC y versiones cover/karaoke/directo/remix/acústica marcadas sin ocultarlas.
+Una sola intentada, timeout corto, sin reintentos ni bucles: sin claves o si
+Spotify falla/tarda, búsqueda actual exacta. Importador Spotify ampliado a
+enlaces track/album además de playlist. Pruebas mock y estrés local en
+`docs/2026-12-28-SPOTIFY-METADATOS-ESTRES.md`; falta crear la app/claves y el
+veredicto real de Albert.
+
+```novedades-es
+funciones:
+- Búsqueda con metadatos oficiales cuando Spotify está configurado
+mejoras:
+- Menos duplicados y versiones marcadas
+correcciones:
+- Si Spotify falla, la búsqueda sigue como siempre sin esperar
+```
+```novedades-ca
+funcions:
+- Cerca amb metadades oficials quan Spotify està configurat
+millores:
+- Menys duplicats i versions marcades
+correccions:
+- Si Spotify falla, la cerca continua com sempre sense esperar
+```
+
 ## 5.0.5 - «Pagar» preparat (27/12/2026, sense pujar encara)
 
 Botó «Pagar» (ca/es) al perfil, sota «Fer-me Pro (15 €/any)», cap a un

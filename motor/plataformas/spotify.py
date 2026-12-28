@@ -22,8 +22,9 @@ import re
 from . import base
 
 PATRON = re.compile(
-    r"(?:https?://(?:open|www)\.spotify\.com/(?:intl-[a-z]{2}/)?playlist/"
-    r"([A-Za-z0-9]{10,})|spotify:playlist:([A-Za-z0-9]{10,}))",
+    r"(?:https?://(?:open|www)\.spotify\.com/(?:intl-[a-z]{2}/)?"
+    r"(playlist|track|album)/([A-Za-z0-9]{10,})|"
+    r"spotify:(playlist|track|album):([A-Za-z0-9]{10,}))",
     re.IGNORECASE)
 
 AVISO_100 = "spotify.aviso100"
@@ -37,17 +38,18 @@ def reconoce(url):
 def _id_desde(url):
     m = PATRON.search(url or "")
     if not m:
-        return None
-    return m.group(1) or m.group(2)
+        return None, None
+    return (m.group(1) or m.group(3)), (m.group(2) or m.group(4))
 
 
 def obtener(url):
     """Devuelve {nombre, canciones, plataforma, aviso} de una lista pública."""
-    pid = _id_desde(url)
+    tipo, pid = _id_desde(url)
     if not pid:
-        raise base.Limitacion("no es un enlace de lista de Spotify",
+        raise base.Limitacion("no es un enlace de Spotify",
                               "importar.enlaceSpotify")
-    html = base.http_texto("https://open.spotify.com/embed/playlist/" + pid)
+    html = base.http_texto(
+        "https://open.spotify.com/embed/%s/%s" % (tipo, pid))
     if not html:
         raise base.Limitacion(
             "Spotify no ha respondido. Inténtalo de nuevo en unos minutos.",
@@ -72,8 +74,18 @@ def obtener(url):
             "Ese enlace no lleva a una lista de Spotify.",
             "importar.enlaceSpotify")
 
-    nombre = str(ent.get("name") or "").strip()
+    nombre = str(ent.get("name") or ent.get("title") or "").strip()
     canciones = []
+    if tipo == "track":
+        artistas = ", ".join(
+            str(a.get("name") or "") for a in ent.get("artists") or []
+            if isinstance(a, dict) and a.get("name"))
+        canciones.append(base.cancion(
+            nombre, artistas,
+            duracion=float(ent.get("duration") or 0) / 1000.0,
+            origen="spotify", id_externo=pid))
+        return {"nombre": nombre, "canciones": canciones,
+                "plataforma": "spotify", "aviso": None}
     for t in (ent.get("trackList") or []):
         if not isinstance(t, dict):
             continue
@@ -88,8 +100,9 @@ def obtener(url):
         dur = float(t.get("duration") or 0) / 1000.0
         uri = str(t.get("uri") or "")
         tid = uri.rsplit(":", 1)[-1] if "track:" in uri else ""
-        canciones.append(base.cancion(titulo, artista, duracion=dur,
-                                      origen="spotify", id_externo=tid))
+        canciones.append(base.cancion(
+            titulo, artista, album=nombre if tipo == "album" else "",
+            duracion=dur, origen="spotify", id_externo=tid))
     if not canciones:
         raise base.Limitacion(
             "Esa lista de Spotify no tiene canciones legibles.",
