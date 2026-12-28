@@ -247,7 +247,7 @@ async function precargarAudioDe(p) {
     const blob = await r.blob();
     if (!blob || !blob.size || blob.size > PRECARGA_AUDIO_MAX) return;
     precargaAudio = { id: p.id, url: URL.createObjectURL(blob),
-                      bytes: blob.size };
+                      bytes: blob.size, blob: blob };
     precargasAudio.set(p.id, precargaAudio);
     while (precargasAudio.size > 3) {
       const vieja = precargasAudio.keys().next().value;
@@ -5730,6 +5730,56 @@ function volverAPrevia(previa) {
   publicarMediaSession(previa);
 }
 
+/* Memoria automática: guardar DESPUÉS de arrancar, nunca antes. La
+   primera reproducción paga exactamente lo mismo que sin memoria; el
+   guardado va en segundo plano a los 15 s, se aborta si se cambia de
+   canción y respeta sin conexión / ahorro de datos. */
+let _memoriaT = null;
+let _memoriaAbort = null;
+function programarMemoriaAutomatica(ficha, url, blobYa) {
+  clearTimeout(_memoriaT);
+  if (_memoriaAbort) { try { _memoriaAbort.abort(); } catch (e) {} }
+  _memoriaAbort = null;
+  if (!ficha || !offline.memoriaActivada()) return;
+  if (blobYa) {
+    /* Ya bajada entera por la precarga: persistir sin red extra. */
+    offline.guardarMemoria(ficha, blobYa).catch(() => {});
+    return;
+  }
+  if (!url || url.startsWith('blob:') || url.startsWith('data:')) return;
+  const clave = offline.claveMemoria(ficha);
+  if (!clave) return;
+  _memoriaT = setTimeout(async () => {
+    try {
+      if (!offline.memoriaActivada()) return;
+      if (typeof navigator !== 'undefined') {
+        if (navigator.onLine === false) return;
+        const con = navigator.connection;
+        if (con && con.saveData) return;
+      }
+      if (!sonandoAhora || offline.claveMemoria(sonandoAhora) !== clave) return;
+      if (await offline.leerMemoria(ficha)) return;
+      _memoriaAbort = typeof AbortController !== 'undefined'
+        ? new AbortController() : null;
+      const r = await fetch(url, {
+        credentials: 'same-origin',
+        signal: _memoriaAbort ? _memoriaAbort.signal : undefined,
+        priority: 'low'
+      });
+      if (!r.ok) return;
+      const total = Number(r.headers.get('content-length')) || 0;
+      if (total > 30 * 1024 * 1024) {
+        try { r.body && r.body.cancel(); } catch (e) {}
+        return;
+      }
+      const blob = await r.blob();
+      if (blob && blob.size && blob.size <= 30 * 1024 * 1024) {
+        await offline.guardarMemoria(ficha, blob);
+      }
+    } catch (e) { /* sin memoria esta vez: la música no se entera */ }
+  }, 15000);
+}
+
 async function sonarFicha(ficha, opciones) {
   /* La tocada manda: si se estaba preparando copia temporal, se aborta
      en el acto para no competir por la Pi ni por la red (24/12/2026). */
@@ -5820,10 +5870,37 @@ async function sonarFicha(ficha, opciones) {
       return true;              // suena desde el aparato: todo en orden
     }
   }
+  /* Memoria automática: si ya sonó antes en este aparato, suena desde
+     ahí sin resolver ni tocar la red (mañana, casi al instante). */
+  const enMemoria = await offline.leerMemoria(ficha);
+  if (enMemoria && enMemoria.audio) {
+    const urlMem = URL.createObjectURL(enMemoria.audio);
+    player.selectTrack({
+      id: ficha.id || offline.claveMemoria(ficha), titulo: ficha.titulo,
+      artista: ficha.artista, album: ficha.album,
+      audioUrl: urlMem, portada: portada(ficha)
+    }, opciones || {});
+    pintarPlayer(ficha);
+    if (!$('escucha').hidden) actualizarEscucha(ficha);
+    publicarMediaSession(ficha);
+    if (ficha.id) api('/api/historial', { cancion: ficha.id, segundos: 0 }).catch(() => {});
+    experienceEvento('inicio', ficha.id, 0);
+    musicaEvento('inicio', ficha.id, 0, ficha.origen || 'directo');
+    botonOffline(ficha, $('esc-descarga'));
+    programarGuardado();
+    pintarSiguiente();
+    vigiaArrancar();
+    precargarSiguiente();
+    djPresentarSiToca(ficha);
+    _quiereSonar = true;
+    salirEsperaRed();
+    return true;
+  }
   let r;
   /* Si el audio entero ya se bajó mientras sonaba la anterior, suena desde
      el aparato: ni resolver ni red, aunque justo ahora no haya cobertura. */
   const audioEntero = precargasAudio.get(ficha.id);
+  const blobPrecargado = audioEntero && audioEntero.blob;
   if (audioEntero && audioEntero.url) {
     r = { ok: true, url: audioEntero.url, tipo: 'blob', mime: null };
     precargasAudio.delete(ficha.id);   /* sin revocar: está sonando */
@@ -5946,6 +6023,7 @@ async function sonarFicha(ficha, opciones) {
                                     callaba la presentación (22:45) */
   _quiereSonar = true;
   salirEsperaRed();              /* ya suena: fuera el «sin cobertura» */
+  programarMemoriaAutomatica(ficha, url, blobPrecargado);
   if (opciones && opciones.reanudar > 2) reanudarEn(opciones.reanudar);
   return true;                   // resuelta y en marcha
 }
@@ -11057,6 +11135,20 @@ document.querySelectorAll('.vistas-toggle .toggle').forEach(b => {
 
 /* ¿Guarda esta cuenta su actividad musical? Se guarda en el servidor con el
    resto de preferencias; si se dice que no, no se registra nada. */
+if ($('perfil-memoria')) {
+  $('perfil-memoria').value = offline.memoriaActivada() ? '1' : '0';
+  $('perfil-memoria').onchange = async (ev) => {
+    const si = ev.target.value === '1';
+    offline.ponerMemoriaActivada(si);
+    if (!si) {
+      clearTimeout(_memoriaT);
+      if (_memoriaAbort) { try { _memoriaAbort.abort(); } catch (e) {} }
+      await offline.borrarMemoriaAutomatica().catch(() => {});
+    }
+    aviso(si ? t('memoria.activada') : t('memoria.desactivada'));
+  };
+}
+
 if ($('perfil-radio')) {
   $('perfil-radio').onchange = async (ev) => {
     const si = ev.target.value === '1';

@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.8**. La **5.0.5** «Pagar»
+Producción: **5.0.9**. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -16,6 +16,12 @@ veredicto en aparatos reales: nada de lo siguiente se da por bueno hasta que
 Albert (o Estela, donde se indica) lo pruebe.
 
 ## Veredictos pendientes en aparato real
+
+-1. **Memoria automática 500 MB (5.0.9)** — local medido: primera
+   301,75 ms vs base 301,71 ms (resolver simulado), repetición 1,08 ms;
+   LRU/toggle/ISRC/cuota en `tests/test_memoria_automatica.js`. Falta
+   veredicto iPhone de Albert: primera igual que antes y repetición
+   mañana casi al instante; ajuste ca/es activado por defecto.
 
 0. **Metadatos en cadena (5.0.8)** — verificado en VPS: Deezer responde
    (200, 20/20 estilos), «Viva la Vida Coldplay» enriquecida y audio ok;

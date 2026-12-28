@@ -1,4 +1,37 @@
 # SoundDS — registro de cambios
+## 5.0.9 - Memoria automática de canciones, 500 MB (28/12/2026)
+
+«Memòria de cançons automàtica» activada por defecto para todo el mundo y
+desactivable expresamente en Configuración (ca/es): puede ocupar hasta
+500 MB en el dispositivo; si se desactiva, las canciones pueden tardar
+más en reproducirse y la memoria automática se borra. Almacén IndexedDB
+separado de las descargas manuales (la evicción LRU nunca las toca),
+clave canónica ISRC cuando existe, canción entera guardada en segundo
+plano 15 s después de arrancar (o sin red extra si ya venía precargada),
+respetando sin conexión y ahorro de datos; cuota iOS con evicción de la
+mitad vieja y un solo reintento. Tiempos locales medidos, sin hipótesis:
+base antes del cambio mediana 301,71 ms (resolver simulado 300 ms),
+primera con memoria 301,75 ms, repetición desde memoria 1,08 ms.
+Detalle en `docs/2026-12-28-MEMORIA-AUTOMATICA.md`; falta veredicto real
+de Albert en iPhone (primera igual, repetición casi al instante).
+
+```novedades-es
+funciones:
+- Memoria automática de canciones: al repetirlas suenan casi al instante
+mejoras:
+- Hasta 500 MB en el dispositivo, desactivable en Configuración
+correcciones:
+- La primera reproducción no se ralentiza por guardar la canción
+```
+```novedades-ca
+funcions:
+- Memòria de cançons automàtica: en repetir-les sonen gairebé a l’instant
+millores:
+- Fins a 500 MB en el dispositiu, desactivable a Configuració
+correccions:
+- La primera reproducció no es relanteix per desar la cançó
+```
+
 ## 5.0.8 - Cadena de metadatos Deezer -> iTunes -> MusicBrainz (28/12/2026)
 
 Verificado en la VPS que Deezer responde a su IP (HTTP 200, 239 ms;

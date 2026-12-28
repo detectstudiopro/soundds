@@ -1,8 +1,11 @@
-/* SoundDS — descargas OFFLINE («Usar esta canción en modo offline»).
+/* SoundDS — descargas OFFLINE y memoria automática de canciones.
  *
- * REGLA: esto es una acción voluntaria y separada. Escuchar online NO
- * descarga nada; guardar en la biblioteca NO descarga nada; añadir a una
- * lista NO descarga nada. Solo este módulo trae el audio al dispositivo.
+ * Las descargas manuales siguen siendo voluntarias y separadas. Además,
+ * la «Memòria de cançons automàtica» (activada por defecto, desactivable
+ * expresamente en Configuración) guarda en un almacén SEPARADO las
+ * canciones ya escuchadas, con techo de 500 MB y borrado LRU de las más
+ * viejas, para que al repetirlas suenen casi al instante. La evicción
+ * automática nunca toca las descargas manuales.
  *
  * DÓNDE se guarda: en IndexedDB, en un almacén propio de SoundDS
  * («soundds-descargas»). No se usa la caché del service worker a propósito:
@@ -23,6 +26,8 @@
 export const MAX_CANCIONES = 300;      /* unas 2 GB de música: razonable */
 export const MAX_MB_CANCION = 30;      /* si pesa más, aquí no (vídeos largos) */
 export const MAX_MB_TOTAL = 3000;      /* techo total en el dispositivo */
+export const MAX_MB_MEMORIA = 500;     /* memoria automática (Albert) */
+export const CLAVE_AJUSTE_MEMORIA = 'soundds.memoriaCanciones';
 
 /* Avisos de espacio del MÓVIL (navegador). `navigator.storage.estimate()` nos
    dice cuánto nos deja el navegador: con eso se avisa ANTES de quedarse sin
@@ -31,8 +36,9 @@ export const MB_AVISO = 1024;      /* por debajo de 1 GB, avisar */
 export const MB_MINIMO = 300;      /* por debajo de 300 MB, no dejar bajar */
 
 const BD_NOMBRE = 'soundds-descargas';
-const BD_VERSION = 1;
+const BD_VERSION = 2;
 const ALMACEN = 'canciones';
+const ALMACEN_MEMORIA = 'memoria';
 
 let _bd = null;
 
@@ -46,14 +52,18 @@ function abrirBD() {
       if (!bd.objectStoreNames.contains(ALMACEN)) {
         bd.createObjectStore(ALMACEN, { keyPath: 'id' });
       }
+      if (!bd.objectStoreNames.contains(ALMACEN_MEMORIA)) {
+        bd.createObjectStore(ALMACEN_MEMORIA, { keyPath: 'id' });
+      }
     };
     peticion.onsuccess = () => { _bd = peticion.result; ok(_bd); };
     peticion.onerror = () => no(peticion.error || new Error('no se pudo abrir'));
   });
 }
 
-function _tx(modo) {
-  return abrirBD().then(bd => bd.transaction(ALMACEN, modo).objectStore(ALMACEN));
+function _tx(modo, almacen) {
+  return abrirBD().then(bd => bd.transaction(almacen || ALMACEN, modo)
+    .objectStore(almacen || ALMACEN));
 }
 
 /* ---- guardar / consultar / borrar ---- */
@@ -124,6 +134,167 @@ export async function espacioUsado() {
     return descargas.reduce((t, d) => t + (d.bytes || 0), 0);
   } catch (e) {
     return 0;
+  }
+}
+
+/* ---- memoria automática: separada, 500 MB, LRU ---- */
+
+/* Activada por defecto para todo el mundo; solo se apaga expresamente. */
+export function memoriaActivada() {
+  try {
+    return !(typeof localStorage !== 'undefined'
+      && localStorage.getItem(CLAVE_AJUSTE_MEMORIA) === '0');
+  } catch (e) { return true; }
+}
+
+export function ponerMemoriaActivada(si) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CLAVE_AJUSTE_MEMORIA, si ? '1' : '0');
+    }
+  } catch (e) { /* vale para esta sesión si el navegador no deja */ }
+  return !!si;
+}
+
+/* Clave canónica: ISRC si la ficha lo trae (la misma canción encontrada
+   mañana por otra fuente hace hit); si no, la clave de siempre. */
+export function claveMemoria(ficha) {
+  if (!ficha) return '';
+  const isrc = String(ficha.isrc || ficha.ISRC || '').trim().toUpperCase();
+  if (isrc) return 'isrc:' + isrc;
+  return claveDescarga(ficha);
+}
+
+function _clavesMemoria(ficha) {
+  const claves = [];
+  const principal = claveMemoria(ficha);
+  const normal = claveDescarga(ficha);
+  if (principal) claves.push(principal);
+  if (normal && normal !== principal) claves.push(normal);
+  return claves;
+}
+
+/* Plan LRU puro (probable con node): qué entradas viejas salen para que
+   quepa la nueva sin pasar el límite. La nueva nunca se evicta a sí misma. */
+export function planEviccionMemoria(lista, bytesNuevo, limiteBytes, claveNueva) {
+  const limite = limiteBytes || MAX_MB_MEMORIA * 1048576;
+  if (!bytesNuevo || bytesNuevo > limite) return null;
+  const otras = (lista || []).filter(d => d && d.id !== claveNueva)
+    .slice().sort((a, b) => (a.ultimoUso || a.cuando || 0)
+      - (b.ultimoUso || b.cuando || 0));
+  let total = otras.reduce((t, d) => t + (d.bytes || 0), 0) + bytesNuevo;
+  const fuera = [];
+  for (const d of otras) {
+    if (total <= limite) break;
+    fuera.push(d.id);
+    total -= (d.bytes || 0);
+  }
+  return total <= limite ? fuera : null;
+}
+
+async function _leerMemoriaClave(clave) {
+  const tx = await _tx('readonly', ALMACEN_MEMORIA);
+  return new Promise((ok) => {
+    const p = tx.get(clave);
+    p.onsuccess = () => ok(p.result || null);
+    p.onerror = () => ok(null);
+  });
+}
+
+export async function listarMemoria() {
+  try {
+    const tx = await _tx('readonly', ALMACEN_MEMORIA);
+    return await new Promise((ok) => {
+      const p = tx.getAll();
+      p.onsuccess = () => ok((p.result || [])
+        .sort((a, b) => (b.ultimoUso || b.cuando || 0)
+          - (a.ultimoUso || a.cuando || 0)));
+      p.onerror = () => ok([]);
+    });
+  } catch (e) { return []; }
+}
+
+export async function espacioMemoria() {
+  const lista = await listarMemoria();
+  return lista.reduce((t, d) => t + (d.bytes || 0), 0);
+}
+
+async function _borrarMemoriaClave(clave) {
+  const tx = await _tx('readwrite', ALMACEN_MEMORIA);
+  return new Promise((ok) => {
+    const p = tx.delete(clave);
+    p.onsuccess = ok;
+    p.onerror = ok;
+  });
+}
+
+export async function borrarMemoriaAutomatica() {
+  const lista = await listarMemoria();
+  for (const d of lista) await _borrarMemoriaClave(d.id);
+  return lista.length;
+}
+
+async function _ponerMemoria(registro) {
+  const tx = await _tx('readwrite', ALMACEN_MEMORIA);
+  return new Promise((ok, no) => {
+    const p = tx.put(registro);
+    p.onsuccess = ok;
+    p.onerror = () => no(p.error || new Error('memoria'));
+  });
+}
+
+/* Lee sin bloquear la reproducción: si hay hit, el toque LRU va detrás. */
+export async function leerMemoria(ficha) {
+  if (!memoriaActivada()) return null;
+  try {
+    for (const clave of _clavesMemoria(ficha)) {
+      const d = await _leerMemoriaClave(clave);
+      if (d && d.audio) {
+        d.ultimoUso = Date.now();
+        _ponerMemoria(d).catch(() => {});
+        return d;
+      }
+    }
+  } catch (e) { /* sin memoria: camino actual exacto */ }
+  return null;
+}
+
+/* Guarda la canción ENTERA ya escuchada. Nunca compite con el arranque:
+   quien llama lo programa en segundo plano tras sonar. Si la cuota iOS
+   aprieta, evicta la mitad vieja y reintenta una sola vez; si aun así no
+   cabe, se rinde en silencio y la música sigue como siempre. */
+export async function guardarMemoria(ficha, blob, limiteBytes) {
+  if (!memoriaActivada() || !ficha || !blob || !blob.size) return false;
+  const clave = claveMemoria(ficha);
+  if (!clave || blob.size > MAX_MB_CANCION * 1048576) return false;
+  const limite = limiteBytes || MAX_MB_MEMORIA * 1048576;
+  const registro = {
+    id: clave, titulo: ficha.titulo, artista: ficha.artista,
+    album: ficha.album, portada: ficha.portada || '',
+    fuente: ficha.fuente || 'local', id_externo: ficha.id_externo || '',
+    referencia: ficha.referencia || '', isrc: ficha.isrc || '',
+    duracion: ficha.duracion || 0, tipo: blob.type || 'audio/mp4',
+    bytes: blob.size, cuando: Date.now(), ultimoUso: Date.now(),
+    automatica: true, audio: blob
+  };
+  try {
+    const lista = await listarMemoria();
+    const fuera = planEviccionMemoria(lista, blob.size, limite, clave);
+    if (!fuera) return false;
+    for (const id of fuera) await _borrarMemoriaClave(id);
+    await _ponerMemoria(registro);
+    return true;
+  } catch (e) {
+    try {
+      const lista = await listarMemoria();
+      const viejas = lista.slice().sort((a, b) =>
+        (a.ultimoUso || a.cuando || 0) - (b.ultimoUso || b.cuando || 0));
+      for (const d of viejas.slice(0, Math.ceil(viejas.length / 2))) {
+        if (d.id !== clave) await _borrarMemoriaClave(d.id);
+      }
+      await _ponerMemoria(registro);
+      return true;
+    } catch (e2) { return false; }
   }
 }
 
