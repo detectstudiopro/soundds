@@ -1180,7 +1180,7 @@ def rechazo_de_audio(url):
     return invalidar_por_url(url)
 
 
-def resolver(ficha, sin_casa=False):
+def resolver(ficha, sin_casa=False, forzar=False):
     """Envoltorio con caché de _resolver_sin_cache().
 
     sin_casa=True (lo usa el proxy de audio tras un 403): NO se lee la
@@ -1198,7 +1198,9 @@ def resolver(ficha, sin_casa=False):
         ]
     )
     con_clave = bool("".join(clave.split("|")))
-    if con_clave and not sin_casa:
+    # forzar: reintento tras fallo de audio; la caché guarda justo la
+    # dirección muerta, así que no se lee (sí se cura con la nueva).
+    if con_clave and not sin_casa and not forzar:
         guardado = _CACHE_RESOLUCION.get(clave)
         if _cache_vigente(guardado):
             return guardado[1]

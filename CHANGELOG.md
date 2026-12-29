@@ -1,4 +1,38 @@
 # SoundDS — registro de cambios
+## 5.0.12 - Carrusel visible y reintento sin caché (29/12/2026, en producción; veredicto iPhone pendiente)
+Dos fallos vistos por Albert en iPhone real minutos después de la 5.0.11:
+1) Carrusel vacío: panel verde, solo la parte baja del SOUNDDS recortado.
+Causas: escena con alto mínimo 340px + ayuda en un panel de ~280px,
+centrada con overflow hidden (recorte por arriba y abajo), y tarjetas con
+preserve-3d + backdrop-filter, que WebKit en iOS deja de pintar. Arreglo:
+escena que cabe en el panel, SOUNDDS entero arriba, tarjetas centradas en
+vertical, vidrio translúcido sin backdrop-filter, sin translateZ, panel
+con más alto (46dvh) y central visible también con cola de una canción.
+2) «Me Vuelves Puto Loco» (Dani Martin) desde el hero de inicio no sonaba
+y quedaba en 0:00. Causas: el hero lanzaba sonarFicha sin poner cola, así
+que el salto por error no tenía siguiente y el carrusel no tenía qué
+pintar; y el reintento tras fallo de audio resolvía desde la caché del
+servidor, que devolvía la misma dirección muerta. Arreglo: sonarFicha
+sincroniza la cola para todos los caminos (en cola se respeta, en
+biblioteca la cola es la biblioteca, si no cola de una) y el reintento
+fuerza re-resolución sin caché en cliente y servidor (ficha.forzar).
+Reproductor, lock screen/MediaSession y búsqueda intactos; paridad ca/es
+(sin textos nuevos). Tests: test_carrusel.js y test_resolver_cache.py
+ampliados, suite completa sin red en verde.
+Pendiente: veredicto de Albert en iPhone real (carrusel visible con
+central y laterales; la canción de Dani Martin suena o salta a la
+siguiente).
+```novedades-es
+correcciones:
+- El Carrusel ya se ve en el iPhone: tarjeta central y laterales
+- Si una canción falla, se reintenta de verdad y se salta a la siguiente
+```
+```novedades-ca
+correccions:
+- El Carrusel ja es veu a l'iPhone: targeta central i laterals
+- Si una cançó falla, es reintenta de debò i se salta a la següent
+```
+
 ## 5.0.11 - Carrusel coverflow de vidrio (29/12/2026, en producción; veredicto iPhone pendiente)
 Vista nueva «Carrusel» en la pantalla de escucha, aprobada por Albert
 tras una prueba interactiva: la canción que suena en el centro, grande

@@ -26,8 +26,8 @@ class PruebasMemoria(unittest.TestCase):
         servidor._RESUELTOS.clear()
         self.llamadas = []
 
-        def falso(ficha):
-            self.llamadas.append(dict(ficha))
+        def falso(ficha, forzar=False):
+            self.llamadas.append((dict(ficha), forzar))
             time.sleep(0.05)          # para que se note el ahorro
             return {"ok": True, "url": "https://ejemplo.test/audio.m4a"}
 
@@ -58,8 +58,8 @@ class PruebasMemoria(unittest.TestCase):
         self.assertEqual(len(self.llamadas), 2)
 
     def test_los_fallos_no_se_guardan(self):
-        def malo(ficha):
-            self.llamadas.append(dict(ficha))
+        def malo(ficha, forzar=False):
+            self.llamadas.append((dict(ficha), forzar))
             return {"ok": False, "error": "sin audio"}
         servidor.fuentes.resolver = malo
         f = {"fuente": "youtube", "id_externo": "abc", "id": "m_1",
@@ -69,6 +69,16 @@ class PruebasMemoria(unittest.TestCase):
         self.assertEqual(len(self.llamadas), 2,
                          "un fallo no debe quedarse guardado")
 
+
+    def test_forzar_no_lee_la_memoria(self):
+        # Reintento tras fallo de audio: la dirección cacheada es la que
+        # acaba de fallar; forzar tiene que resolver de verdad otra vez.
+        f = {"fuente": "youtube", "id_externo": "xyz", "id": "m_2",
+             "titulo": "Me Vuelves Puto Loco", "artista": "Dani Martin"}
+        servidor._resolver_con_memoria(f)
+        servidor._resolver_con_memoria(dict(f, forzar=True))
+        self.assertEqual(len(self.llamadas), 2)
+        self.assertTrue(self.llamadas[1][1], "forzar no llegó al resolvedor")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

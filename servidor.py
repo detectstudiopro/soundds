@@ -98,10 +98,15 @@ def _clave_resolucion(ficha):
 
 
 def _resolver_con_memoria(ficha):
-    """Resuelve la dirección del audio, con memoria corta de 10 minutos."""
+    """Resuelve la dirección del audio, con memoria corta de 10 minutos.
+
+    Con ficha.forzar (reintento del cliente tras un fallo de audio) NO se
+    lee ninguna caché: la dirección cacheada es justo la que acaba de
+    fallar, y devolverla otra vez condenaba el reintento (29/12/2026)."""
+    forzar = bool((ficha or {}).get("forzar"))
     clave = _clave_resolucion(ficha)
     ahora = time.time()
-    fila = _RESUELTOS.get(clave)
+    fila = None if forzar else _RESUELTOS.get(clave)
     if fila and ahora - fila[0] < _RESUELTOS_TTL:
         guardado = dict(fila[1])
         # Una dirección caducada NO sirve aunque esté recién guardada: el
@@ -109,7 +114,7 @@ def _resolver_con_memoria(ficha):
         if not fuentes.url_vencida(guardado.get("url")):
             return guardado
         _RESUELTOS.pop(clave, None)
-    res = fuentes.resolver(ficha)
+    res = fuentes.resolver(ficha, forzar=forzar)
     if res.get("ok"):
         if len(_RESUELTOS) >= _RESUELTOS_MAX:
             # se tiran las más viejas antes de añadir

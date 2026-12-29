@@ -76,8 +76,25 @@ function comprueba(que, cond, extra) {
     (i18n.match(/'esc\.carrusel':/g) || []).length === 2
     && (i18n.match(/'ayuda\.escCarrusel':/g) || []).length === 2
     && (i18n.match(/'carrusel\.ayuda':/g) || []).length === 2);
-  comprueba('vidrio con backdrop-filter y fallback sin él',
-    css.includes('backdrop-filter') && css.includes('@supports not'));
+  /* 5.0.12: en el iPhone real el panel salía verde y vacío. Nada de
+     preserve-3d/backdrop-filter en las tarjetas, escena que cabe en el
+     panel y central visible también con cola de una. */
+  const bloqueCar = css.slice(css.indexOf('.car-escena'),
+                              css.indexOf('.car-estado'));
+  comprueba('tarjetas sin preserve-3d ni backdrop-filter (WebKit iOS)',
+    !bloqueCar.includes('preserve-3d') && !bloqueCar.includes('backdrop-filter'));
+  comprueba('escena sin alto mínimo que recorte el panel',
+    bloqueCar.includes('min-height: 0') && !bloqueCar.includes('340px'));
+  comprueba('sin translateZ en el pintado',
+    !app.includes("translateZ(' + tr.z"));
+  comprueba('cola de una: la central se pinta igual',
+    car.ventanaCarrusel(1, 0, 2).length === 1
+    && app.includes('cola = [actual]; centro = 0'));
+  comprueba('sonarFicha sincroniza la cola (hero de inicio)',
+    app.includes('estado.cola = biblioteca.slice(); estado.indice = i;')
+    && app.includes('estado.cola = [ficha]; estado.indice = 0;'));
+  comprueba('reintento de audio fuerza re-resolución sin caché',
+    app.includes('sonarFicha(c, { reintento: true, forzar: true })'));
 
   console.log(fallos ? 'FALLAS:' + fallos : 'OK');
   process.exit(fallos ? 1 : 0);

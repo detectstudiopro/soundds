@@ -5606,7 +5606,7 @@ function falloDeAudio(e) {
        mínimo: el corte llega justo a los 3 s. */
     const donde = audio.currentTime || 0;
     _resolverOtraVez = () => {
-      const p = sonarFicha(c, { reintento: true });
+      const p = sonarFicha(c, { reintento: true, forzar: true });
       if (p && p.then) p.then(ok => { if (ok && donde) reanudarEn(donde); });
     };
     setTimeout(() => {
@@ -5811,6 +5811,25 @@ async function sonarFicha(ficha, opciones) {
      se busca la dirección de audio, tienen la canción buena. */
   if (_enFundido) { _enFundido = false; volPoner(_volUsuario); }
   sonandoAhora = ficha;
+  /* La cola manda en siguiente/anterior, en el salto por error y en el
+     carrusel: si esta ficha no es la que la cola dice que suena (hero de
+     inicio y otros lanzamientos sueltos no ponen cola), se sincroniza
+     aquí, una sola vez para todos los caminos. Si ya está en la cola se
+     respeta; si está en la biblioteca, la cola es la biblioteca; si no,
+     cola de una. Sin esto, un fallo dejaba la canción muerta en 0:00 sin
+     saltar a la siguiente y el carrusel salía vacío (29/12/2026). */
+  try {
+    const enCola = estado.cola && estado.cola[estado.indice];
+    if (!enCola || (enCola.id !== ficha.id && enCola !== ficha)) {
+      const j = (estado.cola || []).findIndex(x => x && ((x.id && x.id === ficha.id) || x === ficha));
+      if (j >= 0) estado.indice = j;
+      else {
+        const i = biblioteca.findIndex(x => x && ((x.id && x.id === ficha.id) || x === ficha));
+        if (i >= 0) { estado.cola = biblioteca.slice(); estado.indice = i; }
+        else { estado.cola = [ficha]; estado.indice = 0; }
+      }
+    }
+  } catch (e) {}
   eqEmpezar(ficha);          // el volumen equilibrado de ESTA canción
   /* El tempo se mide en cuanto SUENA, si el modo mix está puesto. Antes solo
      se medía al abrir la vista de escucha, así que el modo mix (elegir la
@@ -5934,6 +5953,10 @@ async function sonarFicha(ficha, opciones) {
         id_externo: ficha.id_externo,
         titulo: ficha.titulo, artista: ficha.artista,
         duracion: ficha.duracion, version_album: !!ficha.version_album,
+        /* Reintento tras fallo de audio: SIN caché. Antes el servidor
+           devolvía la misma dirección muerta cacheada y el reintento
+           fallaba igual («Me Vuelves Puto Loco», 29/12/2026). */
+        forzar: !!(opciones && opciones.forzar),
         preferir_album: typeof preferirAlbum !== 'undefined' && !!preferirAlbum } });
       ultimoError = null;
       break;
@@ -5993,6 +6016,7 @@ async function sonarFicha(ficha, opciones) {
       if (va) break;
       precargas.delete(ficha.id); precarga = null;
       aviso(t('esc.reintentando'));
+      fichaResolver.forzar = true;
       const r2 = await api('/api/resolver', { ficha: fichaResolver }).catch(() => null);
       if (!r2 || !r2.ok) break;
       url = urlDeAudio(r2);
@@ -16096,15 +16120,25 @@ function letraPonerEn(panel, antesDe) {
 function carruselPintar() {
   const caja = $('car-tarjetas');
   if (!caja) return;
-  const cola = estado.cola || [];
-  const centro = estado.indice;
-  if (!cola.length || centro < 0) { caja.innerHTML = ''; return; }
+  let cola = estado.cola || [];
+  let centro = estado.indice;
+  /* Cola de una sola canción (o aún sin cola porque se lanzó desde el
+     hero de inicio, que no la pone): la central es la que suena, sola
+     pero visible (Albert, 29/12/2026: «Carrusel buit»). */
+  if (!cola.length || centro < 0 || !cola[centro]) {
+    const actual = fichaActual || sonandoAhora || cancionSonando();
+    if (!actual) { caja.innerHTML = ''; return; }
+    cola = [actual]; centro = 0;
+  }
   const sonandoAhora = player.state === SoundDSState.PLAYING;
   caja.innerHTML = ventanaCarrusel(cola.length, centro, 2).map(({ indice, offset }) => {
     const c = cola[indice];
     const tr = transformacionCarrusel(offset);
+    /* Sin translateZ ni preserve-3d: en el iPhone de Albert las tarjetas
+       no se pintaban (5.0.11). El giro 3D lo da rotateY con la
+       perspectiva de la escena. */
     const estilo = 'transform:translateX(' + tr.x + 'px) rotateY(' + tr.giroY
-      + 'deg) scale(' + tr.escala + ') translateZ(' + tr.z + 'px);'
+      + 'deg) scale(' + tr.escala + ');'
       + 'z-index:' + tr.capa + ';opacity:' + tr.opacidad;
     const estadoTxt = offset === 0
       ? '<span class="car-estado" aria-hidden="true">'
