@@ -16145,17 +16145,20 @@ function letraPonerEn(panel, antesDe) {
 }
 
 /* ---- Carrusel coverflow de vidrio (Albert, 29/12/2026) ----
- * Vista AÑADIDA: pinta la cola alrededor de la canción que suena con la
- * lógica pura de js/carrusel.js. NO toca el reproductor, la búsqueda ni
- * MediaSession: tocar una lateral va por mover() (el camino de siempre)
- * y tocar la central hace lo mismo que el botón esc-play. Solo se pinta
- * cuando la pestaña está activa, así que no cuesta nada en las demás
- * vistas ni en el camino buscar→sonar. */
+ * Modelo de navegación (decisión de Albert, 29/12/2026 12:00): deslizar
+ * o tocar laterales SOLO mueve las carátulas — no reproduce ni resuelve
+ * nada, la que suena sigue sonando y la cabecera no cambia. La canción
+ * solo cambia al tocar la tarjeta central; si la central ya es la que
+ * suena, play/pausa como el botón esc-play. Así navegar es instantáneo
+ * y no hay cadena de resoluciones que romper. */
+let _carCentro = null;      /* índice mirado en el carrusel */
+let _carSiguiendo = true;   /* mirando la que suena (sigue los cambios) */
 function carruselPintar() {
   const caja = $('car-tarjetas');
   if (!caja) return;
   let cola = estado.cola || [];
-  let centro = estado.indice;
+  let centro = (_carSiguiendo || _carCentro === null
+    || !cola[_carCentro]) ? estado.indice : _carCentro;
   /* Cola de una sola canción (o aún sin cola porque se lanzó desde el
      hero de inicio, que no la pone): la central es la que suena, sola
      pero visible (Albert, 29/12/2026: «Carrusel buit»). */
@@ -16165,6 +16168,7 @@ function carruselPintar() {
     cola = [actual]; centro = 0;
   }
   const sonandoAhora = player.state === SoundDSState.PLAYING;
+  const esLaQueSuena = centro === estado.indice;
   caja.innerHTML = ventanaCarrusel(cola.length, centro, 2).map(({ indice, offset }) => {
     const c = cola[indice];
     const tr = transformacionCarrusel(offset);
@@ -16176,7 +16180,7 @@ function carruselPintar() {
       + 'z-index:' + tr.capa + ';opacity:' + tr.opacidad;
     const estadoTxt = offset === 0
       ? '<span class="car-estado" aria-hidden="true">'
-        + (sonandoAhora ? '⏸' : '▶') + '</span>' : '';
+        + ((esLaQueSuena && sonandoAhora) ? '⏸' : '▶') + '</span>' : '';
     return '<button type="button" class="car-tarjeta" data-car-indice="' + indice
       + '" data-car-offset="' + offset + '" style="' + estilo + '"'
       + ' aria-label="' + esc(c.titulo) + ' · ' + esc(c.artista) + '">'
@@ -16193,11 +16197,21 @@ function carruselPintar() {
       const indice = parseInt(el.dataset.carIndice, 10);
       const offset = parseInt(el.dataset.carOffset, 10);
       if (accionToqueCarrusel(offset) === 'playpause') {
-        if (player.state === SoundDSState.PLAYING) pausarYGuardar();
-        else player.resume();
-        carruselPintar();
+        /* Central: confirmar. Si ya es la que suena, play/pausa; si es
+           otra, AHORA sí cambia y suena (único camino que resuelve). */
+        if (indice === estado.indice) {
+          if (player.state === SoundDSState.PLAYING) pausarYGuardar();
+          else player.resume();
+          carruselPintar();
+        } else {
+          _carSiguiendo = true; _carCentro = indice;
+          mover(indice);
+        }
       } else if (indice >= 0) {
-        mover(indice);
+        /* Lateral: solo mirar. Ni mover(), ni resolver, ni cabecera. */
+        _carCentro = indice;
+        _carSiguiendo = indice === estado.indice;
+        carruselPintar();
       }
     };
   });
@@ -16219,9 +16233,14 @@ function carruselEnganchar() {
     /* El click de la tarjeta llega DESPUÉS del swipe: sin esta guarda un
        solo gesto cambiaba dos veces de canción (29/12/2026). */
     escena.dataset.swipeHasta = String(Date.now() + 400);
-    const destino = indiceConVuelta((estado.cola || []).length,
-                                     estado.indice, paso);
-    if (destino >= 0 && destino !== estado.indice) mover(destino);
+    const desde = (_carSiguiendo || _carCentro === null)
+      ? estado.indice : _carCentro;
+    const destino = indiceConVuelta((estado.cola || []).length, desde, paso);
+    if (destino >= 0) {
+      _carCentro = destino;
+      _carSiguiendo = destino === estado.indice;
+      carruselPintar();   /* solo carátulas: no suena ni se resuelve nada */
+    }
   });
   escena.addEventListener('pointercancel', () => { x0 = null; });
 }
@@ -16256,7 +16275,10 @@ function cambiarModoEscucha(m) {
     letraPonerEn(document.querySelector('.esc-panel[data-modo="karaoke"]'), $('x-kar'));
   }
   if (m === 'karaoke' || m === 'letra') resaltarLetra();
-  if (m === 'carrusel') { carruselEnganchar(); carruselPintar(); }
+  if (m === 'carrusel') {
+    _carSiguiendo = true; _carCentro = estado.indice;
+    carruselEnganchar(); carruselPintar();
+  }
   /* El cassette se enciende al entrar en el modo y se apaga al salir. Antes
      vivía en su propio onclick, que la línea de las pestañas de abajo pisaba,
      así que tocar «Cassette» cambiaba de panel pero no arrancaba nada (se veía

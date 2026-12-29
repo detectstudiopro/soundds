@@ -68,8 +68,13 @@ function comprueba(que, cond, extra) {
     html.includes('esc-panel" data-modo="carrusel"') && html.includes('car-fondo'));
   comprueba('app.js importa la lógica pura',
     app.includes("from './carrusel.js?v=__VERSION__'"));
-  comprueba('tocar una lateral usa mover(), el camino de siempre',
-    app.includes('mover(indice)'));
+  comprueba('central confirma con mover(), el camino de siempre',
+    app.includes('_carSiguiendo = true; _carCentro = indice;')
+    && app.includes('mover(indice)'));
+  comprueba('lateral y swipe solo miran: no reproducen ni resuelven',
+    app.includes('_carCentro = indice;')
+    && app.includes('solo carátulas: no suena ni se resuelve nada')
+    && !app.includes('destino !== estado.indice) mover(destino)'));
   comprueba('la central usa el mismo play/pausa que esc-play',
     app.includes("accionToqueCarrusel(offset) === 'playpause'"));
   comprueba('textos ca/es del carrusel',

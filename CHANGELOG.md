@@ -1,4 +1,24 @@
 # SoundDS — registro de cambios
+## 5.0.14 - Carrusel: navegar no reproduce (29/12/2026, en producción; veredicto iPhone pendiente)
+Decisión de Albert tras la 5.0.13: el problema del carrusel es que cada
+cambio busca/resuelve la canción y tarda, y eso lo rompe. Nuevo modelo:
+deslizar o tocar laterales SOLO mueve las carátulas, sin reproducir ni
+resolver nada; la que suena sigue sonando y la cabecera no cambia. La
+canción solo cambia y suena al tocar la tarjeta central; si la central
+ya es la que suena, play/pausa como antes. Al entrar en la pestaña el
+carrusel se centra en la que suena. Textos de ayuda ca/es actualizados.
+Se mantiene lo de la 5.0.13: decoración de Reyes pequeña que no tapa,
+generación anti-carrera en sonarFicha, salto por error con tope y
+cabecera sincronizada al confirmar.
+Pendiente: veredicto de Albert en iPhone real.
+```novedades-es
+mejoras:
+- En el Carrusel ahora navegas por las carátulas sin parar la música; la canción cambia solo al tocar la del centro
+```
+```novedades-ca
+millores:
+- Al Carrusel ara navegues per les caràtules sense parar la música; la cançó canvia només en tocar la del centre
+```
 ## 5.0.13 - Cadena de canciones, cabecera y decoración (29/12/2026, en producción; veredicto iPhone pendiente)
 Vídeo de Albert («Varies coses i cap bona») tras la 5.0.12:
 1) Decoración de Reyes gigante tapando Inicio: los SVG no tenían tamaño
