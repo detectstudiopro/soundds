@@ -2522,6 +2522,7 @@
         <button data-modo="ecualizador" data-i18n-title="ayuda.escEcualizador" data-i18n="esc.ecualizador">Ecualizador</button>
         <button data-modo="karaoke" data-i18n-title="ayuda.escKaraoke" data-i18n="esc.karaoke">Karaoke</button>
         <button data-modo="disco" data-i18n-title="ayuda.escDisco" data-i18n="esc.disco">Disco</button>
+        <button data-modo="carrusel" data-i18n-title="ayuda.escCarrusel" data-i18n="esc.carrusel">Carrusel</button>
         <button data-modo="analisis" data-i18n-title="ayuda.escAnalisis" data-i18n="esc.analisis">Análisis</button>
         <!-- El cassette ya NO es una pestaña: vive como una vista dentro de
              Disco (Albert, 03/12/2026: «ya lo tenemos dentro de Disco»). Su
@@ -2602,6 +2603,22 @@
               </p>
             </div>
           </div>
+        </div>
+
+        <!-- Carrusel coverflow de vidrio (Albert, 29/12/2026): la canción
+             que suena en el centro, grande y recta, y las vecinas de la
+             cola a los lados, giradas en 3D y más pequeñas, con SOUNDDS
+             gigante detrás. Es una vista AÑADIDA: no sustituye la
+             carátula ni las vistas del disco. Las tarjetas las pinta
+             js/app.js con la lógica pura de js/carrusel.js; tocar una
+             lateral va a esa canción por el camino de siempre (mover) y
+             tocar la central reproduce/pausa. -->
+        <div class="esc-panel" data-modo="carrusel">
+          <div class="car-escena" id="car-escena">
+            <div class="car-fondo" aria-hidden="true">SOUNDDS</div>
+            <div class="car-tarjetas" id="car-tarjetas"></div>
+          </div>
+          <p class="ayuda" data-i18n="carrusel.ayuda">Desliza o toca una tarjeta lateral para cambiar de canción; toca la del centro para reproducir o pausar.</p>
         </div>
 
         <div class="esc-panel" data-modo="ecualizador">

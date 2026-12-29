@@ -1100,3 +1100,55 @@ button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-t
 @media (prefers-reduced-motion: reduce) {
   .cinta-cinta::after { animation: none; }
 }
+
+/* ---- Carrusel coverflow de vidrio (Albert, 29/12/2026) ----
+   Vista AÑADIDA de la pantalla de escucha: la canción que suena en el
+   centro, grande y recta; las vecinas de la cola a los lados, giradas en
+   3D (rotateY) y más pequeñas; SOUNDDS gigante semitransparente detrás.
+   Solo transform/opacity en la animación: no cuesta búsqueda ni sonido.
+   El vidrio usa backdrop-filter donde existe y un fondo más sólido donde
+   no (fallback), para que se lea igual en cualquier navegador. */
+.esc-panel[data-modo="carrusel"].activo { overflow: hidden; }
+.car-escena {
+  position: relative; width: 100%; flex: 1; min-height: 340px;
+  perspective: 950px; touch-action: pan-y; user-select: none;
+  -webkit-user-select: none;
+}
+.car-fondo {
+  position: absolute; top: 6%; left: 0; right: 0; text-align: center;
+  font-size: clamp(40px, 13vw, 84px); font-weight: 900; letter-spacing: 3px;
+  color: rgba(255, 255, 255, .13); pointer-events: none;
+}
+.car-tarjetas { position: absolute; inset: 0; transform-style: preserve-3d; }
+.car-tarjeta {
+  position: absolute; top: 12%; left: 50%; width: 198px; height: 258px;
+  margin-left: -99px; padding: 14px; border-radius: 24px; cursor: pointer;
+  background: rgba(255, 255, 255, .13);
+  border: 1px solid rgba(255, 255, 255, .48);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, .5);
+  transition: transform .45s cubic-bezier(.2, .8, .25, 1), opacity .45s;
+  color: var(--texto, #fff); text-align: left; font-family: inherit;
+}
+@supports not ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+  .car-tarjeta { background: rgba(24, 24, 38, .88); }
+}
+.car-tarjeta img {
+  width: 100%; height: 168px; object-fit: cover; border-radius: 16px;
+  display: block; pointer-events: none;
+}
+.car-tit {
+  font-weight: 800; margin-top: 11px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.car-art {
+  opacity: .75; font-size: 13px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.car-estado {
+  position: absolute; top: 10px; right: 12px; font-size: 18px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .car-tarjeta { transition: none; }
+}

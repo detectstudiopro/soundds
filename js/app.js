@@ -105,6 +105,8 @@ import { SoundDSPlayer, SoundDSState } from '../lab/SoundDSPlayer.js?v=__VERSION
 import { t, idioma, cambiarIdioma, aplicarTextos } from './i18n.js?v=__VERSION__';
 import * as offline from './offline.js?v=__VERSION__';
 import { moverIndice, quitarIndice, siguienteMuestra } from './cola.js?v=__VERSION__';
+import { ventanaCarrusel, transformacionCarrusel, accionToqueCarrusel,
+         pasoSwipeCarrusel, indiceConVuelta } from './carrusel.js?v=__VERSION__';
 import { Lava, ESCENAS } from './lava.js?v=__VERSION__';
 import { MedidorTempo } from './medir-tempo.js?v=__VERSION__';
 import { LavaGL } from './lava-gl.js?v=__VERSION__';
@@ -16046,6 +16048,9 @@ function actualizarEscucha(c) {
   versosBarraPintar();       // la barra de compartir versos, si hay letra
   if (modoMix) tempoMedirSiCabe(c);   // por si no sabemos su tempo todavía
   pintarEscucha();
+  /* El carrusel se repinta al cambiar de canción si su pestaña está
+     activa: la central tiene que ser siempre la que suena. */
+  if (escModo === 'carrusel') carruselPintar();
   // el modo disco se entera del cambio aquí mismo (si está abierto)
   if (!$('escucha').hidden
       && document.querySelector('.esc-panel[data-modo="disco"].activo')) {
@@ -16081,6 +16086,73 @@ function letraPonerEn(panel, antesDe) {
   });
 }
 
+/* ---- Carrusel coverflow de vidrio (Albert, 29/12/2026) ----
+ * Vista AÑADIDA: pinta la cola alrededor de la canción que suena con la
+ * lógica pura de js/carrusel.js. NO toca el reproductor, la búsqueda ni
+ * MediaSession: tocar una lateral va por mover() (el camino de siempre)
+ * y tocar la central hace lo mismo que el botón esc-play. Solo se pinta
+ * cuando la pestaña está activa, así que no cuesta nada en las demás
+ * vistas ni en el camino buscar→sonar. */
+function carruselPintar() {
+  const caja = $('car-tarjetas');
+  if (!caja) return;
+  const cola = estado.cola || [];
+  const centro = estado.indice;
+  if (!cola.length || centro < 0) { caja.innerHTML = ''; return; }
+  const sonandoAhora = player.state === SoundDSState.PLAYING;
+  caja.innerHTML = ventanaCarrusel(cola.length, centro, 2).map(({ indice, offset }) => {
+    const c = cola[indice];
+    const tr = transformacionCarrusel(offset);
+    const estilo = 'transform:translateX(' + tr.x + 'px) rotateY(' + tr.giroY
+      + 'deg) scale(' + tr.escala + ') translateZ(' + tr.z + 'px);'
+      + 'z-index:' + tr.capa + ';opacity:' + tr.opacidad;
+    const estadoTxt = offset === 0
+      ? '<span class="car-estado" aria-hidden="true">'
+        + (sonandoAhora ? '⏸' : '▶') + '</span>' : '';
+    return '<button type="button" class="car-tarjeta" data-car-indice="' + indice
+      + '" data-car-offset="' + offset + '" style="' + estilo + '"'
+      + ' aria-label="' + esc(c.titulo) + ' · ' + esc(c.artista) + '">'
+      + estadoTxt
+      + '<img src="' + portada(c) + '" alt="" ' + FALLA_CARATULA + '>'
+      + '<div class="car-tit">' + esc(c.titulo) + '</div>'
+      + '<div class="car-art">' + esc(c.artista) + '</div>'
+      + '</button>';
+  }).join('');
+  caja.querySelectorAll('.car-tarjeta').forEach(el => {
+    el.onclick = () => {
+      const indice = parseInt(el.dataset.carIndice, 10);
+      const offset = parseInt(el.dataset.carOffset, 10);
+      if (accionToqueCarrusel(offset) === 'playpause') {
+        if (player.state === SoundDSState.PLAYING) pausarYGuardar();
+        else player.resume();
+        carruselPintar();
+      } else if (indice >= 0) {
+        mover(indice);
+      }
+    };
+  });
+}
+
+/* Deslizar sobre la escena: izquierda avanza, derecha retrocede, con
+ * vuelta a la cola. Un deslizamiento corto no hace nada (es un toque). */
+function carruselEnganchar() {
+  const escena = $('car-escena');
+  if (!escena || escena.dataset.conSwipe === '1') return;
+  escena.dataset.conSwipe = '1';
+  let x0 = null;
+  escena.addEventListener('pointerdown', (ev) => { x0 = ev.clientX; });
+  escena.addEventListener('pointerup', (ev) => {
+    if (x0 === null) return;
+    const paso = pasoSwipeCarrusel(ev.clientX - x0);
+    x0 = null;
+    if (!paso) return;
+    const destino = indiceConVuelta((estado.cola || []).length,
+                                     estado.indice, paso);
+    if (destino >= 0 && destino !== estado.indice) mover(destino);
+  });
+  escena.addEventListener('pointercancel', () => { x0 = null; });
+}
+
 function cambiarModoEscucha(m) {
   escModo = m;
   document.querySelectorAll('.esc-modos button').forEach(b =>
@@ -16111,6 +16183,7 @@ function cambiarModoEscucha(m) {
     letraPonerEn(document.querySelector('.esc-panel[data-modo="karaoke"]'), $('x-kar'));
   }
   if (m === 'karaoke' || m === 'letra') resaltarLetra();
+  if (m === 'carrusel') { carruselEnganchar(); carruselPintar(); }
   /* El cassette se enciende al entrar en el modo y se apaga al salir. Antes
      vivía en su propio onclick, que la línea de las pestañas de abajo pisaba,
      así que tocar «Cassette» cambiaba de panel pero no arrancaba nada (se veía
@@ -17935,10 +18008,10 @@ document.querySelectorAll('.esc-modos button').forEach(b => {
 
 /* Las pestañas se quedan, pero también se cambia tocando la carátula o el
  * ecualizador: hace falta menos precisión y se descubre solo. */
-/* El ciclo toca los CINCO modos, en el orden en que están las pestañas.
+/* El ciclo toca los modos, en el orden en que están las pestañas.
    Antes eran solo tres: al tocar la carátula o el ecualizador se pasaba de
    Karaoke a Carátula sin llegar nunca a Disco ni a Análisis. */
-const ORDEN_MODO = ['caratula', 'ecualizador', 'karaoke', 'disco', 'analisis'];
+const ORDEN_MODO = ['caratula', 'ecualizador', 'karaoke', 'disco', 'carrusel', 'analisis'];
 function siguienteModoEscucha() {
   const i = ORDEN_MODO.indexOf(escModo);
   cambiarModoEscucha(ORDEN_MODO[(i + 1) % ORDEN_MODO.length]);

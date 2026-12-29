@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.10**. La **5.0.5** «Pagar»
+Producción: **5.0.11**. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -16,6 +16,14 @@ veredicto en aparatos reales: nada de lo siguiente se da por bueno hasta que
 Albert (o Estela, donde se indica) lo pruebe.
 
 ## Veredictos pendientes en aparato real
+
+-3. **Carrusel coverflow de vidrio (5.0.11 en producción, veredicto iPhone pendiente)** —
+   vista nueva en la pantalla de escucha, verificada localmente
+   (tests/test_carrusel.js 24/24, suite sin red en verde). Falta el OK
+   de Albert para desplegar y su veredicto en iPhone: pestaña visible,
+   tarjetas giradas/vidrio legibles, deslizar y tocar lateral/central,
+   central siempre la que suena, lock screen/CarPlay como antes.
+   Detalle `docs/2026-12-29-CARRUSEL-VIDRIO.md`. Producción: 5.0.11.
 
 -2. **Duración/progreso/CarPlay (5.0.10)** — falta veredicto Albert iPhone/CarPlay: barra avanza, final no cero.
 

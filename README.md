@@ -9,7 +9,8 @@ tarjeta y sin cuentas en la nube.** (De las apps DS, solo PadelDS es gratis
 al 100 %; SoundDS, como SkateDS y LibraryDS, se prueba gratis durante un
 tiempo limitado.)
 
-**Versión en producción: 5.0.4** (5.0.5 «Pagar» preparada, sin subir: ver `docs/PAGAMENTS.md`) (ver [CHANGELOG.md](CHANGELOG.md)).
+**Versión en producción: 5.0.11** («Carrusel de vidrio»,
+veredicto iPhone pendiente: ver `docs/2026-12-29-CARRUSEL-VIDRIO.md`) (ver [CHANGELOG.md](CHANGELOG.md)).
 
 - **Idiomas:** castellano y catalán, con separación de usuarios.
 - **Sin coste de servicios externos:** servicios públicos gratuitos y sin
@@ -25,6 +26,7 @@ tiempo limitado.)
 | **Biblioteca** | tus canciones, tus álbumes, tus artistas, con carátulas |
 | **Listas** | las tuyas y las de cada uno, sin mezclarlas |
 | **Karaoke** | letra sincronizada palabra por palabra, y puntúa cómo cantas |
+| **Carrusel** | la cola como tarjetas de vidrio girando en 3D (5.0.11) |
 | **Escuchar juntos** | «Amb els teus»: una sala con código y todos oís lo mismo |
 | **Modo fiesta** | cola colaborativa: cada uno pone la suya desde su móvil |
 | **Mezcla de gustos** | una lista con lo que le gusta a cada cual |

@@ -1,4 +1,31 @@
 # SoundDS — registro de cambios
+## 5.0.11 - Carrusel coverflow de vidrio (29/12/2026, en producción; veredicto iPhone pendiente)
+Vista nueva «Carrusel» en la pantalla de escucha, aprobada por Albert
+tras una prueba interactiva: la canción que suena en el centro, grande
+y recta; las vecinas de la cola a los lados, giradas en 3D (rotateY) y
+más pequeñas; tarjetas de vidrio (backdrop-filter con fallback) y
+SOUNDDS gigante semitransparente detrás. Deslizar o tocar una lateral
+cambia de canción por mover() (el camino de siempre); tocar la central
+reproduce/pausa como esc-play. Vista añadida: no sustituye carátula ni
+vistas del disco. Reproductor, lock screen/MediaSession, búsqueda y
+resolución de audio intactos; paridad ca/es. Lógica pura en
+js/carrusel.js, tests en tests/test_carrusel.js (24/24), suite completa
+sin red en verde. Detalle docs/2026-12-29-CARRUSEL-VIDRIO.md.
+Desplegada a producción el 29/12/2026 con el OK de Albert.
+Pendiente: su veredicto en iPhone real.
+```novedades-es
+funciones:
+- Nueva vista Carrusel: la cola como tarjetas de vidrio girando en 3D
+mejoras:
+- Desliza o toca una tarjeta lateral para cambiar de canción
+```
+```novedades-ca
+funcions:
+- Nova vista Carrusel: la cua com a targetes de vidre girant en 3D
+millores:
+- Llisca o toca una targeta lateral per canviar de cançó
+```
+
 ## 5.0.10 - Duración/progreso/CarPlay (28/12/2026)
 Barra ya no queda fija con duración estimada (5:20/7:42): corrección
 grande se acepta, audio real manda si ficha difiere mucho, watchdog
