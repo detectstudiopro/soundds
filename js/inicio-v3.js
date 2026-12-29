@@ -93,7 +93,7 @@ export function inicioV3Pintar(datos) {
   /* Reyes (1-6 de enero, con el tema Navidad): la estrella de Oriente arriba
      y la caravana caminando sobre el buscador (Albert, 12/12/2026). Solo se
      ve con body.reyes (lo pone temaAlEntrar según la fecha). */
-  html += `<div class="reyes-estrella" aria-hidden="true"><svg viewBox="0 0 60 60"><polygon points="30,0 37,23 60,30 37,37 30,60 23,37 0,30 23,23" fill="#ffd970"/></svg></div>
+  html += `<div class="reyes-estrella" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 60 60"><polygon points="30,0 37,23 60,30 37,37 30,60 23,37 0,30 23,23" fill="#ffd970"/></svg></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
     <g id="rey-camello">
       <path class="rey-pata-trasera-lejana" d="M17 50 h6 l-1 29 h-5 z" fill="currentColor"/>
@@ -116,9 +116,9 @@ export function inicioV3Pintar(datos) {
   </defs></svg>
   <div class="reyes-escena" aria-hidden="true">
     <div class="reyes-fila">
-      <svg class="rey-c1" viewBox="0 0 122 80"><use href="#rey-camello"/></svg>
-      <svg class="rey-c2" viewBox="0 0 122 80" style="--rey-robe:#27864a"><use href="#rey-camello"/></svg>
-      <svg class="rey-c3" viewBox="0 0 122 80" style="--rey-robe:#2456a6"><use href="#rey-camello"/></svg>
+      <svg class="rey-c1" width="48" height="31" viewBox="0 0 122 80"><use href="#rey-camello"/></svg>
+      <svg class="rey-c2" width="42" height="28" viewBox="0 0 122 80" style="--rey-robe:#27864a"><use href="#rey-camello"/></svg>
+      <svg class="rey-c3" width="36" height="24" viewBox="0 0 122 80" style="--rey-robe:#2456a6"><use href="#rey-camello"/></svg>
     </div>
   </div>`;
 
@@ -132,7 +132,7 @@ export function inicioV3Pintar(datos) {
              enterkeyhint="search"
              placeholder="${esc(T('v3.buscador', '¿Qué te apetece escuchar?'))}"
              aria-label="${esc(T('v3.buscador', '¿Qué te apetece escuchar?'))}">
-        <div class="muneco-navidad" aria-hidden="true"><svg viewBox="0 -8 100 122">
+        <div class="muneco-navidad" aria-hidden="true"><svg width="76" height="93" viewBox="0 -8 100 122">
           <ellipse cx="50" cy="113" rx="34" ry="6" fill="#ffffff" opacity="0.85"/>
           <path d="M33 66 L15 50 M19 46 l-6 -4 M21 52 l-7 -1" stroke="#7a4a21" stroke-width="3.5" fill="none" stroke-linecap="round"/>
           <path d="M67 66 L85 52 M81 48 l6 -5 M79 55 l7 -2" stroke="#7a4a21" stroke-width="3.5" fill="none" stroke-linecap="round"/>

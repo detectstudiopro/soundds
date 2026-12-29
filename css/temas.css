@@ -374,8 +374,9 @@
 :root[data-tema="nadal"] body.reyes .reyes-escena {
   display: block;
   position: relative;
-  height: 58px;
+  height: 44px;
   margin: 0 2px -4px;
+  overflow: hidden;
   pointer-events: none;
 }
 /* La estrella de Oriente luce todo el tema Navidad (diciembre y Reyes);
@@ -385,7 +386,8 @@
   position: fixed;
   top: 8px;
   right: 8%;
-  width: 58px;
+  width: 40px;
+  height: 40px;
   /* Bajo la cabecera (z-index 40): por encima tapaba Admin y filtros (21/12/2026). */
   z-index: 5;
   pointer-events: none;
@@ -506,12 +508,12 @@
    debajo de la escena. Una segunda franja aquí se veía como «doble nieve»
    (Albert, 13/12/2026). */
 .reyes-fila svg {
-  width: 66px;
+  width: 48px;
   height: auto;
   animation: reyBob 1.1s ease-in-out infinite alternate;
 }
-.reyes-fila .rey-c2 { width: 57px; animation-delay: 0.35s; }
-.reyes-fila .rey-c3 { width: 48px; animation-delay: 0.7s; }
+.reyes-fila .rey-c2 { width: 42px; animation-delay: 0.35s; }
+.reyes-fila .rey-c3 { width: 36px; animation-delay: 0.7s; }
 @keyframes reyesCaminar {
   from { left: -220px; }
   to { left: 100%; }
@@ -1146,3 +1148,9 @@
   .rey-cuello, .rey-cola, .rey-jinete { animation: none; }
 }
 
+
+/* Decoración SIEMPRE pequeña (29/12/2026): sin tamaño propio el SVG se
+   pintaba gigante y tapaba Inicio. Tamaño cerrado en el propio SVG y
+   aquí, pase lo que pase con la caché de CSS. */
+.reyes-estrella svg { width: 40px; height: 40px; display: block; }
+.reyes-escena, .reyes-estrella, .muneco-navidad { pointer-events: none; }

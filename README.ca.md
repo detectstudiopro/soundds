@@ -9,7 +9,7 @@ limitat, sense targeta i sense comptes al núvol.** (De les apps DS, només
 PadelDS és gratuïta al 100 %; SoundDS, com SkateDS i LibraryDS, es prova
 gratis durant un temps limitat.)
 
-**Versió en producció: 5.0.12** («Carrusel de vidre»,
+**Versió en producció: 5.0.13** («Carrusel de vidre»,
 veredicte iPhone pendent: vegeu `docs/2026-12-29-CARRUSEL-VIDRIO.md`) (vegeu [CHANGELOG.md](CHANGELOG.md)).
 
 - **Idiomes:** castellà i català, amb separació d'usuaris.

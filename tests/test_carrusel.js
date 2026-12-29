@@ -96,6 +96,26 @@ function comprueba(que, cond, extra) {
   comprueba('reintento de audio fuerza re-resolución sin caché',
     app.includes('sonarFicha(c, { reintento: true, forzar: true })'));
 
+  /* 5.0.13 (vídeo de l'Albert): cadena de cançons mortes, capçalera
+     desajustada i decoració gegant. */
+  comprueba('generació anti-cursa a sonarFicha',
+    app.includes('const gen = ++_sonarGen;')
+    && (app.match(/if \(!vigente\(\)\) return false;/g) || []).length >= 4);
+  comprueba('reintent vell no ressuscita la cançó anterior',
+    app.includes('sonandoAhora.id === idFallo'));
+  comprueba('fallo de resolució salta una vegada, amb topall',
+    app.includes('function saltarPorErrorSiCabe()')
+    && app.includes('_saltosPorError >= 3'));
+  comprueba('capçalera i carrusel sincronitzats en començar',
+    app.includes("$('esc-titulo').textContent = ficha.titulo")
+    && app.includes("escModo === 'carrusel') carruselPintar()"));
+  comprueba('swipe no dispara també el click de la targeta',
+    app.includes('swipeHasta'));
+  const ini = fs.readFileSync(path.join(BASE, 'js', 'inicio-v3.js'), 'utf8');
+  comprueba('decoració amb mides tancades als SVG',
+    ini.includes('<svg width="40" height="40" viewBox="0 0 60 60">')
+    && ini.includes('width="48" height="31"'));
+
   console.log(fallos ? 'FALLAS:' + fallos : 'OK');
   process.exit(fallos ? 1 : 0);
 })();

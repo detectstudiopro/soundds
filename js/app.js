@@ -5565,7 +5565,8 @@ function entrarEsperaRed(ficha, opciones) {
   publicarMediaSession(ficha, 'paused');   /* el sistema: en pausa, verdad */
   programarReintentoRed();
 }
-let _primeraResolucion = true;    // ¿aún no se ha sonado nada en la sesión?
+let _primeraResolucion = true;
+let _sonarGen = 0;   /* generación de sonarFicha: solo la última manda */    // ¿aún no se ha sonado nada en la sesión?
 let _resolverOtraVez = null;      // forma de volver a intentarlo
 
 function falloDeAudio(e) {
@@ -5609,10 +5610,13 @@ function falloDeAudio(e) {
       const p = sonarFicha(c, { reintento: true, forzar: true });
       if (p && p.then) p.then(ok => { if (ok && donde) reanudarEn(donde); });
     };
+    const idFallo = c.id;
     setTimeout(() => {
       const f = _resolverOtraVez;
       _resolverOtraVez = null;
-      if (f) f();
+      /* Si ya se cambió de canción, este reintento es de otra época:
+         ejecutarlo resucitaba la anterior y rompía la cadena (29/12/2026). */
+      if (f && sonandoAhora && sonandoAhora.id === idFallo) f();
     }, 800);
     return;
   }
@@ -5782,7 +5786,22 @@ function programarMemoriaAutomatica(ficha, url, blobYa) {
   }, 15000);
 }
 
+/* Salto por error con tope: una que falla de verdad no para la música;
+   se pasa a la siguiente UNA vez por fallo y la siguiente tiene que sonar.
+   El contador se olvida en cuanto algo suena (listener 'playing'). */
+function saltarPorErrorSiCabe() {
+  const haySiguiente = estado.cola && estado.indice >= 0
+    && estado.indice + 1 < estado.cola.length;
+  if (!haySiguiente || _saltosPorError >= 3) return false;
+  _saltosPorError++;
+  mover(estado.indice + 1);
+  return true;
+}
+
 async function sonarFicha(ficha, opciones) {
+  const gen = ++_sonarGen;
+  const vigente = () => gen === _sonarGen;
+  _resolverOtraVez = null;   /* un cambio nuevo cancela el reintento viejo */
   /* La tocada manda: si se estaba preparando copia temporal, se aborta
      en el acto para no competir por la Pi ni por la red (24/12/2026). */
   if (_prepararControl) { try { _prepararControl.abort(); } catch (e) {} }
@@ -5850,6 +5869,15 @@ async function sonarFicha(ficha, opciones) {
   try { introArrancar(ficha); } catch (e) {}
   if (enMuestras() && !(opciones && opciones.muestra)) pararMuestras();
   const previa = sonando;
+  /* Capçalera, reproductor i carrusel diuen la mateixa cançó DES DEL
+     PRIMER MOMENT, també mentre es resol o si falla: abans la capçalera
+     es quedava amb l'anterior i la central del carrusel ja era la nova
+     (29/12/2026). */
+  pintarPlayer(ficha);
+  if ($('esc-titulo')) $('esc-titulo').textContent = ficha.titulo || '';
+  if ($('esc-artista')) $('esc-artista').textContent =
+    [ficha.artista, ficha.album].filter(Boolean).join(' · ');
+  if (typeof escModo !== 'undefined' && escModo === 'carrusel') carruselPintar();
   olaLimpiar();
   pararSonido();                // el sonido se para AL MISMO tiempo que la vista
   /* Los datos de la canción NUEVA se publican YA, antes de resolver: así la
@@ -5858,7 +5886,7 @@ async function sonarFicha(ficha, opciones) {
      estado es 'paused' porque todavía no suena. */
   _resolviendo = { ficha: ficha, previa: previa };
   publicarMediaSession(ficha, 'paused');
-  pintarPlayerVacia();          // la anterior desaparece ya, no al resolver
+  pintarPlayerVaciaTiempos();   // tiempos a cero; el título ya es el nuevo
   /* Si esta canción ya está descargada en el aparato, suena DESDE AHÍ: no
      hace falta conexión y no se gasta ni un mega de datos. Es también lo
      que hace funcionar «siguiente» y «anterior» dentro de las descargas
@@ -5866,6 +5894,7 @@ async function sonarFicha(ficha, opciones) {
   const clave = offline.claveDescarga(ficha);
   if (clave) {
     const d = await offline.leerDescarga(clave);
+    if (!vigente()) return false;
     if (d && d.audio) {
       const url = URL.createObjectURL(d.audio);
       player.selectTrack({
@@ -5894,6 +5923,7 @@ async function sonarFicha(ficha, opciones) {
   /* Memoria automática: si ya sonó antes en este aparato, suena desde
      ahí sin resolver ni tocar la red (mañana, casi al instante). */
   const enMemoria = await offline.leerMemoria(ficha);
+  if (!vigente()) return false;
   if (enMemoria && enMemoria.audio) {
     const urlMem = URL.createObjectURL(enMemoria.audio);
     player.selectTrack({
@@ -5968,6 +5998,7 @@ async function sonarFicha(ficha, opciones) {
       }
     }
   }
+  if (!vigente()) return false;
   if (ultimoError) {
     reportarFallo('resolver', (ultimoError && ultimoError.message) || ultimoError, ficha);
     /* Sin cobertura: espera honesta y reintento solo, no volver a la
@@ -5977,6 +6008,7 @@ async function sonarFicha(ficha, opciones) {
       return false;
     }
     aviso(t('err.reproducir'), true);
+    if (saltarPorErrorSiCabe()) return false;
     volverAPrevia(previa);
     return false;               // NO ha arrancado: que no se pinte la victoria
   }
@@ -5984,6 +6016,7 @@ async function sonarFicha(ficha, opciones) {
   if (!r || !r.ok) {
     aviso(r && r.error ? r.error : t('buscar.sinFuente'), true);
     reportarFallo('resolvedor', (r && r.error) || 'sin dirección', ficha);
+    if (saltarPorErrorSiCabe()) return false;
     volverAPrevia(previa);
     return false;
   }
@@ -6013,6 +6046,7 @@ async function sonarFicha(ficha, opciones) {
            (Albert, 19/12/2026). */
         try { rr.body && rr.body.cancel(); } catch (x) {}
       } catch (e) { va = false; }
+      if (!vigente()) return false;
       if (va) break;
       precargas.delete(ficha.id); precarga = null;
       aviso(t('esc.reintentando'));
@@ -16154,6 +16188,8 @@ function carruselPintar() {
   }).join('');
   caja.querySelectorAll('.car-tarjeta').forEach(el => {
     el.onclick = () => {
+      const esc = $('car-escena');
+      if (esc && Date.now() < +(esc.dataset.swipeHasta || 0)) return;
       const indice = parseInt(el.dataset.carIndice, 10);
       const offset = parseInt(el.dataset.carOffset, 10);
       if (accionToqueCarrusel(offset) === 'playpause') {
@@ -16180,6 +16216,9 @@ function carruselEnganchar() {
     const paso = pasoSwipeCarrusel(ev.clientX - x0);
     x0 = null;
     if (!paso) return;
+    /* El click de la tarjeta llega DESPUÉS del swipe: sin esta guarda un
+       solo gesto cambiaba dos veces de canción (29/12/2026). */
+    escena.dataset.swipeHasta = String(Date.now() + 400);
     const destino = indiceConVuelta((estado.cola || []).length,
                                      estado.indice, paso);
     if (destino >= 0 && destino !== estado.indice) mover(destino);

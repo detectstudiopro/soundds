@@ -1,4 +1,42 @@
 # SoundDS — registro de cambios
+## 5.0.13 - Cadena de canciones, cabecera y decoración (29/12/2026, en producción; veredicto iPhone pendiente)
+Vídeo de Albert («Varies coses i cap bona») tras la 5.0.12:
+1) Decoración de Reyes gigante tapando Inicio: los SVG no tenían tamaño
+propio y, sin el CSS aplicado, el navegador los pintaba a tamaño por
+defecto. Arreglo: width/height cerrados en cada SVG (estrella 40px,
+camellos 48/42/36px, muñeco 76px), escena con overflow hidden y
+pointer-events none siempre.
+2) Cadena de canciones muertas al cambiar desde el carrusel: no había
+guarda de generación — una resolución o reintento viejo podía terminar
+después que el cambio nuevo, resucitar la canción anterior y romper la
+cadena; el swipe además disparaba también el click de la tarjeta (doble
+cambio por gesto), y un fallo de resolución dejaba la canción muerta sin
+saltar. Arreglo: generación en sonarFicha (solo la última manda, tras
+cada await), reintento cancelado si ya se cambió de canción, click
+suprimido tras swipe y salto por error con tope de 3 (se olvida al
+sonar algo).
+3) Cabecera y carrusel desajustados: la cabecera solo se actualizaba al
+resolver bien y la central ya era la nueva. Arreglo: título, artista,
+reproductor y carrusel se pintan con la canción nueva desde el primer
+momento, también mientras se resuelve o si falla.
+Reproductor, lock screen/MediaSession y búsqueda intactos; sin textos
+nuevos (paridad ca/es intacta). Tests: test_carrusel.js ampliado (36/36),
+suite completa sin red en verde.
+Pendiente: veredicto de Albert en iPhone real (decoración pequeña que no
+tapa, varias canciones seguidas desde el carrusel sonando, central =
+cabecera siempre).
+```novedades-es
+correcciones:
+- Cambiar de canción desde el Carrusel ya no rompe la reproducción
+- La cabecera y la tarjeta central dicen siempre la misma canción
+- La decoración de Reyes ya no tapa la pantalla de inicio
+```
+```novedades-ca
+correccions:
+- Canviar de cançó des del Carrusel ja no trenca la reproducció
+- La capçalera i la targeta central diuen sempre la mateixa cançó
+- La decoració de Reis ja no tapa la pantalla d'inici
+```
 ## 5.0.12 - Carrusel visible y reintento sin caché (29/12/2026, en producción; veredicto iPhone pendiente)
 Dos fallos vistos por Albert en iPhone real minutos después de la 5.0.11:
 1) Carrusel vacío: panel verde, solo la parte baja del SOUNDDS recortado.
