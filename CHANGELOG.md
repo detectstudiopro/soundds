@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 5.0.16 - Error de letra por palabras y marca de la que suena (29/12/2026, en producción; veredicto iPhone pendiente)
+Albert, iPhone 12:04: aviso rojo «ReferenceError: Can't find variable:
+l en app.js:17197» con el carrusel abierto. Causa: en
+letraMarcarPalabra() la variable `l` era del primer bucle y se usaba en
+el segundo, fuera de ámbito; saltaba en cada timeupdate con letra por
+palabras cargada. Arreglo: se lee la línea de letraPalabras[k] en el
+propio bucle. Además, en el carrusel de escucha la canción que suena
+se distingue siempre mientras se navega (⏸/▶ y borde verde, sea
+central o lateral); la central mirada que no suena lleva ▶. Al tocar
+la central, cabecera y central coinciden (modelo 5.0.14).
+Pendiente: veredicto de Albert en iPhone real (sin aviso rojo al abrir
+carrusel, deslizar y tocar la central).
+```novedades-es
+correcciones:
+- Fuera el aviso rojo de error al escuchar con el carrusel abierto
+- En el carrusel se ve siempre qué canción está sonando
+```
+```novedades-ca
+correccions:
+- Fora l'avís vermell d'error en escoltar amb el carrusel obert
+- Al carrusel es veu sempre quina cançó està sonant
+```
 ## 5.0.15 - Carrusel en todas las pantallas con canciones (29/12/2026, en producción; veredicto iPhone pendiente)
 Alcance completo pedido por Albert: selector de vista con tres opciones
 —Iconos (rejilla), Lista y Carrusel— persistente (localStorage +

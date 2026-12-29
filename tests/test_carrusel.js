@@ -138,6 +138,12 @@ function comprueba(que, cond, extra) {
   comprueba('secció carrusel a l\'inici v3',
     ini2.includes('v3-coverflow') && ini2.includes('window.coverflowMontar'));
 
+  comprueba('sense variable l fora d\'àmbit a la lletra per paraules',
+    app.includes('const linea = letraPalabras[k];')
+    && !app.includes('const ini = l.palabras'));
+  comprueba('la que sona es distingeix mentre es navega',
+    app.includes('car-sonando') && app.includes('const esActual = indice === estado.indice;'));
+
   console.log(fallos ? 'FALLAS:' + fallos : 'OK');
   process.exit(fallos ? 1 : 0);
 })();

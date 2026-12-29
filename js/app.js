@@ -16355,10 +16355,15 @@ function carruselPintar() {
     const estilo = 'transform:translateX(' + tr.x + 'px) rotateY(' + tr.giroY
       + 'deg) scale(' + tr.escala + ');'
       + 'z-index:' + tr.capa + ';opacity:' + tr.opacidad;
-    const estadoTxt = offset === 0
+    /* Quina sona, sempre distingible mentre es navega: la que sona porta
+       ⏸ (o ▶ en pausa) i vora marcada, sigui central o lateral; la
+       central mirada que no sona porta ▶ = prem per fer-la sonar. */
+    const esActual = indice === estado.indice;
+    const estadoTxt = (offset === 0 || esActual)
       ? '<span class="car-estado" aria-hidden="true">'
-        + ((esLaQueSuena && sonandoAhora) ? '⏸' : '▶') + '</span>' : '';
-    return '<button type="button" class="car-tarjeta" data-car-indice="' + indice
+        + (esActual ? (sonandoAhora ? '⏸' : '▶') : '▶') + '</span>' : '';
+    return '<button type="button" class="car-tarjeta'
+      + (esActual ? ' car-sonando' : '') + '" data-car-indice="' + indice
       + '" data-car-offset="' + offset + '" style="' + estilo + '"'
       + ' aria-label="' + esc(c.titulo) + ' · ' + esc(c.artista) + '">'
       + estadoTxt
@@ -17371,8 +17376,11 @@ function letraMarcarPalabra() {
       esp[m].classList.toggle('canta', k === i && m === j);
       if (en) esp[m].classList.add('vista'); else esp[m].classList.remove('vista');
       if (k === i && m === j) {
-        const ini = l.palabras[m].t;
-        const fin = (l.palabras[m + 1] && l.palabras[m + 1].t) ||
+        /* `l` era de l'altre bucle: fora d'àmbit, ReferenceError en
+           cada timeupdate amb lletra per paraules (Albert, 29/12/2026). */
+        const linea = letraPalabras[k];
+        const ini = linea.palabras[m].t;
+        const fin = (linea.palabras[m + 1] && linea.palabras[m + 1].t) ||
           ((letraPalabras[k + 1] && letraPalabras[k + 1].t) || ini + 0.6);
         const pct = Math.max(0, Math.min(100,
           (ahora - ini) / Math.max(0.15, fin - ini) * 100));

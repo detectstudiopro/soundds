@@ -1173,3 +1173,5 @@ button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-t
 .cf-extra { position: absolute; left: 0; right: 0; bottom: 6px;
   text-align: center; z-index: 20; }
 .cf-selector { margin: 8px 0; }
+
+.car-tarjeta.car-sonando { border-color: #00ff88; border-width: 3px; }
