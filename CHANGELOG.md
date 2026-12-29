@@ -1,4 +1,38 @@
 # SoundDS — registro de cambios
+## 5.0.17 - Los 16 puntos del vídeo de Albert (29/12/2026, en producción; veredicto iPhone pendiente)
+Albert envió un vídeo de pantalla y confirmó: todo lo visto se arregla
+antes que el reel de Flow. Puntos 5-20: nieve discreta (sin capas sobre
+buscador/botones, sin muñeco tapando el saludo, copos suaves detrás);
+inicio con selector Iconos/Lista/Carrusel y sin ayuda repetida bajo cada
+carrusel; búsqueda de inicio y de Cercar como vista limpia sin mezclar
+el contenido de debajo; vista Iconos de búsqueda arreglada (el selector
+ya no es una columna gigante dentro de la rejilla); géneros con selector
+y nombres enteros; Cercar con el buscador una vez arriba; reproductor
+mini legible, siguiente etiquetada («Después: …») y tiempo que no vuelve
+a 0:00 mientras suena; lista personalizada duplicada es/ca mostrada una
+sola vez en el idioma activo y controles de lista con etiqueta;
+«Tu música» sin ayuda repetida; Biblioteca con Descargas fuera del
+selector, pestaña Listas en carrusel mostrando listas y Artistas sin
+selector engañoso y con espacio entre nombres; panel familiar solo en
+su pantalla (estaba huérfano fuera de toda vista y salía en todas);
+Análisis con valores estables (media reciente; pulso solo si dos medidas
+coinciden y entre 50-180, nunca un 195 suelto como cierto) y cajas sin
+solapar; ecualizador con bandas logarítmicas (antes media pantalla en
+puntos); letra/karaoke sin letra con estado digno y sin barra huérfana;
+vista Disco que se queda en la elegida y se recuerda; resultados de
+búsqueda sin duplicados ni artistas falsos de canal («7clouds»,
+«Dan Music»). Sin tocar búsqueda→sonido, lock screen/MediaSession ni
+CarPlay. Pendiente: veredicto de Albert en iPhone real, punto por punto.
+```novedades-es
+correcciones:
+- Nieve discreta, carrusel con selector en inicio y búsqueda limpia
+- Reproductor legible y análisis sin números falsos
+```
+```novedades-ca
+correccions:
+- Neu discreta, carrusel amb selector a l'inici i cerca neta
+- Reproductor llegible i anàlisi sense números falsos
+```
 ## 5.0.16 - Error de letra por palabras y marca de la que suena (29/12/2026, en producción; veredicto iPhone pendiente)
 Albert, iPhone 12:04: aviso rojo «ReferenceError: Can't find variable:
 l en app.js:17197» con el carrusel abierto. Causa: en

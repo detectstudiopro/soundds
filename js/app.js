@@ -4419,7 +4419,7 @@ function pintarSiguiente() {
   if (!el) return;
   const sig = estado.cola[estado.indice + 1];
   if (sig) {
-    el.textContent = '⏭ ' + sig.titulo;
+    el.textContent = t('cola.despues') + ': ' + sig.titulo;
     el.title = t('ayuda.verCola');
     el.hidden = false;
   } else {
@@ -4467,7 +4467,24 @@ async function pintarListas() {
   /* La pantalla de listas muestra SOLO las listas. El importador se abre
      desde su propio botón, junto al de crear (lo pidió Albert el 26/11:
      «lo substituiría por mis listas»). */
-  caja.innerHTML = r.listas.map(l => {
+  /* 5.0.17: la mateixa llista personalitzada creada en es/ca sortia
+     duplicada («Lista personalizada 1» + «Llista personalitzada 1»):
+     es mostra una sola, amb el nom en l'idioma actiu. No s'esborra res
+     del servidor: només no es pinta el duplicat buit/equivalent. */
+  const _normLista = (n) => String(n || '').toLowerCase()
+    .replace(/lista personalizada|l\u006cista personalitzada/g, 'personal')
+    .trim();
+  const _vistas = new Set();
+  const listasPintar = r.listas.filter(l => {
+    const k = _normLista(l.nombre);
+    if (!/^personal\s*\d*$/.test(k)) return true;
+    if (_vistas.has(k)) return false;
+    _vistas.add(k); return true;
+  }).map(l => /^personal\s*\d*$/.test(_normLista(l.nombre))
+    ? Object.assign({}, l, { nombre: t('listas.personalizada')
+        + (String(l.nombre).match(/\d+/) ? ' ' + String(l.nombre).match(/\d+/)[0] : '') })
+    : l);
+  caja.innerHTML = listasPintar.map(l => {
     const mia = l.usuario_id === (usuario && usuario.id);
     return `<div class="fila lista-fila" data-lista="${l.id}">
       <div class="fila-info">
@@ -4475,10 +4492,10 @@ async function pintarListas() {
         <div class="fila-sub">${l.publica ? t('listas.publica') : (l.compartida ? t('listas.compartidaConmigo') : t('listas.privada'))}${l.n_canciones != null ? ' · ' + t('listas.cancionesN').replace('{n}', String(l.n_canciones)) : ''}${l.regla ? ' · ' + t('intel.seActualizaSola') : ''}${mia ? ' · ' + t('listas.mia') : ''}</div>
       </div>
       <div class="fila-acciones">
-        <button class="mini" id="lista-expandir-${l.id}" data-lista="${l.id}" aria-label="${t('listas.verContenido')}">▼</button>
-        <button class="mini" id="lista-reproducir-${l.id}" data-lista="${l.id}" data-i18n-title="ayuda.reproducirLista" title="${t('ayuda.reproducirLista')}">▶</button>
-        ${mia ? `<button class="mini" id="lista-renombrar-${l.id}" data-lista="${l.id}" data-i18n-title="listas.renombrar" title="${t('listas.renombrar')}" aria-label="${t('listas.renombrar')}">✎</button>
-        <button class="mini peligro" id="lista-borrar-${l.id}" data-lista="${l.id}" data-i18n-title="listas.borrar" title="${t('listas.borrar')}" aria-label="${t('listas.borrar')}">🗑</button>` : ''}
+        <button class="mini" id="lista-expandir-${l.id}" data-lista="${l.id}" aria-label="${t('listas.verContenido')}">▼ ${t('listas.verContenido')}</button>
+        <button class="mini" id="lista-reproducir-${l.id}" data-lista="${l.id}" data-i18n-title="ayuda.reproducirLista" title="${t('ayuda.reproducirLista')}">▶ ${t('listas.ponerLista')}</button>
+        ${mia ? `<button class="mini" id="lista-renombrar-${l.id}" data-lista="${l.id}" data-i18n-title="listas.renombrar" title="${t('listas.renombrar')}" aria-label="${t('listas.renombrar')}">✎ ${t('listas.renombrar')}</button>
+        <button class="mini peligro" id="lista-borrar-${l.id}" data-lista="${l.id}" data-i18n-title="listas.borrar" title="${t('listas.borrar')}" aria-label="${t('listas.borrar')}">🗑 ${t('listas.borrar')}</button>` : ''}
       </div>
     </div>
     <div class="lista-contenido" id="lista-contenido-${l.id}" hidden>
@@ -5219,13 +5236,9 @@ function pintarBiblioteca() {
   /* La marca de la pestaña activa se pinta ANTES de nada: «Descargas» es
      una vista temporera y, si se hiciera después de pintarla, el botón se
      quedaba sin marcar y no se sabía dónde se estaba. */
-  const viendo = viendoDescargas ? 'descargas' : modoVista;
-  document.querySelectorAll('.vistas-toggle .toggle').forEach(b =>
-    b.classList.toggle('activo', b.dataset.modo === viendo));
-  /* El chip de sin cobertura se ve SIEMPRE (24/12/2026): escondido con
-     cero descargas, nadie podía llegar a «Preparar mi biblioteca». */
-  const chipDescargas = document.querySelector('.vistas-toggle .toggle[data-modo=descargas]');
-  if (chipDescargas) chipDescargas.hidden = false;
+  const viendo = modoVista;
+  document.querySelectorAll('.vistas-toggle .toggle[data-modo]').forEach(b =>
+    b.classList.toggle('activo', !viendoDescargas && b.dataset.modo === viendo));
   if (viendoDescargas) { pintarDescargas(); return; }
   const fn = modoVista === 'lista' ? filaHTML : tarjetaHTML;
   caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
@@ -5448,10 +5461,12 @@ function pintarPaginaBusqueda() {
     if (b) b.onclick = () => { paginaBusqueda++; pintarPaginaBusqueda(); };
     return;
   }
-  caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
+  caja.className = '';
   caja.innerHTML = selectorVistaHTML()
+    + '<div class="' + (modoVista === 'lista' ? 'lista' : 'rejilla') + '">'
     + trozo.map(c => modoVista === 'lista' ? filaBusquedaHTML(c)
                                            : tarjetaBusquedaHTML(c)).join('')
+    + '</div>'
     + `<p class="credito-fuentes">${t('buscar.credito')}</p>`
     + (resultadosBusqueda.length > hasta
         ? `<button class="mini ancho" id="ver-mas-resultados">`
@@ -5470,6 +5485,9 @@ function pintarPaginaBusqueda() {
 async function buscar(q, numero) {
   const caja = $('resultados');
   const txt = (q || '').trim();
+  /* 5.0.17: cercant, vista neta: fora vibracions/gent/panells de sota. */
+  const vistaBuscar = document.querySelector('[data-vista="buscar"]');
+  if (vistaBuscar) vistaBuscar.classList.toggle('buscando', txt.length >= 2);
   /* Si mientras llegaba la respuesta se escribió otra cosa, esta ya no
      cuenta: se tira y no se pinta encima de lo nuevo. */
   if (numero !== undefined && numero !== _buscaN) return;
@@ -11298,9 +11316,20 @@ setInterval(() => {
   if ((audio.currentTime || 0) >= dur - 0.4) siguienteAutomatico();
 }, 500);
 
+let _tiempoMostrado = { id: null, pos: 0 };
 function pintarTiempos() {
   const df0 = duracionFiable();
-  const trans = fmtTiempo(df0 ? Math.min(posicionVisible(), df0) : posicionVisible());
+  let pos = df0 ? Math.min(posicionVisible(), df0) : posicionVisible();
+  /* 5.0.17: mentre sona, el temps no torna a 0:00 (iOS congela/reinicia
+     currentTime en canviar de font). Només baixa si l'usuari busca. */
+  const idAhora = (sonandoAhora && sonandoAhora.id) || null;
+  if (idAhora && idAhora === _tiempoMostrado.id && !audio.paused
+      && pos < _tiempoMostrado.pos - 2 ) {
+    pos = _tiempoMostrado.pos;
+  } else {
+    _tiempoMostrado = { id: idAhora, pos };
+  }
+  const trans = fmtTiempo(pos);
   const df = duracionFiable();
   const dur = df ? fmtTiempo(df) : '0:00';
   const texto = trans + ' / ' + dur;
@@ -11329,7 +11358,7 @@ $('sel-idioma').onchange = async (ev) => {
   pintarTodo();
 };
 
-document.querySelectorAll('.vistas-toggle .toggle').forEach(b => {
+document.querySelectorAll('.vistas-toggle .toggle, .bib-descargas-btn').forEach(b => {
   b.onclick = async () => {
     if (b.dataset.modo === 'descargas') {
       // El apartado Descargas es una vista temporal: no se guarda como
@@ -16519,20 +16548,8 @@ function xDiscoPreparar() {
   if (!anillo) return;
   /* El toque para cambiar de vista va en el PANEL entero, no en la lona: en
      las vistas del derretido y del cassette no hay lona que tocar. */
-  const cajaPanel = document.querySelector('.esc-panel[data-modo="disco"] .x-disco');
-  if (cajaPanel && cajaPanel.dataset.conClic !== '1') {
-    /* Cambiar de vista con un toque… salvo que el toque sea en un campo o en
-       la caja del dúo: ahí el toque es para escribir o pulsar (Albert,
-       03/12/2026: «clico en el cuadro de texto y me va a la siguiente
-       pantalla»). */
-    cajaPanel.addEventListener('click', (ev) => {
-      if (ev.target.closest('input, select, textarea, label, .duo-caja, button')) {
-        return;
-      }
-      xVistaSiguiente();
-    });
-    cajaPanel.dataset.conClic = '1';
-  }
+  /* 5.0.17 (Albert): la vista Disc triada es queda. Res de canviar en
+     tocar el panell ni sola: només canvia amb el seu control exprés. */
   xDiscoMedir();
   xDiscoPintar();
   if (xOndasTimer) return;                 // ya estaba arrancado
@@ -16870,11 +16887,16 @@ function arrancarEcualizador() {
         /* Media de las bandas que agrupa esta barra (reparto lineal: las
            altas, que es donde están los agudos y la voz, no se comen entre
            ellas). */
-        const desde = Math.floor(n * i / BARRAS);
-        const hasta = Math.max(desde + 1, Math.floor(n * (i + 1) / BARRAS));
-        let suma = 0;
-        for (let k = desde; k < hasta; k++) suma += freq[k];
-        v = suma / (hasta - desde) / 255;
+        /* Repartiment logarítmic (5.0.17): lineal deixava mitja pantalla
+           en punts perquè les bandes altes gairebé no tenen energia. */
+        const desde = Math.floor(Math.pow(n, i / BARRAS));
+        const hasta = Math.max(desde + 1,
+          Math.floor(Math.pow(n, (i + 1) / BARRAS)));
+        let suma = 0, pico = 0;
+        for (let k = desde; k < hasta && k < n; k++) {
+          suma += freq[k]; if (freq[k] > pico) pico = freq[k];
+        }
+        v = Math.max(suma / Math.max(1, hasta - desde), pico * 0.72) / 255;
         /* Sin sonido (o con música muy suave) las barras se quedaban en cero
            y parecía que el ecualizador no funcionaba. Un suelo visible. */
         v = Math.max(v, 0.06);
@@ -17124,19 +17146,32 @@ function arrancarAnalisis() {
     if (ahora - anUltimoPintado < 250) return;
     anUltimoPintado = ahora;
     const pct = (v) => Math.round(Math.max(0, Math.min(1, v)) * 100) + ' %';
-    dom.energia.textContent = pct(r.energia);
-    dom.brillo.textContent = pct(brillo);
-    dom.graves.textContent = pct(bandas.graves);
-    dom.medios.textContent = pct(bandas.medios);
-    dom.agudos.textContent = pct(bandas.agudos);
-    // el pulso se mide sobre los últimos 5 segundos de golpes
+    /* 5.0.17: valors estables, mai falsos. Energia/bandes = mitjana de
+       l'historial recent; pulso només si dues mesures seguides coincideixen
+       (±12 %) i dins 50–180: un 195 d'un sol cop no es mostra com a cert. */
+    const hist = anHistoria.slice(-24);
+    const media = (fn) => hist.reduce((a, x) => a + fn(x), 0) / Math.max(1, hist.length);
+    const eMedia = media(x => x.energia);
+    const bMedia = { graves: media(x => x.bandas.graves),
+                     medios: media(x => x.bandas.medios),
+                     agudos: media(x => x.bandas.agudos) };
+    dom.energia.textContent = pct(eMedia);
+    dom.brillo.textContent = pct(bMedia.agudos);
+    dom.graves.textContent = pct(bMedia.graves);
+    dom.medios.textContent = pct(bMedia.medios);
+    dom.agudos.textContent = pct(bMedia.agudos);
     const ahoraMs = performance.now();
-    const pulso = xPulsoDeIntervalos(
-      xIntervalosDeGolpes(anGolpes, ahoraMs, 5000));
+    const pulsoCrudo = xPulsoDeIntervalos(
+      xIntervalosDeGolpes(anGolpes, ahoraMs, 8000));
+    let pulso = null;
+    if (pulsoCrudo && pulsoCrudo >= 50 && pulsoCrudo <= 180) {
+      if (anUltimoPulso && Math.abs(pulsoCrudo - anUltimoPulso)
+            <= anUltimoPulso * 0.12) pulso = pulsoCrudo;
+      anUltimoPulso = pulsoCrudo;
+    }
     dom.pulso.textContent = pulso ? String(pulso) : t('an.pulsoMidiendo');
-    anUltimoPulso = pulso;      // el vigía lo reutiliza: no se mide dos veces
     dom.nota.textContent = (pulso ? pulso + ' ' + t('an.ppmAbrev') + ' · ' : '')
-      + xFraseAnalisis(r, bandas);
+      + xFraseAnalisis({ energia: eMedia }, bMedia);
   };
   dibuja();
 }
@@ -17433,6 +17468,8 @@ async function cargarLetra(c) {
   if (!actual || (actual.id !== pedida)) return;
   if (!r.letra) {
     caja.innerHTML = `<div class="vacio">${esc(t('esc.sinLetra'))}</div>`;
+    nota.textContent = '';
+    const vb = $('versos-barra'); if (vb) vb.hidden = true;
     return;
   }
   const lineas = parseLRC(r.letra);
@@ -19424,7 +19461,9 @@ function xVideoPoner(vista) {
 audio.addEventListener('play', xVideoSincronizar);
 audio.addEventListener('pause', xVideoSincronizar);
 document.addEventListener('visibilitychange', xVideoSincronizar);
-let xVistaDisco = 0;          /* la vista puesta, para volver a ella */
+let xVistaDisco = (() => { try {
+  return Math.max(0, parseInt(localStorage.getItem('soundds.vistaDisco') || '0', 10) || 0);
+} catch (e) { return 0; } })();
 
 /* Pone una vista: enseña lo suyo y esconde lo demás. */
 function xDiscoVista(i, avisar) {
@@ -19436,6 +19475,7 @@ function xDiscoVista(i, avisar) {
   const n = (i + VISTAS_DISCO.length) % VISTAS_DISCO.length;
   const vista = VISTAS_DISCO[n];
   xVistaDisco = n;
+  try { localStorage.setItem('soundds.vistaDisco', String(n)); } catch (e) {}
   panel.dataset.vista = vista.id;
 
   /* El nombre de la vista NO se escribe sobre la imagen ni debajo

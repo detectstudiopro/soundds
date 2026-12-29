@@ -9387,6 +9387,27 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
             frase = _normalizar(texto)
             pals = [_normalizar(p) for p in palabras if p.strip()]
             resultados.sort(key=lambda c: -_relevancia(c, pals, frase))
+            # 5.0.17: sense duplicats ni artistes falsos de canal
+            # («7clouds», «Dan Music»…): la mateixa cançó, una vegada, i
+            # amb l'artista de debò si alguna font el dona. No alenteix:
+            # és un filtre sobre el que ja ha arribat.
+            _canals_falsos = {"7clouds", "dan music", "lyrics", "musica",
+                              "music", "official audio", "audio oficial"}
+            _vistos = {}
+            _nets = []
+            for _c in resultados:
+                _art = (_c.get("artista") or "").strip()
+                if _art.lower() in _canals_falsos:
+                    _c = dict(_c, artista="")
+                    _art = ""
+                _clau = (_normalizar(_c.get("titulo") or ""),
+                         _normalizar(_art))
+                if _clau[0] and _clau in _vistos:
+                    continue
+                if _clau[0]:
+                    _vistos[_clau] = True
+                _nets.append(_c)
+            resultados = _nets
             # Sin recortar: que pagine el frontal, no el servidor.
             resultados = resultados[:MAX_BUSQUEDA]
             self._json(

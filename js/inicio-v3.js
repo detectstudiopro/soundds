@@ -193,8 +193,12 @@ export function inicioV3Pintar(datos) {
   /* Carrusel de carátulas (Albert, 29/12/2026): deslizar solo mira;
      tocar la central pone esa canción. Se monta tras pintar el bloque. */
   if (bib.length) {
-    html += `<h3 class="v3-sep">${T('bib.carrusel', 'Carrusel')}</h3>`
-      + `<div id="v3-coverflow"></div>`;
+    const modo = (() => { try { return localStorage.getItem('soundds.vista') || 'carrusel'; } catch (e) { return 'carrusel'; } })();
+    html += `<h3 class="v3-sep">${T('v3.sec.musica', 'Tu música')}</h3>`
+      + `<div class="vistas-toggle cf-selector" id="v3-selector">`
+      + ['iconos','lista','carrusel'].map(m =>
+          `<button class="toggle${modo === m ? ' activo' : ''}" data-v3-vista="${m}">${T('bib.' + m, m)}</button>`).join('')
+      + `</div><div id="v3-coverflow"></div>`;
   }
 
   /* sigue escuchando, el rectángulo semitransparente */
@@ -299,6 +303,7 @@ export function inicioV3Pintar(datos) {
       clearTimeout(temporizador);
       numeroBusqueda += 1;
       const mio = numeroBusqueda;
+      bloque.classList.toggle('buscando-inicio', q.length >= 2);
       if (q.length < 2) { cajaRes.hidden = true; cajaRes.innerHTML = ''; return; }
       cajaRes.innerHTML = `<div class="vacio">${esc(T('buscar.buscando', 'Buscando…'))}</div>`;
       cajaRes.hidden = false;
@@ -327,10 +332,36 @@ export function inicioV3Pintar(datos) {
     if (id && window.desdeInicio) window.desdeInicio(id);
   };
   const cf = bloque.querySelector('#v3-coverflow');
-  if (cf && window.coverflowMontar) {
-    window.coverflowMontar(cf, bib.slice(0, 24),
-      (c) => ponerCancion(c.id));
-  }
+  const pintarVistaInicio = () => {
+    if (!cf) return;
+    const modo = (() => { try { return localStorage.getItem('soundds.vista') || 'carrusel'; } catch (e) { return 'carrusel'; } })();
+    bloque.querySelectorAll('[data-v3-vista]').forEach(b =>
+      b.classList.toggle('activo', b.dataset.v3Vista === modo));
+    const items = bib.slice(0, 24);
+    if (modo === 'carrusel' && window.coverflowMontar) {
+      window.coverflowMontar(cf, items, (c) => ponerCancion(c.id));
+    } else if (modo === 'iconos') {
+      cf.className = 'rejilla';
+      cf.innerHTML = items.map(c => `<button class="tarjeta" data-cancion="${esc(c.id || '')}">
+        ${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        <span class="tarjeta-cuerpo"><span class="tarjeta-tit">${esc(c.titulo || '')}</span>
+        <span class="tarjeta-sub">${esc(c.artista || '')}</span></span></button>`).join('');
+      cf.querySelectorAll('[data-cancion]').forEach(b => b.onclick = () => ponerCancion(b.dataset.cancion));
+    } else {
+      cf.className = 'v3-lista';
+      cf.innerHTML = items.map(c => `<button class="v3-cancion" data-cancion="${esc(c.id || '')}">
+        <span class="v3-c-foto">${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+        <span class="v3-c-texto"><b>${esc(c.titulo || '')}</b><i>${esc(c.artista || '')}</i></span></button>`).join('');
+      cf.querySelectorAll('[data-cancion]').forEach(b => b.onclick = () => ponerCancion(b.dataset.cancion));
+    }
+  };
+  pintarVistaInicio();
+  bloque.querySelectorAll('[data-v3-vista]').forEach(b => {
+    b.onclick = () => {
+      try { localStorage.setItem('soundds.vista', b.dataset.v3Vista); } catch (e) {}
+      pintarVistaInicio();
+    };
+  });
   bloque.querySelectorAll('.v3-rect[data-cancion]').forEach(b => {
     b.onclick = () => ponerCancion(b.dataset.cancion);
   });

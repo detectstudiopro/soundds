@@ -72,19 +72,47 @@ function listaGenero(gen, canciones) {
     lista.id = 'buscar-v3-lista';
     bloque.appendChild(lista);
   }
-  lista.innerHTML = `
+  const modoGen = () => { try { return localStorage.getItem('soundds.vista') || 'lista'; } catch (e) { return 'lista'; } };
+  const pintarGen = () => {
+    const modo = modoGen();
+    lista.innerHTML = `
     <button class="v3-volver" id="buscar-v3-volver">‹ ${esc(T('v3.volver', 'Volver'))}</button>
     <h3 class="v3-sep">${esc(gen)}</h3>
-    <div class="v3-lista">
-      ${canciones.map((c) => `
+    <div class="vistas-toggle cf-selector">${['iconos','lista','carrusel'].map(m =>
+      `<button class="toggle${modo === m ? ' activo' : ''}" data-gen-vista="${m}">${esc(T('bib.' + m, m))}</button>`).join('')}</div>
+    <div id="gen-cuerpo"></div>`;
+    const cuerpo = lista.querySelector('#gen-cuerpo');
+    if (modo === 'carrusel' && window.coverflowMontar) {
+      window.coverflowMontar(cuerpo, canciones,
+        (c) => { if (window.desdeInicio) window.desdeInicio(c.id); });
+    } else if (modo === 'iconos') {
+      cuerpo.className = 'rejilla';
+      cuerpo.innerHTML = canciones.map((c) => `
+        <button class="tarjeta" data-id="${esc(c.id || '')}">
+          ${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+          <span class="tarjeta-cuerpo"><span class="tarjeta-tit">${esc(c.titulo || '')}</span>
+          <span class="tarjeta-sub">${esc(c.artista || '')}</span></span></button>`).join('');
+    } else {
+      cuerpo.className = 'v3-lista';
+      cuerpo.innerHTML = canciones.map((c) => `
         <button class="v3-cancion" data-id="${esc(c.id || '')}">
-          <span class="v3-c-foto">
-            ${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-          </span>
-          <b>${esc(c.titulo || '')}</b>
-          <i>${esc(c.artista || '')}</i>
-        </button>`).join('')}
-    </div>`;
+          <span class="v3-c-foto">${c.portada ? `<img src="${esc(c.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+          <span class="v3-c-texto"><b>${esc(c.titulo || '')}</b><i>${esc(c.artista || '')}</i></span>
+        </button>`).join('');
+    }
+    lista.querySelectorAll('[data-gen-vista]').forEach(b => b.onclick = () => {
+      try { localStorage.setItem('soundds.vista', b.dataset.genVista); } catch (e) {}
+      pintarGen();
+    });
+    lista.querySelector('#buscar-v3-volver').onclick = () => {
+      lista.hidden = true;
+      if (anterior) anterior.hidden = false;
+    };
+    lista.querySelectorAll('[data-id]').forEach((b) => {
+      b.onclick = () => { if (window.desdeInicio) window.desdeInicio(b.dataset.id); };
+    });
+  };
+  pintarGen();
   lista.hidden = false;
   lista.querySelector('#buscar-v3-volver').onclick = () => {
     lista.hidden = true;
@@ -196,7 +224,10 @@ export function buscarV3Pintar(datos) {
   if (!bloque) {
     bloque = document.createElement('div');
     bloque.id = 'buscar-v3';
-    caja.insertBefore(bloque, caja.firstChild);
+    /* 5.0.17: el cercador, una vegada i a dalt; les seccions, a sota. */
+    const buscador = caja.querySelector('.buscador');
+    if (buscador && buscador.nextSibling) caja.insertBefore(bloque, buscador.nextSibling);
+    else caja.insertBefore(bloque, caja.firstChild);
   }
   bloque.innerHTML = `<div id="buscar-v3-rejilla">${html}</div>`;
 

@@ -43,6 +43,17 @@ async function pintarListasV3() {
     r = await (await fetch('/api/listas', { credentials: 'same-origin' })).json();
   } catch (e) { /* sin red: se ve el mensaje de siempre abajo */ }
   const listas = (r && r.listas) || [];
+  const modo = (() => { try { return localStorage.getItem('soundds.vista') || 'iconos'; } catch (e) { return 'iconos'; } })();
+  if (modo === 'carrusel' && listas.length && window.coverflowMontar) {
+    /* 5.0.17: a Llistes, el carrusel mostra LLISTES, no cançons. */
+    window.coverflowMontar(caja, listas.map(l => ({
+      id: l.id, titulo: l.nombre,
+      artista: (l.n_canciones != null ? l.n_canciones + ' ' + T('bib.v3.canciones', 'canciones') : ''),
+      portada: l.portada || '' })),
+      (l) => { if (window.irA) window.irA('listas');
+               if (window.abrirLista) window.abrirLista(l.id); });
+    return;
+  }
   caja.className = 'v3-listas';
   if (!listas.length) {
     caja.innerHTML = `<div class="vacio">${esc(T('listas.vacia', 'Todavía no hay listas'))}</div>`;
@@ -191,6 +202,9 @@ export function bibliotecaV3Pintar() {
   bloque.querySelectorAll('[data-v3-pestana]').forEach((b) => {
     b.onclick = async () => {
       pestana = b.dataset.v3Pestana;
+      /* Artistes no usa el selector de cançons: fora, no enganya. */
+      const sel = document.querySelector('[data-vista="biblioteca"] .vistas-toggle');
+      if (sel) sel.hidden = pestana === 'artistas';
       bloque.querySelectorAll('.v3-pestana').forEach(x =>
         x.classList.toggle('activa', x.dataset.v3Pestana === pestana));
       if (pestana === 'canciones') await pintarCanciones();

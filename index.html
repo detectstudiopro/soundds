@@ -406,6 +406,8 @@
 
       <h3 class="tm-tit" data-i18n="muro.generosNuevos">Géneros estrenados</h3>
       <div id="muro-generos" class="muro-generos"></div>
+          <div class="panel" id="panel-familiar" hidden></div>
+      <button class="mini ancho" id="fam-ver" data-i18n="fam.boton">Panel familiar</button>
     </section>
 
     <!-- ============ BANDA SONORA DE UN AÑO ============
@@ -564,8 +566,8 @@
         <button class="toggle activo" data-modo="iconos" data-i18n-title="ayuda.vIconos" data-i18n="bib.iconos">Iconos</button>
         <button class="toggle" data-modo="lista" data-i18n-title="ayuda.vLista" data-i18n="bib.lista">Lista</button>
         <button class="toggle" data-modo="carrusel" data-i18n-title="ayuda.vCarrusel" data-i18n="bib.carrusel">Carrusel</button>
-        <button class="toggle" data-modo="descargas" data-i18n-title="ayuda.vDescargas" data-i18n="bib.descargas">Descargas<span id="descargas-cuenta" class="cuenta"></span></button>
       </div>
+      <button class="mini bib-descargas-btn" data-modo="descargas" data-i18n-title="ayuda.vDescargas" data-i18n="bib.descargas">Descargas<span id="descargas-cuenta" class="cuenta"></span></button>
       <!-- Buscador de la biblioteca (Albert, 03/12/2026: «con 10 canciones
            bien, con 200 es inviable»). Filtra lo que YA está cargado en el
            aparato: no gasta internet y responde al instante. -->
@@ -1399,9 +1401,6 @@
         </table>
       </section>
     </section>
-      <div class="panel" id="panel-familiar" hidden></div>
-      <button class="mini ancho" id="fam-ver" data-i18n="fam.boton">Panel familiar</button>
-
         <section class="vista v3-pantalla" data-vista="podcasts">
       <p class="vista-sub" data-i18n="nav.podcasts">Pódcasts</p>
       <p class="ayuda" data-i18n="ayuda.podcasts">Escucha tus pódcasts y sigue por donde los dejaste. El audio se transmite: no ocupa espacio en el servidor.</p>
