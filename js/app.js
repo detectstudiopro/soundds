@@ -5739,7 +5739,8 @@ function falloDeAudio(e) {
     entrarEsperaRed(c, { reanudar: audio.currentTime || 0 });
     return;
   }
-  if (c && (_origenSonando === 'memoria' || _origenSonando === 'descarga')
+  if (c && (_origenSonando === 'memoria' || _origenSonando === 'descarga'
+            || _origenSonando === 'precarga')
       && _reintentosAudio < 1) {
     /* La copia del aparato no suena (p. ej. MP4 fragmentado de YouTube en
        blob: Safari da NotSupportedError y el tiempo corría en silencio,
@@ -5748,6 +5749,7 @@ function falloDeAudio(e) {
        blob muerto y acababa saltando a otra canción. */
     _reintentosAudio++;
     const eraMemoria = _origenSonando === 'memoria';
+    const eraDescarga = _origenSonando === 'descarga';
     _origenSonando = '';
     aviso(t('esc.reintentando'), true);
     const donde = audio.currentTime || 0;
@@ -5755,7 +5757,7 @@ function falloDeAudio(e) {
     (async () => {
       try {
         if (eraMemoria) await offline.borrarMemoria(c);
-        else await offline.borrarDescarga(offline.claveDescarga(c));
+        else if (eraDescarga) await offline.borrarDescarga(offline.claveDescarga(c));
       } catch (e) {}
       if (!sonandoAhora || sonandoAhora.id !== idFallo) return;
       const p = sonarFicha(c, { reintento: true, forzar: true, sinMemoria: true });
@@ -6241,7 +6243,7 @@ async function sonarFicha(ficha, opciones) {
   }
   _primeraResolucion = false;
   _resolviendo = null;
-  _origenSonando = 'red';
+  _origenSonando = (r && r.tipo === 'blob') ? 'precarga' : 'red';
   player.selectTrack({
     id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),
     titulo: ficha.titulo, artista: ficha.artista, album: ficha.album,
@@ -11325,13 +11327,26 @@ function duracionFiable() {
   const d = audio.duration;
   const buena = d && isFinite(d) && d > 1;
   const clave = audio.src || '';
+  /* La ficha sabe la duración real (catálogo/servidor: «Viva la Vida»
+     243 s). El MP4 fragmentado de YouTube servido por rangos hace que
+     Safari ESTIME la duración y la estimación CRECE sola mientras suena
+     (7:11 → 8:04 en un minuto, 29/12/2026). Si la estimación se aparta
+     mucho de la ficha, manda la ficha: duración real y estable. */
+  const ficha = (typeof sonandoAhora !== 'undefined' && sonandoAhora)
+    ? Number(sonandoAhora.duracion) || 0 : 0;
+  if (ficha > 20 && (!buena || d > ficha * 1.12 || d < ficha * 0.85)) {
+    if (clave !== _durDe) { _durDe = clave; }
+    _durFija = ficha;
+    return _durFija;
+  }
   if (clave !== _durDe) { _durDe = clave; _durFija = buena ? d : 0; return _durFija; }
   if (!buena) return _durFija;
   if (!_durFija) { _durFija = d; return _durFija; }
-  /* Correcciones pequeñas se ignoran (anti-saltos HLS), pero una corrección
-     grande es la duración real llegando tarde: se acepta y se republica.
-     Antes quedaba la primera estimación para siempre (5:20/7:42 fijo). */
-  if (Math.abs(d - _durFija) > Math.max(3, _durFija * 0.03)) {
+  /* Correcciones pequeñas se ignoran (anti-saltos HLS). Una corrección
+     grande A LA BAJA es la duración real llegando tarde: se acepta.
+     A la ALZA no: es la estimación del fragmentado creciendo sola, y
+     aceptarla hacía que el total creciera cada minuto (29/12/2026). */
+  if (d < _durFija - Math.max(3, _durFija * 0.03)) {
     _durFija = d;
     if (typeof publicarPosicionSistema === 'function') publicarPosicionSistema();
   }
@@ -11355,8 +11370,33 @@ function posicionVisible() {
   }
   return t;
 }
+/* Vigia de silenci (29/12/2026): una còpia del aparato (memoria/descarga/
+   precarga en blob) puede «sonar» en Safari sin sonido, con el tiempo
+   corriendo y sin dar error hasta mucho después («Viva la Vida» muda
+   0:35/7:11). Si a los pocos segundos no hay datos (readyState < 2) o la
+   duración declarada es absurda contra la ficha, se trata como fallo de
+   audio: fuera la copia y a resolver de red. Nunca tiempo en silencio. */
+let _vigiaSrc = '', _vigiaDesde = 0, _vigiaDisparado = '';
+function vigiaSilencio() {
+  const src = audio.src || '';
+  if (src !== _vigiaSrc) { _vigiaSrc = src; _vigiaDesde = Date.now(); return; }
+  if (!src || src === _vigiaDisparado) return;
+  if (!(_origenSonando === 'memoria' || _origenSonando === 'descarga'
+        || _origenSonando === 'precarga')) return;
+  if (Date.now() - _vigiaDesde < 3500) return;
+  const ficha = (sonandoAhora && Number(sonandoAhora.duracion)) || 0;
+  const d = audio.duration;
+  const absurda = ficha > 20 && d && isFinite(d) && d > ficha * 1.5;
+  if (audio.readyState < 2 || absurda) {
+    _vigiaDisparado = src;
+    const e = new Error('copia muda en el aparato');
+    e.name = 'NotSupportedError';
+    falloDeAudio(e);
+  }
+}
 setInterval(() => {
   if (!audio || audio.paused || audio.ended) return;
+  vigiaSilencio();
   const dur = duracionFiable(); if (!dur) return;
   const pos = posicionVisible();
   const pct = Math.min(100, pos / dur * 100).toFixed(2) + '%';

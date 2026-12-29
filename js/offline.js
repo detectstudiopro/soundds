@@ -101,13 +101,34 @@ export async function guardarDescarga(ficha, blob) {
   });
 }
 
+/* MP4 fragmentado (ftypdash/iso5/iso6, el de YouTube itag 140): guardado
+   como blob, Safari lo «reproduce» en silencio con el tiempo corriendo y
+   una duración inventada que crece (7:11 → 8:04 en «Viva la Vida»,
+   29/12/2026). La 5.0.18 dejó de GUARDARLO, pero las copias viejas ya
+   guardadas seguían sirviéndose: hay que validar también al LEER y
+   borrar la copia mala para resolver de red, que sí suena por rangos. */
+export async function esAudioFragmentado(blob) {
+  try {
+    if (!blob || !blob.slice) return false;
+    const cab = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+    const marca = String.fromCharCode(...cab.slice(4, 12));
+    return marca.startsWith('ftypdash') || marca.startsWith('ftypiso5')
+      || marca.startsWith('ftypiso6');
+  } catch (e) { return false; }
+}
+
 export async function leerDescarga(id) {
   const tx = await _tx('readonly');
-  return new Promise((ok) => {
+  const d = await new Promise((ok) => {
     const p = tx.get(id);
     p.onsuccess = () => ok(p.result || null);
     p.onerror = () => ok(null);
   });
+  if (d && d.audio && await esAudioFragmentado(d.audio)) {
+    await borrarDescarga(id);
+    return null;   /* a resolver de red: nunca servirla muda */
+  }
+  return d;
 }
 
 export async function listarDescargas() {
@@ -260,7 +281,8 @@ export async function leerMemoria(ficha) {
       /* Copia corrupta/incompleta (bytes que no cuadran o tipo no audio):
          fuera y a resolver de red; nunca servirla muda (29/12/2026). */
       if (d && d.audio && ((d.bytes && d.audio.size !== d.bytes)
-          || (d.tipo && !String(d.tipo).startsWith('audio/')))) {
+          || (d.tipo && !String(d.tipo).startsWith('audio/'))
+          || await esAudioFragmentado(d.audio))) {
         await _borrarMemoriaClave(clave);
         continue;
       }

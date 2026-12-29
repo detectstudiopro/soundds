@@ -1,4 +1,36 @@
 # SoundDS — registro de cambios
+## 5.0.19 - «Viva la Vida» muda otra vez y duración que crecía sola (29/12/2026, en producción; veredicto iPhone pendiente)
+La 5.0.18 no bastó. Logs VPS 13:34 CET: Albert cargó la 5.0.18 de
+verdad (assets `?v=5.0.18`), buscó «Coldplay viva la vida», tocó el
+primer resultado y la canción salió otra vez de la memoria del aparato
+(sin petición de audio a la red): 0:35/7:11 en silencio. El
+`cliente-fallo` NotSupportedError no llegó hasta las 13:35:36, cuando
+el reintento resolvió de red (206) y ya sonó, pero con la duración
+creciendo sola: 7:11 → 8:04 en un minuto, posición 1:21, cuando la
+canción dura 243 s (ficha) / 242,16 s (audio medido: 3.919.945 bytes,
+`ftypdash`, volumedetect media −21,7 dB, pico −7,7 dB: el audio es
+real y suena; el fallo es del cliente). Causa: la 5.0.18 dejó de
+GUARDAR MP4 fragmentado, pero la copia vieja ya guardada se seguía
+sirviendo al LEER; Safari la «reproduce» muda con el tiempo corriendo
+y estima la duración del fragmentado creciendo mientras suena.
+Arreglo: `leerMemoria`/`leerDescarga` validan la cabecera
+(`ftypdash/iso5/iso6`) y borran la copia mala para resolver de red;
+vigía de silencio: copia local que a los 3,5 s no tiene datos
+(readyState < 2) o declara una duración absurda contra la ficha se
+trata como fallo y se re-resuelve sin memoria; duración: si la
+estimación de Safari se aparta de la ficha (>12 % arriba o <15 %
+abajo) manda la ficha (243 s estables) y las correcciones al alza ya
+no se aceptan. Test `tests/test_5019_viva_duracion.js`. Pendiente:
+Albert repite «Viva la Vida» en el iPhone y confirma sonido con
+0:xx/4:03 estable.
+```novedades-es
+correcciones:
+- Las canciones repetidas suenan y el tiempo ya no crece solo
+```
+```novedades-ca
+correccions:
+- Les cançons repetides sonen i el temps ja no creix sol
+```
 ## 5.0.18 - «Viva la Vida» de memoria no sonaba (29/12/2026, en producción; veredicto iPhone pendiente)
 Albert puso «Viva la Vida» de Coldplay como ayer y no sonó: tiempo
 corriendo en silencio y el reproductor acabó enseñando «Volver a

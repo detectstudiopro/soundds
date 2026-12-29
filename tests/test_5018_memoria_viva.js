@@ -15,7 +15,7 @@ ok('reintento sin memoria y forzado', app.includes('sinMemoria: true'));
 ok('sonarFicha salta memoria con sinMemoria', app.includes('opciones.sinMemoria'));
 ok('origen marcado memoria/descarga/red',
    app.includes("_origenSonando = 'memoria'")
-   && app.includes("_origenSonando = 'red'"));
+   && app.includes("'precarga' : 'red'"));
 ok('tiempo no extrapola con error', app.includes('!audio.error && audio.readyState'));
 ok('offline exporta borrarMemoria', off.includes('export async function borrarMemoria'));
 ok('leerMemoria descarta copia corrupta', off.includes('d.audio.size !== d.bytes'));
