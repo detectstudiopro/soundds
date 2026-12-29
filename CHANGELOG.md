@@ -1,4 +1,28 @@
 # SoundDS — registro de cambios
+## 5.0.18 - «Viva la Vida» de memoria no sonaba (29/12/2026, en producción; veredicto iPhone pendiente)
+Albert puso «Viva la Vida» de Coldplay como ayer y no sonó: tiempo
+corriendo en silencio y el reproductor acabó enseñando «Volver a
+Disfrutar» de El Canto del Loco. Logs VPS 13:12 CET: la canción salió
+de la memoria automática del aparato (sin petición de audio a la red),
+Safari dio `NotSupportedError` y el reintento volvió a caer en el mismo
+blob muerto, así que saltó a la siguiente de la cola. Causa: el audio
+de YouTube es MP4 fragmentado (`ftypdash`, comprobado resolviendo dos
+veces en producción: 206, audio/mp4, 3.919.945 bytes); por rangos
+suena, pero guardado como blob Safari lo rechaza. Arreglo: no se
+guarda MP4 fragmentado ni blob incompleto en la memoria (ni en la
+precarga); si una copia del aparato falla, se borra y se re-resuelve
+de red sin pasar otra vez por la memoria, sin saltar a otra canción;
+copia corrupta al leer se descarta; el tiempo ya no extrapola con
+error de audio. Pendiente: Albert repite «Viva la Vida» en el iPhone
+(la copia mala se borra sola y suena de red) y confirma que suena.
+```novedades-es
+correcciones:
+- Las canciones repetidas que no sonaban ahora suenan
+```
+```novedades-ca
+correccions:
+- Les cançons repetides que no sonaven ara sonen
+```
 ## 5.0.17 - Los 16 puntos del vídeo de Albert (29/12/2026, en producción; veredicto iPhone pendiente)
 Albert envió un vídeo de pantalla y confirmó: todo lo visto se arregla
 antes que el reel de Flow. Puntos 5-20: nieve discreta (sin capas sobre

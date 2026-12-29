@@ -248,6 +248,15 @@ async function precargarAudioDe(p) {
     }
     const blob = await r.blob();
     if (!blob || !blob.size || blob.size > PRECARGA_AUDIO_MAX) return;
+    if (total && blob.size < total * 0.98) return;
+    /* MP4 fragmentado en blob: Safari lo rechaza; mejor resolver por
+       rangos al tocarla que precargarla muda (29/12/2026). */
+    try {
+      const cab = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+      const marca = String.fromCharCode(...cab.slice(4, 12));
+      if (marca.startsWith('ftypdash') || marca.startsWith('ftypiso5')
+          || marca.startsWith('ftypiso6')) return;
+    } catch (e) {}
     precargaAudio = { id: p.id, url: URL.createObjectURL(blob),
                       bytes: blob.size, blob: blob };
     precargasAudio.set(p.id, precargaAudio);
@@ -5700,6 +5709,7 @@ function entrarEsperaRed(ficha, opciones) {
   programarReintentoRed();
 }
 let _primeraResolucion = true;
+let _origenSonando = '';  /* 'memoria'|'descarga'|'red': de dónde suena */
 let _sonarGen = 0;   /* generación de sonarFicha: solo la última manda */    // ¿aún no se ha sonado nada en la sesión?
 let _resolverOtraVez = null;      // forma de volver a intentarlo
 
@@ -5727,6 +5737,30 @@ function falloDeAudio(e) {
     const entera = siguienteEnteraEnAparato();
     if (entera && estado.repeticion !== 'una') { mover(entera.indice); return; }
     entrarEsperaRed(c, { reanudar: audio.currentTime || 0 });
+    return;
+  }
+  if (c && (_origenSonando === 'memoria' || _origenSonando === 'descarga')
+      && _reintentosAudio < 1) {
+    /* La copia del aparato no suena (p. ej. MP4 fragmentado de YouTube en
+       blob: Safari da NotSupportedError y el tiempo corría en silencio,
+       «Viva la Vida» 29/12/2026). Fuera la copia y a resolver de red SIN
+       pasar otra vez por la memoria: antes el reintento caía en el mismo
+       blob muerto y acababa saltando a otra canción. */
+    _reintentosAudio++;
+    const eraMemoria = _origenSonando === 'memoria';
+    _origenSonando = '';
+    aviso(t('esc.reintentando'), true);
+    const donde = audio.currentTime || 0;
+    const idFallo = c.id;
+    (async () => {
+      try {
+        if (eraMemoria) await offline.borrarMemoria(c);
+        else await offline.borrarDescarga(offline.claveDescarga(c));
+      } catch (e) {}
+      if (!sonandoAhora || sonandoAhora.id !== idFallo) return;
+      const p = sonarFicha(c, { reintento: true, forzar: true, sinMemoria: true });
+      if (p && p.then) p.then(ok => { if (ok && donde > 2) reanudarEn(donde); });
+    })();
     return;
   }
   if (c && c.fuente && !c.archivo && _reintentosAudio < 1) {
@@ -5913,9 +5947,20 @@ function programarMemoriaAutomatica(ficha, url, blobYa) {
         return;
       }
       const blob = await r.blob();
-      if (blob && blob.size && blob.size <= 30 * 1024 * 1024) {
-        await offline.guardarMemoria(ficha, blob);
-      }
+      if (!blob || !blob.size || blob.size > 30 * 1024 * 1024) return;
+      if (total && blob.size < total * 0.98) return;  /* incompleto: no */
+      if (blob.type && !blob.type.startsWith('audio/')) return;
+      /* MP4 fragmentado (ftypdash, el de YouTube itag 140): en blob Safari
+         lo rechaza (NotSupportedError) y la repetición salía muda con el
+         tiempo corriendo. No se guarda; al repetir se resuelve de red,
+         que sí suena por rangos (29/12/2026, «Viva la Vida»). */
+      try {
+        const cab = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+        const marca = String.fromCharCode(...cab.slice(4, 12));
+        if (marca.startsWith('ftypdash') || marca.startsWith('ftypiso5')
+            || marca.startsWith('ftypiso6')) return;
+      } catch (e) {}
+      await offline.guardarMemoria(ficha, blob);
     } catch (e) { /* sin memoria esta vez: la música no se entera */ }
   }, 15000);
 }
@@ -6025,11 +6070,13 @@ async function sonarFicha(ficha, opciones) {
      hace falta conexión y no se gasta ni un mega de datos. Es también lo
      que hace funcionar «siguiente» y «anterior» dentro de las descargas
      cuando no hay cobertura. */
-  const clave = offline.claveDescarga(ficha);
+  const clave = (opciones && opciones.sinMemoria)
+    ? '' : offline.claveDescarga(ficha);
   if (clave) {
     const d = await offline.leerDescarga(clave);
     if (!vigente()) return false;
     if (d && d.audio) {
+      _origenSonando = 'descarga';
       const url = URL.createObjectURL(d.audio);
       player.selectTrack({
         id: ficha.id || clave, titulo: ficha.titulo, artista: ficha.artista,
@@ -6056,9 +6103,11 @@ async function sonarFicha(ficha, opciones) {
   }
   /* Memoria automática: si ya sonó antes en este aparato, suena desde
      ahí sin resolver ni tocar la red (mañana, casi al instante). */
-  const enMemoria = await offline.leerMemoria(ficha);
+  const enMemoria = (opciones && opciones.sinMemoria)
+    ? null : await offline.leerMemoria(ficha);
   if (!vigente()) return false;
   if (enMemoria && enMemoria.audio) {
+    _origenSonando = 'memoria';
     const urlMem = URL.createObjectURL(enMemoria.audio);
     player.selectTrack({
       id: ficha.id || offline.claveMemoria(ficha), titulo: ficha.titulo,
@@ -6192,6 +6241,7 @@ async function sonarFicha(ficha, opciones) {
   }
   _primeraResolucion = false;
   _resolviendo = null;
+  _origenSonando = 'red';
   player.selectTrack({
     id: ficha.id || (ficha.fuente + ':' + ficha.id_externo),
     titulo: ficha.titulo, artista: ficha.artista, album: ficha.album,
@@ -11298,7 +11348,7 @@ function posicionVisible() {
   }
   /* iOS a veces congela currentTime/timeupdate aunque suena: extrapola
      con reloj de pared y resincroniza en cuanto currentTime se mueve. */
-  if (audio.readyState >= 2 && ahora - _posBaseT > 1200) {
+  if (!audio.error && audio.readyState >= 2 && ahora - _posBaseT > 1200) {
     const extra = _posBase + (ahora - _posBaseT) / 1000 * (audio.playbackRate || 1);
     const dur = duracionFiable();
     return dur ? Math.min(extra, dur) : extra;

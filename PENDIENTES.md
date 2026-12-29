@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.17**. Carrusel 5.0.17 en inicio/biblioteca/favoritos/lista abierta/búsqueda/Tu música con selector Iconos/Lista/Carrusel; REGLA: més d'una cançó = selector Icones/Llista/Carrusel. Excepcions sense risc («no trenquis res»): cua (reordenar/treure), Descàrregues (gestió) i vista general de llistes queden com estan fins a fer-les sense amagar controls. Veredicto iPhone de Albert pendent. La **5.0.5** «Pagar»
+Producción: **5.0.18** (memoria: MP4 fragmentado no se guarda; copia que falla se borra y se re-resuelve de red; veredicto iPhone «Viva la Vida» pendiente). Carrusel 5.0.17 en inicio/biblioteca/favoritos/lista abierta/búsqueda/Tu música con selector Iconos/Lista/Carrusel; REGLA: més d'una cançó = selector Icones/Llista/Carrusel. Excepcions sense risc («no trenquis res»): cua (reordenar/treure), Descàrregues (gestió) i vista general de llistes queden com estan fins a fer-les sense amagar controls. Veredicto iPhone de Albert pendent. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta

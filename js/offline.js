@@ -228,6 +228,14 @@ async function _borrarMemoriaClave(clave) {
   });
 }
 
+export async function borrarMemoria(ficha) {
+  let n = 0;
+  for (const clave of _clavesMemoria(ficha)) {
+    await _borrarMemoriaClave(clave); n++;
+  }
+  return n;
+}
+
 export async function borrarMemoriaAutomatica() {
   const lista = await listarMemoria();
   for (const d of lista) await _borrarMemoriaClave(d.id);
@@ -249,6 +257,13 @@ export async function leerMemoria(ficha) {
   try {
     for (const clave of _clavesMemoria(ficha)) {
       const d = await _leerMemoriaClave(clave);
+      /* Copia corrupta/incompleta (bytes que no cuadran o tipo no audio):
+         fuera y a resolver de red; nunca servirla muda (29/12/2026). */
+      if (d && d.audio && ((d.bytes && d.audio.size !== d.bytes)
+          || (d.tipo && !String(d.tipo).startsWith('audio/')))) {
+        await _borrarMemoriaClave(clave);
+        continue;
+      }
       if (d && d.audio) {
         d.ultimoUso = Date.now();
         _ponerMemoria(d).catch(() => {});
@@ -265,6 +280,7 @@ export async function leerMemoria(ficha) {
    cabe, se rinde en silencio y la música sigue como siempre. */
 export async function guardarMemoria(ficha, blob, limiteBytes) {
   if (!memoriaActivada() || !ficha || !blob || !blob.size) return false;
+  if (blob.type && !String(blob.type).startsWith('audio/')) return false;
   const clave = claveMemoria(ficha);
   if (!clave || blob.size > MAX_MB_CANCION * 1048576) return false;
   const limite = limiteBytes || MAX_MB_MEMORIA * 1048576;
