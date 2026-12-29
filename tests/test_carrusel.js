@@ -121,6 +121,23 @@ function comprueba(que, cond, extra) {
     ini.includes('<svg width="40" height="40" viewBox="0 0 60 60">')
     && ini.includes('width="48" height="31"'));
 
+  /* 5.0.15: carrusel a tot arreu amb cançons + selector 3 vistes. */
+  comprueba('component coverflow genèric reutilitzable',
+    app.includes('function coverflowMontar(caja, items, alConfirmar, extra)')
+    && app.includes('window.coverflowMontar = coverflowMontar'));
+  comprueba('selector icones/llista/carrusel persistent',
+    app.includes("['iconos','lista','carrusel']")
+    && app.includes("localStorage.setItem('soundds.vista', modoVista)"));
+  comprueba('biblioteca, favorits, llista, cerca i la teva música en carrusel',
+    (app.match(/coverflowMontar\(/g) || []).length >= 6);
+  comprueba('«+ Llista» a cada resultat també en carrusel',
+    app.includes('anadir-lista') && app.includes('resultados-cf'));
+  comprueba('textos ca/es del selector',
+    (i18n.match(/'bib\.carrusel':/g) || []).length === 2);
+  const ini2 = fs.readFileSync(path.join(BASE, 'js', 'inicio-v3.js'), 'utf8');
+  comprueba('secció carrusel a l\'inici v3',
+    ini2.includes('v3-coverflow') && ini2.includes('window.coverflowMontar'));
+
   console.log(fallos ? 'FALLAS:' + fallos : 'OK');
   process.exit(fallos ? 1 : 0);
 })();

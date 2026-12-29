@@ -190,6 +190,13 @@ export function inicioV3Pintar(datos) {
       </button>`;
   }).join('') + `</div>`;
 
+  /* Carrusel de carátulas (Albert, 29/12/2026): deslizar solo mira;
+     tocar la central pone esa canción. Se monta tras pintar el bloque. */
+  if (bib.length) {
+    html += `<h3 class="v3-sep">${T('bib.carrusel', 'Carrusel')}</h3>`
+      + `<div id="v3-coverflow"></div>`;
+  }
+
   /* sigue escuchando, el rectángulo semitransparente */
   if (recientes[1] || bib[1]) {
     const r = recientes[1] || bib[1];
@@ -319,6 +326,11 @@ export function inicioV3Pintar(datos) {
     if (c && window.sonarFichaPublica) { window.sonarFichaPublica(c); return; }
     if (id && window.desdeInicio) window.desdeInicio(id);
   };
+  const cf = bloque.querySelector('#v3-coverflow');
+  if (cf && window.coverflowMontar) {
+    window.coverflowMontar(cf, bib.slice(0, 24),
+      (c) => ponerCancion(c.id));
+  }
   bloque.querySelectorAll('.v3-rect[data-cancion]').forEach(b => {
     b.onclick = () => ponerCancion(b.dataset.cancion);
   });

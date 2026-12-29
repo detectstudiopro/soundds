@@ -9,8 +9,11 @@ tarjeta y sin cuentas en la nube.** (De las apps DS, solo PadelDS es gratis
 al 100 %; SoundDS, como SkateDS y LibraryDS, se prueba gratis durante un
 tiempo limitado.)
 
-**Versión en producción: 5.0.14** («Carrusel de vidrio»,
+**Versión en producción: 5.0.15** («Carrusel de vidrio»,
 veredicto iPhone pendiente: ver `docs/2026-12-29-CARRUSEL-VIDRIO.md`) (ver [CHANGELOG.md](CHANGELOG.md)).
+
+
+- **Regla de vistas (Albert, 29/12/2026):** siempre que haya más de una canción, selector Iconos/Lista/Carrusel persistente; en carrusel deslizar solo mira carátulas y la central reproduce. Excepciones documentadas en PENDIENTES (cola, descargas, vista general de listas).
 
 - **Idiomas:** castellano y catalán, con separación de usuarios.
 - **Sin coste de servicios externos:** servicios públicos gratuitos y sin

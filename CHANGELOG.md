@@ -1,4 +1,34 @@
 # SoundDS — registro de cambios
+## 5.0.15 - Carrusel en todas las pantallas con canciones (29/12/2026, en producción; veredicto iPhone pendiente)
+Alcance completo pedido por Albert: selector de vista con tres opciones
+—Iconos (rejilla), Lista y Carrusel— persistente (localStorage +
+preferencia de cuenta) y con paridad ca/es en: pantalla de inicio
+(sección Carrusel de carátulas), Biblioteca, Favoritos, lista abierta,
+resultados de búsqueda y «Tu música» (recientes, más escuchadas y
+top 10) y Descubrir/Sorpréndeme. REGLA GENERAL (Albert, 29/12/2026):
+siempre que haya más de una canción, selector Iconos/Lista/Carrusel;
+en carrusel, deslizar/tocar laterales solo mira carátulas sin
+reproducir ni resolver nada; tocar la central reproduce esa canción
+(en búsqueda y top 10, por el camino de siempre oirResultado, con la
+cola de resultados). «+ Llista» sigue en cada resultado de búsqueda en
+cualquier vista (en carrusel va en la tarjeta central que se mira,
+junto a Guardar). Componente único coverflowMontar reutilizado en
+todas partes, incluido el inicio v3.
+Excepciones documentadas («pero no trenquis res»): la Cola (reordenar/
+quitar es su función y el carrusel lo escondería), Descargas (gestión:
+preparar/borrar) y la vista general de listas quedan como están hasta
+hacerlas sin riesgo; ver PENDIENTES.
+Veredicto de Albert en iPhone real pendiente.
+```novedades-es
+mejoras:
+- Vista Carrusel de carátulas en inicio, biblioteca, listas, búsqueda y Tu música: desliza para mirar, toca la del centro para que suene
+- Selector Iconos / Lista / Carrusel que se recuerda
+```
+```novedades-ca
+millores:
+- Vista Carrusel de caràtules a inici, biblioteca, llistes, cerca i La teva música: llisca per mirar, toca la del centre perquè soni
+- Selector Icones / Llista / Carrusel que es recorda
+```
 ## 5.0.14 - Carrusel: navegar no reproduce (29/12/2026, en producción; veredicto iPhone pendiente)
 Decisión de Albert tras la 5.0.13: el problema del carrusel es que cada
 cambio busca/resuelve la canción y tarda, y eso lo rompe. Nuevo modelo:

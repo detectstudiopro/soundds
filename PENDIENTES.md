@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.14**. La **5.0.5** «Pagar»
+Producción: **5.0.15**. Carrusel 5.0.15 en inicio/biblioteca/favoritos/lista abierta/búsqueda/Tu música con selector Iconos/Lista/Carrusel; REGLA: més d'una cançó = selector Icones/Llista/Carrusel. Excepcions sense risc («no trenquis res»): cua (reordenar/treure), Descàrregues (gestió) i vista general de llistes queden com estan fins a fer-les sense amagar controls. Veredicto iPhone de Albert pendent. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -23,7 +23,7 @@ Albert (o Estela, donde se indica) lo pruebe.
    de Albert para desplegar y su veredicto en iPhone: pestaña visible,
    tarjetas giradas/vidrio legibles, deslizar y tocar lateral/central,
    central siempre la que suena, lock screen/CarPlay como antes.
-   Detalle `docs/2026-12-29-CARRUSEL-VIDRIO.md`. 5.0.14: carrusel vacío en iPhone y canción del hero muerta en 0:00, corregidos (escena que cabe, sin preserve-3d/backdrop-filter, cola sincronizada en sonarFicha, reintento sin caché); veredicto iPhone pendiente. Producción: 5.0.14.
+   Detalle `docs/2026-12-29-CARRUSEL-VIDRIO.md`. 5.0.15: carrusel vacío en iPhone y canción del hero muerta en 0:00, corregidos (escena que cabe, sin preserve-3d/backdrop-filter, cola sincronizada en sonarFicha, reintento sin caché); veredicto iPhone pendiente. Producción: 5.0.15.
 
 -2. **Duración/progreso/CarPlay (5.0.10)** — falta veredicto Albert iPhone/CarPlay: barra avanza, final no cero.
 

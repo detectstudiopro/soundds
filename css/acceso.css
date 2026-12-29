@@ -1164,3 +1164,12 @@ button.mini.peligro:hover { border-color: var(--peligro); color: var(--peligro-t
 @media (prefers-reduced-motion: reduce) {
   .car-tarjeta { transition: none; }
 }
+
+/* Coverflow en pantallas principales (inicio, biblioteca, listas,
+   búsqueda, tu música): misma escena, alto fijo que cabe. */
+.cf-caja { width: 100%; }
+.cf-escena { height: 300px; flex: none; overflow: hidden; }
+.cf-ayuda { text-align: center; }
+.cf-extra { position: absolute; left: 0; right: 0; bottom: 6px;
+  text-align: center; z-index: 20; }
+.cf-selector { margin: 8px 0; }

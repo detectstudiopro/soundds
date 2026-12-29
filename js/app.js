@@ -714,7 +714,7 @@ function entrar() {
    * es una vista temporal, y si se colara como preferencia la biblioteca se
    * abriría siempre en el apartado de descargas. */
   const vistaGuardada = usuario.pref && usuario.pref.vista;
-  if (vistaGuardada === 'lista' || vistaGuardada === 'iconos') modoVista = vistaGuardada;
+  if (['lista','iconos','carrusel'].includes(vistaGuardada)) modoVista = vistaGuardada;
   viendoDescargas = false;
   /* Administración: se ve desde TRES sitios y los tres se esconden igual. Con
    uno solo que fallara, bastaría para colar la puerta. */
@@ -2500,28 +2500,55 @@ async function descargarOffline(ficha, boton) {
 async function pintarTuMusica() {
   let r;
   try { r = await api('/api/estadisticas'); } catch (e) { return; }
-
-  const recientes = $('tm-recientes');
-  recientes.innerHTML = r.recientes.length
-    ? `<div class="tm-lista">${r.recientes.map(filaHistorialHTML).join('')}</div>`
-    : `<div class="vacio">${t('tumusica.vacioHistorial')}</div>`;
-
-  const mas = $('tm-mas');
-  mas.innerHTML = r.mas_escuchadas.length
-    ? r.mas_escuchadas.map(filaMasHTML).join('')
-    : `<div class="vacio">${t('tumusica.vacioHistorial')}</div>`;
-
+  const sel = $('tm-selector');
+  if (sel) { sel.innerHTML = selectorVistaHTML();
+             enlazarSelectorBusqueda(sel, pintarTuMusica); }
+  const seccion = (caja, canciones, filaFn) => {
+    if (!canciones.length) {
+      caja.innerHTML = `<div class="vacio">${t('tumusica.vacioHistorial')}</div>`;
+      return;
+    }
+    if (modoVista === 'carrusel') {
+      coverflowMontar(caja, canciones, (c) => {
+        const i = biblioteca.findIndex(x => x.id === c.id);
+        if (i >= 0) reproducir(i);
+      });
+    } else if (modoVista === 'iconos') {
+      caja.className = 'rejilla';
+      caja.innerHTML = canciones.map(c =>
+        tarjetaHTML(c, biblioteca.findIndex(x => x.id === c.id))).join('');
+      enlazar(caja);
+    } else {
+      caja.className = 'tm-lista';
+      caja.innerHTML = canciones.map(filaFn).join('');
+      enlazar(caja);
+    }
+  };
+  seccion($('tm-recientes'), r.recientes, filaHistorialHTML);
+  seccion($('tm-mas'), r.mas_escuchadas, filaMasHTML);
   try {
     const top = await api('/api/top10');
-    $('tm-top10').innerHTML = top.resultados.length
-      ? top.resultados.map((c, i) => filaTopHTML(c, i)).join('')
-      : `<div class="vacio">${t('tumusica.sinTop')}</div>`;
-    enlazar($('tm-top10'));
+    const cajaTop = $('tm-top10');
+    if (!top.resultados.length) {
+      cajaTop.innerHTML = `<div class="vacio">${t('tumusica.sinTop')}</div>`;
+    } else if (modoVista === 'carrusel') {
+      coverflowMontar(cajaTop, top.resultados,
+        (c) => oirResultado(c, cajaTop, top.resultados),
+        (c) => `<span data-res='${esc(JSON.stringify(c))}'>`
+          + `<button class="mini" data-guardar="1" title="${t('ayuda.guardarFicha')}">${t('tumusica.guardarTop')}</button> `
+          + `<button class="mini lista anadir-lista" data-lista="1" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">${t('buscar.anadirListaCorto')}</button></span>`);
+    } else if (modoVista === 'iconos') {
+      cajaTop.className = 'rejilla';
+      cajaTop.innerHTML = top.resultados.map(c => tarjetaBusquedaHTML(c)).join('');
+      enlazar(cajaTop);
+    } else {
+      cajaTop.className = 'tm-lista';
+      cajaTop.innerHTML = top.resultados.map((c, i) => filaTopHTML(c, i)).join('');
+      enlazar(cajaTop);
+    }
   } catch (e) {
     $('tm-top10').innerHTML = `<div class="vacio">${t('tumusica.sinTop')}</div>`;
   }
-  enlazar(recientes);
-  enlazar(mas);
 }
 
 function filaHistorialHTML(c) {
@@ -2592,7 +2619,39 @@ function pintarSorp(lista) {
     caja.innerHTML = `<p class="ayuda">${t('sorp.vacia')}</p>`;
     return;
   }
-  caja.innerHTML = lista.map((c) => {
+  window._sorpLista = lista;
+  const confirmar = async (c, i) => {
+    $('sorprendeme').hidden = true;
+    estado.cola = lista.slice(i).concat(lista.slice(0, i));
+    estado.indice = 0;
+    colaOrigen = null;
+    notifListaActual = t('nav.sorprendeme');
+    await sonarFicha(estado.cola[0]);
+    pintarSiguiente();
+  };
+  if (modoVista === 'carrusel') {
+    caja.innerHTML = selectorVistaHTML() + '<div id="sorp-cf"></div>';
+    enlazarSelectorBusqueda(caja, () => pintarSorp(lista));
+    coverflowMontar($('sorp-cf'), lista, confirmar);
+    return;
+  }
+  if (modoVista === 'iconos') {
+    caja.innerHTML = selectorVistaHTML() + '<div class="rejilla">'
+      + lista.map((c, i) => `<div class="tarjeta" data-sorp="${c.id}">
+          <img src="${portada(c)}" alt="">
+          <div class="tarjeta-cuerpo"><div class="tarjeta-tit">${esc(c.titulo)}</div>
+          <div class="tarjeta-sub">${esc(c.artista || '')}</div></div></div>`).join('')
+      + '</div>';
+    enlazarSelectorBusqueda(caja, () => pintarSorp(lista));
+    caja.querySelectorAll('[data-sorp]').forEach(f => {
+      f.onclick = () => {
+        const i = lista.findIndex(c => String(c.id) === String(f.dataset.sorp));
+        if (i >= 0) confirmar(lista[i], i);
+      };
+    });
+    return;
+  }
+  caja.innerHTML = selectorVistaHTML() + lista.map((c) => {
     const razon = sorpRazon(c.porque);
     return `<div class="fila sorp-fila" data-sorp="${c.id}">
       <img src="${portada(c)}" alt="">
@@ -2603,20 +2662,11 @@ function pintarSorp(lista) {
       </div>
     </div>`;
   }).join('');
-  window._sorpLista = lista;
+  enlazarSelectorBusqueda(caja, () => pintarSorp(lista));
   caja.querySelectorAll('[data-sorp]').forEach(f => {
-    f.onclick = async () => {
-      const id = f.dataset.sorp;
-      const i = lista.findIndex(c => String(c.id) === String(id));
-      if (i < 0) return;
-      $('sorprendeme').hidden = true;
-      /* Se pone esta y SIGUE con las demás: es una sesión, no una canción. */
-      estado.cola = lista.slice(i).concat(lista.slice(0, i));
-      estado.indice = 0;
-      colaOrigen = null;
-      notifListaActual = t('nav.sorprendeme');
-      await sonarFicha(estado.cola[0]);
-      pintarSiguiente();
+    f.onclick = () => {
+      const i = lista.findIndex(c => String(c.id) === String(f.dataset.sorp));
+      if (i >= 0) confirmar(lista[i], i);
     };
   });
 }
@@ -4716,13 +4766,18 @@ async function abrirLista(id) {
     <div class="lista-vista-toggle">
       <button class="toggle ${modoVista === 'iconos' ? 'activo' : ''}" data-lista-vista="iconos">${t('bib.iconos')}</button>
       <button class="toggle ${modoVista === 'lista' ? 'activo' : ''}" data-lista-vista="lista">${t('bib.lista')}</button>
+      <button class="toggle ${modoVista === 'carrusel' ? 'activo' : ''}" data-lista-vista="carrusel">${t('bib.carrusel')}</button>
     </div>
     <div id="lista-canciones" class="${modoVista === 'lista' ? 'lista' : 'rejilla'}">
-      ${canciones.length
+      ${canciones.length && modoVista !== 'carrusel'
         ? canciones.map(c => modoVista === 'lista' ? filaListaHTML(c)
                                                    : tarjetaListaHTML(c)).join('')
-        : `<div class="vacio">${t('listas.sinCanciones')}</div>`}
+        : (canciones.length ? '' : `<div class="vacio">${t('listas.sinCanciones')}</div>`)}
     </div>`;
+  if (canciones.length && modoVista === 'carrusel') {
+    coverflowMontar($('lista-canciones'), canciones,
+      (c) => reproducirDesdeLista(id, c.id));
+  }
   // cambiar la vista aquí mismo (iconos ↔ lista) y volver a pintar
   caja.querySelectorAll('[data-lista-vista]').forEach(b => {
     b.onclick = () => {
@@ -5179,7 +5234,10 @@ function pintarBiblioteca() {
      toque la que es. */
   const indices = [];
   biblioteca.forEach((c, i) => { if (bibCoincide(c, bibFiltro)) indices.push(i); });
-  if (indices.length) {
+  if (indices.length && modoVista === 'carrusel') {
+    coverflowMontar(caja, indices.map(i => biblioteca[i]),
+      (c, k) => reproducir(indices[k]));
+  } else if (indices.length) {
     caja.innerHTML = indices.map(i => fn(biblioteca[i], i)).join('');
   } else if (bibFiltro) {
     const limpia = t('bib.sinResultado').replace('{q}', bibFiltro);
@@ -5197,7 +5255,7 @@ function pintarBiblioteca() {
     try { precargarPrimeras(indices.slice(0, 3).map(i => biblioteca[i]), 3); }
     catch (e) {}
   }
-  enlazar(caja);
+  if (modoVista !== 'carrusel') enlazar(caja);
 }
 
 /* El campo de la biblioteca: filtra mientras se escribe. */
@@ -5222,6 +5280,10 @@ function pintarFavoritos() {
   const lista = biblioteca.filter(c => favoritos.has(c.id));
   const caja = $('favoritos-lista');
   caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
+  if (lista.length && modoVista === 'carrusel') {
+    coverflowMontar(caja, lista, (c) => reproducir(biblioteca.indexOf(c)));
+    return;
+  }
   caja.innerHTML = lista.length
     ? lista.map(c => (modoVista === 'lista' ? filaHTML : tarjetaHTML)(c, biblioteca.indexOf(c))).join('')
     : `<div class="vacio">${t('est.vacio')}</div>`;
@@ -5332,11 +5394,64 @@ const POR_PAGINA = 12;
 let resultadosBusqueda = [];
 let paginaBusqueda = 1;
 
+function selectorVistaHTML() {
+  return '<div class="vistas-toggle cf-selector">'
+    + ['iconos','lista','carrusel'].map(m =>
+        '<button class="toggle' + (modoVista === m ? ' activo' : '')
+        + '" data-vista-busqueda="' + m + '">' + t('bib.' + m) + '</button>'
+      ).join('') + '</div>';
+}
+function enlazarSelectorBusqueda(caja, repintar) {
+  caja.querySelectorAll('[data-vista-busqueda]').forEach(b => {
+    b.onclick = () => {
+      modoVista = b.dataset.vistaBusqueda;
+      try { localStorage.setItem('soundds.vista', modoVista); } catch (e) {}
+      if (usuario) {
+        usuario.pref = Object.assign({}, usuario.pref, { vista: modoVista });
+        api('/api/preferencias', { pref: { vista: modoVista } }).catch(() => {});
+      }
+      pintarPaginaBusqueda(); pintarBiblioteca(); pintarFavoritos();
+      if (repintar) repintar();
+    };
+  });
+}
+function filaBusquedaHTML(c) {
+  const deCasa = c.fuente === 'local';
+  return `<div class="fila resultado ${deCasa ? '' : 'remoto'}" data-res='${esc(JSON.stringify(c))}'>
+    <img src="${portada(c)}" alt="" ${FALLA_CARATULA}>
+    <div class="fila-info"><div class="fila-tit">${esc(c.titulo)}</div>
+    <div class="fila-sub">${esc(c.artista)}</div></div>
+    ${deCasa ? '' : `<button class="mini guardar" data-guardar="1" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button>`}
+    <button class="mini lista anadir-lista" data-lista="1" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">${t('buscar.anadirListaCorto')}</button>
+  </div>`;
+}
 function pintarPaginaBusqueda() {
   const caja = $('resultados');
   const hasta = paginaBusqueda * POR_PAGINA;
   const trozo = resultadosBusqueda.slice(0, hasta);
-  caja.innerHTML = trozo.map(c => tarjetaBusquedaHTML(c)).join('')
+  if (modoVista === 'carrusel' && trozo.length) {
+    caja.className = '';
+    caja.innerHTML = selectorVistaHTML() + '<div id="resultados-cf"></div>'
+      + `<p class="credito-fuentes">${t('buscar.credito')}</p>`
+      + (resultadosBusqueda.length > hasta
+          ? `<button class="mini ancho" id="ver-mas-resultados">${t('buscar.verMas')} (${resultadosBusqueda.length - hasta})</button>` : '');
+    enlazarSelectorBusqueda(caja);
+    /* «+ Llista» a cada resultado también en carrusel: va en la central,
+       que es la que se está mirando, con su ficha en data-res. */
+    coverflowMontar($('resultados-cf'), trozo,
+      (c) => oirResultado(c, caja, resultadosBusqueda),
+      (c) => `<span data-res='${esc(JSON.stringify(c))}'>`
+        + (c.fuente === 'local' ? ''
+           : `<button class="mini guardar" data-guardar="1" title="${t('ayuda.guardarFicha')}">${t('buscar.guardar')}</button> `)
+        + `<button class="mini lista anadir-lista" data-lista="1" title="${t('ayuda.anadirALista')}" aria-label="${t('listas.anadirA')}">${t('buscar.anadirListaCorto')}</button></span>`);
+    const b = $('ver-mas-resultados');
+    if (b) b.onclick = () => { paginaBusqueda++; pintarPaginaBusqueda(); };
+    return;
+  }
+  caja.className = modoVista === 'lista' ? 'lista' : 'rejilla';
+  caja.innerHTML = selectorVistaHTML()
+    + trozo.map(c => modoVista === 'lista' ? filaBusquedaHTML(c)
+                                           : tarjetaBusquedaHTML(c)).join('')
     + `<p class="credito-fuentes">${t('buscar.credito')}</p>`
     + (resultadosBusqueda.length > hasta
         ? `<button class="mini ancho" id="ver-mas-resultados">`
@@ -5344,6 +5459,7 @@ function pintarPaginaBusqueda() {
           + `</button>`
         : '');
   enlazar(caja);
+  enlazarSelectorBusqueda(caja);
   const b = $('ver-mas-resultados');
   if (b) b.onclick = () => {
     paginaBusqueda++;
@@ -16143,6 +16259,67 @@ function letraPonerEn(panel, antesDe) {
     }
   });
 }
+
+/* ---- Coverflow genérico (Albert, 29/12/2026) ----
+ * El mismo carrusel de vidrio para inicio, biblioteca, listas y
+ * búsqueda: deslizar/tocar laterales SOLO mira carátulas (no reproduce
+ * ni resuelve nada); tocar la central confirma (suena / se abre).
+ * `extra(c)` puede añadir botones a la central (p. ej. «+ Llista» en
+ * búsqueda, que tiene que estar en cada resultado en cualquier vista). */
+function coverflowMontar(caja, items, alConfirmar, extra) {
+  if (!caja || !items || !items.length) return;
+  let centro = 0;
+  caja.className = 'cf-caja';
+  caja.innerHTML = '<div class="car-escena cf-escena">'
+    + '<div class="car-fondo" aria-hidden="true">SOUNDDS</div>'
+    + '<div class="car-tarjetas"></div></div>'
+    + '<p class="ayuda cf-ayuda">' + esc(t('carrusel.ayuda')) + '</p>';
+  const escena = caja.querySelector('.cf-escena');
+  const tarjetas = caja.querySelector('.car-tarjetas');
+  function pintar() {
+    tarjetas.innerHTML = ventanaCarrusel(items.length, centro, 2)
+      .map(({ indice, offset }) => {
+        const c = items[indice];
+        const tr = transformacionCarrusel(offset);
+        const estilo = 'transform:translateX(' + tr.x + 'px) rotateY('
+          + tr.giroY + 'deg) scale(' + tr.escala + ');z-index:' + tr.capa
+          + ';opacity:' + tr.opacidad;
+        return '<button type="button" class="car-tarjeta" data-cf-indice="'
+          + indice + '" data-cf-offset="' + offset + '" style="' + estilo
+          + '" aria-label="' + esc(c.titulo || c.nombre || '') + '">'
+          + (offset === 0 ? '<span class="car-estado" aria-hidden="true">▶</span>' : '')
+          + '<img src="' + portada(c) + '" alt="" ' + FALLA_CARATULA + '>'
+          + '<div class="car-tit">' + esc(c.titulo || c.nombre || '') + '</div>'
+          + '<div class="car-art">' + esc(c.artista || c.sub || '') + '</div>'
+          + '</button>';
+      }).join('')
+      + (extra ? '<div class="cf-extra">' + extra(items[centro], centro) + '</div>' : '');
+    tarjetas.querySelectorAll('.car-tarjeta').forEach(el => {
+      el.onclick = () => {
+        if (Date.now() < +(escena.dataset.swipeHasta || 0)) return;
+        const indice = parseInt(el.dataset.cfIndice, 10);
+        const offset = parseInt(el.dataset.cfOffset, 10);
+        if (offset === 0) alConfirmar(items[indice], indice);
+        else { centro = indice; pintar(); }   /* solo mirar */
+      };
+    });
+    if (extra) enlazar(tarjetas);
+  }
+  let x0 = null;
+  escena.addEventListener('pointerdown', ev => { x0 = ev.clientX; });
+  escena.addEventListener('pointerup', ev => {
+    if (x0 === null) return;
+    const paso = pasoSwipeCarrusel(ev.clientX - x0);
+    x0 = null;
+    if (!paso) return;
+    escena.dataset.swipeHasta = String(Date.now() + 400);
+    const destino = indiceConVuelta(items.length, centro, paso);
+    if (destino >= 0) { centro = destino; pintar(); }
+  });
+  escena.addEventListener('pointercancel', () => { x0 = null; });
+  pintar();
+}
+window.coverflowMontar = coverflowMontar;
 
 /* ---- Carrusel coverflow de vidrio (Albert, 29/12/2026) ----
  * Modelo de navegación (decisión de Albert, 29/12/2026 12:00): deslizar
