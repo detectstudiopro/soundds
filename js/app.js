@@ -7024,7 +7024,7 @@ function publicarMediaSession(c, estado) {
         navigator.mediaSession.setPositionState({
           duration: durSesion,
           playbackRate: audio.playbackRate || 1,
-          position: Math.max(0, Math.min(audio.currentTime || 0, durSesion))
+          position: Math.max(0, Math.min((typeof posicionVisible === 'function' ? posicionVisible() : audio.currentTime) || 0, durSesion))
         });
       } catch (e) {}
     }
@@ -7043,15 +7043,22 @@ function publicarMediaSession(c, estado) {
   } catch (err) { console.warn('[SoundDS] MediaSession:', err); }
 }
 
-/* Duración real para sistema/CarPlay: si la ficha y el audio difieren
-   mucho, manda el audio que suena (Albert 28/12/2026: 5:20/7:42 fijo y
-   CarPlay a cero al acabar). Diferencias pequeñas: ficha, anti-HLS. */
+/* Duración para sistema/CarPlay, LA MISMA que enseña la app
+   (duracionFiable). Asimétrica a propósito:
+   - audio.duration MUCHO mayor que la ficha = estimación inflada del
+     MP4 fragmentado/HLS en Safari (Albert 30/12/2026: app 0:23/4:03,
+     CarPlay 0:40/-7:25): manda la FICHA.
+   - audio.duration MUCHO menor = el audio acaba antes que la ficha
+     (Albert 28/12/2026: 5:20/7:42 y CarPlay a cero al acabar):
+     manda el AUDIO, que es cuando de verdad termina.
+   Diferencias pequeñas: ficha, anti-HLS. */
 function duracionSesionReal(c) {
   const ficha = (c && typeof c.duracion === 'number' && isFinite(c.duracion)
                  && c.duracion > 5) ? c.duracion : 0;
   const real = (audio.duration && isFinite(audio.duration)
                 && audio.duration > 5) ? audio.duration : 0;
-  if (ficha && real && Math.abs(ficha - real) > Math.max(10, real * 0.10)) return real;
+  if (ficha > 20 && real && real > ficha * 1.12) return ficha;
+  if (ficha > 20 && real && real < ficha * 0.85) return real;
   return ficha || real || (typeof duracionFiable === 'function' ? duracionFiable() : 0) || 0;
 }
 
@@ -7096,6 +7103,7 @@ audio.addEventListener('pause', () => {
 });
 audio.addEventListener('playing', () => {
   _saltosPorError = 0;   /* suena: los saltos por error se olvidan */
+  publicarPosicionSistema();   /* posición real al sonar: sin desfase en CarPlay */
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.setActionHandler('play', () => { _quiereSonar = true; player.resume(); });

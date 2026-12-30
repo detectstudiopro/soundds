@@ -1,4 +1,29 @@
 # SoundDS — registro de cambios
+## 5.0.20 - CarPlay: duración de 8 minutos para una canción de 4:03 (30/12/2026, en producción; veredicto iPhone/CarPlay pendiente)
+Albert envió dos fotos: app 0:23/4:03, CarPlay 0:40/-7:25 (total
+~8:05) para «Viva la Vida». Causa: la app (`duracionFiable`) ya
+mandaba la ficha (243 s) contra la estimación inflada de Safari,
+pero la sesión del sistema (`duracionSesionReal`, pantalla de
+bloqueo/CarPlay) hacía lo contrario: si ficha y audio diferían
+mucho, devolvía `audio.duration` (~485 s). Arreglo asimétrico, la
+misma regla en app y coche: estimación mucho mayor que la ficha =
+manda la ficha; audio mucho menor (acaba antes, caso 28/12) = manda
+el audio. Además la posición de la sesión usa `posicionVisible()`
+(la de la app) y se republica en `playing` (al sonar de verdad),
+porque iOS extrapola desde la posición publicada y publicarla en
+`play` antes de cargar adelantaba CarPlay. Sin tocar reproducción,
+MediaSession sigue con un solo dueño y sin publicar en `timeupdate`.
+Test `tests/test_5020_carplay_duracion.js` (243/485->243,
+462/320->320). Pendiente: Albert confirma en el coche que
+«Viva la Vida» marca 4:03 y la posición coincide con la app.
+```novedades-es
+correcciones:
+- En el coche, la duración y la posición coinciden con la app
+```
+```novedades-ca
+correccions:
+- Al cotxe, la durada i la posició coincideixen amb l'app
+```
 ## 5.0.19 - «Viva la Vida» muda otra vez y duración que crecía sola (29/12/2026, en producción; veredicto iPhone pendiente)
 La 5.0.18 no bastó. Logs VPS 13:34 CET: Albert cargó la 5.0.18 de
 verdad (assets `?v=5.0.18`), buscó «Coldplay viva la vida», tocó el
