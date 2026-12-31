@@ -7,7 +7,7 @@ pujada automàtica del cron (28/12). `soundds-sync.sh` guardat
 al repo a `despliegue/` per si es perd el de la VPS. Detall a
 `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
 
-Producción: **5.0.22** (cançó de memòria muda corrent 0:22/3:35 «Cadillac solitario»: detecció de fragmentat per marques compatibles i caixes moof/mfra, no guardar mai còpies fragmentades, vigia de silenci digital mesurat que borra la còpia i re-resol de xarxa en el mateix punt, i graf WebAudio suspès despertat mentre sona —mai damunt una trucada—; veredicte iPhone d'Albert pendent: repetir «Cadillac solitario» i que soni). Anterior 5.0.21 (trucada al cotxe: pausa automàtica en entrar la trucada i reanudació sola en penjar, sense que la vigía de cobertura resuciti la música damunt la trucada; veredicte iPhone/CarPlay d'Albert pendent). Anterior 5.0.20 (CarPlay/pantalla de bloqueo: misma duración que la app —ficha si Safari infla la estimación, audio si acaba antes— y posición republicada al sonar; veredicto iPhone/CarPlay «Viva la Vida» 4:03 en app y coche pendiente). Carrusel 5.0.17 en inicio/biblioteca/favoritos/lista abierta/búsqueda/Tu música con selector Iconos/Lista/Carrusel; REGLA: més d'una cançó = selector Icones/Llista/Carrusel. Excepcions sense risc («no trenquis res»): cua (reordenar/treure), Descàrregues (gestió) i vista general de llistes queden com estan fins a fer-les sense amagar controls. Veredicto iPhone de Albert pendent. La **5.0.5** «Pagar»
+Producción: **5.0.23** (Android Auto: anterior/siguiente en vez de ±10 —seek± borrados siempre, seekto fuera en Android, sin setQueue vacío— y metadata republicada al sonar para que la tarjeta no se quede con la canción anterior al cambiar desde la búsqueda; pantalla completa = límite de plataforma web/PWA, tarjeta de Chrome junto a Maps, app nativa solo con OK de Albert; veredicto coche Albert/Estela pendiente). Anterior **5.0.22** (cançó de memòria muda corrent 0:22/3:35 «Cadillac solitario»: detecció de fragmentat per marques compatibles i caixes moof/mfra, no guardar mai còpies fragmentades, vigia de silenci digital mesurat que borra la còpia i re-resol de xarxa en el mateix punt, i graf WebAudio suspès despertat mentre sona —mai damunt una trucada—; veredicte iPhone d'Albert pendent: repetir «Cadillac solitario» i que soni). Anterior 5.0.21 (trucada al cotxe: pausa automàtica en entrar la trucada i reanudació sola en penjar, sense que la vigía de cobertura resuciti la música damunt la trucada; veredicte iPhone/CarPlay d'Albert pendent). Anterior 5.0.20 (CarPlay/pantalla de bloqueo: misma duración que la app —ficha si Safari infla la estimación, audio si acaba antes— y posición republicada al sonar; veredicto iPhone/CarPlay «Viva la Vida» 4:03 en app y coche pendiente). Carrusel 5.0.17 en inicio/biblioteca/favoritos/lista abierta/búsqueda/Tu música con selector Iconos/Lista/Carrusel; REGLA: més d'una cançó = selector Icones/Llista/Carrusel. Excepcions sense risc («no trenquis res»): cua (reordenar/treure), Descàrregues (gestió) i vista general de llistes queden com estan fins a fer-les sense amagar controls. Veredicto iPhone de Albert pendent. La **5.0.5** «Pagar»
 (`docs/PAGAMENTS.md`): falta producte/link del coordinador, webhook
 d'activació i decidir el text «0 €» de la presentació vs Pro 15 €. Lo ya hecho y verificado se ha retirado de esta lista
 (add-on resolvedor de la Pi, cookies de YouTube en la VPS, despliegues hasta
@@ -54,8 +54,13 @@ Albert (o Estela, donde se indica) lo pruebe.
    *We Are The Champions*; sin veredicto real todavía.
 5. **Flechas del mando en webOS** — navegación con flechas por toda la TV;
    falta el veredicto real.
-6. **Android Auto (Estela)** — los botones +/− hacen de siguiente/anterior
-   en vez de volumen; pendiente de resolver y de su prueba.
+6. **Android Auto (Estela/Albert, 5.0.23)** — resuelto en código el
+   ±10 en vez de anterior/siguiente y la tarjeta congelada al cambiar
+   desde la búsqueda (ver CHANGELOG 5.0.23); falta su prueba en el coche.
+   Pantalla completa: límite de plataforma para una web/PWA (tarjeta de
+   Chrome junto a Maps); app nativa solo si Albert lo aprueba. En Android
+   ya no se puede arrastrar la barra desde bloqueo/coche (seekto fuera);
+   dentro de la app, barra y ±10 como siempre.
 7. **Finales enteros (Estela, 5.0.1)** — quitado el corte por silencio del
    analizador que recortaba canciones unos 13 s; falta confirmar que los
    finales suenan enteros. No reintroducir corte por silencio en vivo en

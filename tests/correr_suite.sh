@@ -42,12 +42,9 @@ done
 
 echo
 echo "--- pruebas de JavaScript (node, un fichero por proceso) ---"
-# test_media_session.js se queda FUERA a propósito: es el rojo conocido de los
-# ±10 s, que se quitaron de la Media Session y esa prueba no se ha puesto al
-# día. Está anotado en docs/COLA-TRABAJO.md; si algún día se arregla, se
-# incorpora solo con quitarlo de esta excepción.
+# test_media_session.js estuvo fuera por el rojo conocido de los ±10 s;
+# puesto al día el 01/01/2027 (Android Auto 5.0.23) y de vuelta en la suite.
 for j in tests/test_*.js; do
-    [ "$(basename "$j")" = "test_media_session.js" ] && continue
     salida=$(node "$j" 2>&1)
     resumen=$(echo "$salida" | grep -E "^(OK|FALLAS)" | tail -1)
     if echo "$salida" | grep -qE "^(FALLAS:[1-9]|.*SyntaxError)"; then

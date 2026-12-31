@@ -1,4 +1,50 @@
 # SoundDS — registro de cambios
+## 5.0.23 - Android Auto: anterior/siguiente y tarjeta al día (01/01/2027, en producción; veredicte cotxe pendent)
+Albert, foto d'Android Auto: «No es pot veure en pantalla completa com
+CarPlay. No hi ha endavant i enrera sinó el +10 i −10. Poses una llista,
+busques una altra cançó, sona però la pantalla es queda així» — sonava
+«Tramuntana» (Guitarricadelafuente) i la targeta deia «Confia en mi / Ai
+tunes Roberto tablas». El ±10 ja l'havia reportat Estela el 24/12/2026.
+Causes al codi: (1) `seekbackward`/`seekforward` només es borraven si una
+versió anterior els havia registrat en aquella sessió (`_juego ===
+'saltos'`, que ja ningú posa), així que en sessió nova Chrome conservava
+les seves accions ±10 per omissió i Android Auto es quedava amb aquest
+joc en comptes d'anterior/siguiente, tot i que `nexttrack`/
+`previoustrack` sí que es registraven; a més es registrava `seekto` i es
+publicava `setQueue` amb la cua BUIDA, que diu al sistema «zero
+cançons». (2) La metadata de la cançó nova es publicava en pausa —abans
+de resoldre i en seleccionar, quan el reproductor encara no està en
+PLAYING— i en arrencar només es canviava `playbackState`: Chrome/Android
+Auto no refrescava la targeta. Arreglo sense trencar res: seek ±10
+borrats SEMPRE (cada publicació i en sonar), en Android fora també
+`seekto` (la barra es segueix publicant; dins l'app ±10 i barra igual;
+es perd només arrossegar la barra des de bloqueig/cotxe a Android), fora
+el `setQueue` buit, i en sonar de debò (`playing`) es republica la
+metadata sencera en estat playing si el que sona no és l'últim publicat
+així (mateixa cançó tras buffering: no es toca, sense parpelleig a
+CarPlay; mai damunt una trucada, 5.0.21 intacta). La ràdio també borra
+anterior/siguiente/seek en publicar-se i en tornar a una cançó es
+republica la seva metadata. Pantalla completa: límit de plataforma —
+SoundDS és web/PWA i Android Auto només li dona la targeta de mitjans de
+Chrome al costat de Maps (Coolwalk decideix el layout; tocar la targeta
+l'expandeix dins Android Auto, però no hi ha plantilla de pantalla
+completa per a una web; això demanaria app nativa amb
+MediaBrowserService, sense OK d'Albert no es fa). Caràtula gran ja es
+publica (512). Tests nous `tests/test_5023_android_auto.js` (15
+assercions: seqüència llista→cerca→sona en Android i iPhone) i
+`test_media_session.js` posat al dia i tornat a la suite; suite sencera
+sense xarxa 163 en verd, 0 en vermell. Pendent:
+veredicte d'Albert/Estela al cotxe — anterior/siguiente a la targeta,
+targeta que canvia en posar una cançó des de la cerca mentre sona una
+llista, i que CarPlay/iPhone segueixen com abans.
+```novedades-es
+correcciones:
+- Android Auto: botones de canción anterior/siguiente en vez de -10/+10, y la tarjeta enseña la canción que suena
+```
+```novedades-ca
+correccions:
+- Android Auto: botons de cançó anterior/següent en comptes de −10/+10, i la targeta ensenya la cançó que sona
+```
 ## 5.0.22 - Cançó de memòria corrent sense so (31/12/2026, en producción; veredicte iPhone pendent)
 Albert: «Corre i no reprodueix i és una cançó q havia escoltat fa una
 estona» — «Cadillac solitario» de Loquillo, 0:22/3:35, pausa a la

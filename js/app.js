@@ -4098,6 +4098,19 @@ function radPublicarSesion(nombre, etq, logo) {
     try {
       navigator.mediaSession.setActionHandler('stop', () => radCerrarAudio());
     } catch (e) { /* navegadores viejos: no pasa nada */ }
+    /* Una emisora no tiene siguiente/anterior ni ±10: se borran los
+       handlers que dejara la última canción (y los ±10 por omisión de
+       Chrome), para que el coche no enseñe botones que no hacen lo que
+       dicen (Android Auto 01/01/2027). Y se anota como lo último
+       publicado: al volver a una canción, el «playing» republica su
+       metadata en vez de quedarse con la emisora. */
+    ['previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto']
+      .forEach(n => {
+        try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
+      });
+    if (typeof publicarMediaSession === 'function') {
+      publicarMediaSession._ultima = { clave: 'radio:' + nombre, estado: 'playing' };
+    }
   } catch (e) { /* sin MediaSession no se puede enseñar: no es un fallo */ }
 }
 
@@ -6986,14 +6999,27 @@ function publicarMediaSession(c, estado) {
     try { navigator.mediaSession.setActionHandler('stop', () => pararSonido()); }
     catch (e) { /* navegadores viejos: no pasa nada */ }
     /* «seekto» (pulsar un punto de la barra desde el coche o la pantalla de
-       bloqueo) es del estándar y funciona en Android; en iOS se ignora. */
+       bloqueo) es del estándar; en iOS se ignora. En Android NO se registra
+       (Albert/Estela, Android Auto 01/01/2027): con seekto presente, la
+       tarjeta de medios de Chrome en Android Auto enseña los botones
+       «−10/+10» en vez de anterior/siguiente, que es justo lo que se
+       reportó dos veces. Sin seekto ni seek±, el único juego direccional
+       que queda es canción anterior/siguiente. La barra de progreso se
+       sigue publicando (setPositionState) y dentro de la app el ±10 s y
+       la barra siguen funcionando igual; lo que se pierde en Android es
+       solo arrastrar la barra DESDE la pantalla de bloqueo/coche. */
+    const _esAndroid = /android/i.test(navigator.userAgent || '');
     try {
-      navigator.mediaSession.setActionHandler('seekto', (d) => {
-        if (d && typeof d.seekTime === 'number' && audio.duration) {
-          audio.currentTime = Math.max(0, Math.min(d.seekTime,
-                                                   audio.duration - 0.2));
-        }
-      });
+      if (_esAndroid) {
+        navigator.mediaSession.setActionHandler('seekto', null);
+      } else {
+        navigator.mediaSession.setActionHandler('seekto', (d) => {
+          if (d && typeof d.seekTime === 'number' && audio.duration) {
+            audio.currentTime = Math.max(0, Math.min(d.seekTime,
+                                                     audio.duration - 0.2));
+          }
+        });
+      }
     } catch (e) { /* no pasa nada */ }
     /* iOS solo muestra UN juego de botones en la pantalla de bloqueo: o los de
        canción anterior/siguiente, o los de saltar 10 segundos. Si se registran
@@ -7011,16 +7037,25 @@ function publicarMediaSession(c, estado) {
        se vuelve a poner la opción en el perfil. */
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
-    /* Si alguna vez se registraron los de saltar (versiones anteriores), se
-       borran UNA sola vez: así el reproductor no se queda con los dos juegos.
-       El estado se guarda en la propia funcion para que las pruebas que la
-       evalúan aislada no se rompan. */
-    if (publicarMediaSession._juego === 'saltos') {
-      ['seekbackward', 'seekforward'].forEach(n => {
-        try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
-      });
-    }
+    /* Los de saltar se borran SIEMPRE, en cada publicación, no una sola vez
+       (Android Auto 01/01/2027): antes solo se borraban si una versión
+       anterior los había registrado en esta sesión (`_juego === 'saltos'`,
+       que ya nadie pone), así que en una sesión nueva nunca se tocaban y
+       Chrome conservaba sus acciones de seek ±10 por omisión para el
+       elemento de audio. Android Auto se quedaba con ese juego y no
+       enseñaba anterior/siguiente (Estela 24/12/2026, Albert 01/01/2027).
+       Ponerlos a null es idempotente y barato. */
+    ['seekbackward', 'seekforward'].forEach(n => {
+      try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
+    });
     publicarMediaSession._juego = 'canciones';
+    /* Qué se ha publicado por última vez (canción y estado): el listener
+       «playing» lo usa para republicar la metadata cuando la canción nueva
+       suena de verdad (ver ahí el porqué, Android Auto 01/01/2027). */
+    publicarMediaSession._ultima = {
+      clave: (c && c.id) || ((c && c.titulo || '') + '|' + (c && c.artista || '')),
+      estado: estadoFinal
+    };
     /* La barra de progreso del coche (y la pantalla de bloqueo) necesita
        saber dónde estamos y cuánto dura la canción.
 
@@ -7039,18 +7074,13 @@ function publicarMediaSession(c, estado) {
         });
       } catch (e) {}
     }
-    /* «De dónde suena»: la cola que está puesta. Solo algunos navegadores lo
-       enseñan (Chrome en Android); donde no exista, no pasa nada. */
-    if (navigator.mediaSession.setQueue) {
-      try {
-        const etiqueta = notifListaActual || t('app.nombre');
-        navigator.mediaSession.setQueue({
-          items: [],                 // vacío: no se promete ninguna lista
-          currentItem: undefined,
-          label: etiqueta
-        });
-      } catch (e) {}
-    }
+    /* Ya NO se publica `setQueue` con la cola VACÍA (Android Auto
+       01/01/2027): era experimental de Chrome y decirle al sistema «cola
+       de cero canciones» es justo lo contrario de lo que queremos enseñar
+       en el coche, donde anterior/siguiente recorren la lista o la
+       búsqueda que suena. Sin setQueue, Chrome usa los handlers
+       nexttrack/previoustrack tal cual. La etiqueta de lista sigue
+       viajando en la notificación propia (notifListaActual). */
   } catch (err) { console.warn('[SoundDS] MediaSession:', err); }
 }
 
@@ -7121,6 +7151,38 @@ audio.addEventListener('playing', () => {
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
+    /* Y los de saltar, fuera también aquí: Chrome puede reponer sus
+       acciones ±10 por omisión al cambiar el src del elemento, y Android
+       Auto se quedaba con ese juego en vez de anterior/siguiente
+       (01/01/2027). En Android, fuera también seekto por lo mismo. */
+    ['seekbackward', 'seekforward'].forEach(n => {
+      try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
+    });
+    if (/android/i.test(navigator.userAgent || '')) {
+      try { navigator.mediaSession.setActionHandler('seekto', null); } catch (e) {}
+    }
+  } catch (e) {}
+  /* Metadata republicada AL SONAR (Android Auto 01/01/2027): al cambiar de
+     canción desde la búsqueda mientras sonaba una lista, la nueva sonaba
+     («Tramuntana») pero la tarjeta del coche se quedaba con la anterior
+     («Confia en mi»). La metadata nueva se publicaba en pausa —antes de
+     resolver y justo al seleccionar, cuando el reproductor aún no está en
+     PLAYING— y al arrancar solo se cambiaba playbackState: Chrome/Android
+     Auto no refrescaba la tarjeta. Ahora, si lo que suena no es lo último
+     publicado como «playing», se republica entero (metadata, handlers y
+     posición) ya sonando. Misma canción ya publicada en playing (p. ej.
+     tras un buffering): no se toca nada, sin parpadeo en CarPlay. Nunca
+     encima de una interrupción del sistema (llamada, 5.0.21). */
+  try {
+    if (typeof _interrupcionSistema !== 'undefined' && _interrupcionSistema) return;
+    const c = sonandoAhora
+      || (typeof cancionSonando === 'function' && cancionSonando());
+    if (!c) return;
+    const clave = c.id || ((c.titulo || '') + '|' + (c.artista || ''));
+    const ult = publicarMediaSession._ultima;
+    if (!ult || ult.clave !== clave || ult.estado !== 'playing') {
+      publicarMediaSession(c, 'playing');
+    }
   } catch (e) {}
 });
 audio.addEventListener('seeked', publicarPosicionSistema);

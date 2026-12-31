@@ -25,6 +25,7 @@ function montar(pref, juegoPrevio, veces) {
     _caja: caja,
     console: console,
     navigator: {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari',
       mediaSession: {
         set metadata(v) { caja.metas.push(v); },
         get metadata() { return caja.metas[caja.metas.length - 1]; },
@@ -53,6 +54,7 @@ function montar(pref, juegoPrevio, veces) {
     /* La notificación la manda el service worker: aquí no hay, y no pasa
        nada. Si no está definida, cada publicación de sesión petaría. */
     notifMostrar: function () { sandbox._notifs = (sandbox._notifs || 0) + 1; },
+    notifQuitar: function () {},
     notifListaActual: ''
   };
   const i = APP.indexOf('function publicarMediaSession(c')  >= 0
@@ -97,12 +99,14 @@ comprueba('publica la posición (duración y dónde estamos)',
 comprueba('la notificación extra no se muestra si no se pide',
           (r._notifs || 0) === 0, String(r._notifs));
 
-console.log('\nsesión anterior con ±10 s (se borran UNA vez):');
+console.log('\n±10 s borrados SIEMPRE (Android Auto 01/01/2027):');
 /* En versiones anteriores la preferencia «saltos» registraba
    seekbackward/seekforward y iOS se quedaba con ese juego de botones
-   (incidencia 29/11/2026). El ajuste ya no existe, pero si la sesión
-   anterior los dejó puestos, hay que borrarlos. `juegoPrevio` simula
-   esa sesión vieja. */
+   (incidencia 29/11/2026). Después solo se borraban si la sesión los
+   traía de antes, y en sesión nueva Chrome conservaba sus ±10 por
+   omisión: Android Auto enseñaba −10/+10 en vez de anterior/siguiente
+   (Estela 24/12/2026, Albert 01/01/2027). Ahora se borran en CADA
+   publicación, también sin `juegoPrevio`. */
 const r2 = montar(null, 'saltos');
 const borro = function (n) { return r2.acciones.indexOf(n + ':borrado') >= 0; };
 comprueba('borra seekbackward/seekforward viejos',
@@ -110,14 +114,12 @@ comprueba('borra seekbackward/seekforward viejos',
 comprueba('y deja las canciones puestas',
           r2.acciones.indexOf('nexttrack') >= 0 &&
           r2.acciones.indexOf('previoustrack') >= 0, r2.acciones.join(','));
-/* Y una segunda publicación en la MISMA sesión no vuelve a tocarlos (ya
-   están borrados: `_juego` ya vale «canciones»). */
-const r3 = montar(null, 'saltos', 1);
+const r3 = montar(null, null, 1);
 const borrados = function (n) {
   return r3.acciones.filter(x => x === n + ':borrado').length;
 };
-comprueba('la segunda vez ya no hay nada que borrar',
-          borrados('seekbackward') === 1 && borrados('seekforward') === 1,
+comprueba('sin sesión vieja también, y en cada publicación',
+          borrados('seekbackward') === 2 && borrados('seekforward') === 2,
           r3.acciones.join(','));
 
 console.log('\n' + (fallos === 0 ? 'OK los controles multimedia' : fallos + ' FALLOS'));
