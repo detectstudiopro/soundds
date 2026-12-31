@@ -5642,6 +5642,24 @@ const player = new SoundDSPlayer(audio, {
   onError: (e) => falloDeAudio(e)
 });
 
+/* Interrupción del sistema (llamada en el coche, 31/12/2026): Albert
+   escuchaba música en CarPlay, le llamaban y la música NO paraba; la
+   paraba a mano y al colgar tenía que darle al play otra vez. Dos
+   causas: nadie escuchaba la interrupción (audioSession/AudioContext
+   «interrupted», ni la pausa que impone el sistema), y la vigía de
+   cobertura resucitaba la canción pausada a los ~8 s, encima de la
+   llamada. Ahora: interrupción = pausa automática SIN perder la
+   intención de sonar, ninguna vigía resucita mientras dure, y al
+   volver la sesión a «active» se reanuda sola donde iba. La pausa a
+   mano (pausarYGuardar) sigue mandando: cancela la reanudación. */
+let _interrupcionSistema = false;  /* llamada/otra app nos quitó el audio */
+let _pausaNuestraEn = 0;           /* cuándo pausamos NOSOTROS (no el sistema) */
+let _ctxEstuvoInterrumpido = false; /* un AudioContext llegó a «interrupted» */
+function pausaNuestra() {
+  _pausaNuestraEn = Date.now();
+  try { audio.pause(); } catch (e) {}
+}
+
 /* Cuando el audio falla, se reintenta la canción: la fuente (YouTube, Deezer)
    rechaza peticiones sueltas de vez en cuando y la dirección conseguida ya no
    vale. Antes nos quedábamos en silencio con «Error de audio: The operation is
@@ -5888,8 +5906,9 @@ let sonando = null;
  * que se ha terminado) dejaba la interfaz vacía mientras la anterior seguía
  * sonando por debajo. */
 function pararSonido() {
+  _pausaNuestraEn = Date.now();
   try { player.pause(); } catch (e) {}
-  try { audio.pause(); } catch (e) {}
+  try { pausaNuestra(); } catch (e) {}
 }
 
 /* Volver a mostrar la canción anterior cuando la nueva no ha podido sonar. */
@@ -6411,7 +6430,7 @@ async function siguienteAutomatico() {
       const puso = await radioEncadenar();
       if (puso) { _radioIntentos += 1; siguiente(); return; }
     }
-    audio.pause();
+    pausaNuestra();
     return;
   }
   siguiente();
@@ -9647,7 +9666,7 @@ function juegoPintarOpciones(lista) {
       clearInterval(juegoFundidoTimer);
       juegoFundidoTimer = 0;
       juegoFundidoPoner(1);
-      audio.pause();
+      pausaNuestra();
     };
   });
 }
@@ -9708,7 +9727,7 @@ async function juegoNuevaRonda() {
           }
         }, 100);
         window.JuegoAdivina.escuchar(dur, () => {
-          try { audio.pause(); } catch (e) {}
+          try { pausaNuestra(); } catch (e) {}
           juegoFundidoPoner(1);
           $('juego-estado').textContent = t('juego.toca');
         });
@@ -9738,7 +9757,7 @@ $('juego-cerrar').onclick = () => {
   juegoFundidoTimer = 0;
   juegoFundidoPoner(1);
   juegoRonda = null;
-  audio.pause();
+  pausaNuestra();
 };
 $('juego-empezar').onclick = () => juegoNuevaRonda();
 $('juego-otra').onclick = () => juegoNuevaRonda();
@@ -9799,7 +9818,7 @@ function anuncioPintarOpciones(lista) {
       clearInterval(anuncioTemporizador);
       anuncioTemporizador = 0;
       juegoFundidoPoner(1);
-      try { audio.pause(); } catch (e) {}
+      try { pausaNuestra(); } catch (e) {}
       /* Revelación: fotograma nítido y el anuncio en vídeo, con «Y era de…» */
       const img = $('anuncio-pista-img');
       if (img) { img.classList.remove('difuminada'); img.style.filter = ''; }
@@ -9872,7 +9891,7 @@ async function anuncioNuevaRonda() {
       if (quedan <= 0) {
         clearInterval(anuncioTemporizador);
         anuncioTemporizador = 0;
-        try { audio.pause(); } catch (e) {}
+        try { pausaNuestra(); } catch (e) {}
         juegoFundidoPoner(1);
         $('anuncio-estado').textContent = t('anuncio.toca');
       }
@@ -9902,7 +9921,7 @@ function anuncioCerrar() {
   anuncioTemporizador = 0;
   juegoFundidoPoner(1);
   anuncioRonda = null;
-  try { audio.pause(); } catch (e) {}
+  try { pausaNuestra(); } catch (e) {}
   const cajaV = $('anuncio-video');
   if (cajaV) cajaV.innerHTML = '';
 }
@@ -10122,7 +10141,7 @@ async function karaokeArrancar() {
   const estabaSonandoKar = !!audio && !audio.paused;
   _micPidiendo = true;
   _ultimoReintentoRed = Date.now();
-  if (audio) { try { audio.pause(); } catch (e) {} }
+  if (audio) { try { pausaNuestra(); } catch (e) {} }
   if (audioCtx) { try { await audioCtx.suspend(); } catch (e) {} }
   const rMicro = await KaraokePuntos.pedirMicro(audioCtx);
   _micPidiendo = false;
@@ -11240,6 +11259,8 @@ $('form-restablecer').onsubmit = async (ev) => {
 /* Pausar guarda el punto exacto (después de pausar ya no se puede leer
  * currentTime con garantía de que sea el último). */
 function pausarYGuardar() {
+  _interrupcionSistema = false;  /* pausa a mano: no reanudar al colgar */
+  _pausaNuestraEn = Date.now();
   _quiereSonar = false;   /* pausa a mano: el vigilante de cobertura no debe resucitarla */
   salirEsperaRed();       /* y tampoco la espera sin cobertura */
   const seg = audio.currentTime;
@@ -12797,7 +12818,7 @@ function dormirIniciar(minutos) {
     dormirRestante--;
     if (dormirRestante <= 0) {
       dormirParar();
-      try { audio.pause(); } catch (e) {}
+      try { pausaNuestra(); } catch (e) {}
       if (window.speechSynthesis) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
@@ -14036,7 +14057,7 @@ async function reconocerAhora() {
   _ultimoReintentoRed = Date.now();
   if (estabaSonando) {
     _quiereSonar = false;
-    try { audio.pause(); } catch (e) {}
+    try { pausaNuestra(); } catch (e) {}
   }
   try {
     if (audioCtx && audioCtx.state === 'running') {
@@ -14211,7 +14232,7 @@ $('btn-salir').onclick = async () => {
   vigiaParar();
   notifQuitar();
   try { player.pause(); } catch (e) {}
-  try { audio.pause(); } catch (e) {}
+  try { pausaNuestra(); } catch (e) {}
   audio.removeAttribute('src');
   audio.load();
   mostrarAcceso();
@@ -16824,6 +16845,14 @@ function asegurarAnalizador(pedido) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
         audioCtx = new AC();
+        try {
+          audioCtx.addEventListener('statechange', () => {
+            if (audioCtx.state === 'interrupted') { _ctxEstuvoInterrumpido = true; pausaPorInterrupcionSistema(); }
+            else if (audioCtx.state === 'running') {
+              setTimeout(reanudarTrasInterrupcion, 300);
+            }
+          });
+        } catch (e) {}
         /* Chrome y Android pueden COPIAR el sonido del reproductor sin entrar
            en su camino (captureStream): la canción sigue saliendo DIRECTA a
            los altavoces y no se para al bloquear la pantalla. Antes el
@@ -16936,6 +16965,7 @@ document.addEventListener('visibilitychange', () => {
 audio.addEventListener('playing', () => { _reanudacionesBloqueo = 0; });
 audio.addEventListener('pause', () => {
   if (!_esAndroid || !document.hidden) return;
+  if (_interrupcionSistema) return;  /* llamada: manda la interrupción */
   if (!_quiereSonar || _micPidiendo || audio.ended) return;
   if (!audio.currentSrc || _reanudacionesBloqueo >= 2) return;
   _reanudacionesBloqueo++;
@@ -18473,6 +18503,21 @@ document.addEventListener('pointerdown', () => {
    se comprueba y, si hacía falta, se reanuda. Sin esto, en iPhone la música
    se paraba al bloquear y solo volvía tras recargar la app. */
 function reanudarSonidoSiSeQuedoColgado() {
+  /* Interrupción (llamada): solo se vuelve cuando la sesión ya no está
+     interrumpida; si sigue la llamada, no se pelea con el sistema. */
+  if (typeof _interrupcionSistema !== 'undefined' && _interrupcionSistema) {
+    const ses = navigator.audioSession && navigator.audioSession.state;
+    const ctxRecuperado = typeof _ctxEstuvoInterrumpido !== 'undefined'
+      && _ctxEstuvoInterrumpido
+      && ((typeof audioCtx !== 'undefined' && audioCtx
+           && audioCtx.state === 'running')
+          || (window.__silencio && window.__silencio.state === 'running'));
+    if (ses !== 'active' && !ctxRecuperado) return;  /* sigue la llamada */
+    if (typeof reanudarTrasInterrupcion === 'function') {
+      reanudarTrasInterrupcion();
+    }
+    return;
+  }
   /* 1) El elemento de audio: a veces el sistema (u otra app que ha cogido el
      sonido) lo deja en pausa sin que nadie se lo pidiera. Si el usuario
      quería oír música, se vuelve a poner en marcha sola. */
@@ -18535,7 +18580,77 @@ let _silBuf = null;            /* búfer del analizador para medir silencios */
 let _silUltimaPos = -1;        /* última posición vista por la vigía de silencios */
 let _reintentosRedSeguidos = 0; /* reintentos de cobertura sin avanzar: tope 3 (sin bucle) */
 
+function pausaPorInterrupcionSistema() {
+  if (_interrupcionSistema || _micPidiendo || audio.ended) return;
+  if (!_quiereSonar && player.intent !== 'WANT_PLAY') return;
+  if (!audio.currentSrc && !sonandoAhora) return;
+  _interrupcionSistema = true;
+  /* _quiereSonar se queda en true: era sonando y debe seguir al colgar.
+     NO se usa pausarYGuardar: eso es pausa a mano y cancela la vuelta. */
+  _quiereSonar = true;
+  pausaNuestra();
+  try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+  try { publicarPosicionSistema(); } catch (e) {}
+  try { actualizarBotonPlay(); } catch (e) {}
+}
+function reanudarTrasInterrupcion() {
+  if (!_interrupcionSistema) return;
+  if (navigator.audioSession && navigator.audioSession.state === 'interrupted') return;
+  _interrupcionSistema = false;
+  _ctxEstuvoInterrumpido = false;
+  if (!_quiereSonar || _micPidiendo || audio.ended || !audio.currentSrc) return;
+  try { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); } catch (e) {}
+  try {
+    if (window.__silencio && window.__silencio.state !== 'running') {
+      window.__silencio.resume().catch(() => {});
+    }
+  } catch (e) {}
+  try { player.resume(); } catch (e) {}
+}
+/* La señal buena en iOS: la sesión de audio pasa a «interrupted» con la
+   llamada y vuelve a «active» al colgar. */
+try {
+  if (navigator.audioSession && navigator.audioSession.addEventListener) {
+    navigator.audioSession.addEventListener('statechange', () => {
+      const est = navigator.audioSession.state;
+      if (est === 'interrupted') pausaPorInterrupcionSistema();
+      else if (est === 'active') setTimeout(reanudarTrasInterrupcion, 300);
+    });
+  }
+} catch (e) {}
+/* Y la pausa que impone el sistema al elemento, venga o no el aviso de
+   arriba: si sonaba, queríamos sonar y no pausamos nosotros hace nada,
+   es una interrupción (llamada), no una pausa a mano. */
+audio.addEventListener('pause', () => {
+  if (_interrupcionSistema || _micPidiendo || audio.ended) return;
+  if (Date.now() - _pausaNuestraEn < 1500) return;
+  if (!_quiereSonar || _resolviendo || _esperaRed) return;
+  if (player.state !== SoundDSState.PLAYING
+      && player.state !== SoundDSState.BUFFERING) return;
+  pausaPorInterrupcionSistema();
+});
+audio.addEventListener('playing', () => { _interrupcionSistema = false; });
+/* Red de seguridad sin bucle: mientras dure la interrupción se mira si
+   la sesión ya volvió (algunos iOS no mandan el statechange a la PWA
+   bloqueada). Solo se reanuda con señal positiva, nunca a ciegas
+   encima de la llamada. */
+setInterval(() => {
+  if (!_interrupcionSistema) return;
+  const ses = navigator.audioSession && navigator.audioSession.state;
+  /* Ojo: que un contexto siga «running» NO prueba que la llamada acabó
+     (puede no haberse interrumpido nunca): solo vale si estuvo
+     «interrupted» y ha vuelto a «running». Sin eso, la música
+     resucitaría cada 2 s encima de la llamada. */
+  const ctxRecuperado = _ctxEstuvoInterrumpido
+    && ((audioCtx && audioCtx.state === 'running')
+        || (window.__silencio && window.__silencio.state === 'running'));
+  if (ses === 'active' || (ses !== 'interrupted' && ctxRecuperado)) {
+    reanudarTrasInterrupcion();
+  }
+}, 2000);
+
 function reanudarEnPosicionSiFalta() {
+  if (_interrupcionSistema) return;  /* llamada en curso: no resucitar */
   if (_esperaRed) return;   /* ya hay espera con su reintento programado */
   if (!_quiereSonar || _micPidiendo || !sonandoAhora || !navigator.onLine) return;
   if (!sonandoAhora.fuente || sonandoAhora.archivo) return;  /* fichero propio: re-resolver no arregla nada */
@@ -18577,7 +18692,8 @@ function vigiaDelFinal() {
      (o lleva 8 s sin avanzar habiendo red), se re-resuelve y se sigue en
      el mismo segundo. La URL de la canción caduca sin red y el <audio>
      solo no vuelve nunca (Albert, 14/12/2026). */
-  if (_quiereSonar && !_micPidiendo && sonandoAhora && !_esperaRed) {
+  if (_quiereSonar && !_micPidiendo && sonandoAhora && !_esperaRed
+      && !_interrupcionSistema) {
     const ahoraRed = Date.now();
     if (!audio.paused && audio.currentTime !== _ultimoPos) {
       _ultimoPos = audio.currentTime;
@@ -18715,7 +18831,16 @@ window.silencioMantener = function () {
     osc.connect(gan); gan.connect(ctx.destination);
     osc.start();
     window.__silencio = ctx;
+    try {
+      ctx.addEventListener('statechange', () => {
+        if (ctx.state === 'interrupted') { _ctxEstuvoInterrumpido = true; pausaPorInterrupcionSistema(); }
+        else if (ctx.state === 'running') {
+          setTimeout(reanudarTrasInterrupcion, 300);
+        }
+      });
+    } catch (e) {}
     const despertar = () => {
+      if (_interrupcionSistema) return;  /* llamada: no pelear por el audio */
       /* Al esconder/bloquear NO se reanuda: en Android, reanudar un
          AudioContext justo al bloquear puede hacer que Chrome pare la
          canción (Albert, 22/12/2026). Solo al volver a verse o al play. */

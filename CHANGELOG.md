@@ -1,4 +1,35 @@
 # SoundDS — registro de cambios
+## 5.0.21 - Trucada al cotxe: la música no parava i en penjar no reprenia (31/12/2026, en producción; veredicte iPhone/CarPlay pendent)
+Albert, al cotxe amb CarPlay: «Escolto música, em truquen i no es
+para la música. L'haig de parar a mà i quan acaba la trucada haig de
+tornar a donar al play». Causes: ningú escoltava la interrupció del
+sistema (`navigator.audioSession` «interrupted»/«active», els
+AudioContext «interrupted», ni la pausa que el sistema imposa a
+l'element), la vigía de cobertura resucitava la cançó pausada als
+~8 s damunt la trucada, el despertar del silenci lluitava per
+l'àudio, i la pausa a mà esborrava la intenció de sonar, així que en
+penjar res no reprenia. Arreglo: interrupció = pausa automàtica
+conservant `_quiereSonar`, cap vigía/despertar resucita mentre duri,
+i en tornar la sessió a «active» (o un context que estava
+«interrupted» torna a «running») reprèn sola on anava. La pausa a mà
+segueix manant i cancel·la la reanudació. Les pauses nostres es
+marquen (`pausaNuestra`) per no confondre-les amb les del sistema
+(son, jocs, karaoke). MediaSession segueix amb un sol propietari,
+sense element silenciós en bucle. Test
+`tests/test_5021_trucada_carplay.js` (12 assercions, lògica real amb
+stubs); suite sense xarxa 160 en verd, 0 en vermell (el
+`test_pantalla_bloqueada` ja donava 1 FALLA a la 5.0.20, sense canvi).
+Pendent: Albert confirma al cotxe que en trucar la música para sola
+i en penjar reprèn sola; si Safari no mana cap senyal d'interrupció
+a la PWA bloquejada, quedarà documentat com a límit.
+```novedades-es
+correcciones:
+- Si te llaman en el coche, la música se para y sigue al colgar
+```
+```novedades-ca
+correccions:
+- Si et truquen al cotxe, la música es para i segueix en penjar
+```
 ## 5.0.20 - CarPlay: duración de 8 minutos para una canción de 4:03 (30/12/2026, en producción; veredicto iPhone/CarPlay pendiente)
 Albert envió dos fotos: app 0:23/4:03, CarPlay 0:40/-7:25 (total
 ~8:05) para «Viva la Vida». Causa: la app (`duracionFiable`) ya
