@@ -110,10 +110,38 @@ export async function guardarDescarga(ficha, blob) {
 export async function esAudioFragmentado(blob) {
   try {
     if (!blob || !blob.slice) return false;
-    const cab = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
-    const marca = String.fromCharCode(...cab.slice(4, 12));
-    return marca.startsWith('ftypdash') || marca.startsWith('ftypiso5')
-      || marca.startsWith('ftypiso6');
+    /* 31/12/2026 («Cadillac solitario» corría muda 0:22/3:35): mirar solo
+       la marca mayor (ftypdash/iso5/iso6) se dejaba fuera fragmentados
+       con marca mayor mp42/isom y dash/iso5/iso6 entre las COMPATIBLES,
+       y los que declaran moof/mfra como cajas. Se lee la cabecera ftyp
+       entera y se recorren las cajas de primer nivel de los primeros
+       64 KB: moof/mfra = fragmentado, lo diga la marca o no. */
+    const cab = new Uint8Array(await blob.slice(0, 65536).arrayBuffer());
+    if (cab.length < 12) return false;
+    const txt = (a, b) => String.fromCharCode(...cab.slice(a, b));
+    if (txt(4, 8) !== 'ftyp') return false;
+    const tamFtyp = Math.min(cab.length,
+      ((cab[0] << 24) | (cab[1] << 16) | (cab[2] << 8) | cab[3]) >>> 0);
+    for (let i = 8; i + 4 <= tamFtyp; i += 4) {
+      const marca = txt(i, i + 4);
+      if (marca === 'dash' || marca === 'iso5' || marca === 'iso6'
+          || marca === 'msdh' || marca === 'msix') return true;
+    }
+    let pos = 0;
+    while (pos + 8 <= cab.length) {
+      let tam = ((cab[pos] << 24) | (cab[pos + 1] << 16)
+        | (cab[pos + 2] << 8) | cab[pos + 3]) >>> 0;
+      const tipo = txt(pos + 4, pos + 8);
+      if (tipo === 'moof' || tipo === 'mfra') return true;
+      if (tam === 1 && pos + 16 <= cab.length) {
+        tam = Number(new DataView(cab.buffer, cab.byteOffset + pos + 8, 8)
+          .getBigUint64(0));
+      } else if (tam === 0) break;      /* caja hasta el final: no se sigue */
+      if (!(tam >= 8)) break;
+      if (tipo === 'mdat' && pos > 0) break;  /* datos: moof iría antes */
+      pos += tam;
+    }
+    return false;
   } catch (e) { return false; }
 }
 
@@ -305,6 +333,7 @@ export async function guardarMemoria(ficha, blob, limiteBytes) {
   if (blob.type && !String(blob.type).startsWith('audio/')) return false;
   const clave = claveMemoria(ficha);
   if (!clave || blob.size > MAX_MB_CANCION * 1048576) return false;
+  if (await esAudioFragmentado(blob)) return false;  /* muda en blob: no */
   const limite = limiteBytes || MAX_MB_MEMORIA * 1048576;
   const registro = {
     id: clave, titulo: ficha.titulo, artista: ficha.artista,
@@ -390,6 +419,9 @@ export async function descargar(ficha, alProgreso, senal) {
   }
   if (!trozos.length) throw new Error('no llegó audio');
   const blob = new Blob(trozos, { type: r.mime || 'audio/mp4' });
+  if (await esAudioFragmentado(blob)) {
+    throw new Error('esta copia no se puede guardar en el aparato');
+  }
   await guardarDescarga(ficha, blob);
   return { bytes: blob.size };
 }

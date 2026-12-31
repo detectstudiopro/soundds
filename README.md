@@ -9,7 +9,7 @@ tarjeta y sin cuentas en la nube.** (De las apps DS, solo PadelDS es gratis
 al 100 %; SoundDS, como SkateDS y LibraryDS, se prueba gratis durante un
 tiempo limitado.)
 
-**Versión en producción: 5.0.21** («Carrusel de vidrio»,
+**Versión en producción: 5.0.22** («Carrusel de vidrio»,
 veredicto iPhone pendiente: ver `docs/2026-12-29-CARRUSEL-VIDRIO.md`) (ver [CHANGELOG.md](CHANGELOG.md)).
 
 

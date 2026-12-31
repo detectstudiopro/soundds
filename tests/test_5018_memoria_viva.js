@@ -8,7 +8,9 @@ let fallas = 0;
 const ok = (n, c) => { console.log((c ? '  ✓ ' : '  ✗ ') + n); if (!c) fallas++; };
 const app = fs.readFileSync('js/app.js', 'utf8');
 const off = fs.readFileSync('js/offline.js', 'utf8');
-ok('no se guarda ftypdash en memoria', app.includes("marca.startsWith('ftypdash')"));
+ok('no se guarda fragmentado en memoria (detección central 5.0.22)',
+   app.includes('offline.esAudioFragmentado(blob)')
+   && off.includes("marca === 'dash'"));
 ok('blob incompleto no se guarda', app.includes('blob.size < total * 0.98'));
 ok('fallo desde memoria borra la copia', app.includes('offline.borrarMemoria(c)'));
 ok('reintento sin memoria y forzado', app.includes('sinMemoria: true'));

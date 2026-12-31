@@ -251,12 +251,8 @@ async function precargarAudioDe(p) {
     if (total && blob.size < total * 0.98) return;
     /* MP4 fragmentado en blob: Safari lo rechaza; mejor resolver por
        rangos al tocarla que precargarla muda (29/12/2026). */
-    try {
-      const cab = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
-      const marca = String.fromCharCode(...cab.slice(4, 12));
-      if (marca.startsWith('ftypdash') || marca.startsWith('ftypiso5')
-          || marca.startsWith('ftypiso6')) return;
-    } catch (e) {}
+    if (typeof offline !== 'undefined' && offline.esAudioFragmentado
+        && await offline.esAudioFragmentado(blob)) return;
     precargaAudio = { id: p.id, url: URL.createObjectURL(blob),
                       bytes: blob.size, blob: blob };
     precargasAudio.set(p.id, precargaAudio);
@@ -5975,12 +5971,8 @@ function programarMemoriaAutomatica(ficha, url, blobYa) {
          lo rechaza (NotSupportedError) y la repetición salía muda con el
          tiempo corriendo. No se guarda; al repetir se resuelve de red,
          que sí suena por rangos (29/12/2026, «Viva la Vida»). */
-      try {
-        const cab = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
-        const marca = String.fromCharCode(...cab.slice(4, 12));
-        if (marca.startsWith('ftypdash') || marca.startsWith('ftypiso5')
-            || marca.startsWith('ftypiso6')) return;
-      } catch (e) {}
+      if (typeof offline !== 'undefined' && offline.esAudioFragmentado
+        && await offline.esAudioFragmentado(blob)) return;
       await offline.guardarMemoria(ficha, blob);
     } catch (e) { /* sin memoria esta vez: la música no se entera */ }
   }, 15000);
@@ -11406,9 +11398,12 @@ function posicionVisible() {
    duración declarada es absurda contra la ficha, se trata como fallo de
    audio: fuera la copia y a resolver de red. Nunca tiempo en silencio. */
 let _vigiaSrc = '', _vigiaDesde = 0, _vigiaDisparado = '';
+let _mudoMuestras = 0, _mudoBuf = null;
 function vigiaSilencio() {
   const src = audio.src || '';
-  if (src !== _vigiaSrc) { _vigiaSrc = src; _vigiaDesde = Date.now(); return; }
+  if (src !== _vigiaSrc) {
+    _vigiaSrc = src; _vigiaDesde = Date.now(); _mudoMuestras = 0; return;
+  }
   if (!src || src === _vigiaDisparado) return;
   if (!(_origenSonando === 'memoria' || _origenSonando === 'descarga'
         || _origenSonando === 'precarga')) return;
@@ -11421,10 +11416,50 @@ function vigiaSilencio() {
     const e = new Error('copia muda en el aparato');
     e.name = 'NotSupportedError';
     falloDeAudio(e);
+    return;
   }
+  /* 31/12/2026 («Cadillac solitario», ya escuchada antes: corría muda
+     0:22/3:35 con duración CORRECTA y readyState bueno): lo de arriba no
+     la caza. Si el analizador ya está montado y mide silencio DIGITAL
+     (rms ~0) durante 4 s seguidos con la posición avanzando, volumen
+     puesto y sin fundidos/sueño/juego de por medio, la copia está muda
+     de verdad: fuera y a resolver de red en el mismo punto. Una intro
+     floja no es silencio digital y no dispara. Sin analizador no se
+     inventa nada: manda la detección de fragmentado al leer/guardar. */
+  try {
+    const queda = (ficha || d || 0) - (audio.currentTime || 0);
+    if (!analizador || !audioCtx || audioCtx.state !== 'running'
+        || audio.muted || !(audio.volume > 0.05)
+        || !(audio.currentTime > 4) || !(queda > 10)
+        || _enFundido || _interrupcionSistema
+        || !(suenoFactorActual() > 0.5) || !(_juegoFundido > 0.5)) {
+      _mudoMuestras = 0; return;
+    }
+    if (!_mudoBuf || _mudoBuf.length !== analizador.fftSize) {
+      _mudoBuf = new Uint8Array(analizador.fftSize);
+    }
+    analizador.getByteTimeDomainData(_mudoBuf);
+    let suma = 0;
+    for (let i = 0; i < _mudoBuf.length; i++) {
+      const v = (_mudoBuf[i] - 128) / 128;
+      suma += v * v;
+    }
+    const rms = Math.sqrt(suma / _mudoBuf.length);
+    _mudoMuestras = rms < 0.0015 ? _mudoMuestras + 1 : 0;
+    if (_mudoMuestras >= 8) {
+      _vigiaDisparado = src;
+      _mudoMuestras = 0;
+      const e = new Error('copia muda en el aparato (silencio medido)');
+      e.name = 'NotSupportedError';
+      falloDeAudio(e);
+    }
+  } catch (e) { _mudoMuestras = 0; }
 }
 setInterval(() => {
   if (!audio || audio.paused || audio.ended) return;
+  /* Graf suspès = element corrent sense so (iPhone, el so surt pel graf).
+     Despertar-lo mentre sona, mai damunt una trucada. */
+  try { audioCtxDespertar(); } catch (e) {}
   vigiaSilencio();
   const dur = duracionFiable(); if (!dur) return;
   const pos = posicionVisible();
@@ -16910,7 +16945,11 @@ function asegurarAnalizador(pedido) {
    Se vigila y se reanuda solo: al volver a ver la página, al darle a play y
    cada pocos segundos. */
 function audioCtxDespertar() {
-  if (audioCtx && audioCtx.state === 'suspended' && audio && !audio.paused) {
+  if (_interrupcionSistema) return;   /* llamada en curso: no resucitar */
+  if (_esAndroid && document.hidden && salidaSilenciosa) return;
+  if (audioCtx && (audioCtx.state === 'suspended'
+        || audioCtx.state === 'interrupted')
+      && audio && !audio.paused) {
     audioCtx.resume().catch(() => {});
   }
 }

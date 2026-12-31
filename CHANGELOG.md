@@ -1,4 +1,41 @@
 # SoundDS — registro de cambios
+## 5.0.22 - Cançó de memòria corrent sense so (31/12/2026, en producción; veredicte iPhone pendent)
+Albert: «Corre i no reprodueix i és una cançó q havia escoltat fa una
+estona» — «Cadillac solitario» de Loquillo, 0:22/3:35, pausa a la
+vista i cap so. La vigia de silenci de la 5.0.19 només caçava
+`readyState < 2` o durada absurda contra la fitxa, i aquesta còpia
+tenia durada correcta i dades: se li escapava. A més la detecció de
+MP4 fragmentat només mirava la marca major (`ftypdash/iso5/iso6`):
+un fragmentat amb marca major `mp42/isom` i `dash/iso5/iso6` entre
+les marques COMPATIBLES, o amb caixes `moof/mfra`, es guardava i es
+servia mut en blob. Arreglo sense trencar res: (1) `esAudioFragmentado`
+llegeix la capçalera `ftyp` sencera (major + compatibles
+dash/iso5/iso6/msdh/msix) i recorre les caixes de primer nivell dels
+primers 64 KB buscant `moof/mfra`; (2) guardar memòria, precarregar i
+descargar rebutgen el fragmentat amb aquesta detecció central, i al
+llegir la còpia mala es borra i es resol de xarxa (camí existent);
+(3) vigia de silenci DIGITAL mesurat: si l'analitzador ja muntat mesura
+rms ~0 durant 4 s amb la posició avançant, volum posat i sense
+fundits/son/joc/trucada, la còpia es tracta com a fallo, es borra i es
+re-resol de xarxa en el mateix punt (una intro fluixa no és silenci
+digital); (4) el graf WebAudio suspès/interromput —element corrent
+sense so a l'iPhone— es desperta mentre sona, mai damunt una trucada
+ni amb la pantalla apagada a Android amb còpia captureStream.
+MediaSession segueix amb un sol propietari, sense element silenciós
+nou. Test `tests/test_5022_memoria_muda.js` (15 assercions, lògica
+real de detecció amb caixes construïdes); asserció de la 5.0.18
+actualitzada a la detecció central; suite sense xarxa 161 en verd,
+0 en vermell. Pendent: Albert repeteix
+«Cadillac solitario» a l'iPhone i confirma que sona; si la còpia era
+d'un altre format mut sense analitzador muntat, quedarà documentat.
+```novedades-es
+correcciones:
+- Una canción ya escuchada ya no corre en silencio: suena o se vuelve a buscar
+```
+```novedades-ca
+correccions:
+- Una cançó ja escoltada ja no corre en silenci: sona o es torna a buscar
+```
 ## 5.0.21 - Trucada al cotxe: la música no parava i en penjar no reprenia (31/12/2026, en producción; veredicte iPhone/CarPlay pendent)
 Albert, al cotxe amb CarPlay: «Escolto música, em truquen i no es
 para la música. L'haig de parar a mà i quan acaba la trucada haig de
