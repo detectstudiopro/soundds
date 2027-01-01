@@ -7035,8 +7035,6 @@ function publicarMediaSession(c, estado) {
 
        Si algún día se quiere recuperar el ±10 s: se descomenta este bloque y
        se vuelve a poner la opción en el perfil. */
-    navigator.mediaSession.setActionHandler('previoustrack', anterior);
-    navigator.mediaSession.setActionHandler('nexttrack', siguiente);
     /* Los de saltar se borran SIEMPRE, en cada publicación, no una sola vez
        (Android Auto 01/01/2027): antes solo se borraban si una versión
        anterior los había registrado en esta sesión (`_juego === 'saltos'`,
@@ -7048,6 +7046,9 @@ function publicarMediaSession(c, estado) {
     ['seekbackward', 'seekforward'].forEach(n => {
       try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
     });
+    /* Anterior/siguiente se registran EN ÚLTIMO LUGAR, tras borrar seek. */
+    navigator.mediaSession.setActionHandler('previoustrack', anterior);
+    navigator.mediaSession.setActionHandler('nexttrack', siguiente);
     publicarMediaSession._juego = 'canciones';
     /* Qué se ha publicado por última vez (canción y estado): el listener
        «playing» lo usa para republicar la metadata cuando la canción nueva
@@ -7065,7 +7066,9 @@ function publicarMediaSession(c, estado) {
        para una canción de 4:44—. Solo si la ficha no trae duración se mira el
        elemento, y nunca un valor imposible (04/12/2026). */
     let durSesion = duracionSesionReal(c);
-    if (durSesion && navigator.mediaSession.setPositionState) {
+    if (_esAndroid && navigator.mediaSession.setPositionState) {
+      try { navigator.mediaSession.setPositionState(null); } catch (e) {}
+    } else if (durSesion && navigator.mediaSession.setPositionState) {
       try {
         navigator.mediaSession.setPositionState({
           duration: durSesion,
@@ -7117,6 +7120,18 @@ function publicarPosicionSistema() {
   try {
     if (!('mediaSession' in navigator)
         || !navigator.mediaSession.setPositionState) return;
+    /* Android (01/01/2027, tercer reporte): publicar posición/duración
+       marca el medio como «seekable» para Chrome y Android Auto elige
+       los botones −10/+10 en vez de anterior/siguiente, aunque los
+       handlers seek estén a null. En Android NO se publica posición
+       (setPositionState(null)): sin duración seekable, el único juego
+       direccional es anterior/siguiente. Se pierde la barra de progreso
+       en coche/bloqueo Android; dentro de la app sigue igual. iOS/
+       CarPlay intacto: allí la posición sí se publica. */
+    if (/android/i.test(navigator.userAgent || '')) {
+      try { navigator.mediaSession.setPositionState(null); } catch (e) {}
+      return;
+    }
     const c = (typeof cancionSonando === 'function' && cancionSonando()) || sonandoAhora;
     let dur = duracionSesionReal(c);
     if (!dur || !isFinite(dur) || dur <= 0) return;
@@ -7149,8 +7164,6 @@ audio.addEventListener('playing', () => {
   try {
     navigator.mediaSession.setActionHandler('play', () => { _quiereSonar = true; player.resume(); });
     navigator.mediaSession.setActionHandler('pause', () => pausarYGuardar());
-    navigator.mediaSession.setActionHandler('previoustrack', anterior);
-    navigator.mediaSession.setActionHandler('nexttrack', siguiente);
     /* Y los de saltar, fuera también aquí: Chrome puede reponer sus
        acciones ±10 por omisión al cambiar el src del elemento, y Android
        Auto se quedaba con ese juego en vez de anterior/siguiente
@@ -7161,6 +7174,8 @@ audio.addEventListener('playing', () => {
     if (/android/i.test(navigator.userAgent || '')) {
       try { navigator.mediaSession.setActionHandler('seekto', null); } catch (e) {}
     }
+    navigator.mediaSession.setActionHandler('previoustrack', anterior);
+    navigator.mediaSession.setActionHandler('nexttrack', siguiente);
   } catch (e) {}
   /* Metadata republicada AL SONAR (Android Auto 01/01/2027): al cambiar de
      canción desde la búsqueda mientras sonaba una lista, la nueva sonaba

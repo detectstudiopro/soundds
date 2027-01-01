@@ -1,4 +1,20 @@
 # SoundDS — registro de cambios
+## 5.0.25 - Android Auto: anterior/siguiente, sin ±10 (01/01/2027, en producción; veredicte cotxe pendent)
+Albert confirma 5.0.24: ya no se cortan las canciones, pero Android Auto
+seguía enseñando +10/-10. Causa: publicar posición/duración
+(`setPositionState`) marca el medio como «seekable» para Chrome y Android
+Auto elige los botones ±10 en vez de anterior/siguiente, aunque los
+handlers seekbackward/seekforward/seekto estén a null en todas las rutas
+(principal, puente crossfade, radio, playing). Ahora en Android NO se
+publica posición (`setPositionState(null)` en publicarMediaSession y
+publicarPosicionSistema) y anterior/siguiente se registran en último
+lugar tras borrar seek. Compromiso documentado: se pierde la barra de
+progreso en coche/pantalla de bloqueo Android; dentro de la app sigue
+igual. iOS/CarPlay intacto (posición y duración como 5.0.20/5.0.24),
+finales enteros 5.0.24 intactos. Regresión:
+tests/test_5025_android_sense_seek.js (9 aserciones); suite SKIP_RED=1:
+165 en verde, 0 en rojo. Builder-testado; veredicto coche Albert/Estela
+pendiente: anterior/siguiente sin ±10.
 ## 5.0.24 - Finales enteros y Android Auto sin ±10 del puente (01/01/2027, en producción; veredicte cotxe pendent)
 Albert: «SoundDS torna a tallar les cançons, abans que acabin i continua
 sent +10 i -10 a Android». Causes al codi: (1) el final de cançó
