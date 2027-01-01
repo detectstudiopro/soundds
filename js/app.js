@@ -4086,6 +4086,7 @@ function radPublicarSesion(nombre, etq, logo) {
        pusiera una duración, la barra del coche avanzaría hacia un final que
        no existe. */
     navigator.mediaSession.playbackState = 'playing';
+    try { navigator.mediaSession.setPositionState(null); } catch (e) {}
     navigator.mediaSession.setActionHandler('play', () => {
       if (radAudio) { const p = radAudio.play(); if (p && p.catch) p.catch(() => {}); }
     });
@@ -7009,17 +7010,20 @@ function publicarMediaSession(c, estado) {
        la barra siguen funcionando igual; lo que se pierde en Android es
        solo arrastrar la barra DESDE la pantalla de bloqueo/coche. */
     const _esAndroid = /android/i.test(navigator.userAgent || '');
+    /* 5.0.26 (Albert: temps I anterior/següent): combinació de la
+       comunitat/GitHub (web.dev Media Session, reproductors web):
+       posició publicada + seekto (barra arrossegable) + anterior/
+       següent, i seekbackward/seekforward a null. El ±10 només surt
+       si el parell seek està registrat (issue Chrome Android: amb els
+       dos parells, el compacte tria seek); seekto sol no crea ±10,
+       crea la barra. */
     try {
-      if (_esAndroid) {
-        navigator.mediaSession.setActionHandler('seekto', null);
-      } else {
-        navigator.mediaSession.setActionHandler('seekto', (d) => {
-          if (d && typeof d.seekTime === 'number' && audio.duration) {
-            audio.currentTime = Math.max(0, Math.min(d.seekTime,
-                                                     audio.duration - 0.2));
-          }
-        });
-      }
+      navigator.mediaSession.setActionHandler('seekto', (d) => {
+        if (d && typeof d.seekTime === 'number' && audio.duration) {
+          audio.currentTime = Math.max(0, Math.min(d.seekTime,
+                                                   audio.duration - 0.2));
+        }
+      });
     } catch (e) { /* no pasa nada */ }
     /* iOS solo muestra UN juego de botones en la pantalla de bloqueo: o los de
        canción anterior/siguiente, o los de saltar 10 segundos. Si se registran
@@ -7066,9 +7070,7 @@ function publicarMediaSession(c, estado) {
        para una canción de 4:44—. Solo si la ficha no trae duración se mira el
        elemento, y nunca un valor imposible (04/12/2026). */
     let durSesion = duracionSesionReal(c);
-    if (_esAndroid && navigator.mediaSession.setPositionState) {
-      try { navigator.mediaSession.setPositionState(null); } catch (e) {}
-    } else if (durSesion && navigator.mediaSession.setPositionState) {
+    if (durSesion && navigator.mediaSession.setPositionState) {
       try {
         navigator.mediaSession.setPositionState({
           duration: durSesion,
@@ -7120,18 +7122,10 @@ function publicarPosicionSistema() {
   try {
     if (!('mediaSession' in navigator)
         || !navigator.mediaSession.setPositionState) return;
-    /* Android (01/01/2027, tercer reporte): publicar posición/duración
-       marca el medio como «seekable» para Chrome y Android Auto elige
-       los botones −10/+10 en vez de anterior/siguiente, aunque los
-       handlers seek estén a null. En Android NO se publica posición
-       (setPositionState(null)): sin duración seekable, el único juego
-       direccional es anterior/siguiente. Se pierde la barra de progreso
-       en coche/bloqueo Android; dentro de la app sigue igual. iOS/
-       CarPlay intacto: allí la posición sí se publica. */
-    if (/android/i.test(navigator.userAgent || '')) {
-      try { navigator.mediaSession.setPositionState(null); } catch (e) {}
-      return;
-    }
+    /* 5.0.26: posición publicada también en Android (Albert quiere
+       tiempo/barra Y anterior/siguiente). El ±10 lo crea el par
+       seekbackward/seekforward registrado, no la posición: esos van
+       a null siempre y seekto da la barra arrossegable. */
     const c = (typeof cancionSonando === 'function' && cancionSonando()) || sonandoAhora;
     let dur = duracionSesionReal(c);
     if (!dur || !isFinite(dur) || dur <= 0) return;
@@ -7171,9 +7165,14 @@ audio.addEventListener('playing', () => {
     ['seekbackward', 'seekforward'].forEach(n => {
       try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
     });
-    if (/android/i.test(navigator.userAgent || '')) {
-      try { navigator.mediaSession.setActionHandler('seekto', null); } catch (e) {}
-    }
+    try {
+      navigator.mediaSession.setActionHandler('seekto', (d) => {
+        if (d && typeof d.seekTime === 'number' && audio.duration) {
+          audio.currentTime = Math.max(0, Math.min(d.seekTime,
+                                                   audio.duration - 0.2));
+        }
+      });
+    } catch (e) {}
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
   } catch (e) {}
@@ -12784,13 +12783,15 @@ async function automixPreparar() {
       ['seekbackward', 'seekforward'].forEach(n2 => {
         try { navigator.mediaSession.setActionHandler(n2, null); } catch (e) {}
       });
-      if (/android/i.test(navigator.userAgent || '')) {
-        try { navigator.mediaSession.setActionHandler('seekto', null); } catch (e) {}
-      }
       const cAct = (typeof cancionSonando === 'function' && cancionSonando())
         || sonandoAhora;
       if (cAct && typeof publicarMediaSession === 'function') {
         publicarMediaSession(cAct, 'playing');
+        /* Chrome pot re-lligar la sessió al pont de forma asíncrona i
+           reposar el ±10 per omissió: reassert amb retard (5.0.26). */
+        setTimeout(() => {
+          try { publicarMediaSession(cAct, 'playing'); } catch (e) {}
+        }, 400);
       }
     } catch (e) {}
     AUTOMIX.preparado = String(sig.id);

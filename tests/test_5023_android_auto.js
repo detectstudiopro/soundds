@@ -102,8 +102,8 @@ comprueba('anterior/siguiente registrados',
 comprueba('seek −10/+10 borrados SIEMPRE (no solo sesión vieja)',
           acc.includes('seekbackward:borrado') && acc.includes('seekforward:borrado'),
           acc.join(','));
-comprueba('en Android seekto borrado (no sustituye a anterior/siguiente)',
-          acc.includes('seekto:borrado') && !acc.includes('seekto'), acc.join(','));
+comprueba('en Android seekto registrado (barra, 5.0.26; no crea ±10)',
+          acc.includes('seekto') && !acc.includes('seekto:borrado'), acc.join(','));
 comprueba('no se publica cola vacía a Chrome', and.caja.colas === 0, String(and.caja.colas));
 comprueba('la tarjeta enseña la de la lista',
           and.caja.metas[and.caja.metas.length - 1].title === 'Confia en mi');
@@ -124,7 +124,7 @@ comprueba('al sonar, metadata republicada en playing (tarjeta al día)',
           and.caja.estado === 'playing', and.caja.estado);
 acc = and.caja.acciones;
 comprueba('al sonar, anterior/siguiente siguen y ±10 fuera',
-          acc.lastIndexOf('nexttrack') > acc.lastIndexOf('seekto:borrado') &&
+          acc.lastIndexOf('nexttrack') > acc.lastIndexOf('seekto') &&
           acc.includes('seekbackward:borrado'), acc.join(','));
 
 /* Buffering de la misma canción: no republicar (sin parpadeo). */

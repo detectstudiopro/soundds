@@ -1,4 +1,21 @@
 # SoundDS — registro de cambios
+## 5.0.26 - Android Auto: temps/barra I anterior/següent (01/01/2027, en producció; veredicte cotxe pendent)
+Albert: «clar que vull el temps i també el endavant i darrera» i demana
+buscar a la comunitat/GitHub. Trobat: el ±10 el crea el parell
+seekbackward/seekforward registrat (amb els dos parells, Chrome Android
+tria seek al compacte; issue Chrome Android), no la posició publicada.
+Combinació dels reproductors web (web.dev Media Session): posició
+publicada (setPositionState amb durada/posició) + seekto (barra
+arrossegable) + previoustrack/nexttrack, seek± a null sempre i
+anterior/següent registrats en darrer lloc. Es restaura el temps a
+Android (retirat a 5.0.25), seekto torna a Android, pont crossfade
+reassert amb retard per si Chrome re-lliga la sessió al segon element,
+ràdio neteja posició (directe sense final). CarPlay i finals sencers
+5.0.24 intactes. Regressió: tests/test_5026_android_temps_i_botons.js.
+Builder-testat; veredicte cotxe Albert/Estela pendent: temps corrent +
+anterior/següent sense ±10. Si Chrome encara imposa ±10 per omissió
+amb element seekable, és límit de plataforma web/PWA i l'opció triable
+quedaria documentada aquí.
 ## 5.0.25 - Android Auto: anterior/siguiente, sin ±10 (01/01/2027, en producción; veredicte cotxe pendent)
 Albert confirma 5.0.24: ya no se cortan las canciones, pero Android Auto
 seguía enseñando +10/-10. Causa: publicar posición/duración

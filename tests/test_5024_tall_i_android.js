@@ -54,7 +54,7 @@ ok('elegido 6 a mano: fundido 6', crossCon(6).activo === true && crossCon(6).seg
 const iPuente = APP.indexOf('await p.play();');
 const trozo = APP.slice(iPuente, iPuente + 1400);
 ok('puente borra seek± al sonar', trozo.includes("'seekbackward', 'seekforward'"));
-ok('puente borra seekto en Android', trozo.includes("setActionHandler('seekto', null)"));
+ok('puente republica sesión principal (seekto barra 5.0.26)', trozo.includes('publicarMediaSession(cAct'));
 ok('puente republica sesión principal', trozo.includes("publicarMediaSession(cAct, 'playing')"));
 console.log(fallos ? fallos + ' fallos' : 'todo verde');
 process.exit(fallos ? 1 : 0);

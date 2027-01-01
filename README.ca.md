@@ -9,7 +9,7 @@ limitat, sense targeta i sense comptes al núvol.** (De les apps DS, només
 PadelDS és gratuïta al 100 %; SoundDS, com SkateDS i LibraryDS, es prova
 gratis durant un temps limitat.)
 
-**Versió en producció: 5.0.25** (Android Auto anterior/següent sense ±10: a Android no es publica posició/durada seekable; sense barra de progrés al cotxe Android, app intacta; iOS/CarPlay intacte; finals sencers 5.0.24; veredicte al cotxe pendent. Anterior 5.0.24 finals sencers i crossfade apagat per defecte. Anterior 5.0.23 Android Auto, 5.0.22 «Carrusel de vidre»,
+**Versió en producció: 5.0.26** (Android Auto temps/barra + anterior/següent sense ±10: posició publicada + seekto + prev/next, seek± a null; iOS/CarPlay intacte; finals sencers 5.0.24; veredicte al cotxe pendent. Anterior 5.0.24 finals sencers i crossfade apagat per defecte. Anterior 5.0.23 Android Auto, 5.0.22 «Carrusel de vidre»,
 veredicte iPhone pendent: vegeu `docs/2026-12-29-CARRUSEL-VIDRIO.md`) (vegeu [CHANGELOG.md](CHANGELOG.md)).
 
 
