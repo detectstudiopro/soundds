@@ -11371,7 +11371,7 @@ audio.addEventListener('timeupdate', () => {
      (cada 250 ms). Es la única forma fiable con el móvil bloqueado: el
      «timeupdate» llega a saltos y la canción se cortaba en seco. Aquí solo
      queda el respaldo, por si la vigía no llegó a tiempo. */
-  const durF = duracionFiable();
+  const durF = duracionFinReal();
   if (!audio.paused && durF && audio.currentTime >= durF - 0.4) {
     siguienteAutomatico();
   }
@@ -11434,6 +11434,21 @@ function duracionFiable() {
     if (typeof publicarPosicionSistema === 'function') publicarPosicionSistema();
   }
   return _durFija;
+}
+
+/* Duración para decidir el FINAL (fundido y salto a la siguiente):
+   la del ELEMENTO de audio, no la de la ficha. Si la ficha del catálogo
+   es más corta que el audio real (otra versión, duración mal catalogada),
+   decidir con la ficha cortaba la canción antes de que acabara
+   (Albert 01/01/2027: «torna a tallar les cançons, abans que acabin»).
+   Solo si la duración del elemento es absurda contra la ficha
+   (estimación inflada del fragmentado, >1,5×) manda la ficha. */
+function duracionFinReal() {
+  const d = audio.duration;
+  const ficha = (typeof sonandoAhora !== 'undefined' && sonandoAhora)
+    ? Number(sonandoAhora.duracion) || 0 : 0;
+  if (d && isFinite(d) && d > 1 && !(ficha > 20 && d > ficha * 1.5)) return d;
+  return duracionFiable();
 }
 
 let _posBase = 0, _posBaseT = 0, _posSrc = '';
@@ -11523,7 +11538,7 @@ setInterval(() => {
      Despertar-lo mentre sona, mai damunt una trucada. */
   try { audioCtxDespertar(); } catch (e) {}
   vigiaSilencio();
-  const dur = duracionFiable(); if (!dur) return;
+  const dur = duracionFinReal(); if (!dur) return;
   const pos = posicionVisible();
   const pct = Math.min(100, pos / dur * 100).toFixed(2) + '%';
   if ($('p-progreso')) $('p-progreso').style.width = pct;
@@ -12672,8 +12687,14 @@ document.addEventListener('DOMContentLoaded', () => {
  * audios a la vez…— el puente se para y la música sigue su camino normal. El
  * automix NUNCA puede dejar la app sin sonido. */
 const AUTOMIX = {
-  activo: true,
-  segundos: 3,               /* ventana de cruce */
+  /* Apagado por defecto (01/01/2027): venía activo a 3 s para todo el
+     mundo sin haberlo elegido, fundía el final de cada canción —Albert:
+     «talla les cançons abans que acabin»— y el segundo elemento de audio
+     del puente, al sonar, hacía que Chrome repusiera sus acciones
+     seek ±10 por omisión en Android Auto en vez de anterior/siguiente.
+     Solo se enciende si la persona lo elige en Configuración. */
+  activo: false,
+  segundos: 0,               /* ventana de cruce */
   puente: null,
   preparado: null,           /* id de la canción que hay en el puente */
   cruzando: false,
@@ -12681,7 +12702,9 @@ const AUTOMIX = {
 };
 
 function crossfadeAplicar(n) {
-  const seg = [0, 3, 6, 10].includes(Number(n)) ? Number(n) : 3;
+  /* Sin preferencia guardada = sin fundido, nunca 3 s por omisión. */
+  const seg = [0, 3, 6, 10].includes(Number(n)) && n !== null && n !== undefined
+    ? Number(n) : 0;
   AUTOMIX.segundos = seg;
   AUTOMIX.activo = seg > 0;
   if ($('perfil-crossfade')) $('perfil-crossfade').value = String(seg);
@@ -12738,6 +12761,23 @@ async function automixPreparar() {
         : 1;
     } catch (eRate) { try { p.playbackRate = 1; } catch (e2) {} }
     await p.play();
+    /* El puente es un segundo <audio> sonando: Chrome puede atar la
+       sesión de medios a él y reponer seek ±10 por omisión (Android
+       Auto 01/01/2027). Se borran los seek y se republica la sesión
+       de la canción principal, que es la que manda. */
+    try {
+      ['seekbackward', 'seekforward'].forEach(n2 => {
+        try { navigator.mediaSession.setActionHandler(n2, null); } catch (e) {}
+      });
+      if (/android/i.test(navigator.userAgent || '')) {
+        try { navigator.mediaSession.setActionHandler('seekto', null); } catch (e) {}
+      }
+      const cAct = (typeof cancionSonando === 'function' && cancionSonando())
+        || sonandoAhora;
+      if (cAct && typeof publicarMediaSession === 'function') {
+        publicarMediaSession(cAct, 'playing');
+      }
+    } catch (e) {}
     AUTOMIX.preparado = String(sig.id);
   } catch (e) {
     /* No se ha podido: se sigue sin puente, como siempre. */
@@ -18872,7 +18912,7 @@ function vigiaDelFinal() {
      7 en una tarde). Ninguna canción se corta por esto; el outro marcado
      de SponsorBlock queda solo opt-in, apagado por defecto. */
   if (!audio.paused && audio.src) {
-    const dur = duracionFiable();
+    const dur = duracionFinReal();
     if (dur > 0) {
       const queda = dur - audio.currentTime;
       if (queda <= 3.0 && queda > 0.05 && estado.repeticion !== 'una' &&

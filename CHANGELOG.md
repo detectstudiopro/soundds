@@ -1,4 +1,25 @@
 # SoundDS — registro de cambios
+## 5.0.24 - Finales enteros y Android Auto sin ±10 del puente (01/01/2027, en producción; veredicte cotxe pendent)
+Albert: «SoundDS torna a tallar les cançons, abans que acabin i continua
+sent +10 i -10 a Android». Causes al codi: (1) el final de cançó
+(fundido de 3 s y salto a la siguiente) se decidía con la duración de la
+FICHA del catálogo (`duracionFiable`); si la ficha es más corta que el
+audio real, se saltaba antes de que acabara. Ahora el final se decide
+con la duración REAL del elemento (`duracionFinReal`), y solo si esa
+duración es absurda contra la ficha (>1,5×, estimación inflada del
+fragmentado) manda la ficha. (2) El AUTOMIX (crossfade) venía ACTIVO a
+3 s por defecto para todo el mundo sin haberlo elegido: fundía el final
+de cada canción y su segundo elemento de audio (el puente), al sonar,
+hacía que Chrome repusiera sus acciones seek ±10 por omisión en Android
+Auto en vez de anterior/siguiente, pese al arreglo 5.0.23. Ahora el
+fundido nace APAGADO y solo se enciende si se elige en Configuración;
+y si se elige, al sonar el puente se borran los seek y se republica la
+sesión de la canción principal. Sin tocar MediaSession (único dueño
+app.js), llamada 5.0.21, memoria 5.0.22 ni tarjeta 5.0.23. Regresión:
+tests/test_5024_tall_i_android.js (15 aserciones) y test_automix.js
+actualizado (enciende el fundido a mano, como quien lo elige).
+Pendiente: veredicto de Albert/Estela en el coche (anterior/siguiente,
+sin ±10) y finales enteros en iPhone/Android.
 ## 5.0.23 - Android Auto: anterior/siguiente y tarjeta al día (01/01/2027, en producción; veredicte cotxe pendent)
 Albert, foto d'Android Auto: «No es pot veure en pantalla completa com
 CarPlay. No hi ha endavant i enrera sinó el +10 i −10. Poses una llista,

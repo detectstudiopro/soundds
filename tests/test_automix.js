@@ -74,6 +74,9 @@ const prueba = `
     audio.volume = 1;
     puente.volume = 0; puente.currentTime = 0; puente.src = '';
     puente.play = function(){ return o.fallaPuente ? Promise.reject(new Error('no')) : Promise.resolve(); };
+    /* 5.0.24: apagado por defecto; la prueba lo enciende a mano, como
+       quien lo elige en Configuración. */
+    AUTOMIX.activo = true; AUTOMIX.segundos = 3;
     AUTOMIX.cruzando = false; AUTOMIX.rampa = null; AUTOMIX.preparado = null;
     AUTOMIX.puente = puente;
     __sigref.siguiente = (o.siguiente === false) ? null
@@ -148,7 +151,8 @@ function cajaPara(id) {
 new Function(
   '$', 'audio', 'puente', 'urlAudio', 'siguienteFicha', '__sigref',
   'reloj', 'rafbox', 'performance', 'requestAnimationFrame',
-  'cancelAnimationFrame',
+  'cancelAnimationFrame', 'volPoner', 'navigator', 'publicarMediaSession',
+  'cancionSonando', 'sonandoAhora', 'modoMix', 'bpmDe',
   'var __raf = null;\n' + mod + prueba)
   ((id) => id === 'audio-puente' ? puente : cajaPara(id),
    audio, puente,
@@ -157,4 +161,7 @@ new Function(
    __sigref, reloj, rafbox,
    { now: () => reloj.t },
    (f) => { rafbox.f = f; },
-   () => {});
+   () => {},
+   (v) => { audio.volume = v; },
+   { userAgent: 'Android', mediaSession: { setActionHandler: () => {} } },
+   () => {}, () => ({ id: 1 }), { id: 1 }, false, () => 0);
