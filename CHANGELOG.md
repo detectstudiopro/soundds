@@ -1,4 +1,16 @@
 # SoundDS — registro de cambios
+## 5.0.27 - Android Auto: seekto també a null, temps publicat (01/01/2027, en producció; veredicte cotxe pendent)
+Albert, foto del cotxe amb 5.0.26: «Segueix igual» — ±10 i barra
+ondulada sense temps. La combinació comunitat (posició + seekto +
+prev/next) no ha funcionat al seu Android Auto. Variant següent: a
+Android seekto també a null a totes les rutes (publicar, playing,
+pont crossfade), seekbackward/seekforward a null sempre, només
+previoustrack/nexttrack com a joc direccional registrat en darrer
+lloc, i setPositionState continua publicat amb durada/posició
+perquè el temps corri. iOS/CarPlay conserva seekto i posició;
+finals sencers 5.0.24 intactes. Regressió:
+tests/test_5027_android_seekto_null.js. Builder-testat; validació
+cotxe: targeta amb anterior/següent (no ±10) i temps corrent.
 ## 5.0.26 - Android Auto: temps/barra I anterior/següent (01/01/2027, en producció; veredicte cotxe pendent)
 Albert: «clar que vull el temps i també el endavant i darrera» i demana
 buscar a la comunitat/GitHub. Trobat: el ±10 el crea el parell

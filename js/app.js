@@ -7010,20 +7010,23 @@ function publicarMediaSession(c, estado) {
        la barra siguen funcionando igual; lo que se pierde en Android es
        solo arrastrar la barra DESDE la pantalla de bloqueo/coche. */
     const _esAndroid = /android/i.test(navigator.userAgent || '');
-    /* 5.0.26 (Albert: temps I anterior/següent): combinació de la
-       comunitat/GitHub (web.dev Media Session, reproductors web):
-       posició publicada + seekto (barra arrossegable) + anterior/
-       següent, i seekbackward/seekforward a null. El ±10 només surt
-       si el parell seek està registrat (issue Chrome Android: amb els
-       dos parells, el compacte tria seek); seekto sol no crea ±10,
-       crea la barra. */
+    /* 5.0.27 (Albert, foto cotxe 01/01/2027: 5.0.26 segueix ±10 i
+       barra ondulada sense temps): la combinació comunitat (posició +
+       seekto + prev/next) NO ha funcionat al seu Android Auto. Variant
+       següent: a Android seekto també a null, només anterior/següent
+       com a joc direccional, i la posició es continua publicant perquè
+       el temps corri a la targeta. iOS/CarPlay conserva seekto. */
     try {
-      navigator.mediaSession.setActionHandler('seekto', (d) => {
-        if (d && typeof d.seekTime === 'number' && audio.duration) {
-          audio.currentTime = Math.max(0, Math.min(d.seekTime,
-                                                   audio.duration - 0.2));
-        }
-      });
+      if (_esAndroid) {
+        navigator.mediaSession.setActionHandler('seekto', null);
+      } else {
+        navigator.mediaSession.setActionHandler('seekto', (d) => {
+          if (d && typeof d.seekTime === 'number' && audio.duration) {
+            audio.currentTime = Math.max(0, Math.min(d.seekTime,
+                                                     audio.duration - 0.2));
+          }
+        });
+      }
     } catch (e) { /* no pasa nada */ }
     /* iOS solo muestra UN juego de botones en la pantalla de bloqueo: o los de
        canción anterior/siguiente, o los de saltar 10 segundos. Si se registran
@@ -7166,12 +7169,16 @@ audio.addEventListener('playing', () => {
       try { navigator.mediaSession.setActionHandler(n, null); } catch (e) {}
     });
     try {
-      navigator.mediaSession.setActionHandler('seekto', (d) => {
-        if (d && typeof d.seekTime === 'number' && audio.duration) {
-          audio.currentTime = Math.max(0, Math.min(d.seekTime,
-                                                   audio.duration - 0.2));
-        }
-      });
+      if (/android/i.test(navigator.userAgent || '')) {
+        navigator.mediaSession.setActionHandler('seekto', null);
+      } else {
+        navigator.mediaSession.setActionHandler('seekto', (d) => {
+          if (d && typeof d.seekTime === 'number' && audio.duration) {
+            audio.currentTime = Math.max(0, Math.min(d.seekTime,
+                                                     audio.duration - 0.2));
+          }
+        });
+      }
     } catch (e) {}
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
@@ -12780,7 +12787,7 @@ async function automixPreparar() {
        Auto 01/01/2027). Se borran los seek y se republica la sesión
        de la canción principal, que es la que manda. */
     try {
-      ['seekbackward', 'seekforward'].forEach(n2 => {
+      ['seekbackward', 'seekforward', 'seekto'].forEach(n2 => {
         try { navigator.mediaSession.setActionHandler(n2, null); } catch (e) {}
       });
       const cAct = (typeof cancionSonando === 'function' && cancionSonando())

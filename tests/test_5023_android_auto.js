@@ -102,8 +102,8 @@ comprueba('anterior/siguiente registrados',
 comprueba('seek −10/+10 borrados SIEMPRE (no solo sesión vieja)',
           acc.includes('seekbackward:borrado') && acc.includes('seekforward:borrado'),
           acc.join(','));
-comprueba('en Android seekto registrado (barra, 5.0.26; no crea ±10)',
-          acc.includes('seekto') && !acc.includes('seekto:borrado'), acc.join(','));
+comprueba('en Android seekto borrado (5.0.27; foto cotxe 5.0.26 seguia ±10)',
+          acc.includes('seekto:borrado'), acc.join(','));
 comprueba('no se publica cola vacía a Chrome', and.caja.colas === 0, String(and.caja.colas));
 comprueba('la tarjeta enseña la de la lista',
           and.caja.metas[and.caja.metas.length - 1].title === 'Confia en mi');

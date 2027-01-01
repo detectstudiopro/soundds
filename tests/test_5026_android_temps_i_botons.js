@@ -12,7 +12,7 @@ ok('posició publicada sense excepció Android', pos.includes('duration: dur') &
 const iPub=APP.indexOf('function publicarMediaSession');
 const pub=APP.slice(iPub,iPub+9500);
 ok('publicar: posició amb durada', pub.includes('duration: durSesion'));
-ok('publicar: seekto amb handler', /setActionHandler\('seekto', \(d\)/.test(pub));
+ok('publicar: seekto handler només no-Android (5.0.27)', pub.includes("_esAndroid") && pub.includes("setActionHandler('seekto', null)"));
 ok('seek null abans de previoustrack', pub.indexOf("'seekbackward', 'seekforward'") < pub.indexOf("'previoustrack', anterior"));
 ok('cap seekforward amb handler', !/setActionHandler\('seekforward', \(/.test(APP));
 ok('cap seekbackward amb handler', !/setActionHandler\('seekbackward', \(/.test(APP));
