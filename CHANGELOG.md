@@ -18,7 +18,9 @@ mismo punto. Anterior/siguiente/tiempo intactos (5.0.28: anterior
 siempre a la canción anterior). Botones iPhone/CarPlay perfectos
 según Albert. Android Auto SIN TOCAR: sigue ±10 con 5.0.27 en su
 coche; pendiente la elección de Albert entre tiempo+línea con
-±10 o anterior/siguiente sin tiempo. Regresión:
+±10 o anterior/siguiente sin tiempo. Ruta PWA/WebAPK agotada:
+Estela ya la tiene instalada en Android y sigue ±10; alternativa
+solo con su aprobación: app nativa/APK. Regresión:
 tests/test_5029_autoavance_sonando.js. Builder-testat; veredicte
 CarPlay pendent: cambio automático a la segunda sonando solo.
 ## 5.0.28 - «Anterior» siempre a la canción anterior (02/01/2027, en producción; veredicte CarPlay pendent)
