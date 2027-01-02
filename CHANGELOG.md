@@ -1,4 +1,20 @@
 # SoundDS — registro de cambios
+## 5.0.28 - «Anterior» siempre a la canción anterior (02/01/2027, en producción; veredicte CarPlay pendent)
+Albert, vídeo CarPlay: «Volverá» de Dani Martín a 2:24, pulsa
+anterior y vuelve a 0:03 de la misma canción; línea/tiempo y
+anterior/siguiente se veían correctos. Causa: el comportamiento
+«como Spotify» del 22/12/2026 —si la canción llevaba más de 3 s,
+«anterior» la reiniciaba—. Albert lo corrige: «anterior» es la
+canción anterior de la cola SIEMPRE, lleve lo que lleve sonando,
+nunca reinicia la actual. Misma función `anterior()` en app.js
+(único dueño MediaSession) para el botón de la app y
+`previoustrack` (CarPlay/Android Auto/bloqueo); `nexttrack` sigue
+con `siguiente`. En la primera envuelve a la última; con una sola
+canción, anterior es ella misma. iOS/CarPlay seekto/posición y
+Android Auto seekto a null (5.0.27) intactos. Regresión:
+tests/test_anterior.js reescrito (caso 2:24 incluido). Builder-
+testat; veredicte CarPlay d'Albert pendent: anterior a mitad de
+canción salta a la anterior.
 ## 5.0.27 - Android Auto: seekto també a null, temps publicat (01/01/2027, en producció; veredicte cotxe pendent)
 Albert, foto del cotxe amb 5.0.26: «Segueix igual» — ±10 i barra
 ondulada sense temps. La combinació comunitat (posició + seekto +

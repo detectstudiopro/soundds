@@ -6820,22 +6820,16 @@ function siguiente() {
 }
 
 function anterior() {
-  if (estado.indice < 0) return;
-  /* Como Spotify (Albert, 22/12/2026, en CarPlay): si la canción lleva
-     más de 3 s, «anterior» la pone desde el principio; solo si acaba de
-     empezar pasa a la anterior. Vale igual para el botón de la app y
-     para la pantalla de bloqueo/CarPlay: es la misma función. La
-     repetición y el dúo no se tocan: solo se busca el segundo 0. */
-  if (audio && (audio.currentSrc || audio.src) && audio.currentTime > 3) {
-    try { player.seekTo(0); } catch (e) {
-      try { audio.currentTime = 0; } catch (e2) {}
-    }
-    if (typeof pintarTiempos === 'function') pintarTiempos();
-    if (typeof publicarPosicionSistema === 'function') {
-      publicarPosicionSistema();
-    }
-    return;
-  }
+  if (estado.indice < 0 || !estado.cola.length) return;
+  /* Albert, vídeo CarPlay 02/01/2027: «Volverá» a 2:24, pulsa anterior y
+     vuelve a 0:03 de la MISMA canción. «Anterior» es la canción anterior
+     de la cola, SIEMPRE, lleve lo que lleve sonando: nunca reinicia la
+     actual (eso era el comportamiento «como Spotify» de 22/12/2026, que
+     Albert ha corregido). Vale igual para el botón de la app y para
+     MediaSession previoustrack (CarPlay/Android Auto/bloqueo): misma
+     función, un solo dueño en app.js. Con una sola canción en la cola,
+     anterior es ella misma; en la primera, envuelve a la última, como
+     «siguiente» envuelve a la primera. */
   mover((estado.indice - 1 + estado.cola.length) % estado.cola.length);
 }
 
