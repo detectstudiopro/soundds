@@ -7221,6 +7221,106 @@ audio.addEventListener('playing', () => {
   } catch (e) {}
 });
 audio.addEventListener('seeked', publicarPosicionSistema);
+
+/* ================= APK ANDROID / ANDROID AUTO (5.0.30) =================
+   Dins l'APK nativa (WebView), window.SoundDSAndroid rep l'estat i el
+   servei de mitjans natiu el publica a Android Auto a pantalla completa:
+   caràtula gran, anterior/següent, play/pausa, línia i temps JUNTS,
+   mai ±10, i botons extra repetir/aleatori/m'agrada/cua/llista.
+   L'àudio el continua fent AQUESTA web (única font, mai doble àudio):
+   el natiu només envia ordres que criden les mateixes funcions de
+   sempre (anterior/siguiente/cicloRepetir/marcarFavorito...).
+   Fora de l'APK (iPhone/CarPlay, navegador) no existeix el pont i
+   res canvia: CarPlay intacte. */
+const _esApkAndroid = !!(window.SoundDSAndroid
+  && typeof window.SoundDSAndroid.onState === 'function');
+let _autoUltimoEnvio = 0, _autoUltimaClave = '';
+function autoPublicar(forzar) {
+  if (!_esApkAndroid) return;
+  try {
+    const c = (typeof cancionSonando === 'function' && cancionSonando())
+      || sonandoAhora || {};
+    const dur = duracionSesionReal(c) || 0;
+    const pos = Math.max(0, Math.min(posicionVisible() || 0, dur || 1e9));
+    const clave = [c.id || c.titulo || '', audio.paused ? 'p' : 's',
+      estado.repeticion, estado.aleatorio ? 1 : 0,
+      c.id && favoritos.has(c.id) ? 1 : 0, estado.indice,
+      estado.cola.length].join('|');
+    const ahora = Date.now();
+    /* Posició: el natiu extrapola; aquí es corregeix com a molt cada
+       segon i sempre que canvia cançó/estat/botons. Mai salts: la
+       posició enviada és la visible real, retallada a la durada real. */
+    if (!forzar && clave === _autoUltimaClave
+        && ahora - _autoUltimoEnvio < 1000) return;
+    _autoUltimaClave = clave; _autoUltimoEnvio = ahora;
+    const arte = (obraMediaSession(c)[0] || {}).src || '';
+    window.SoundDSAndroid.onState(JSON.stringify({
+      id: String(c.id || ''), title: c.titulo || 'SoundDS',
+      artist: c.artista || '', album: c.album || '',
+      artwork: arte ? new URL(arte, location.href).href : '',
+      durationMs: Math.round(dur * 1000),
+      positionMs: Math.round(pos * 1000),
+      playing: !audio.paused && !audio.ended,
+      repeat: estado.repeticion, shuffle: !!estado.aleatorio,
+      liked: !!(c.id && favoritos.has(c.id)),
+      listName: notifListaActual || '', index: estado.indice,
+      queue: (estado.cola || []).slice(0, 500).map(x => ({
+        id: String(x.id || ''), title: x.titulo || '',
+        artist: x.artista || '',
+        artwork: (() => { const a = (obraMediaSession(x)[0] || {}).src || '';
+          return a ? new URL(a, location.href).href : ''; })()
+      }))
+    }));
+  } catch (e) { /* el pont mai ha de trencar la reproducció */ }
+}
+if (_esApkAndroid) {
+  window.__sounddsAuto = {
+    command: (accion, arg) => {
+      try {
+        if (accion === 'play') { _quiereSonar = true; player.resume(); }
+        else if (accion === 'pause') pausarYGuardar();
+        else if (accion === 'toggle') {
+          if (audio.paused) { _quiereSonar = true; player.resume(); }
+          else pausarYGuardar();
+        }
+        else if (accion === 'stop') pararSonido();
+        else if (accion === 'next') siguiente();
+        else if (accion === 'prev') anterior();
+        else if (accion === 'seek') {
+          const d = duracionSesionReal(cancionSonando() || sonandoAhora);
+          if (d) player.seekTo(Math.max(0,
+            Math.min((Number(arg) || 0) / 1000, Math.max(0, d - 0.2))));
+        }
+        else if (accion === 'repeat') cicloRepetir();
+        else if (accion === 'shuffle') {
+          estado.aleatorio = !estado.aleatorio;
+          aviso(t(estado.aleatorio ? 'auto.aleatorioSi' : 'auto.aleatorioNo'));
+          if (typeof precargarSiguiente === 'function') precargarSiguiente();
+        }
+        else if (accion === 'like') {
+          const c = cancionSonando() || sonandoAhora;
+          if (c) marcarFavorito(c);
+        }
+        else if (accion === 'queueItem') {
+          const i = Number(arg);
+          if (Number.isInteger(i) && i >= 0 && i < estado.cola.length) mover(i);
+        }
+        else if (accion === 'queue' || accion === 'list') abrirCola();
+        else if (accion === 'duck') { audio.volume = Math.min(audio.volume, 0.2); }
+        else if (accion === 'unduck') {
+          if (typeof volPoner === 'function') volPoner(_volPuro);
+        }
+      } catch (e) { /* ordre del cotxe mai trenca la web */ }
+      setTimeout(() => autoPublicar(true), 60);
+    },
+    state: () => autoPublicar(true)
+  };
+  ['play', 'pause', 'playing', 'seeked', 'durationchange',
+   'loadedmetadata', 'ended'].forEach(ev =>
+    audio.addEventListener(ev, () => autoPublicar(true)));
+  setInterval(() => autoPublicar(false), 1000);
+  setTimeout(() => autoPublicar(true), 300);
+}
 audio.addEventListener('ratechange', publicarPosicionSistema);
 
 /* Escapar para meter texto en HTML.

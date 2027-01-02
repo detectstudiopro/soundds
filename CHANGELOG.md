@@ -1,4 +1,23 @@
 # SoundDS — registro de cambios
+## 5.0.30 - APK Android nativa + Android Auto pantalla completa (02/01/2027)
+Albert aprova crear l'APK («incorpora tots els botons q es poden
+veure a pantalla complerta») amb auditoria quirúrgica. La ruta
+PWA/WebAPK estava esgotada (Estela ja PWA i seguia ±10). Nova APK
+1.0.0 0 € instal·lació directa (codi a `android/`, detall a
+`docs/ANDROID-AUTO-APK.md`): Android Auto pantalla completa,
+caràtula gran, anterior/següent, play/pausa, línia i temps junts,
+MAI ±10, botons extra repetir/aleatori/m'agrada/cua/llista, cua
+navegable i seek a la línia. Una sola font d'àudio: la web sona
+dins WebView i el natiu (MediaBrowserServiceCompat) només publica
+estat i torna ordres a les mateixes funcions de sempre pel pont
+`window.SoundDSAndroid` (nou a app.js, només dins l'APK).
+iPhone/CarPlay intactes. Auditoria: fonts compilades contra API
+26/29/31/33/34 (sense KVM no hi ha emulador viable aquí), àudio
+real a Chromium 23/23 (sona RMS, durada/posició monotònica sense
+salts, seek precís, final sencer, autoavanç segona sona sola, tots
+els botons, xarxa tallada), unitari natiu 14/14, test_5030 7/7.
+Pendent veredicte Estela/cotxe: pantalla completa i botons en
+cotxe real, bloqueig, trucada, rotació, xarxa lenta.
 ## 5.0.29 - Autoavance: la segunda canción ya no entra muda (02/01/2027, en producción; veredicte CarPlay pendent)
 Albert, vídeo y corrección por voz: la primera canción suena y al
 pasar automáticamente a la segunda queda sin audio corriendo
