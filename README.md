@@ -9,7 +9,7 @@ tarjeta y sin cuentas en la nube.** (De las apps DS, solo PadelDS es gratis
 al 100 %; SoundDS, como SkateDS y LibraryDS, se prueba gratis durante un
 tiempo limitado.)
 
-**Versión en producción: 5.0.28** («Anterior» siempre a la canción anterior de la cola, nunca reinicia la actual —vídeo CarPlay de Albert, 02/01/2027—; Android Auto 5.0.27 seekto a null y posición/tiempo publicados; iOS/CarPlay seekto intacto; veredicto en el coche pendiente. Anterior 5.0.24 finales enteros y crossfade apagado por defecto. Anterior 5.0.23 Android Auto, 5.0.22 «Carrusel de vidrio»,
+**Versión en producción: 5.0.29** (autoavance: la segunda canción ya no entra muda, el fundido es factor que se restaura al cambiar; «Anterior» siempre a la canción anterior 5.0.28; botones iPhone/CarPlay perfectos según Albert; Android Auto sigue ±10 con 5.0.27, pendiente su elección tiempo+±10 o anterior/siguiente sin tiempo; veredicto CarPlay pendiente. Anterior 5.0.24 finales enteros y crossfade apagado por defecto. Anterior 5.0.23 Android Auto, 5.0.22 «Carrusel de vidrio»,
 veredicto iPhone pendiente: ver `docs/2026-12-29-CARRUSEL-VIDRIO.md`) (ver [CHANGELOG.md](CHANGELOG.md)).
 
 

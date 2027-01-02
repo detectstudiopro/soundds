@@ -1,4 +1,26 @@
 # SoundDS — registro de cambios
+## 5.0.29 - Autoavance: la segunda canción ya no entra muda (02/01/2027, en producción; veredicte CarPlay pendent)
+Albert, vídeo y corrección por voz: la primera canción suena y al
+pasar automáticamente a la segunda queda sin audio corriendo
+minutos («Volverá» a 2:24 muda); tirar atrás/reiniciar la hace
+sonar. Causa: el fundido de final/automix bajaba el volumen
+ESCRIBIÉNDOLO como volumen de la persona (`volPoner(0,06)` dejaba
+`_volPuro=0,06`) y la restauración dependía de que la rampa rAF
+acabara; en segundo plano/CarPlay la rampa se congela y la
+siguiente heredaba el mute. Ahora el fundido es un factor
+(`_fundidoFactor`) que compone dentro de `volPoner()` sin tocar el
+volumen de la persona, y `fundidoReset()` lo restaura siempre al
+entrar canción nueva (sonarFicha, reproducir, emptied cancelando
+la rampa congelada y red de seguridad en playing). La vigía de
+silencio digital medido vale ahora para todo origen, no solo
+copias locales: una de red muda corriendo se re-resuelve en el
+mismo punto. Anterior/siguiente/tiempo intactos (5.0.28: anterior
+siempre a la canción anterior). Botones iPhone/CarPlay perfectos
+según Albert. Android Auto SIN TOCAR: sigue ±10 con 5.0.27 en su
+coche; pendiente la elección de Albert entre tiempo+línea con
+±10 o anterior/siguiente sin tiempo. Regresión:
+tests/test_5029_autoavance_sonando.js. Builder-testat; veredicte
+CarPlay pendent: cambio automático a la segunda sonando solo.
 ## 5.0.28 - «Anterior» siempre a la canción anterior (02/01/2027, en producción; veredicte CarPlay pendent)
 Albert, vídeo CarPlay: «Volverá» de Dani Martín a 2:24, pulsa
 anterior y vuelve a 0:03 de la misma canción; línea/tiempo y

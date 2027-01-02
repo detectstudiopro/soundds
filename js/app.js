@@ -5861,7 +5861,7 @@ function reproducir(i, opciones) {
   if (modoMix) tempoMedirSiCabe(c, true);    // suave: sin encender el grafo
   /* Se va a la biblioteca a propósito: la lista recordada ya no manda. */
   colaOrigen = null;
-  if (_enFundido) { _enFundido = false; volPoner(_volUsuario); }
+  fundidoReset();   /* la nueva nunca hereda el fundido */
   /* Si esta canción ya está en la cola que suena (una lista, una búsqueda),
      la cola se RESPETA y solo cambia el índice. Antes se sustituía por la
      biblioteca entera y una lista se convertía sin avisar en el catálogo
@@ -6034,7 +6034,7 @@ async function sonarFicha(ficha, opciones) {
   callejonAnotar(ficha);      // para el callejón sin salida
   /* Se anota YA, antes de resolver: si el disco o la lava preguntan mientras
      se busca la dirección de audio, tienen la canción buena. */
-  if (_enFundido) { _enFundido = false; volPoner(_volUsuario); }
+  fundidoReset();   /* la nueva nunca hereda el fundido */
   sonandoAhora = ficha;
   /* La cola manda en siguiente/anterior, en el salto por error y en el
      carrusel: si esta ficha no es la que la cola dice que suena (hero de
@@ -6538,6 +6538,17 @@ const CALLEJON_SEGUIDAS = 3;
 let colaOrigen = null;   /* la lista con la que se empezó */
 let _volUsuario = 1;      /* el volumen de la persona, para el fundido */
 let _enFundido = false;
+let _fundidoFactor = 1;   /* factor del fundido de final/automix: compone
+                             dentro de volPoner() SIN tocar el volumen de
+                             la persona. Antes el fundido llamaba
+                             volPoner(0,06) y eso ESCRIBÍA _volPuro=0,06:
+                             si la restauración no llegaba (rampa rAF
+                             congelada con la pantalla bloqueada/CarPlay,
+                             cruce interrumpido por el salto automático),
+                             la canción siguiente entraba muda corriendo
+                             minutos hasta reiniciarla a mano (Albert,
+                             vídeo CarPlay 02/01/2027: primera suena, la
+                             segunda muda, tirar atrás la hace sonar). */
 let _ultimosArtistas = [];
 
 /* ============ VOLUMEN EQUILIBRADO (idea de diciembre de 2026) ============
@@ -6645,8 +6656,17 @@ function suenoTick() {
 function volPoner(v) {
   _volPuro = Math.max(0, Math.min(1, Number(v) || 0));
   const total = (_eqActivado ? _volPuro * _equilibrio : _volPuro)
-    * suenoFactorActual() * _juegoFundido;
+    * suenoFactorActual() * _juegoFundido * _fundidoFactor;
   try { audio.volume = Math.max(0, Math.min(1, total)); } catch (e) {}
+}
+
+/* Fin del fundido, venga por donde venga (canción nueva, pausa, emptied,
+   cruce interrumpido): factor a 1 y volumen de la persona restaurado.
+   La siguiente canción NUNCA hereda el volumen del fundido. */
+function fundidoReset() {
+  _enFundido = false;
+  _fundidoFactor = 1;
+  volPoner(_volUsuario || _volPuro || 1);
 }
 
 /* Cambiar el ajuste despacio: un salto de volumen se nota muchísimo. */
@@ -11497,13 +11517,13 @@ function vigiaSilencio() {
     _vigiaSrc = src; _vigiaDesde = Date.now(); _mudoMuestras = 0; return;
   }
   if (!src || src === _vigiaDisparado) return;
-  if (!(_origenSonando === 'memoria' || _origenSonando === 'descarga'
-        || _origenSonando === 'precarga')) return;
+  const copiaLocal = _origenSonando === 'memoria'
+    || _origenSonando === 'descarga' || _origenSonando === 'precarga';
   if (Date.now() - _vigiaDesde < 3500) return;
   const ficha = (sonandoAhora && Number(sonandoAhora.duracion)) || 0;
   const d = audio.duration;
   const absurda = ficha > 20 && d && isFinite(d) && d > ficha * 1.5;
-  if (audio.readyState < 2 || absurda) {
+  if (copiaLocal && (audio.readyState < 2 || absurda)) {
     _vigiaDisparado = src;
     const e = new Error('copia muda en el aparato');
     e.name = 'NotSupportedError';
@@ -11514,16 +11534,19 @@ function vigiaSilencio() {
      0:22/3:35 con duración CORRECTA y readyState bueno): lo de arriba no
      la caza. Si el analizador ya está montado y mide silencio DIGITAL
      (rms ~0) durante 4 s seguidos con la posición avanzando, volumen
-     puesto y sin fundidos/sueño/juego de por medio, la copia está muda
-     de verdad: fuera y a resolver de red en el mismo punto. Una intro
+     puesto y sin fundidos/sueño/juego de por medio, está muda de
+     verdad: fuera y a resolver de red en el mismo punto. Una intro
      floja no es silencio digital y no dispara. Sin analizador no se
-     inventa nada: manda la detección de fragmentado al leer/guardar. */
+     inventa nada: manda la detección de fragmentado al leer/guardar.
+     02/01/2027 (CarPlay: primera suena, segunda muda corriendo hasta
+     reiniciarla a mano): la medida vale para TODO origen, no solo
+     copias locales; una de red muda se re-resuelve igual. */
   try {
     const queda = (ficha || d || 0) - (audio.currentTime || 0);
     if (!analizador || !audioCtx || audioCtx.state !== 'running'
         || audio.muted || !(audio.volume > 0.05)
         || !(audio.currentTime > 4) || !(queda > 10)
-        || _enFundido || _interrupcionSistema
+        || _enFundido || _fundidoFactor <= 0.5 || _interrupcionSistema
         || !(suenoFactorActual() > 0.5) || !(_juegoFundido > 0.5)) {
       _mudoMuestras = 0; return;
     }
@@ -11541,7 +11564,7 @@ function vigiaSilencio() {
     if (_mudoMuestras >= 8) {
       _vigiaDisparado = src;
       _mudoMuestras = 0;
-      const e = new Error('copia muda en el aparato (silencio medido)');
+      const e = new Error('canción muda corriendo (silencio medido)');
       e.name = 'NotSupportedError';
       falloDeAudio(e);
     }
@@ -12812,13 +12835,14 @@ function automixCruzar() {
   const total = AUTOMIX.segundos * 1000;
   const paso = () => {
     const k = Math.min(1, (performance.now() - desde) / total);
-    volPoner(Math.max(0, 1 - k));
+    _fundidoFactor = Math.max(0, 1 - k);
+    volPoner(_volPuro);
     try { p.volume = Math.min(1, k); } catch (e) {}
     if (k < 1) { AUTOMIX.rampa = requestAnimationFrame(paso); }
     else {
       AUTOMIX.rampa = null;
       automixPararPuente();          /* el puente ya ha cumplido */
-      volPoner(1);
+      fundidoReset();
       AUTOMIX.cruzando = false;
     }
   };
@@ -12838,9 +12862,13 @@ setInterval(automixTick, 250);
 
 /* Al cambiar de canción a mano, el puente viejo no sirve. */
 audio.addEventListener('emptied', () => {
-  if (AUTOMIX.cruzando) return;         /* en pleno cruce: no tocar */
+  /* Canción nueva entrando: el fundido/cruce anterior muere aquí. Antes,
+     en pleno cruce no se tocaba nada y una rampa rAF congelada en
+     segundo plano dejaba la siguiente muda (02/01/2027). */
+  if (AUTOMIX.rampa) { cancelAnimationFrame(AUTOMIX.rampa); AUTOMIX.rampa = null; }
+  AUTOMIX.cruzando = false;
   automixPararPuente();
-  volPoner(1);
+  fundidoReset();
 });
 
 /* ---- editar una cuenta: correo y ROL, en un diálogo con desplegable ----
@@ -18788,6 +18816,15 @@ audio.addEventListener('pause', () => {
   pausaPorInterrupcionSistema();
 });
 audio.addEventListener('playing', () => { _interrupcionSistema = false; });
+/* Red de seguridad del autoavance (02/01/2027): si la canción que entra
+   suena con el factor de fundido aún bajo y no estamos en los últimos
+   3 s, se restaura el volumen ya. La segunda nunca muda por herencia. */
+audio.addEventListener('playing', () => {
+  try {
+    if (_fundidoFactor < 1 && !_enFundido) fundidoReset();
+    else if (_fundidoFactor < 0.5 && audio.currentTime < 3.5) fundidoReset();
+  } catch (e) {}
+});
 /* Red de seguridad sin bucle: mientras dure la interrupción se mira si
    la sesión ya volvió (algunos iOS no mandan el statechange a la PWA
    bloqueada). Solo se reanuda con señal positiva, nunca a ciegas
@@ -18920,8 +18957,7 @@ function vigiaDelFinal() {
   }
   if (_enFundido && audio.paused) {
     /* si se pausa a mitad del fundido, el volumen vuelve a su sitio */
-    _enFundido = false;
-    volPoner(_volUsuario);
+    fundidoReset();
   }
   /* Silencio del final por analizador: RETIRADO (24/12/2026). El
      analizador montado por la normalización no oía señal y el código lo
@@ -18937,8 +18973,8 @@ function vigiaDelFinal() {
             (AUTOMIX.preparado || AUTOMIX.cruzando))) {
         /* tres segundos de desvanecido antes del salto, como pedía Albert */
         if (!_enFundido) { _enFundido = true; _volUsuario = _volPuro; }
-        const vol = Math.max(0.06, (queda / 3.0)) * _volUsuario;
-        volPoner(Math.min(_volPuro, vol));
+        _fundidoFactor = Math.max(0.06, queda / 3.0);
+        volPoner(_volPuro);   /* reaplica con el factor, sin tocar _volPuro */
         if (queda <= 0.30) { siguienteAutomatico(); return; }
       }
     }
